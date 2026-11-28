@@ -10,7 +10,7 @@ import { getFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../ser
 import SearchBar from '../../components/tools/SearchBar';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import DeckList from '../../components/lists/DeckList';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { typography, fontSizes } from '../../theme/typography';
 import { StyleSheet } from 'react-native';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
@@ -195,10 +195,7 @@ export default function FavoriteDecks() {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background, marginVertical: 10 }}>
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.1} autoPlay loop style={{ width: 160, height: 160 }} />
-          <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-        </View>
+        <DelayedSpinner style={styles.loadingContainer} />
       ) : favoriteDecks.length === 0 ? (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: -150 }}>
           <Image

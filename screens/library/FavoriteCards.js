@@ -13,7 +13,7 @@ import CardListItem from '../../components/lists/CardList';
 import { useFocusEffect } from '@react-navigation/native';
 import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 import CardDetailSheet, { CardStackSlider } from '../../components/layout/CardDetailView';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { typography, fontSizes } from '../../theme/typography';
 import { StyleSheet } from 'react-native';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -324,10 +324,7 @@ export default function FavoriteCards() {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.1} autoPlay loop style={{ width: 160, height: 160 }} />
-          <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-        </View>
+        <DelayedSpinner style={styles.loadingContainer} />
       ) : (
         <FlatList
           ref={flatListRef}

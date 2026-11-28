@@ -6,6 +6,7 @@ import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
+  withSpring,
   withTiming,
   withRepeat,
   interpolate,
@@ -34,7 +35,6 @@ import { listChapters } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { addFavoriteCard, removeFavoriteCard, getFavoriteCardIds } from '../../services/FavoriteService';
-import LottieView from 'lottie-react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import * as BlockService from '../../services/BlockService';
 import ReportModal from '../../components/modals/ReportModal';
@@ -62,6 +62,49 @@ const learnedRuntimeState = {
   deltaLearned: 0,
   lastSyncedAt: 0,
 };
+
+// Counter number. Once the screen has loaded (`active`), the first value
+// counts up from 0 to the chapter's number; after that changes are instant
+// (the pill's own pop animation marks them).
+const COUNT_UP_MS = 600;
+const CountUpText = ({ value, active, style }) => {
+  const [shown, setShown] = useState(0);
+  const countedRef = useRef(false);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    if (countedRef.current || value <= 0) {
+      countedRef.current = true;
+      setShown(value);
+      return undefined;
+    }
+    countedRef.current = true;
+    const start = Date.now();
+    let frame;
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - start) / COUNT_UP_MS);
+      setShown(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      setShown(value);
+    };
+  }, [active, value]);
+
+  return (
+    <Reanimated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} style={style}>
+      {shown}
+    </Reanimated.Text>
+  );
+};
+
+// The reveal (placeholder deck gathering, counters and progress coming in)
+// waits until the first card has mounted under the placeholder and the
+// screen's push transition is over, so neither one stutters the animation.
+const REVEAL_MIN_MS = 500; // from the screen opening
+const REVEAL_SETTLE_MS = 120; // after the cards arrive
 
 // --- Alt kontrol butonu ---
 const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) => {
@@ -127,6 +170,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Visual counterpart of `loading`: true once the reveal may play.
+  const [revealed, setRevealed] = useState(false);
+  const screenOpenedAtRef = useRef(Date.now());
+  useEffect(() => {
+    if (loading) {
+      setRevealed(false);
+      return undefined;
+    }
+    const wait = Math.max(REVEAL_SETTLE_MS, REVEAL_MIN_MS - (Date.now() - screenOpenedAtRef.current));
+    const timer = setTimeout(() => setRevealed(true), wait);
+    return () => clearTimeout(timer);
+  }, [loading]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const pendingIncomingCardsRef = useRef([]);
@@ -156,8 +211,22 @@ export default function SwipeDeckScreen({ route, navigation }) {
   }, [cards]);
 
   const [userId, setUserId] = useState(null);
+  // Counters, middle number and progress bar all count the chapter's cards
+  // that are dealt with. When the session opens, the chapter splits into:
+  // learned (right), planned for later = not learned and not due (left), and
+  // this session's cards (new + due), not counted yet. In the session the
+  // first swipe of a card counts it: left/skip -> left +1, right -> right +1;
+  // a card swiped left earlier in this session and now swiped right moves
+  // from left to right. So left + right only grows, up to the chapter total.
   const [leftCount, setLeftCount] = useState(0);
   const [rightCount, setRightCount] = useState(0);
+  const [chapterTotal, setChapterTotal] = useState(0);
+  // left + right when the session opened: the cards dealt with before it
+  const [doneBeforeSession, setDoneBeforeSession] = useState(0);
+  // learned in this session only, for the summary screen
+  const [sessionLearnedCount, setSessionLearnedCount] = useState(0);
+  // card_id -> 'new' | 'learning' | 'learned', as this screen last left it
+  const cardStatusRef = useRef(new Map());
   const swipeDeckRef = useRef(null);
   const [history, setHistory] = useState([]);
   const [undoDisabled, setUndoDisabled] = useState(false);
@@ -191,7 +260,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const [intervalTargetLayout, setIntervalTargetLayout] = useState(null);
   const hasCheckedSwipeTutorialRef = useRef(false);
   const [favoriteIds, setFavoriteIds] = useState(new Set());
-  const [categorySortOrder, setCategorySortOrder] = useState(null);
+  // Known from the deck passed in, so the loading placeholder already has the
+  // card's colours; the fetched deck confirms it.
+  const [categorySortOrder, setCategorySortOrder] = useState(deck?.categories?.sort_order ?? null);
   // Back-face "see more": which cards overflow, and the card whose full
   // content is open in the sheet. The content stays mounted until the sheet
   // has finished closing, so it doesn't empty out mid-animation.
@@ -383,7 +454,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const isEmptyOrCompletionState = cards.length === 0 || currentIndex >= cards.length || originalFlowComplete;
     if (
       hasCheckedSwipeTutorialRef.current ||
-      loading ||
+      !revealed ||
       !hasWorkableCard ||
       !hasRenderedActiveCard ||
       isEmptyOrCompletionState
@@ -403,7 +474,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return () => {
       isMounted = false;
     };
-  }, [loading, cards.length, currentIndex, originalFlowComplete, activeCardsLength, activeCardId, firstRenderedCardId]);
+  }, [revealed, cards.length, currentIndex, originalFlowComplete, activeCardsLength, activeCardId, firstRenderedCardId]);
 
   const getEffectiveLearnedEstimate = useCallback(() => {
     return learnedRuntimeState.baseLearned + learnedRuntimeState.deltaLearned;
@@ -495,16 +566,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
       headerTintColor: '#FFFFFF',
       title: '',
 
-      // Loading sırasında geri oku gizle.
-      // Normal swipe ekranında navigator'ın kendi geri oku geri gelir.
-      headerLeft: loading
-        ? () => null
-        : undefined,
-
-      // Loading sırasında sağdaki araçları gizle.
-      // Kart hazır olduğunda normal araçlar görünür.
+      // The back button and the menu are there from the first frame, also
+      // while the cards load; the menu goes away on the summary screen.
       headerRight: () => {
-        if (loading || !hasCurrentCard) {
+        if (!loading && !hasCurrentCard) {
           return null;
         }
 
@@ -540,7 +605,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
                   image: 'arrow.up.arrow.down',
                 },
                 isSpeechAvailable ? { id: 'voice', title: t('swipeDeck.voice.settings', 'Ses ayarları'), image: 'speaker.wave.2' } : null,
-                !isOwner ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
+                !isOwner && hasCurrentCard ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
               ].filter(Boolean)}
               onOpenMenu={() => triggerHaptic('selection')}
               onPressAction={({ nativeEvent }) => moreMenuActionsRef.current[nativeEvent.event]?.()}
@@ -600,6 +665,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
       setLoading(true);
       setRightCount(0);
       setLeftCount(0);
+      setChapterTotal(0);
+      setDoneBeforeSession(0);
+      setSessionLearnedCount(0);
+      cardStatusRef.current = new Map();
       seenCardIdsRef.current = new Set();
       lastDirectionByCardRef.current = new Map();
       lastRecordPromiseRef.current = Promise.resolve();
@@ -622,9 +691,16 @@ export default function SwipeDeckScreen({ route, navigation }) {
           : (chapter === null ? null : chapter.id);
         const unassignedOnly = chapter === null;
 
-        const [sessionId, swipeConfig] = await Promise.all([
+        // The user's total learned count only depends on the user, so it is
+        // fetched alongside the session start instead of after the cards.
+        const shouldInitGlobalLearned = !hasInitializedGlobalLearnedRef.current || learnedRuntimeState.userId !== authUserId;
+        // The counters' starting point; a failure only leaves them at 0.
+        const progressScope = typeof chapter === 'undefined' ? undefined : chapterId;
+        const [sessionId, swipeConfig, fetchedLearnedCount, chapterCounts] = await Promise.all([
           startSwipeSession({ deckId: deck.id, chapterId, unassignedOnly }),
           getSwipeClientConfig(),
+          shouldInitGlobalLearned ? getTotalLearnedCardsCount(authUserId) : null,
+          getChapterProgressCounts(authUserId, deck.id, progressScope).catch(() => null),
         ]);
 
         if (cancelled || !isMountedRef.current) {
@@ -684,6 +760,15 @@ export default function SwipeDeckScreen({ route, navigation }) {
           }
         }));
 
+        if (chapterCounts) {
+          // left = everything that is neither learned nor in this session
+          const plannedLater = Math.max(0, chapterCounts.total - chapterCounts.learned - targetCount);
+          setRightCount(chapterCounts.learned);
+          setLeftCount(plannedLater);
+          setChapterTotal(chapterCounts.total);
+          setDoneBeforeSession(chapterCounts.learned + plannedLater);
+        }
+
         cardsRef.current = learningCards;
         setCards(learningCards);
         prefetchCardImages(learningCards);
@@ -704,10 +789,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
         setCurrentIndex(0);
 
         let globalLearnedCount = getEffectiveLearnedEstimate();
-        const shouldInitGlobalLearned = !hasInitializedGlobalLearnedRef.current || learnedRuntimeState.userId !== authUserId;
 
         if (shouldInitGlobalLearned) {
-          globalLearnedCount = await getTotalLearnedCardsCount(authUserId);
+          globalLearnedCount = fetchedLearnedCount;
           learnedRuntimeState.userId = authUserId;
           learnedRuntimeState.baseLearned = globalLearnedCount;
           learnedRuntimeState.deltaLearned = 0;
@@ -806,12 +890,20 @@ export default function SwipeDeckScreen({ route, navigation }) {
     );
   }, [rightCount, rightCounterPop]);
 
+  // Hidden off the screen edges while loading; they slide in with the cards.
+  const countersIn = useSharedValue(0);
+  useEffect(() => {
+    if (revealed) countersIn.value = withSpring(1, { damping: 16, stiffness: 170, mass: 0.8 });
+  }, [countersIn, revealed]);
+
   const animatedLeftCounterPop = useAnimatedStyle(() => ({
-    transform: [{ scale: leftCounterPop.value }],
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * -90 }, { scale: leftCounterPop.value }],
   }));
 
   const animatedRightCounterPop = useAnimatedStyle(() => ({
-    transform: [{ scale: rightCounterPop.value }],
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * 90 }, { scale: rightCounterPop.value }],
   }));
 
   // Counters follow the card's own swipe phases (components/layout/SwipeFlipCard):
@@ -869,13 +961,24 @@ export default function SwipeDeckScreen({ route, navigation }) {
     };
   }, [cardWidthValue]);
 
-  const currentProgress = sessionTargetCount > 0
-    ? Math.min(100, (sessionProgressCount / sessionTargetCount) * 100)
+  // The middle number and the bar run over the whole chapter: the cards dealt
+  // with before this session come first (offset), then the session's own
+  // progress. The session is exactly the chapter's remaining cards, so they end
+  // at total/total. Without the chapter counts they fall back to the session.
+  // Taken from the counters themselves (not the chapter total), so the middle
+  // number always equals left + right (+1 for a card not counted yet), even if
+  // the server's counts and the session ever disagree. With consistent data
+  // progressTotal is the chapter total.
+  const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
+  const progressTotal = progressOffset + sessionTargetCount;
+  // empty while loading, then it slides to its place with the cards
+  const currentProgress = revealed && progressTotal > 0
+    ? Math.min(100, ((progressOffset + sessionProgressCount) / progressTotal) * 100)
     : 0;
 
   const animatedProgressStyle = useAnimatedStyle(() => {
     return {
-      width: withTiming(`${currentProgress}%`, { duration: 300 }),
+      width: withTiming(`${currentProgress}%`, { duration: 500 }),
     };
   });
 
@@ -1151,7 +1254,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
       triggerHaptic('light');
     }
 
+    const prevStatus = cardStatusRef.current.get(swipedCardId) ?? 'new';
+    const nextStatus = actualDirection === 'right' ? 'learned' : 'learning';
+    const counterChange = {
+      cardId: swipedCardId,
+      prevStatus,
+      left: (nextStatus === 'learning' ? 1 : 0) - (prevStatus === 'learning' ? 1 : 0),
+      right: (nextStatus === 'learned' ? 1 : 0) - (prevStatus === 'learned' ? 1 : 0),
+    };
+    cardStatusRef.current.set(swipedCardId, nextStatus);
+
     historyStateSnapshotsRef.current.push({
+      counterChange,
       sessionCountedCardKeys: new Set(sessionCountedCardKeysRef.current),
       sessionProgressCount: sessionProgressCountRef.current,
       leftCountedCardIds: new Set(leftCountedCardIds.current),
@@ -1190,8 +1304,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
     // Update the visible counter immediately when the swipe commits.
     // Do this before the async server write so the icon never falls back to
     // the previous number for a frame after the card leaves.
+    if (counterChange.left) setLeftCount((prev) => Math.max(0, prev + counterChange.left));
+    if (counterChange.right) setRightCount((prev) => Math.max(0, prev + counterChange.right));
     if (actualDirection === 'right') {
-      setRightCount((prev) => prev + 1);
+      setSessionLearnedCount((prev) => prev + 1);
       learnedRuntimeState.deltaLearned += 1;
       estimatedTotalLearnedRef.current += 1;
       scheduleReviewCheck({ delayMs: REVIEW_PROMPT_DELAY_MS, requireMilestoneHit: true });
@@ -1200,7 +1316,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
         historyLeftCardIds.current.push(card.card_id);
       }
       leftCountedCardIds.current.add(card.card_id);
-      setLeftCount((prev) => prev + 1);
     }
 
     if (!userId) return;
@@ -1307,12 +1422,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
           .filter((c) => c?.card_id !== undoneCard.card_id);
       }
 
-      if ((lastDirection === 'left' || lastDirection === 'skip') && undoneCard) {
-        setLeftCount((c) => Math.max(0, c - 1));
-      } else if (lastDirection === 'right') {
+      const change = lastDirection
+        ? historyStateSnapshotsRef.current[historyStateSnapshotsRef.current.length - 1]?.counterChange
+        : null;
+      if (change) {
+        if (change.left) setLeftCount((c) => Math.max(0, c - change.left));
+        if (change.right) setRightCount((c) => Math.max(0, c - change.right));
+        cardStatusRef.current.set(change.cardId, change.prevStatus);
+      }
+      if (lastDirection === 'right') {
         learnedRuntimeState.deltaLearned = Math.max(0, learnedRuntimeState.deltaLearned - 1);
         estimatedTotalLearnedRef.current = Math.max(0, estimatedTotalLearnedRef.current - 1);
-        setRightCount((c) => Math.max(0, c - 1));
+        setSessionLearnedCount((c) => Math.max(0, c - 1));
       }
 
       if (lastDirection) {
@@ -1603,28 +1724,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
     );
   }, [backOverflowIds, colors.buttonColor, favoriteIds, handleShowMore, handleSpeak, speakingCardId, t, toggleFavorite]);
 
-  if (loading) {
-    return (
-      <View style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <View style={styles.loadingContent}>
-          <LottieView
-            source={require('../../assets/animations/cards.json')}
-            autoPlay
-            loop
-            speed={1.5}
-            style={styles.loadingAnimation}
-          />
-          <Text style={[styles.loadingText, { color: colors.text }]}>{t('swipeDeck.loading', "Kartlar Yükleniyor")}</Text>
-        </View>
-      </View>
-    );
-  }
+  const placeholderColors = useMemo(
+    () => getCategoryColors(colors, categorySortOrder),
+    [colors, categorySortOrder],
+  );
 
-  if (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete) {
+  // While loading, the screen itself is already there (header, buttons) and a
+  // placeholder deck holds the card's spot; counters and progress come in with
+  // the cards.
+  if (!loading && (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete)) {
     return (
       <SwipeCompletionView
         isEmptyChapter={Boolean(chapter?.id) && sessionTargetCount === 0 && cards.length === 0}
-        sessionLearned={rightCount}
+        sessionLearned={sessionLearnedCount}
         sessionTargetCount={sessionTargetCount}
         totalSwipeCount={totalSwipeCount}
         completionSummary={completionSummary}
@@ -1660,9 +1772,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <Reanimated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} style={[styles.counterText, animatedLeftCount]}>
-              {leftCount}
-            </Reanimated.Text>
+            <CountUpText value={leftCount} active={revealed} style={[styles.counterText, animatedLeftCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedLeftIcon]}>
               <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
             </Reanimated.View>
@@ -1670,7 +1780,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
         </Reanimated.View>
 
         <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
-          {(() => {
+          {!revealed ? null : (() => {
             // Header position remains 1-based for the currently visible card,
             // while sessionProgressCount remains the real 0..N completion count.
             const activeProgressKey = getSessionProgressCardKey(cards[currentIndex]);
@@ -1724,7 +1834,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
                     <PhosphorIcon icon={ICONS.repeat} size={18} color={colors.text} />
                   </View>
                 )}
-                <Text style={[styles.deckProgressText, { color: colors.text }]}>{currentCardNumber}/{sessionTargetCount}</Text>
+                <Text style={[styles.deckProgressText, { color: colors.text }]}>{progressOffset + currentCardNumber}/{progressTotal}</Text>
               </View>
             );
           })()}
@@ -1738,9 +1848,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <Reanimated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} style={[styles.counterText, animatedRightCount]}>
-              {rightCount}
-            </Reanimated.Text>
+            <CountUpText value={rightCount} active={revealed} style={[styles.counterText, animatedRightCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedRightIcon]}>
               <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
             </Reanimated.View>
@@ -1754,9 +1862,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
         style={styles.cardStage}
         showDeck={cards.length > 0 && currentIndex < cards.length && !originalFlowComplete}
         cardWidthValue={cardWidthValue}
+        loading={!revealed}
+        placeholderColors={placeholderColors}
         cards={cards}
         currentIndex={currentIndex}
-        disabled={showSwipeTutorial || loading}
+        disabled={showSwipeTutorial || !revealed}
         renderCard={renderSwipeCard}
         renderCardActions={renderSwipeCardActions}
         activeSwipeX={activeSwipeX}
@@ -1770,7 +1880,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
       />
 
       {/* 3. Alt Kontroller */}
-      <View style={{ width: '100%', zIndex: 10, elevation: 10, backgroundColor: 'transparent', gap: 16 }}>
+      <View
+        pointerEvents={revealed ? 'auto' : 'none'}
+        style={{ width: '100%', zIndex: 10, elevation: 10, backgroundColor: 'transparent', gap: 16 }}
+      >
         <View
           ref={intervalTutorialTargetRef}
           collapsable={false}
@@ -2085,25 +2198,5 @@ const styles = StyleSheet.create({
   progressBarFill: {
     height: '100%',
     borderRadius: 8,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-    height: '100%',
-  },
-  loadingContent: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingAnimation: {
-    width: 300,
-    height: 300,
-  },
-  loadingText: {
-    ...typography.styles.bodyLarge,
-    textAlign: 'center',
   },
 });

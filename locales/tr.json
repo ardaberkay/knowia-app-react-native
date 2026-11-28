@@ -611,7 +611,6 @@
     "reverseActive": "Ters mod: önce cevap",
     "bravo": "Bravo! Tüm Kartları Tamamladın",
     "learnTime": "Kalan Kartları Öğrenmeye Vakit Var",
-    "loading": "Kartlar Yükleniyor...",
     "answer": "Cevap",
     "example": "Örnek",
     "note": "Not",
@@ -659,7 +658,8 @@
       "emptyNext": "Sıradaki tekrar {{when}}: {{count}} kart.",
       "emptyNoReview": "Bütün kartları öğrendin.",
       "ringLabel": "öğrenme oranı",
-      "statReviewShort": "Tekrar"
+      "statReviewShort": "Tekrar",
+      "statSwipes": "Kaydırma"
     },
     "tutorial": {
       "flipTitle": "Kartı çevir",

@@ -17,9 +17,12 @@ import React, {
     runOnJS,
     useAnimatedStyle,
     useSharedValue,
+    withDelay,
+    withRepeat,
     withSpring,
     withTiming,
   } from 'react-native-reanimated';
+  import { LinearGradient } from 'expo-linear-gradient';
   
   const DEFAULT_STACK_COUNT = 4;
   const DEFAULT_SWIPE_DURATION = 450;
@@ -577,9 +580,18 @@ import React, {
     style,
     showDeck = true,
     cardWidthValue,
+    loading = false,
+    placeholderColors = null,
     ...deckProps
   }, ref) {
     const { width: windowWidth } = useWindowDimensions();
+    // The placeholder deck is there while the cards load and stays a moment
+    // after, for its exit (it gathers and fades over the real first card).
+    const [placeholderMounted, setPlaceholderMounted] = useState(loading);
+    useEffect(() => {
+      if (loading) setPlaceholderMounted(true);
+    }, [loading]);
+    const handlePlaceholderExited = useCallback(() => setPlaceholderMounted(false), []);
     const stageRef = useRef(null);
     const [area, setArea] = useState(null);
 
@@ -620,11 +632,118 @@ import React, {
             swipeThreshold={Math.max(MIN_SWIPE_THRESHOLD, size.width * SWIPE_THRESHOLD_RATIO)}
           />
         ) : null}
+        {size && placeholderMounted ? (
+          <View pointerEvents="none" style={styles.placeholderHost}>
+            <SwipeDeckPlaceholder
+              width={size.width}
+              height={size.height}
+              colors={placeholderColors}
+              loading={loading}
+              onExited={handlePlaceholderExited}
+            />
+          </View>
+        ) : null}
       </View>
     );
   }));
   
+  // While the session's cards load: the front card in the deck's colours at
+  // the real card's spot, with two cards peeking out behind it to the left and
+  // right that sway very slightly. When the cards arrive the two side cards
+  // slide in under the front one, as if the deck is squared up, and the whole
+  // placeholder fades over the real first card (same spot, same gradient), so
+  // all the user sees is the card's text appearing.
+  const PLACEHOLDER_RADIUS = 26;
+  const PLACEHOLDER_SIDE_OPACITY = 0.4;
+  const PLACEHOLDER_SWAY = { duration: 1600, easing: Easing.inOut(Easing.quad) };
+  const PLACEHOLDER_GATHER = { duration: 300, easing: Easing.out(Easing.cubic) };
+  const PLACEHOLDER_FADE = { duration: 220, easing: Easing.out(Easing.quad) };
+  const PLACEHOLDER_FALLBACK_COLORS = ['#F2A65A', '#E8873A'];
+
+  const SwipeDeckPlaceholder = memo(function SwipeDeckPlaceholder({ width, height, colors, loading, onExited }) {
+    const sway = useSharedValue(0);
+    const gather = useSharedValue(0);
+    const fade = useSharedValue(1);
+
+    useEffect(() => {
+      sway.value = withRepeat(withTiming(1, PLACEHOLDER_SWAY), -1, true);
+      return () => {
+        cancelAnimation(sway);
+        cancelAnimation(gather);
+        cancelAnimation(fade);
+      };
+    }, [fade, gather, sway]);
+
+    useEffect(() => {
+      if (loading) return;
+      gather.value = withTiming(1, PLACEHOLDER_GATHER);
+      fade.value = withDelay(
+        PLACEHOLDER_GATHER.duration - 60,
+        withTiming(0, PLACEHOLDER_FADE, (finished) => {
+          if (finished) runOnJS(onExited)();
+        })
+      );
+    }, [fade, gather, loading, onExited]);
+
+    const rootStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+    // open: 1 while fanned out, 0 once gathered under the front card
+    const leftStyle = useAnimatedStyle(() => {
+      const open = 1 - gather.value;
+      return {
+        transform: [
+          { translateX: -(width * 0.06 + sway.value * 3) * open },
+          { rotateZ: `${-(5 + sway.value * 1.5) * open}deg` },
+          { scale: 1 - 0.06 * open },
+        ],
+      };
+    }, [width]);
+    const rightStyle = useAnimatedStyle(() => {
+      const open = 1 - gather.value;
+      return {
+        transform: [
+          { translateX: (width * 0.06 + sway.value * 3) * open },
+          { rotateZ: `${(5 + sway.value * 1.5) * open}deg` },
+          { scale: 1 - 0.06 * open },
+        ],
+      };
+    }, [width]);
+
+    const gradient = colors?.length ? colors : PLACEHOLDER_FALLBACK_COLORS;
+    const cardStyle = [styles.placeholderCard, { width, height }];
+    const fill = (
+      <LinearGradient
+        colors={gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+    );
+
+    return (
+      <Reanimated.View style={[{ width, height }, rootStyle]}>
+        <Reanimated.View style={[cardStyle, { opacity: PLACEHOLDER_SIDE_OPACITY }, leftStyle]}>{fill}</Reanimated.View>
+        <Reanimated.View style={[cardStyle, { opacity: PLACEHOLDER_SIDE_OPACITY }, rightStyle]}>{fill}</Reanimated.View>
+        <View style={cardStyle}>{fill}</View>
+      </Reanimated.View>
+    );
+  });
+
   const styles = StyleSheet.create({
+    placeholderHost: {
+      ...StyleSheet.absoluteFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      // above every card layer (their zIndex counts down from 100000)
+      zIndex: 200000,
+      elevation: 30,
+    },
+    placeholderCard: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      borderRadius: PLACEHOLDER_RADIUS,
+      overflow: 'hidden',
+    },
     deck: {
       position: 'relative',
       alignSelf: 'center',

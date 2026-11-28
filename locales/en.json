@@ -610,7 +610,6 @@
     "reverseActive": "Reverse mode: answer first",
     "bravo": "Bravo! You've completed all cards",
     "learnTime": "Time to learn the remaining cards",
-    "loading": "Cards are loading...",
     "answer": "Answer",
     "example": "Example",
     "note": "Note",
@@ -660,7 +659,8 @@
       "emptyNext": "Next review {{when}}: {{count}} cards.",
       "emptyNoReview": "You've learned every card.",
       "ringLabel": "learned rate",
-      "statReviewShort": "Review"
+      "statReviewShort": "Review",
+      "statSwipes": "Swipes"
     },
     "tutorial": {
       "flipTitle": "Flip the card",

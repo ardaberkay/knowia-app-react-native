@@ -112,6 +112,7 @@ export const ICONS = {
   undo: { name: 'arrow-arc-left', weight: 'bold' },
   swipeLeft: { name: 'arrow-arc-left', weight: 'bold' },
   swipeRight: { name: 'arrow-arc-right', weight: 'bold' },
+  swipes: { name: 'hand-swipe-right', weight: 'bold' }, // swipe count on the session summary
   // Study tutorial steps
   tapToFlip: { name: 'hand-tap', weight: 'bold' },
   swipeToLearn: { name: 'hand-swipe-right', weight: 'bold' },

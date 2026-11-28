@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
 import * as BlockService from '../../services/BlockService';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
@@ -136,10 +136,7 @@ export default function BlockedScreen() {
       </View>
 
       {loadingBlocked ? (
-        <View style={styles.loadingContainer}>
-          <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.15} autoPlay loop style={{ width: 160, height: 160 }} />
-          <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-        </View>
+        <DelayedSpinner style={styles.loadingContainer} />
       ) : blockedTab === 'users' ? (
         blockedUsers.length === 0 ? (
           <View style={styles.emptyState}>

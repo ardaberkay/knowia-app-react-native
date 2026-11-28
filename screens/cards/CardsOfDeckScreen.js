@@ -4,7 +4,7 @@ import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { useTranslation } from 'react-i18next';
 import CardListItem from '../../components/lists/CardList';
 import SearchBar from '../../components/tools/SearchBar';
@@ -510,10 +510,7 @@ export default function DeckCardsScreen({ route, navigation }) {
           */}
           <View style={{ flex: 1, minHeight: 0 }}>
             {showFullScreenLoading ? (
-              <View style={styles.loadingContainer}>
-                <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.15} autoPlay loop style={{ width: 160, height: 160 }} />
-                <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-              </View>
+              <DelayedSpinner style={styles.loadingContainer} />
             ) : (
               <FlatList
                 ref={flatListRef}

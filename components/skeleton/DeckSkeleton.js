@@ -1,8 +1,26 @@
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDeckCardSize } from '../ui/DeckUi';
+
+// Loading state for the list screens: the native spinner, shown only once
+// loading has taken longer than `delay` ms. A fast load shows nothing, so the
+// screen never flashes a loader for a split second.
+export const DelayedSpinner = ({ delay = 300, style }) => {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
+
+  return (
+    <View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, style]}>
+      {visible ? <ActivityIndicator /> : null}
+    </View>
+  );
+};
 
 // Shared shimmer for the skeleton screens (DeckSkeleton, DiscoverDecksSkeleton,
 // MyDecksSkeleton): a gradient band sweeping across the box every `duration` ms.

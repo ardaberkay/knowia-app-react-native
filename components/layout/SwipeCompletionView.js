@@ -21,6 +21,7 @@ export const formatFutureReview = (dateString, t) => {
 const ORANGE = '#F98A21';
 const GREEN = '#27AE60';
 const BLUE = '#2F80ED';
+const PURPLE = '#8E5CF7';
 
 // Staggered entrance for the blocks (runs once when the screen appears).
 const enter = (index) => FadeInDown.duration(420).delay(80 + index * 70);
@@ -144,6 +145,9 @@ export default function SwipeCompletionView({
             { key: 'studied', icon: ICONS.stack, color: BLUE, value: studied, label: t('swipeDeck.completion.statStudied', 'Çalışılan') },
             { key: 'learned', icon: ICONS.valid, color: GREEN, value: learned, label: t('swipeDeck.completion.statLearned', 'Öğrenildi') },
             { key: 'review', icon: ICONS.time, color: ORANGE, value: toReview, label: t('swipeDeck.completion.statReviewShort', 'Tekrar') },
+            // every swipe and skip, repeats included: the same card can come back
+            // several times, so this can be more than the cards studied
+            { key: 'swipes', icon: ICONS.swipes, color: PURPLE, value: totalSwipeCount || 0, label: t('swipeDeck.completion.statSwipes', 'Kaydırma') },
           ].map((stat) => (
             <View key={stat.key} style={[styles.statTile, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
               <View style={[styles.statIcon, { backgroundColor: stat.color + '22' }]}>

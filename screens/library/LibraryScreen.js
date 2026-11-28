@@ -21,7 +21,7 @@ import LibraryHeader, { LIBRARY_HEADER_ESTIMATED_HEIGHT, LIBRARY_TABS_BLOCK_HEIG
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 import SearchBar from '../../components/tools/SearchBar';
 import CardListItem from '../../components/lists/CardList';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import DeckList from '../../components/lists/DeckList';
 import { DeckStackCarousel } from '../../components/ui/DeckUi';
 import MyDecksSkeleton from '../../components/skeleton/MyDecksSkeleton';
@@ -590,10 +590,7 @@ export default function LibraryScreen() {
 
   // Yükleniyor ekranı (sadece Favorites için)
   const renderLoading = () => (
-    <View style={styles.loadingContainer}>
-      <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.1} autoPlay loop style={{ width: 160, height: 160 }} />
-      <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-    </View>
+    <DelayedSpinner style={styles.loadingContainer} />
   );
 
   // Favorilerim section header, same look as Home's: plain icon, title,
@@ -832,7 +829,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 200,
     flexDirection: 'column',
-    gap: -65,
   },
   loadingText: {
     fontSize: fontSizes.bodyLarge,

@@ -15,7 +15,7 @@ import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc } 
 import { deleteCard, getCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { LinearGradient } from 'expo-linear-gradient';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ChapterSelector from '../../components/modals/ChapterSelector';
 import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated';
@@ -539,10 +539,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <LottieView source={require('../../assets/animations/flexloader.json')} speed={1.1} autoPlay loop style={{ width: 160, height: 160 }} />
-        <LottieView source={require('../../assets/animations/loaders.json')} speed={1.1} autoPlay loop style={{ width: 100, height: 100, marginTop: -65 }} />
-      </View>
+      <DelayedSpinner style={styles.loadingContainer} />
     );
   }
 
