@@ -292,6 +292,9 @@ export default function AppNavigator() {
                   backgroundColor: 'transparent',
                 },
                 headerTintColor: '#fff', // Geri butonu beyaz olsun
+                // The hero colours the top; no edge effect / shadow line over it
+                headerShadowVisible: false,
+                scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
               })}
             />
             <Stack.Screen

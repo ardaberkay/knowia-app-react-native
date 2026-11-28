@@ -5,7 +5,7 @@ import { Text } from './AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
-import { fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { getCategoryColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
@@ -77,13 +77,13 @@ const CommunityDeckCard = ({
                         </Text>
                     </View>
 
-                    {/* middle: title + subtitle (to_name) */}
+                    {/* middle: name, to_name under it; both in the vertical cards' title style */}
                     <View style={styles.titleArea}>
-                        <Text style={styles.mainTitle} numberOfLines={deck.to_name ? 1 : 2} ellipsizeMode="tail">
+                        <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={deck.to_name ? 1 : 2} ellipsizeMode="tail">
                             {deck.name}
                         </Text>
                         {deck.to_name ? (
-                            <Text style={styles.subTitle} numberOfLines={1} ellipsizeMode="tail">
+                            <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={1} ellipsizeMode="tail">
                                 {deck.to_name}
                             </Text>
                         ) : null}
@@ -186,17 +186,10 @@ const styles = StyleSheet.create({
         gap: 2,
         paddingRight: 8,
     },
-    mainTitle: {
-        fontSize: fontSizes.body,
-        fontFamily: fonts.bold,
-        color: '#FFFFFF',
+    // same as the vertical deck cards' title (typography headline: 15 semibold)
+    deckTitle: {
+        ...typography.styles.headline,
         lineHeight: 20,
-    },
-    subTitle: {
-        fontSize: fontSizes.subhead,
-        fontFamily: fonts.medium,
-        color: 'rgba(255, 255, 255, 0.75)',
-        lineHeight: 18,
     },
     bottomRow: {
         flexDirection: 'row',
