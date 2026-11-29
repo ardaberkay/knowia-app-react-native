@@ -5,7 +5,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
+import { getDefaultHeaderHeight } from '@react-navigation/elements';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
@@ -30,7 +30,8 @@ import { triggerHaptic } from '../../lib/hapticManager';
  *    stays red and the question stays open; after the 3rd wrong pick the
  *    answer is shown. Questions can be read aloud ("Sesli": text hidden until
  *    answered) at an adjustable speed.
- *  - match (Eşini Bul): up to 6 question / answer pairs to pair up.
+ *  - match (Eşini Bul): up to 6 question / answer pairs to pair up. A
+ *    question's misses count; after its 3rd its pair is shown in amber.
  * Score: 100 / 50 / 25 for the 1st / 2nd / 3rd try (0 when shown), plus a
  * bonus for answers right in a row. Nothing scrolls during a game: long texts
  * are cut and open in full from an icon.
@@ -44,6 +45,7 @@ const STREAK_STEP = 20;
 const STREAK_BONUS_MAX = 100;
 const CORRECT = '#27AE60';
 const WRONG = '#EB5757';
+const REVEALED = '#FFB25E'; // answer shown for the user (no points)
 const ORANGE = ['#F98A21', '#FF6B35'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 const OPTION_HEIGHT = 60;
@@ -196,14 +198,57 @@ function useShake() {
   return { shake, style };
 }
 
-/** End of a round (both games). This page may scroll: it can list mistakes. */
-function ResultView({ gradient, title, score, stats, mistakes, onNewRound, onFinish, colors, t, bottom }) {
+/** Mistakes of the round in a sheet (question + right answer). */
+function MistakesSheet({ sheetRef, mistakes, colors, t }) {
+  const { height } = useWindowDimensions();
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.resultContent, { paddingBottom: bottom }]}
-      contentInsetAdjustmentBehavior="automatic"
+    <BottomSheetModal
+      ref={sheetRef}
+      enablePanDownToClose
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
     >
+      <BottomSheetView style={styles.sheetContent}>
+        <View style={styles.sheetHeaderRow}>
+          <Text style={[styles.sheetTitle, { color: colors.text }]} numberOfLines={1}>{t('quiz.mistakes', 'Yanlış yaptıkların')}</Text>
+          <TouchableOpacity
+            onPress={() => sheetRef.current?.dismiss()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('cardDetail.close', 'Kapat')}
+            style={[styles.sheetClose, { backgroundColor: colors.cardBackground }]}
+          >
+            <PhosphorIcon icon={ICONS.close} size={20} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+        <ScrollView style={{ maxHeight: height * 0.65 }} showsVerticalScrollIndicator={false}>
+          <View style={[styles.listCard, { backgroundColor: colors.cardBackground }]}>
+            {mistakes.map((card, i) => (
+              <View
+                key={card.id}
+                style={[styles.mistakeRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+              >
+                <Text style={[styles.mistakeQuestion, { color: colors.text }]}>{card.question}</Text>
+                <View style={styles.mistakeLine}>
+                  <PhosphorIcon icon={ICONS.check} size={14} color={CORRECT} />
+                  <Text style={[styles.mistakeAnswer, { color: colors.subtext }]}>{card.answer}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+}
+
+/**
+ * End of a round (both games), on one screen with nothing to scroll so a new
+ * round is one tap away. The mistakes open in a sheet.
+ */
+function ResultView({ gradient, title, score, stats, mistakes, onNewRound, onFinish, colors, t, topInset, bottom }) {
+  const sheetRef = useRef(null);
+  return (
+    <View style={[styles.resultScreen, { paddingTop: topInset, paddingBottom: bottom }]}>
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.resultCard}>
         <PhosphorIcon icon={ICONS.trophy} size={30} color="rgba(255,255,255,0.9)" />
         <Text style={styles.resultScore}>{score}</Text>
@@ -221,26 +266,22 @@ function ResultView({ gradient, title, score, stats, mistakes, onNewRound, onFin
       </View>
 
       {mistakes.length > 0 ? (
-        <>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('quiz.mistakes', 'Yanlış yaptıkların')}</Text>
-          <View style={[styles.listCard, { backgroundColor: colors.cardBackground }]}>
-            {mistakes.map((card, i) => (
-              <View
-                key={card.id}
-                style={[styles.mistakeRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
-              >
-                <Text style={[styles.mistakeQuestion, { color: colors.text }]} numberOfLines={3}>{card.question}</Text>
-                <View style={styles.mistakeLine}>
-                  <PhosphorIcon icon={ICONS.check} size={14} color={CORRECT} />
-                  <Text style={[styles.mistakeAnswer, { color: colors.subtext }]} numberOfLines={3}>{card.answer}</Text>
-                </View>
-              </View>
-            ))}
+        <Pressable
+          onPress={() => sheetRef.current?.present()}
+          style={({ pressed }) => [styles.mistakesButton, { backgroundColor: colors.cardBackground }, pressed && { opacity: 0.8 }]}
+        >
+          <View style={styles.mistakesIcon}>
+            <PhosphorIcon icon={ICONS.close} size={14} color="#fff" />
           </View>
-        </>
+          <Text style={[styles.mistakesText, { color: colors.text }]} numberOfLines={1}>{t('quiz.mistakes', 'Yanlış yaptıkların')}</Text>
+          <Text style={[styles.mistakesCount, { color: colors.muted }]}>{mistakes.length}</Text>
+          <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
+        </Pressable>
       ) : null}
 
-      <TouchableOpacity style={[styles.primaryButton, styles.resultButton]} activeOpacity={0.85} onPress={onNewRound}>
+      <View style={styles.resultSpacer} />
+
+      <TouchableOpacity style={styles.primaryButton} activeOpacity={0.85} onPress={onNewRound}>
         <LinearGradient colors={ORANGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryButtonGradient}>
           <PhosphorIcon icon={ICONS.repeat} size={18} color="#fff" />
           <Text style={styles.primaryButtonText}>{t('quiz.newRound', 'Yeni tur')}</Text>
@@ -253,7 +294,9 @@ function ResultView({ gradient, title, score, stats, mistakes, onNewRound, onFin
       >
         <Text style={[styles.secondaryButtonText, { color: colors.text }]}>{t('quiz.finish', 'Bitir')}</Text>
       </TouchableOpacity>
-    </ScrollView>
+
+      <MistakesSheet sheetRef={sheetRef} mistakes={mistakes} colors={colors} t={t} />
+    </View>
   );
 }
 
@@ -282,6 +325,7 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
   const askedIdsRef = useRef(new Set());
   const startedAtRef = useRef(Date.now());
   const endedAtRef = useRef(null);
+  const solvingRef = useRef(false); // the current question has been scored
   const { show: showPoints, popup } = usePointsPopup();
   const shakes = [useShake(), useShake(), useShake(), useShake()];
   const pulse = useRef(new Animated.Value(1)).current;
@@ -337,6 +381,7 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
       questions.push({ card, options, correctIndex: options.indexOf(card) });
     }
     questions.forEach((q) => askedIdsRef.current.add(q.card.id));
+    solvingRef.current = false;
     setRound(questions);
     setIndex(0);
     setCutOptions({});
@@ -378,9 +423,11 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
   }, [rate, spoken, question, solved, stop, speak]);
 
   const solve = useCallback((attempts, auto) => {
+    if (solvingRef.current) return;
+    solvingRef.current = true;
     const firstTry = attempts === 0 && !auto;
     const nextStreak = firstTry ? streak + 1 : 0;
-    const points = auto ? 0 : ATTEMPT_POINTS[attempts] + (firstTry ? streakBonus(nextStreak) : 0);
+    const points = auto ? 0 : (ATTEMPT_POINTS[attempts] ?? 0) + (firstTry ? streakBonus(nextStreak) : 0);
     setStreak(nextStreak);
     setBestStreak((b) => Math.max(b, nextStreak));
     setScore((s) => s + points);
@@ -395,7 +442,8 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
   }, [streak, question, showPoints, pulse]);
 
   const handlePick = (i) => {
-    if (!question || solved || wrongPicks.includes(i)) return;
+    // After the 3rd wrong pick the answer is about to show: no more picks.
+    if (!question || solved || solvingRef.current || wrongPicks.includes(i) || wrongPicks.length >= CHOICES - 1) return;
     if (i === question.correctIndex) {
       triggerHaptic('success');
       solve(wrongPicks.length, false);
@@ -411,6 +459,7 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
 
   const handleNext = () => {
     stop();
+    solvingRef.current = false;
     setCutOptions({});
     setWrongPicks([]);
     setSolved(null);
@@ -436,7 +485,8 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
         onFinish={() => navigation.goBack()}
         colors={colors}
         t={t}
-        bottom={insets.bottom + 24}
+        topInset={topInset}
+        bottom={insets.bottom + 12}
       />
     );
   }
@@ -622,12 +672,14 @@ function MatchTile({ text, height, state, onPress, onExpand, shakeStyle, colors,
   const fade = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (state === 'done') Animated.timing(fade, { toValue: 0, duration: 260, delay: 220, useNativeDriver: true }).start();
+    else if (state === 'revealed') Animated.timing(fade, { toValue: 0, duration: 260, delay: 700, useNativeDriver: true }).start();
     else fade.setValue(1);
   }, [state, fade]);
   let tint = null;
   if (state === 'selected') tint = ORANGE[0];
   else if (state === 'wrong') tint = WRONG;
   else if (state === 'done') tint = CORRECT;
+  else if (state === 'revealed') tint = REVEALED;
   const [cut, setCut] = useState(false);
   // A cut text gives one line to the expand icon's row below it.
   const fitLines = Math.max(1, Math.floor((height - 20) / 18));
@@ -636,7 +688,7 @@ function MatchTile({ text, height, state, onPress, onExpand, shakeStyle, colors,
     <Animated.View style={[{ height, opacity: fade }, shakeStyle]}>
       <Pressable
         onPress={onPress}
-        disabled={state === 'done'}
+        disabled={state === 'done' || state === 'revealed'}
         style={({ pressed }) => [
           styles.matchTile,
           { backgroundColor: tint ? tint + '26' : colors.cardBackground, borderColor: tint || 'transparent' },
@@ -675,7 +727,8 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [mistakes, setMistakes] = useState(0);
-  const [misses, setMisses] = useState(() => new Map()); // card id -> wrong pairs it was in
+  const [misses, setMisses] = useState(() => new Map()); // question card id -> wrong answers tried for it
+  const [revealed, setRevealed] = useState(() => new Set()); // pairs shown after 3 misses (no points)
   const [gridHeight, setGridHeight] = useState(0);
   const [now, setNow] = useState(Date.now());
   const askedIdsRef = useRef(new Set());
@@ -700,6 +753,7 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
     setBestStreak(0);
     setMistakes(0);
     setMisses(new Map());
+    setRevealed(new Set());
     startedAtRef.current = Date.now();
     endedAtRef.current = null;
   }, [pool]);
@@ -745,18 +799,20 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
     triggerHaptic('error');
     setStreak(0);
     setMistakes((m) => m + 1);
-    // Both cards of the wrong pair count a miss; after 3 a card is matched
-    // for it (no points), like the shown answer in multiple choice.
-    const nextMisses = new Map(misses);
-    [leftId, rightId].forEach((cardId) => nextMisses.set(cardId, (nextMisses.get(cardId) || 0) + 1));
-    setMisses(nextMisses);
-    const given = [leftId, rightId].filter((cardId) => nextMisses.get(cardId) >= ATTEMPT_POINTS.length);
+    // The miss counts for the question; after its 3rd miss the question's
+    // own pair is shown in amber and leaves (no points), like the shown
+    // answer in Bil Bakalım. The wrongly picked answer just goes back.
+    const missCount = (misses.get(leftId) || 0) + 1;
+    setMisses((prev) => new Map(prev).set(leftId, missCount));
     leftShakes[left.indexOf(leftId)]?.shake();
     rightShakes[right.indexOf(rightId)]?.shake();
     setWrong({ leftId, rightId });
     setTimeout(() => {
       setWrong(null);
-      if (given.length) setDone((prev) => { const next = new Set(prev); given.forEach((cardId) => next.add(cardId)); return next; });
+      if (missCount >= ATTEMPT_POINTS.length) {
+        setRevealed((prev) => new Set(prev).add(leftId));
+        setDone((prev) => new Set(prev).add(leftId));
+      }
     }, 450);
   };
 
@@ -773,14 +829,15 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
         stats={[
           { label: t('quiz.mistakesCount', 'Hata'), value: mistakes },
           { label: t('quiz.bestStreak', 'En uzun seri'), value: bestStreak },
-          { label: t('quiz.time', 'Süre'), value: formatTime(endedAtRef.current - startedAtRef.current) },
+          { label: t('quiz.time', 'Süre'), value: formatTime((endedAtRef.current || Date.now()) - startedAtRef.current) },
         ]}
         mistakes={missed}
         onNewRound={startRound}
         onFinish={() => navigation.goBack()}
         colors={colors}
         t={t}
-        bottom={insets.bottom + 24}
+        topInset={topInset}
+        bottom={insets.bottom + 12}
       />
     );
   }
@@ -789,6 +846,7 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
   const gap = 10;
   const tileHeight = Math.min(96, Math.max(52, gridHeight ? (gridHeight - gap * (rows - 1)) / rows : 72));
   const tileState = (side, id) => {
+    if (revealed.has(id)) return 'revealed';
     if (done.has(id)) return 'done';
     if (wrong && (side === 'left' ? wrong.leftId : wrong.rightId) === id) return 'wrong';
     if (selected?.side === side && selected.id === id) return 'selected';
@@ -842,9 +900,11 @@ export default function DeckQuizScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  // iOS: the header is see-through and the game does not scroll, so it starts below it.
-  const topInset = Platform.OS === 'ios' ? headerHeight + 8 : 12;
+  const windowSize = useWindowDimensions();
+  // iOS: the header is see-through and the game does not scroll. Its standard
+  // height is known on the first frame; a measured one arrived a moment late
+  // and the content slid down. Android's header is opaque (content starts below).
+  const topInset = Platform.OS === 'ios' ? getDefaultHeaderHeight(windowSize, false, insets.top) + 8 : 12;
   const { session } = useAuth();
   const userId = session?.user?.id;
   const [pool, setPool] = useState(null);
@@ -1179,9 +1239,6 @@ const styles = StyleSheet.create({
   nextButton: {
     marginTop: 4,
   },
-  resultButton: {
-    marginTop: 20,
-  },
 
   // Matching
   matchHint: {
@@ -1285,9 +1342,52 @@ const styles = StyleSheet.create({
   },
 
   // Result
-  resultContent: {
+  resultScreen: {
+    flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 12,
+  },
+  resultSpacer: {
+    flex: 1,
+    minHeight: 16,
+  },
+  mistakesButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+  },
+  mistakesIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderCurve: 'continuous',
+    backgroundColor: WRONG,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mistakesText: {
+    flex: 1,
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
+  },
+  mistakesCount: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+  },
+  sheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 14,
+    paddingBottom: 12,
+  },
+  sheetTitle: {
+    flex: 1,
+    ...typography.styles.title3,
   },
   resultCard: {
     borderRadius: 28,
@@ -1334,16 +1434,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     marginTop: 2,
   },
-  sectionTitle: {
-    ...typography.styles.title3,
-    marginTop: 24,
-    marginBottom: 10,
-  },
   listCard: {
     borderRadius: 26,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    marginBottom: 20,
   },
   mistakeRow: {
     paddingVertical: 12,
