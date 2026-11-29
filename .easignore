@@ -18,3 +18,6 @@ dist/
 supabase/.temp/
 knowia_schema.sql
 knowia_plan.md
+
+# Not needed to build the app (SQL, edge functions)
+supabase/
