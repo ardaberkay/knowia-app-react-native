@@ -176,10 +176,12 @@ function usePointsPopup() {
     anim.setValue(0);
     Animated.timing(anim, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [anim]);
-  const style = {
+  // Made once: new interpolations on every render would rebuild the native
+  // animation nodes each time the game re-renders.
+  const style = useMemo(() => ({
     opacity: anim.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
     transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [0, -22] }) }],
-  };
+  }), [anim]);
   return { show, popup: { text, style } };
 }
 
@@ -194,8 +196,23 @@ function useShake() {
       Animated.timing(value, { toValue: 0, duration: 50, useNativeDriver: true }),
     ]).start();
   }, [value]);
-  const style = { transform: [{ translateX: value.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] };
+  const style = useMemo(
+    () => ({ transform: [{ translateX: value.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) }] }),
+    [value]
+  );
   return { shake, style };
+}
+
+// The running time of a round, ticking on its own: the board around it
+// doesn't re-render every second. Rendered inside the score bar's text.
+function RoundClock({ startedAtRef, running }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  return formatTime(Date.now() - startedAtRef.current);
 }
 
 /** Mistakes of the round in a sheet (question + right answer). */
@@ -730,7 +747,6 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
   const [misses, setMisses] = useState(() => new Map()); // question card id -> wrong answers tried for it
   const [revealed, setRevealed] = useState(() => new Set()); // pairs shown after 3 misses (no points)
   const [gridHeight, setGridHeight] = useState(0);
-  const [now, setNow] = useState(Date.now());
   const askedIdsRef = useRef(new Set());
   const startedAtRef = useRef(Date.now());
   const endedAtRef = useRef(null);
@@ -762,12 +778,7 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
 
   const finished = pairs.length > 0 && done.size === pairs.length;
   useEffect(() => {
-    if (finished) {
-      if (!endedAtRef.current) endedAtRef.current = Date.now();
-      return undefined;
-    }
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    if (finished && !endedAtRef.current) endedAtRef.current = Date.now();
   }, [finished]);
 
   const byId = useMemo(() => new Map(pairs.map((c) => [c.id, c])), [pairs]);
@@ -856,7 +867,7 @@ function MatchGame({ pool, scopeLabel, gradient, colors, t, navigation, insets, 
   return (
     <View style={[styles.game, { paddingTop: topInset, paddingBottom: insets.bottom + 12 }]}>
       <ScoreBar
-        left={`${done.size}/${rows} · ${formatTime(now - startedAtRef.current)}`}
+        left={<>{`${done.size}/${rows} · `}<RoundClock startedAtRef={startedAtRef} running={!finished} /></>}
         score={score}
         streak={streak}
         popup={popup}

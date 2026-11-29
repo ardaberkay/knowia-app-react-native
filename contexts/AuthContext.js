@@ -42,11 +42,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    console.log('AuthContext useEffect çalıştı');
-    
-    // 1. MEVCUT OTURUMU KONTROL ET (Senin Kodun)
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      console.log('Session check sonucu:', session ? 'oturum var' : 'oturum yok', error?.message ?? '');
+    // 1. MEVCUT OTURUMU KONTROL ET
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       const currentUserId = session?.user?.id || null;
       currentUserIdRef.current = currentUserId;
@@ -59,9 +56,8 @@ export function AuthProvider({ children }) {
       setLoading(false);
     });
 
-    // 2. OTURUM DEĞİŞİKLİKLERİNİ DİNLE (Senin Kodun)
+    // 2. OTURUM DEĞİŞİKLİKLERİNİ DİNLE
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log('Auth state change:', _event, session ? 'oturum var' : 'oturum yok');
       const currentUserId = session?.user?.id || null;
       // Signed out, or a different account signed in: drop every cached list
       // so nothing of the previous user is shown (B6).
@@ -128,53 +124,37 @@ export function AuthProvider({ children }) {
     };
   }, [touchLastActive]);
 
-  // Login fonksiyonu
+  // Login fonksiyonu (last_active_at: the SIGNED_IN event above writes it)
   const login = async (email, password) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
       if (error) throw error;
-      if (data?.user?.id) {
-        await touchLastActive(data.user.id);
-      }
       return { error: null };
     } catch (error) {
       return { error };
     }
   };
 
-// Register fonksiyonu
-const register = async (email, password) => {
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: OAUTH_REDIRECT
-      }
-    });
-
-    if (error) {
-      console.log("SUPABASE SIGNUP ERROR FULL:", error);
-      throw error;
+  // Register fonksiyonu
+  const register = async (email, password) => {
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: OAUTH_REDIRECT
+        }
+      });
+      if (error) throw error;
+      return { error: null };
+    } catch (error) {
+      return { error };
     }
+  };
 
-    console.log("SIGNUP:", data?.user ? "kullanıcı oluşturuldu" : "kullanıcı yok");
-    return { error: null };
-  } catch (error) {
-    console.log("CATCH ERROR:", {
-      message: error.message,
-      status: error.status,
-      code: error.code,
-      details: error.details,
-    });
-
-    return { error };
-  }
-};
-  
 
   // Logout fonksiyonu
   const logout = async () => {
@@ -187,11 +167,11 @@ const register = async (email, password) => {
     }
   };
 
-  // Google ile giriş fonksiyonu
+  // Google ile giriş fonksiyonu. A failure comes back as { error }; the
+  // sign-in screen shows the message (one alert, not two).
   const signInWithGoogle = async () => {
     oauthInProgressRef.current = true;
     try {
-      console.log('Supabase Google OAuth başlatılıyor...');
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -226,46 +206,29 @@ const register = async (email, password) => {
       }
       return { error: null };
     } catch (error) {
-      console.log('Supabase OAuth catch bloğu:', error);
-      Alert.alert(i18n.t('login.error', 'Hata'), i18n.t('common.unexpectedError', 'Beklenmeyen bir hata oluştu.'));
       return { error };
     } finally {
       oauthInProgressRef.current = false;
     }
   };
 
+  // Apple: the system sheet (Face ID / Touch ID), then its identity token to
+  // Supabase. Closing the sheet comes back as ERR_REQUEST_CANCELED.
   const signInWithApple = async () => {
     try {
-      console.log('Native Apple Login başlatılıyor...');
-  
-      // 1. ADIM: Telefonun kendi FaceID/TouchID ekranını açıyoruz
       const credential = await AppleAuthentication.signInAsync({
         requestedScopes: [
           AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
           AppleAuthentication.AppleAuthenticationScope.EMAIL,
         ],
       });
-  
-      console.log('Apple onayladı, Supabase ile eşleştiriliyor...');
-  
-      // 2. ADIM: Apple'dan gelen o güvenli bileti (identityToken) Supabase'e veriyoruz
       const { data, error } = await supabase.auth.signInWithIdToken({
         provider: 'apple',
         token: credential.identityToken,
       });
-  
       if (error) throw error;
-  
-      console.log('Giriş başarılı!');
       return { data, error: null };
-  
     } catch (error) {
-      // Kullanıcı FaceID ekranını çarpıdan kapatırsa buraya düşer
-      if (error.code === 'ERR_REQUEST_CANCELED') {
-        console.log('Kullanıcı giriş yapmaktan vazgeçti.');
-      } else {
-        console.log('Native Apple Login hatası:', error);
-      }
       return { error };
     }
   };
@@ -274,19 +237,6 @@ const register = async (email, password) => {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: RESET_REDIRECT,
-      });
-      if (error) throw error;
-      return { error: null };
-    } catch (error) {
-      return { error };
-    }
-  };
-
-  // Yeni şifre belirleme fonksiyonu
-  const updatePassword = async (newPassword) => {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword
       });
       if (error) throw error;
       return { error: null };
@@ -304,7 +254,6 @@ const register = async (email, password) => {
     signInWithGoogle,
     signInWithApple,
     resetPasswordForEmail,
-    updatePassword,
     isRecoveryMode,
     setIsRecoveryMode,
   };

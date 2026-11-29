@@ -54,12 +54,13 @@ export default function LoginScreen({ navigation }) {
       const { error } = await login(email, password);
       if (error) throw error;
     } catch (error) {
-      // Hata mesajını veya kodunu kontrol ediyoruz
+      // Hata mesajını veya kodunu kontrol ediyoruz (a network failure may come without a message)
       let errorMessage = t('login.error_generic', 'Bir hata oluştu');
+      const message = String(error?.message || '');
 
-      if (error.message === 'Invalid login credentials' || error.status === 400) {
+      if (message === 'Invalid login credentials' || error?.status === 400) {
         errorMessage = t('login.invalid_credentials', 'E-posta veya şifre hatalı.');
-      } else if (error.message.includes('network')) {
+      } else if (message.toLowerCase().includes('network')) {
         errorMessage = t('login.network_error', 'İnternet bağlantınızı kontrol edin.');
       }
 
@@ -73,16 +74,11 @@ export default function LoginScreen({ navigation }) {
     if (loading) return;
 
     try {
-      console.log('Google girişi başlatılıyor...');
       setLoading(true);
       const { error } = await signInWithGoogle();
-      console.log('Google girişi yanıtı:', error ? 'Hata var' : 'Başarılı');
-      if (error) {
-        console.log('Google giriş hatası:', error.message);
-        throw error;
-      }
+      if (error) throw error;
     } catch (error) {
-      console.log('Google giriş catch bloğu:', error);
+      console.error('Google sign-in failed:', error?.message || error);
       Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
     } finally {
       setLoading(false);
@@ -91,26 +87,15 @@ export default function LoginScreen({ navigation }) {
 
   const handleAppleLogin = async () => {
     if (loading) return;
-  
+
     try {
-      console.log('Apple girişi başlatılıyor...');
       setLoading(true);
-      
       const { error } = await signInWithApple();
-      
-      if (error) {
-        console.log('Apple giriş hatası:', error.message);
-        throw error;
-      }
-      
-      console.log('Apple girişi başarılı, yönlendirme bekleniyor...');
-  
+      if (error) throw error;
     } catch (error) {
-      console.log('Apple giriş catch bloğu:', error);
-      
-      // 🔥 Sadece kullanıcı gerçekten bir hata yaşarsa Alert göster, 
-      // kendi isteğiyle pencereyi kapattıysa sessizce işlemi bitir.
-      if (error.code !== 'ERR_REQUEST_CANCELED') {
+      // Closing Apple's sheet is not an error: no alert.
+      if (error?.code !== 'ERR_REQUEST_CANCELED') {
+        console.error('Apple sign-in failed:', error?.message || error);
         Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
       }
     } finally {

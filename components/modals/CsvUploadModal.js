@@ -138,10 +138,8 @@ export default function CsvUploadModal({
 
       if (matchedField) {
         columnMap[matchedField] = index;
-        console.log(`Header matched: "${header}" -> "${cleanHeader}" (normalized: "${normalizedHeader}") -> field: "${matchedField}"`);
       } else {
         ignoredColumns.push({ column: header, index: index + 1, reason: t('common.unDefinedField', 'Tanımlanmamış alan') });
-        console.log(`Header ignored: "${header}" -> "${cleanHeader}" (normalized: "${normalizedHeader}") (no match in VALID_FIELDS)`);
       }
     });
     return { columnMap, ignoredColumns };
@@ -246,10 +244,15 @@ export default function CsvUploadModal({
   const handleDownloadTemplate = async () => {
     const csvContent = 'soru,cevap,ornek,not,görsel\nBook,Kitap,i am reading a book,Buk seklinde okunur,book\nKnowledge,Bilgi,Knowledge is power.,Bilgi guctur,https://flagcdn.com/w1280/it.png';
     const fileUri = FileSystem.documentDirectory + 'ornek_kartlar.csv';
-    await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' });
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(fileUri);
-    } else {
+    try {
+      await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri);
+      } else {
+        showError(t('addCard.errorUpload', 'Paylaşım desteklenmiyor'));
+      }
+    } catch (e) {
+      console.error('CSV template share failed:', e?.message || e);
       showError(t('addCard.errorUpload', 'Paylaşım desteklenmiyor'));
     }
   };
