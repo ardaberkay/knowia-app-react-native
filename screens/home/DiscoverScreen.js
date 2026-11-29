@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import DeckList from '../../components/lists/DeckList';
 import DiscoverDecksSkeleton from '../../components/skeleton/DiscoverDecksSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDiscoverDecks } from '../../services/DeckService';
+import { getDiscoverDecks, peekDiscoverDecks, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
@@ -84,8 +84,11 @@ export default function DiscoverScreen() {
   // Trend and Yeni always load "all": the window only applies to the others.
   const effectiveTimeFilter = TABS_WITH_TIME_FILTER.has(activeTab) ? timeFilter : 'all';
   const [refreshing, setRefreshing] = useState(false);
-  const [loadedTabs, setLoadedTabs] = useState(new Set());
-  const [decksMap, setDecksMap] = useState({ trend: [], unique: [], favorites: [], new: [] });
+  // The last Trend list (cache, no request) shows on the first frame instead of
+  // the skeleton; the effect below refreshes it as before.
+  const [peekedTrend] = useState(() => peekDiscoverDecks(userId, 'trend', 'all', 50));
+  const [loadedTabs, setLoadedTabs] = useState(() => new Set(peekedTrend ? ['trend'] : []));
+  const [decksMap, setDecksMap] = useState(() => ({ trend: peekedTrend || [], unique: [], favorites: [], new: [] }));
   const loadDecksTimeoutRef = useRef(null);
 
   const previousTimeFilterRef = useRef(effectiveTimeFilter);
@@ -153,12 +156,7 @@ export default function DiscoverScreen() {
     let decks = decksMap[activeTab] || [];
     // "Beğenilen" lists only decks someone (other than the owner) favourited.
     if (activeTab === 'favorites') decks = decks.filter((deck) => Number(deck.favorite_count) > 0);
-    return decks.map((deck) => {
-      if (deck.is_admin_created) {
-        return { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } };
-      }
-      return deck;
-    });
+    return decks.map(withKnowiaAuthor);
   }, [activeTab, decksMap]);
 
   const handleDeckPress = (deck) => {

@@ -10,7 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import SearchBar from '../../components/tools/SearchBar';
 import DeckList from '../../components/lists/DeckList';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDecksByCategory } from '../../services/DeckService';
+import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, removeFavoriteDeck, getFavoriteDeckIds } from '../../services/FavoriteService';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { typography, fontSizes, fonts } from '../../theme/typography';
@@ -209,21 +209,7 @@ export default function CategoryDeckListScreen({ route }) {
     }
   };
 
-  const visibleDecks = useMemo(() => (
-    decks.map((deck) => {
-      if (deck.is_admin_created) {
-        return {
-          ...deck,
-          profiles: {
-            ...deck.profiles,
-            username: 'Knowia',
-            image_url: null,
-          },
-        };
-      }
-      return deck;
-    })
-  ), [decks]);
+  const visibleDecks = useMemo(() => decks.map(withKnowiaAuthor), [decks]);
 
   const handleDeckPress = (deck) => {
     navigation.navigate('DeckDetail', { deck });

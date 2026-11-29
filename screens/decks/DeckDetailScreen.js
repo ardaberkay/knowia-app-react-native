@@ -6,7 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats } from '../../services/DeckService';
+import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats, withKnowiaAuthor } from '../../services/DeckService';
 import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +103,8 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Also records the real header height for the next screens (swipe etc.).
   const headerHeight = useStableHeaderHeight();
   const listBottomInset = useListBottomInset();
-  const [deck, setDeck] = useState(() => route.params?.deck);
+  // Official decks show Knowia as the author from the first frame.
+  const [deck, setDeck] = useState(() => withKnowiaAuthor(route.params?.deck));
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
@@ -303,19 +304,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     ]).start();
   }, [heroAnim, statsAnim, cardsAnim]);
 
-  // Initial deck verisi için is_admin_created kontrolü
-  useEffect(() => {
-    if (deck?.is_admin_created && deck?.profiles) {
-      setDeck((prev) => {
-        if (!prev?.profiles) return prev;
-        return {
-          ...prev,
-          profiles: { ...prev.profiles, username: 'Knowia', image_url: null },
-        };
-      });
-    }
-  }, []); // Sadece mount'ta çalış
-
   if (!deck) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -387,9 +375,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       let isActive = true;
 
       const run = async () => {
-        await fetchProgressFromAPI(false);
-        if (!isActive || !canApplyDetailState()) return;
-
+        // the totals, the deck and the favourite state are independent: all at once
+        fetchProgressFromAPI(false);
         try {
           const [freshDeck, favIds] = await Promise.all([
             getDeckById(deck.id),
@@ -398,11 +385,8 @@ export default function DeckDetailScreen({ route, navigation }) {
           if (!isActive || !canApplyDetailState()) return;
           const isFav = userId ? favIds.includes(deck.id) : false;
           if (freshDeck) {
-            if (freshDeck.is_admin_created && freshDeck.profiles) {
-              freshDeck.profiles = { ...freshDeck.profiles, username: 'Knowia', image_url: null };
-            }
             freshDeck.is_favorite = isFav;
-            setDeck(freshDeck);
+            setDeck(withKnowiaAuthor(freshDeck));
             setCategoryInfo(freshDeck.categories);
             setIsShared(freshDeck.is_shared || false);
           }
@@ -432,11 +416,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       ]);
 
       if (deckData) {
-        if (deckData.is_admin_created && deckData.profiles) {
-          deckData.profiles = { ...deckData.profiles, username: 'Knowia', image_url: null };
-        }
         if (canApplyDetailState()) {
-          setDeck(deckData);
+          setDeck(withKnowiaAuthor(deckData));
           setCategoryInfo(deckData.categories);
           setIsFavorite(uid ? favDeckIds.includes(deck.id) : false);
         }
@@ -640,12 +621,10 @@ export default function DeckDetailScreen({ route, navigation }) {
 
   const navigateToSwipeDeck = useCallback(
     async (chapter) => {
-      try {
-        if (userId) {
-          await insertDeckStats(deck.id, userId);
-        }
-      } catch (error) {
-        console.log('Deck stats log error:', error);
+      // "Started this deck" is written in the background: the session doesn't
+      // need it, and waiting for it held the swipe screen back one round trip.
+      if (userId) {
+        insertDeckStats(deck.id, userId).catch((error) => console.log('Deck stats log error:', error));
       }
       const chapterParam = chapter?.id === 'action' ? undefined : chapter;
       navigation.navigate('SwipeDeck', { deck, chapter: chapterParam });

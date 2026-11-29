@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from 'react';
 import { StyleSheet, View, TouchableOpacity, ScrollView, Image, RefreshControl, Pressable, Animated } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfile } from '../../contexts/ProfileContext';
-import { getDecksByCategory } from '../../services/DeckService';
+import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { qk, STALE } from '../../lib/queryClient';
 import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
@@ -225,9 +225,9 @@ export default function HomeScreen() {
     }
   };
 
-  const handleDeckPress = (deck) => {
+  const handleDeckPress = useCallback((deck) => {
     navigation.navigate('DeckDetail', { deck });
-  };
+  }, [navigation]);
 
   // The hero button continues the most recently studied deck (Discover when
   // there is none), so its label follows that, not today's count. The list
@@ -306,6 +306,13 @@ export default function HomeScreen() {
       processingDecksRef.current.delete(deckId);
     }
   };
+
+  // Stable for the memoised cards; always runs the latest handleToggleFavorite.
+  const toggleFavoriteRef = useRef(handleToggleFavorite);
+  useLayoutEffect(() => {
+    toggleFavoriteRef.current = handleToggleFavorite;
+  });
+  const onToggleFavorite = useCallback((deckId) => toggleFavoriteRef.current(deckId), []);
 
   const renderHeroHeader = () => {
     return (
@@ -559,17 +566,7 @@ export default function HomeScreen() {
             snapToAlignment="start"
           >
             {limitedDecks.map((deck) => {
-              // is_admin_created kontrolü - tüm kategoriler için geçerli
-              const modifiedDeck = deck.is_admin_created
-                ? {
-                  ...deck,
-                  profiles: {
-                    ...deck.profiles,
-                    username: 'Knowia',
-                    image_url: null, // logoasil.png kullanılacak
-                  },
-                }
-                : deck;
+              const modifiedDeck = withKnowiaAuthor(deck);
 
               const isFav = favoriteDecks.some(
                 (fav) => (fav.id || fav.deck_id || fav) === deck.id
@@ -583,7 +580,7 @@ export default function HomeScreen() {
                   typography={typography}
                   onPress={handleDeckPress}
                   isFavorite={isFav}
-                  onToggleFavorite={() => handleToggleFavorite(deck.id)}
+                  onToggleFavorite={onToggleFavorite}
                 />
               ) : (
                 <DeckCard
@@ -594,7 +591,7 @@ export default function HomeScreen() {
                   variant={category === 'inProgressDecks' ? 'inProgress' : 'default'}
                   onPress={handleDeckPress}
                   isFavorite={isFav}
-                  onToggleFavorite={() => handleToggleFavorite(deck.id)}
+                  onToggleFavorite={onToggleFavorite}
                 />
               );
             })}

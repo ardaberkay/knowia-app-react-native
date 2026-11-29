@@ -18,17 +18,23 @@ export async function getCurrentUserProfile(userId) {
   return data;
 }
 
-/**
- * Kullanıcının son aktif olduğu zamanı günceller.
- * @param {string} userId - profiles tablosundaki kullanıcı id'si
- */
+// profiles.last_active_at = "last seen" for the dashboard; nothing in the app
+// or in the server rules reads it (reminders use user_daily_activity). It was
+// written on every Home focus; now at most once per 15 minutes per app run.
+const LAST_ACTIVE_MIN_INTERVAL_MS = 15 * 60 * 1000;
+let lastActiveWrite = { userId: null, at: 0 };
+
 export async function updateLastActiveAt(userId) {
-  const now = new Date().toISOString();
+  if (!userId) return;
+  const nowMs = Date.now();
+  if (lastActiveWrite.userId === userId && nowMs - lastActiveWrite.at < LAST_ACTIVE_MIN_INTERVAL_MS) return;
+  lastActiveWrite = { userId, at: nowMs };
   const { error } = await supabase
     .from('profiles')
-    .update({ last_active_at: now })
+    .update({ last_active_at: new Date(nowMs).toISOString() })
     .eq('id', userId);
   if (error) {
+    lastActiveWrite = { userId: null, at: 0 }; // try again next time
     console.error('last_active_at güncellenemedi:', error.message);
   }
 }

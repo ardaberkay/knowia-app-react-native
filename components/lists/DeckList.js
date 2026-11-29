@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Animated, RefreshControl, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Image } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
@@ -104,6 +104,8 @@ const DeckCard = React.memo(
     useEffect(() => {
       setLocalFavorite(isInitiallyFavorite);
     }, [isInitiallyFavorite]);
+
+    const handlePress = () => onPress(deck);
 
     const handleFavoritePress = () => {
       triggerHaptic('medium');
@@ -298,7 +300,7 @@ const DeckCard = React.memo(
     return (
       <TouchableOpacity
         activeOpacity={0.93}
-        onPress={onPress}
+        onPress={handlePress}
         style={[
           cardStyle,
           {
@@ -497,6 +499,22 @@ const DeckList = ({
     []
   );
 
+  // The screens pass new handler functions on every render; the cards get
+  // stable ones that call the latest, so a typed letter or a parent update
+  // doesn't redraw every memoised card on screen.
+  const handlersRef = useRef({ onPressDeck, onToggleFavorite });
+  useLayoutEffect(() => {
+    handlersRef.current = { onPressDeck, onToggleFavorite };
+  });
+  const pressDeck = useCallback((deck) => handlersRef.current.onPressDeck?.(deck), []);
+  const toggleFavorite = useCallback((deckId) => handlersRef.current.onToggleFavorite?.(deckId), []);
+
+  // Fixed style objects (a new one per render breaks the card's memo)
+  const marginStyles = useMemo(() => ({
+    first: { marginRight: responsiveSpacing.cardMargin },
+    second: { marginLeft: responsiveSpacing.cardMargin },
+  }), [responsiveSpacing]);
+
   const isFavorite = useCallback(
     (deck) =>
       deck.is_favorite === true ||
@@ -600,12 +618,8 @@ const DeckList = ({
             <DeckCard
               key={`${deck.id}_${idx}`}
               deck={deck}
-              onPress={() =>
-                onPressDeck(deck)
-              }
-              onToggleFavorite={
-                onToggleFavorite
-              }
+              onPress={pressDeck}
+              onToggleFavorite={toggleFavorite}
               isInitiallyFavorite={
                 isFavorite(deck)
               }
@@ -626,15 +640,7 @@ const DeckList = ({
               marginStyle={
                 row.items.length === 1
                   ? undefined
-                  : idx === 0
-                    ? {
-                      marginRight:
-                        responsiveSpacing.cardMargin,
-                    }
-                    : {
-                      marginLeft:
-                        responsiveSpacing.cardMargin,
-                    }
+                  : idx === 0 ? marginStyles.first : marginStyles.second
               }
               iconDimensions={
                 categoryIconDimensions
@@ -660,8 +666,9 @@ const DeckList = ({
     [
       renderLeadingItem,
       responsiveSpacing,
-      onPressDeck,
-      onToggleFavorite,
+      marginStyles,
+      pressDeck,
+      toggleFavorite,
       isFavorite,
       colors,
       cardVariant,
@@ -682,10 +689,8 @@ const DeckList = ({
             deck={deck}
             colors={colors}
             typography={typography}
-            onPress={onPressDeck}
-            onToggleFavorite={
-              onToggleFavorite
-            }
+            onPress={pressDeck}
+            onToggleFavorite={toggleFavorite}
             isFavorite={isFavorite(deck)}
           />
         ))}
@@ -693,8 +698,8 @@ const DeckList = ({
     ),
     [
       colors,
-      onPressDeck,
-      onToggleFavorite,
+      pressDeck,
+      toggleFavorite,
       isFavorite,
     ]
   );

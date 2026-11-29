@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { getCachedBlockedAndHidden } from './BlockService';
-import { invalidateCache, cachedQuery } from './CacheService';
+import { invalidateCache, cachedQuery, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 import { getFavoriteDeckIds } from './FavoriteService';
 import { removeUnusedCardImages } from './StorageService';
@@ -245,10 +245,12 @@ export const updateDeck = async (deckId, userId, payload) => {
 
 /**
  * Bir desteye ait dil id listesini döndürür (decks_languages tablosundan).
+ * Cached like the deck itself: the key starts with deck_detail_<id>, so a deck
+ * edit (which invalidates that prefix) refreshes it too.
  * @param {string} deckId - Deste id
  * @returns {Promise<string[]>} language_id listesi
  */
-export const getDeckLanguages = async (deckId) => {
+export const getDeckLanguages = async (deckId, forceRefresh = false) => cachedQuery(`deck_detail_${deckId}_languages`, async () => {
   const { data, error } = await supabase
     .from('decks_languages')
     .select('language_id, side')
@@ -260,7 +262,7 @@ export const getDeckLanguages = async (deckId) => {
     .slice()
     .sort((a, b) => sideRank(a.side) - sideRank(b.side))
     .map((row) => row.language_id);
-};
+}, { staleTime: STALE.SHARED, force: forceRefresh });
 
 /**
  * Speech languages of a deck's two card faces, as lowercase codes ('en').
@@ -330,10 +332,36 @@ const transformRpcDeck = (d) => ({
   unique_started_count: d.unique_started_count,
 });
 
+// Official decks show Knowia as the author (no profile photo). One display
+// copy per deck object: lists that map the same data again (a re-render, a
+// favourite toggled on another deck) hand the memoised cards the same object.
+const knowiaDeckCopies = new WeakMap();
+export const withKnowiaAuthor = (deck) => {
+  if (!deck?.is_admin_created) return deck;
+  let copy = knowiaDeckCopies.get(deck);
+  if (!copy) {
+    copy = { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } };
+    knowiaDeckCopies.set(deck, copy);
+  }
+  return copy;
+};
+export const withKnowiaAuthors = (decks) => (decks || []).map(withKnowiaAuthor);
+
+const discoverKey = (userId, tab, timeFilter, limit) => `discover_v3_${userId}_${tab}_${timeFilter}_${limit}`;
+
+/** Last loaded Discover list (even if stale), or null. No request. */
+export const peekDiscoverDecks = (userId, tab = 'trend', timeFilter = 'all', limit = 50) => {
+  if (!userId) return null;
+  const decks = peekCachedQuery(discoverKey(userId, tab, timeFilter, limit));
+  if (!decks) return null;
+  const favIds = new Set(peekCachedQuery(`fav_deck_ids_${userId}`) || []);
+  return decks.map((d) => ({ ...d, is_favorite: favIds.has(d.id) }));
+};
+
 export const getDiscoverDecks = async (userId, tab = 'trend', timeFilter = 'all', limit = 50, forceRefresh = false) => {
   const sortBy = TAB_TO_SORT_BY[tab] || 'popular';
   // v3: key carries the user (the list leaves out decks of users they blocked / decks they hid).
-  const decks = await cachedQuery(`discover_v3_${userId}_${tab}_${timeFilter}_${limit}`, async () => {
+  const decks = await cachedQuery(discoverKey(userId, tab, timeFilter, limit), async () => {
     const [blockedIds, hiddenIds] = await getCachedBlockedAndHidden(userId);
     const { data, error } = await supabase.rpc('get_discover_decks', {
       p_sort_by: sortBy,

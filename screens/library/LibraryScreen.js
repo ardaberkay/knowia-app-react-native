@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { getDecksByCategory, getLibrarySummary } from '../../services/DeckService';
+import { getDecksByCategory, getLibrarySummary, withKnowiaAuthor, withKnowiaAuthors } from '../../services/DeckService';
 import { qk, STALE } from '../../lib/queryClient';
 import { deleteCard } from '../../services/CardService';
 import { getFavoriteDecks, getFavoriteCards, peekFavoriteDecks, peekFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
@@ -41,10 +41,6 @@ const FAVORITE_CARDS_PREVIEW_COUNT = 5;
 // First pages the Favorilerim tab loads (and finds in the cache next time).
 const FAVORITE_DECKS_PAGE_SIZE = 50;
 const FAVORITE_CARDS_PAGE_SIZE = 20;
-// Official decks show as Knowia (no profile photo).
-const withKnowiaProfile = (decks) => (decks || []).map((deck) => (deck.is_admin_created
-  ? { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } }
-  : deck));
 const withStatus = (cards) => (cards || []).map((card) => ({ ...card, status: card.status || 'new' }));
 const favoritedAt = (item) => new Date(item.favorited_at || item.created_at || 0).getTime();
 const sortByFavoritedAt = (items) => items.slice().sort((a, b) => favoritedAt(b) - favoritedAt(a));
@@ -93,7 +89,7 @@ export default function LibraryScreen() {
   const [peekedFavorites] = useState(() => {
     const decks = peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE);
     const cards = peekFavoriteCards(userId, FAVORITE_CARDS_PAGE_SIZE);
-    return decks && cards ? { decks: withKnowiaProfile(decks), cards: withStatus(cards) } : null;
+    return decks && cards ? { decks: withKnowiaAuthors(decks), cards: withStatus(cards) } : null;
   });
   const [favoriteDecks, setFavoriteDecks] = useState(() => peekedFavorites?.decks || []);
   const [favoritesLoading, setFavoritesLoading] = useState(() => !peekedFavorites);
@@ -267,7 +263,7 @@ export default function LibraryScreen() {
         getFavoriteDecks(userId, { page: 0, limit: FAVORITE_DECKS_PAGE_SIZE, forceRefresh }),
         getFavoriteCards(userId, 0, FAVORITE_CARDS_PAGE_SIZE, forceRefresh, 'original', null),
       ]);
-      setFavoriteDecks(withKnowiaProfile(decks));
+      setFavoriteDecks(withKnowiaAuthors(decks));
       // status comes with the rows (list_favorite_cards RPC)
       const cardsWithProgress = withStatus(cards);
 
@@ -311,9 +307,7 @@ export default function LibraryScreen() {
     patchMyDeck(deckId, { is_favorite: true });
     const deckToAdd = myDecks.find(d => d.id === deckId);
     if (deckToAdd) {
-      const modified = deckToAdd.is_admin_created
-        ? { ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString(), profiles: { ...deckToAdd.profiles, username: 'Knowia', image_url: null } }
-        : { ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString() };
+      const modified = withKnowiaAuthor({ ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString() });
       setFavoriteDecks(prev => [modified, ...prev]);
     }
     try {

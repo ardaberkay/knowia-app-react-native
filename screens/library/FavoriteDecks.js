@@ -12,6 +12,7 @@ import DeckList from '../../components/lists/DeckList';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { ICONS } from '../../theme/icons';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
+import { withKnowiaAuthors } from '../../services/DeckService';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 
 // First page size of this list (also its cache key).
@@ -27,9 +28,7 @@ export default function FavoriteDecks() {
 
   // Last seen first page (cache, no request): shown at once, refreshed behind.
   const peekedRef = useRef(peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE));
-  const [favoriteDecks, setFavoriteDecks] = useState(() => (peekedRef.current || []).map((deck) => (deck.is_admin_created
-    ? { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } }
-    : deck)));
+  const [favoriteDecks, setFavoriteDecks] = useState(() => withKnowiaAuthors(peekedRef.current));
   const [loading, setLoading] = useState(() => !peekedRef.current);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -45,21 +44,6 @@ export default function FavoriteDecks() {
   const [loadingMore, setLoadingMore] = useState(false);
   const PAGE_SIZE = FAVORITE_DECKS_PAGE_SIZE;
   const fetchGenRef = useRef(0);
-
-  const mapAdminDecks = (decks) =>
-    (decks || []).map((deck) => {
-      if (deck.is_admin_created) {
-        return {
-          ...deck,
-          profiles: {
-            ...deck.profiles,
-            username: 'Knowia',
-            image_url: null, // app_icon.png kullanılacak
-          },
-        };
-      }
-      return deck;
-    });
 
   const fetchFavorites = async (opts = {}) => {
     const {
@@ -91,7 +75,7 @@ export default function FavoriteDecks() {
         languageIds: languageIdsOverride,
       });
       if (requestGen !== fetchGenRef.current) return;
-      const modifiedDecks = mapAdminDecks(decks);
+      const modifiedDecks = withKnowiaAuthors(decks);
       setFavoriteDecks((prev) => {
         if (!append) return modifiedDecks;
         const seen = new Set(prev.map((d) => d.id));
@@ -165,7 +149,7 @@ export default function FavoriteDecks() {
       categorySortOrders: selectedCategories,
       languageIds: selectedLanguages,
     });
-    const modifiedDecks = mapAdminDecks(decks);
+    const modifiedDecks = withKnowiaAuthors(decks);
     setFavoriteDecks(modifiedDecks);
     setPage(0);
     setHasMore(modifiedDecks.length >= PAGE_SIZE);
@@ -183,7 +167,7 @@ export default function FavoriteDecks() {
       categorySortOrders: selectedCategories,
       languageIds: selectedLanguages,
     });
-    const modifiedDecks = mapAdminDecks(decks);
+    const modifiedDecks = withKnowiaAuthors(decks);
     setFavoriteDecks(modifiedDecks);
     setPage(0);
     setHasMore(modifiedDecks.length >= PAGE_SIZE);
