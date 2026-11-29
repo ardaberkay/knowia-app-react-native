@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Localization from 'expo-localization';
 import { supabase } from '../lib/supabase';
-import { invalidateCache, cachedQuery, peekCachedQuery } from './CacheService';
+import { invalidateCache, cachedQuery, peekCachedQuery, clearUserCache } from './CacheService';
 import { STALE } from '../lib/queryClient';
 import i18n from '../lib/i18n';
 
@@ -58,8 +58,7 @@ export async function updateProfile(userId, { username, imageUrl }) {
     .update({ username, image_url: imageUrl })
     .eq('id', userId);
   if (error) throw error;
-  await invalidateCache(`profile_${userId}`);
-  await invalidateCache(`profile_image_${userId}`);
+  await clearUserCache(userId);
 }
 
 export async function clearPushToken(userId) {

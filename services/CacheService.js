@@ -74,16 +74,10 @@ export const getCachedProfile = async (userId) => {
   }
 };
 
-/**
- * Kullanıcının cache'ini temizle (logout veya profil güncellemesi sonrası)
- * @param {string} userId - Kullanıcı ID'si
- */
+/** Drop the cached profile (after a profile change). */
 export const clearUserCache = async (userId) => {
   try {
-    await Promise.all([
-      AsyncStorage.removeItem(`profile_${userId}`),
-      AsyncStorage.removeItem(`profile_image_${userId}`), // old profile image cache, no longer written
-    ]);
+    await AsyncStorage.removeItem(`profile_${userId}`);
   } catch (error) {
     console.error('Error clearing user cache:', error);
   }
@@ -147,59 +141,45 @@ export const peekCachedQuery = (cacheKey) => {
 export const dropCachedQuery = (cacheKey) => queryClient.removeQueries({ queryKey: ['kv', cacheKey], exact: true });
 
 
+/**
+ * After a change: every cachedQuery entry starting with keyPrefix, and the
+ * screen queries tied to it (lib/queryClient.js), turn stale. RAM only, no
+ * request and no disk scan; the next read fetches.
+ */
 export const invalidateCache = async (keyPrefix) => {
-  // Screens on TanStack Query: the matching queries are invalidated too.
   invalidateQueriesForCacheKey(keyPrefix);
-  try {
-    const allKeys = await AsyncStorage.getAllKeys();
-    const matching = allKeys.filter(k => k.startsWith(keyPrefix));
-    if (matching.length > 0) await AsyncStorage.multiRemove(matching);
-  } catch (error) {
-    console.error('Error invalidating cache:', error);
-  }
 };
-
-// Every cache key prefix the app writes (user data and shared lists). The
-// Supabase session and device settings live under other keys and stay.
-const CACHE_KEY_PREFIXES = [
-  'cards_', 'card_detail_', 'deck_', 'discover_', 'chapters_', 'fav_', 'blocked_',
-  'progress_', 'languages_', 'categories_', 'mydecks_', 'profile_', 'activity_summary_',
-];
 
 /** Sign-out / account switch: no list of the previous user may survive (B6). */
 export const clearAllCaches = async () => {
   await clearQueryCache();
   try {
+    // the cached profile (profile_<id>) is the only cache still kept outside TanStack
     const allKeys = await AsyncStorage.getAllKeys();
-    const keys = allKeys.filter((k) => CACHE_KEY_PREFIXES.some((p) => k.startsWith(p)));
+    const keys = allKeys.filter((k) => k.startsWith('profile_'));
     if (keys.length > 0) await AsyncStorage.multiRemove(keys);
   } catch (error) {
     console.error('Error clearing caches:', error);
   }
 };
 
-export const cleanupStaleCache = async () => {
+// Before TanStack Query (1.2.0 and older) every list was its own AsyncStorage
+// key. Nothing reads or writes those any more: they are removed on the first
+// launch of this version, and storage is never scanned for them again.
+const LEGACY_CACHE_PREFIXES = [
+  'cards_', 'card_detail_', 'deck_', 'discover_', 'chapters_', 'fav_', 'blocked_',
+  'progress_', 'languages_', 'categories_', 'mydecks_', 'activity_summary_', 'profile_image_',
+];
+const LEGACY_CACHE_REMOVED_KEY = 'legacy_cache_removed_v1';
+
+export const removeLegacyCache = async () => {
   try {
+    if (await AsyncStorage.getItem(LEGACY_CACHE_REMOVED_KEY)) return;
     const allKeys = await AsyncStorage.getAllKeys();
-    const cacheKeys = allKeys.filter(k =>
-      k.startsWith('cards_') || k.startsWith('deck_') || k.startsWith('discover_') ||
-      k.startsWith('chapters_') || k.startsWith('fav_') || k.startsWith('blocked_') ||
-      k.startsWith('progress_') || k.startsWith('languages_') || k.startsWith('categories_') ||
-      k.startsWith('mydecks_')
-    );
-    const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000;
-    const keysToRemove = [];
-    for (const key of cacheKeys) {
-      const raw = await AsyncStorage.getItem(key);
-      if (raw) {
-        try {
-          const { timestamp } = JSON.parse(raw);
-          if (Date.now() - timestamp > TWO_WEEKS) keysToRemove.push(key);
-        } catch { keysToRemove.push(key); }
-      }
-    }
-    if (keysToRemove.length > 0) await AsyncStorage.multiRemove(keysToRemove);
+    const legacyKeys = allKeys.filter((k) => LEGACY_CACHE_PREFIXES.some((p) => k.startsWith(p)));
+    if (legacyKeys.length > 0) await AsyncStorage.multiRemove(legacyKeys);
+    await AsyncStorage.setItem(LEGACY_CACHE_REMOVED_KEY, '1');
   } catch (error) {
-    console.error('Error cleaning up stale cache:', error);
+    console.error('Error removing old cache keys:', error);
   }
 };

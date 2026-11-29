@@ -18,7 +18,7 @@ import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
 import i18n from './lib/i18n';
 import { supabase } from './lib/supabase';
-import { cleanupStaleCache } from './services/CacheService';
+import { removeLegacyCache } from './services/CacheService';
 import * as Notifications from 'expo-notifications';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistOptions } from './lib/queryClient';
@@ -225,7 +225,7 @@ function AppContent() {
 
   useEffect(() => {
     WebBrowser.maybeCompleteAuthSession();
-    cleanupStaleCache();
+    removeLegacyCache();
   }, []);
 
   // Auth deep links (PKCE code exchange, password reset) are handled in

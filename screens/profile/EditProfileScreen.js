@@ -17,7 +17,7 @@ import { uploadAvatar, removeAvatar, storagePathFromPublicUrl, pickResizedImage,
 import { useProfile } from '../../contexts/ProfileContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { cacheProfile, clearUserCache } from '../../services/CacheService';
+import { cacheProfile } from '../../services/CacheService';
 import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -306,7 +306,6 @@ export default function EditProfileScreen({ navigation }) {
       if (imageChanged && imageFilePath) removeAvatar(imageFilePath).catch(() => { });
       if (imageChanged) setImageFilePath(uploadedFilePath);
 
-      await clearUserCache(profile.id);
       const updatedProfile = await getCurrentUserProfile(profile.id);
       await cacheProfile(profile.id, updatedProfile);
       await refetchProfile();
