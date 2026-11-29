@@ -229,6 +229,12 @@ export default function HomeScreen() {
     navigation.navigate('DeckDetail', { deck });
   };
 
+  // The hero button continues the most recently studied deck (Discover when
+  // there is none), so its label follows that, not today's count. The list
+  // comes from the disk cache on the first frame, so the label doesn't flip.
+  const recentDeck = decks.inProgressDecks?.decks?.[0];
+  const hasRecentDeck = !!recentDeck;
+
   // Hero content for today, sized for the hero's narrow text column (the
   // illustration and the hero layout itself stay as they are):
   // a big "done/goal" count, a thin bar, one short note and a short button.
@@ -256,14 +262,12 @@ export default function HomeScreen() {
       goal,
       progress: Math.min(1, done / Math.max(1, goal)),
       note,
-      button: done > 0 ? t('home.activity.continue', 'Devam et') : t('home.activity.start', 'Başla'),
+      button: hasRecentDeck ? t('home.activity.continue', 'Devam et') : t('home.activity.start', 'Başla'),
     };
-  }, [activity, t]);
+  }, [activity, hasRecentDeck, t]);
 
-  // Continue with the most recently studied deck; Discover if there is none.
   const handleHeroPress = () => {
-    const recent = decks?.inProgressDecks?.decks?.[0];
-    if (recent) handleDeckPress(recent);
+    if (recentDeck) handleDeckPress(recentDeck);
     else navigation.navigate('DiscoverTab');
   };
 
