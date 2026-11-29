@@ -12,10 +12,12 @@ import { ThemeProvider, useTheme } from './theme/theme';
 import { SnackbarProvider } from './components/ui/Snackbar';
 import AppNavigator from './navigation/AppNavigator';
 import { useEffect, useCallback, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Alert, AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import './lib/i18n';
+import Constants from 'expo-constants';
+import i18n from './lib/i18n';
+import { supabase } from './lib/supabase';
 import { cleanupStaleCache } from './services/CacheService';
 import * as Notifications from 'expo-notifications';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -84,9 +86,89 @@ async function openStudyReminder(data) {
   navigationRef.navigate('MainTabs', { screen: 'Home' });
 }
 
+// Forced update. The lowest version allowed to run is one row in Supabase
+// (app_settings, readable without signing in). An older app gets an alert it
+// can't dismiss: its only button opens the store, and it comes back whenever
+// the app returns to the foreground. Offline, or no row yet → no check.
+const STORE_URL = Platform.OS === 'ios'
+  ? 'https://apps.apple.com/app/id6761316889'
+  : 'market://details?id=com.arda.knowia';
+const PLAY_WEB_URL = 'https://play.google.com/store/apps/details?id=com.arda.knowia';
+const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+
+function isOlderVersion(current, minimum) {
+  const a = String(current).split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(minimum).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] || 0) - (b[i] || 0);
+    if (diff !== 0) return diff < 0;
+  }
+  return false;
+}
+
+async function fetchUpdateRequired() {
+  const current = Constants.expoConfig?.version;
+  if (!current) return false;
+  const column = Platform.OS === 'ios' ? 'ios_min_version' : 'android_min_version';
+  const { data, error } = await supabase.from('app_settings').select(column).maybeSingle();
+  if (error || !data?.[column]) return false;
+  return isOlderVersion(current, data[column]);
+}
+
+let updateAlertOpen = false;
+function showUpdateAlert() {
+  if (updateAlertOpen) return;
+  updateAlertOpen = true;
+  Alert.alert(
+    i18n.t('forceUpdate.title'),
+    i18n.t('forceUpdate.message'),
+    [{
+      text: i18n.t('forceUpdate.button'),
+      onPress: () => {
+        updateAlertOpen = false;
+        Linking.openURL(STORE_URL).catch(() => {
+          if (Platform.OS === 'android') Linking.openURL(PLAY_WEB_URL).catch(() => {});
+        });
+        // Ask again: it is waiting when the user comes back from the store,
+        // and it stays up if the store didn't open at all.
+        setTimeout(showUpdateAlert, 600);
+      },
+    }],
+    { cancelable: false },
+  );
+}
+
+function useForcedUpdateCheck(enabled) {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let required = false;
+    let lastCheckAt = 0;
+    const check = async () => {
+      if (required) {
+        showUpdateAlert();
+        return;
+      }
+      if (Date.now() - lastCheckAt < UPDATE_CHECK_INTERVAL_MS) return;
+      lastCheckAt = Date.now();
+      try {
+        required = await fetchUpdateRequired();
+      } catch {
+        return;
+      }
+      if (required) showUpdateAlert();
+    };
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => subscription.remove();
+  }, [enabled]);
+}
+
 function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
   const { loading: isAuthLoading, session, isRecoveryMode } = useAuth();
   const [navReady, setNavReady] = useState(false);
+  useForcedUpdateCheck(navReady);
 
   // The reminder that opened (or was tapped in) the app, once the navigator
   // is ready and the user is signed in. Cleared after use, so a reload

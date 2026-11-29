@@ -793,5 +793,10 @@
     "speed": "Okuma hızı",
     "matchHint": "Soruyu cevabıyla eşleştir",
     "switchMode": "Diğer moda geçer"
+  },
+  "forceUpdate": {
+    "title": "Güncelleme gerekli",
+    "message": "Daha iyi bir deneyim için Knowia'nın son sürümünü yükleyin.",
+    "button": "Güncelle"
   }
 }

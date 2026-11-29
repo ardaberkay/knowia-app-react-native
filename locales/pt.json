@@ -811,5 +811,10 @@
     "speed": "Velocidade de leitura",
     "matchHint": "Ligue cada pergunta à sua resposta",
     "switchMode": "Muda para o outro modo"
+  },
+  "forceUpdate": {
+    "title": "Update required",
+    "message": "Install the latest version of Knowia for a better experience.",
+    "button": "Update"
   }
 }

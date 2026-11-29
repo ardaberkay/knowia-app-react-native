@@ -809,5 +809,10 @@
     "speed": "Reading speed",
     "matchHint": "Match each question with its answer",
     "switchMode": "Switches to the other mode"
+  },
+  "forceUpdate": {
+    "title": "Update required",
+    "message": "Install the latest version of Knowia for a better experience.",
+    "button": "Update"
   }
 }
