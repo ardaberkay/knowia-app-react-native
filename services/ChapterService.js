@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { cachedQuery, invalidateCache } from './CacheService';
+import { cachedQuery, invalidateCache, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 
 /** @param {string} deckId @param {string} userId */
@@ -79,11 +79,15 @@ export async function distributeUnassignedEvenly(deckId, chapterIds, userId = nu
  * @param {string} [deckId] - Varsa bu destenin chapters cache'i invalidate edilir
  */
 export async function deleteChapter(chapterId, deckId = null, userId = null) {
-  const { error } = await supabase
+  // .select(): a delete the policies don't allow returns no error, just no
+  // rows; without this it looked deleted and came back on the next load.
+  const { data, error } = await supabase
     .from('chapters')
     .delete()
-    .eq('id', chapterId);
+    .eq('id', chapterId)
+    .select('id');
   if (error) throw error;
+  if (!data || data.length === 0) throw new Error('Chapter was not deleted');
   if (deckId) await invalidateCache(`chapters_${deckId}`);
   if (deckId && userId) await invalidateCache(chaptersProgressCacheKey(deckId, userId));
   return true;
@@ -129,6 +133,13 @@ export async function reorderChapterOrdinals(deckId) {
  * Fetch chapter progress (including unassigned) in one RPC call.
  * Returns a map keyed by chapter id or 'unassigned'.
  */
+/** Last loaded chapter counts (even if stale) as a Map, or null. No request. */
+export function peekDeckChaptersProgress(deckId, userId) {
+  if (!deckId || !userId) return null;
+  const asObject = peekCachedQuery(chaptersProgressCacheKey(deckId, userId));
+  return asObject ? new Map(Object.entries(asObject)) : null;
+}
+
 export async function getDeckChaptersProgressRpc(deckId, userId, forceRefresh = false) {
   if (!deckId || !userId) return new Map();
   // Cached as a plain object (JSON-safe), handed out as a Map keyed by chapter

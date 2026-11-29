@@ -8,15 +8,16 @@ import { fontSizes, fonts } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { STATUS_COLORS } from '../../theme/colors';
 
 const ACCENT = '#F98A21';
 const PRESS_SPRING = { mass: 0.5, damping: 30, stiffness: 400 };
 
 // Learning status → watermark icon + colour (same colours as the deck page stats)
 const STATUS_LOOK = {
-  learned: { icon: ICONS.learned, color: '#27AE60', labelKey: 'deckDetail.learned', fallback: 'Öğrenildi', mirror: true },
-  learning: { icon: ICONS.fire, color: '#F98A21', labelKey: 'deckDetail.learning', fallback: 'Öğreniliyor' },
-  new: { icon: ICONS.statusNew, color: '#2F80ED', labelKey: 'deckDetail.new', fallback: 'Yeni' },
+  learned: { icon: ICONS.learned, color: STATUS_COLORS.learned, labelKey: 'deckDetail.learned', fallback: 'Öğrenildi', mirror: true },
+  learning: { icon: ICONS.fire, color: STATUS_COLORS.learning, labelKey: 'deckDetail.learning', fallback: 'Öğreniliyor' },
+  new: { icon: ICONS.statusNew, color: STATUS_COLORS.new, labelKey: 'deckDetail.new', fallback: 'Yeni' },
 };
 
 /**

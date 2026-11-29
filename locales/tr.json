@@ -354,7 +354,7 @@
     "shareUpdated": "Paylaşım ayarları güncellendi",
     "shareUpdateError": "Paylaşım ayarları güncellenemedi",
     "shareUnshareConfirmMessage": "Desteyi topluluktan kaldırmak istediğine emin misin? Artık diğer kullanıcılar bu desteyi göremeyecek.",
-    "action": "Aksiyon",
+    "action": "Tüm kartlar",
     "learned": "Öğrenildi",
     "learning": "Öğreniliyor",
     "new": "Yeni",
@@ -386,7 +386,10 @@
     "modeQuizDesc": "Doğru cevabı 4 şıktan bul",
     "modeMatch": "Eşini Bul",
     "modeMatchDesc": "Soruları cevaplarıyla eşleştir",
-    "gameNeedsCards": "Bu mod için destede en az {{count}} kart olmalı."
+    "gameNeedsCards": "Bu mod için destede en az {{count}} kart olmalı.",
+    "deleteConfirmMessage": "Bu desteyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    "deleteError": "Deste silinirken bir hata oluştu.",
+    "deleteSuccess": "Deste başarıyla silindi."
   },
   "cardDetail": {
     "question": "Soru",
@@ -797,8 +800,15 @@
     "deleted": "Bölüm silindi.",
     "deleteError": "Bölüm silinemedi.",
     "onlyOwner": "Sadece deste sahibi bölüm ekleyebilir.",
-    "limitReached": "Maksimum 30 bölüm oluşturabilirsin.",
-    "createError": "Bölüm eklenemedi."
+    "limitReached": "En fazla {{count}} bölüm oluşturabilirsin.",
+    "createError": "Bölüm eklenemedi.",
+    "cardsShort": "kart",
+    "addChapter": "Bölüm ekle",
+    "distributeTitle": "Bölümlere dağıt",
+    "distributeConfirm": "Atanmamış kartlar {{count}} bölüme eşit olarak dağıtılacak. Devam edilsin mi?",
+    "distributeAction": "Dağıt",
+    "deleteTitle": "Bölümü Sil",
+    "deleteMessage": "Bu bölümü silmek istediğinize emin misiniz? Bölümdeki kartlar atanmamış kartlara taşınacak."
   },
   "chapterCards": {
     "title": "Bölüm Kartları",
@@ -812,8 +822,14 @@
     "noCardsSelected": "Lütfen en az bir kart seçin.",
     "cardsMoved": "{{count}} kart bölüme taşındı.",
     "moveError": "Kartlar taşınamadı.",
-    "selectChapter": "Bölüm Seç",
-    "noChapters": "Henüz bölüm yok"
+    "selectChapter": "Bölüm seç",
+    "noChapters": "Henüz bölüm yok",
+    "moveToUnassigned": "Atanmamışa taşı",
+    "thisChapter": "Bu bölüm",
+    "moveTitle": "Kartları taşı",
+    "noResults": "Aramana uyan kart yok.",
+    "cardsMovedUnassigned": "{{count}} kart atanmamış kartlara taşındı.",
+    "noChapter": "Atanmamış kartlar"
   },
   "categories": {
     "1": "Dil",

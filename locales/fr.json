@@ -315,7 +315,6 @@
     "shareUpdated": "Paramètres de partage mis à jour",
     "shareUpdateError": "Impossible de mettre à jour les paramètres de partage",
     "shareUnshareConfirmMessage": "Êtes-vous sûr de vouloir retirer ce paquet de la communauté ? Les autres utilisateurs ne pourront plus le voir.",
-    "action": "Action",
     "learned": "Appris",
     "learning": "En cours",
     "new": "Nouveau",
@@ -671,7 +670,6 @@
     "deleted": "Chapitre supprimé.",
     "deleteError": "Le chapitre n'a pas pu être supprimé.",
     "onlyOwner": "Seul le propriétaire du paquet peut ajouter des chapitres.",
-    "limitReached": "Vous pouvez créer un maximum de 40 chapitres.",
     "createError": "Le chapitre n'a pas pu être ajouté."
   },
   "chapterCards": {

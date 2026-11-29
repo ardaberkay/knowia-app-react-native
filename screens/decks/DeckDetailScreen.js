@@ -13,7 +13,6 @@ import { getAllCardsForDeck } from '../../services/CardService';
 import { getFavoriteDeckIds, getFavoriteCardIds } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
-import CircularProgress from '../../components/ui/CircularProgress';
 import { useAuth } from '../../contexts/AuthContext';
 import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
 import { deleteDeck, updateDeckShare, insertDeckStats } from '../../services/DeckService';
@@ -31,8 +30,10 @@ import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
+import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
@@ -64,13 +65,9 @@ const SIDE_PADDING = 16;
 const STUDY_MODES = { swipe: 'swipe', quiz: 'quiz', match: 'match' };
 // Both games need at least 4 cards (a question has 3 wrong answers from other cards).
 const GAME_MIN_CARDS = 4;
-const PROGRESS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
-// Bar segments: a light-to-base gradient of each status colour.
-const PROGRESS_GRADIENTS = {
-  learned: ['#3DD68C', '#27AE60'],
-  learning: ['#FFB25E', '#F98A21'],
-  new: ['#86C8FF', '#4DA3FF'],
-};
+// Status colours (learned / learning / new) are shared: theme/colors.js.
+const PROGRESS_COLORS = STATUS_COLORS;
+const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
@@ -190,12 +187,10 @@ export default function DeckDetailScreen({ route, navigation }) {
   const [chapters, setChapters] = useState([]);
   const [chapterProgressMap, setChapterProgressMap] = useState(new Map());
   const [decksLanguages, setDecksLanguages] = useState([]);
-  // "Aksiyon" özel bölümü - tüm kartları gösterir
-  const ACTION_CHAPTER = { id: 'action', name: 'Aksiyon', ordinal: null };
+  // "Tüm kartlar": the whole deck, all chapters mixed
+  const ACTION_CHAPTER = { id: 'action', name: 'Tüm kartlar', ordinal: null };
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [chapterSheetVisible, setChapterSheetVisible] = useState(false);
-  const [chapterProgressLoading, setChapterProgressLoading] = useState(false);
-  const [chapterProgressLoadedCount, setChapterProgressLoadedCount] = useState(0);
   const chapterProgressLoadedRef = useRef(false);
   const chapterProgressJobRef = useRef(0);
   /** Aynı anda iki fetch (prefetch + sheet açılışı) çakışmasın */
@@ -678,7 +673,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     chaptersFetchedRef.current = false;
     chapterProgressLoadedRef.current = false;
     setChapterProgressMap(new Map());
-    setChapterProgressLoadedCount(0);
     if (deck?.id) {
       fetchChapters();
     }
@@ -691,14 +685,13 @@ export default function DeckDetailScreen({ route, navigation }) {
       }
       chapterProgressLoadedRef.current = false;
       const raf = requestAnimationFrame(() => {
-        fetchChapterProgressRef.current?.(false, { silent: true });
+        fetchChapterProgressRef.current?.(false);
       });
       return () => cancelAnimationFrame(raf);
     }, [fetchChapters])
   );
 
-  const fetchChapterProgress = useCallback(async (force = false, options = {}) => {
-    const { silent = false } = options;
+  const fetchChapterProgress = useCallback(async (force = false) => {
     if (!currentUserId || chapters.length === 0) return;
     if (!force && chapterProgressLoadedRef.current) return;
     if (!force && chapterProgressPromiseRef.current) {
@@ -709,12 +702,8 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
 
     const jobId = ++chapterProgressJobRef.current;
-    if (!silent && canApplyDetailState()) {
-      setChapterProgressLoading(true);
-    }
     if (force && canApplyDetailState()) {
       setChapterProgressMap(new Map());
-      setChapterProgressLoadedCount(0);
       chapterProgressLoadedRef.current = false;
     }
 
@@ -724,14 +713,10 @@ export default function DeckDetailScreen({ route, navigation }) {
         const progressMap = await getDeckChaptersProgressRpc(deck.id, currentUserId, force);
         if (!canApplyDetailState() || chapterProgressJobRef.current !== jobId) return;
         setChapterProgressMap(progressMap);
-        setChapterProgressLoadedCount(chapters.length);
         chapterProgressLoadedRef.current = true;
       } catch (e) {
         console.error('Error fetching chapter progress:', e);
       } finally {
-        if (!silent && canApplyDetailState() && chapterProgressJobRef.current === jobId) {
-          setChapterProgressLoading(false);
-        }
         if (chapterProgressPromiseRef.current === p) {
           chapterProgressPromiseRef.current = null;
         }
@@ -832,7 +817,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   const selectedChapterText = (() => {
     const allCards = t('deckDetail.allCards', 'Tüm kartlar');
     if (chaptersFetchedRef.current && chapters.length === 0) return allCards;
-    if (selectedChapter?.id === 'action') return `${t('deckDetail.action', 'Aksiyon')} · ${allCards}`;
+    if (selectedChapter?.id === 'action') return t('deckDetail.action', 'Tüm kartlar');
     if (selectedChapter?.id) {
       const name = `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`;
       const p = chapterProgressMap.get(selectedChapter.id);
@@ -1492,10 +1477,11 @@ export default function DeckDetailScreen({ route, navigation }) {
           </View>
           <View style={styles.statsRow}>
             {[
-              { key: 'total', value: deckStats.total, label: t('deckDetail.cards', 'Kart'), dot: null },
-              { key: 'learned', value: deckStats.learned, label: t('deckDetail.learned', 'Öğrenildi'), dot: PROGRESS_COLORS.learned },
-              { key: 'learning', value: deckStats.learning, label: t('deckDetail.learning', 'Öğreniliyor'), dot: PROGRESS_COLORS.learning },
-              { key: 'new', value: deckStats.new, label: t('deckDetail.new', 'Yeni'), dot: PROGRESS_COLORS.new },
+              // Label icons = the status icons on the card rows, so they explain them.
+              { key: 'total', value: deckStats.total, label: t('deckDetail.cards', 'Kart'), icon: ICONS.stack, color: colors.muted },
+              { key: 'learned', value: deckStats.learned, label: t('deckDetail.learned', 'Öğrenildi'), icon: ICONS.learned, color: PROGRESS_COLORS.learned },
+              { key: 'learning', value: deckStats.learning, label: t('deckDetail.learning', 'Öğreniliyor'), icon: ICONS.fire, color: PROGRESS_COLORS.learning },
+              { key: 'new', value: deckStats.new, label: t('deckDetail.new', 'Yeni'), icon: ICONS.statusNew, color: PROGRESS_COLORS.new },
             ].map((stat, index) => (
               <View
                 key={stat.key}
@@ -1505,7 +1491,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                   {stat.key === 'total' ? stat.value : statText(stat.value)}
                 </Text>
                 <View style={styles.statLabelRow}>
-                  {stat.dot ? <View style={[styles.statDot, { backgroundColor: stat.dot }]} /> : null}
+                  <PhosphorIcon icon={stat.icon} size={12} color={stat.color} />
                   <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
                 </View>
               </View>
@@ -1685,28 +1671,13 @@ export default function DeckDetailScreen({ route, navigation }) {
         enablePanDownToClose
       >
         <View style={{ maxHeight: Math.round(screenHeight * 0.75) }}>
-        <View style={[styles.chapterSheetHeader, { borderBottomColor: colors.border }]}>
-          <View style={styles.chapterSheetTitleWrap}>
-            <Text style={[styles.chapterSheetTitle, { color: colors.cardQuestionText }]} numberOfLines={1}>
-              {modeTitles[sheetMode]}
-            </Text>
-            <Text style={[styles.chapterSheetSubtitle, { color: colors.muted }]} numberOfLines={1}>
-              {t('deckDetail.selectChapterTitle', 'Bölüm seç')}
-            </Text>
-          </View>
-          <Text style={[styles.chapterSheetHeaderMeta, { color: colors.muted }]}>
-            {chapterProgressLoading
-              ? `${chapterProgressLoadedCount}/${chapters.length} ${t('common.loading', 'yükleniyor')}`
-              : `${chapters.length} ${t('deckDetail.chaptersCount', 'bölüm')}`}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setChapterSheetVisible(false)}
-            hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
-            style={styles.chapterSheetCloseBtn}
-          >
-            <PhosphorIcon icon={ICONS.close} size={22} color={colors.muted} />
-          </TouchableOpacity>
-        </View>
+        <ChapterSheetHeader
+          title={modeTitles[sheetMode]}
+          subtitle={t('deckDetail.selectChapterTitle', 'Bölüm seç')}
+          onClose={() => setChapterSheetVisible(false)}
+          colors={colors}
+          t={t}
+        />
 
         <BottomSheetFlatList
           data={[ACTION_CHAPTER, ...chapters]}
@@ -1716,88 +1687,33 @@ export default function DeckDetailScreen({ route, navigation }) {
           maxToRenderPerBatch={8}
           windowSize={7}
           removeClippedSubviews={true}
-          contentContainerStyle={[
-            styles.chapterSheetList,
-            { paddingBottom: 24 },
-          ]}
+          contentContainerStyle={styles.chapterSheetList}
           style={{ flexGrow: 0, flexShrink: 1 }}
-            renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const isAction = item.id === 'action';
-            const isSelected = selectedChapter?.id === item.id;
-            const chapterProgress = isAction
-              ? deckStats
-              : (chapterProgressMap.get(item.id) || { total: 0, learned: 0, learning: 0, new: 0 });
-            const hasProgress = isAction || chapterProgressMap.has(item.id);
-            const chapterPct = chapterProgress.total > 0
-              ? Math.round((chapterProgress.learned / chapterProgress.total) * 100)
-              : 0;
+            const stats = isAction ? deckStats : (chapterProgressMap.get(item.id) || null);
+            // Games need 4 cards in the chosen part (checked once the counts are in).
+            const tooSmall = sheetMode !== STUDY_MODES.swipe && stats != null && stats.total < GAME_MIN_CARDS;
             return (
-              <TouchableOpacity
-                style={[
-                  styles.chapterSheetItem,
-                  {
-                    borderColor: isSelected ? colors.buttonColor : colors.border,
-                    backgroundColor: isSelected ? colors.buttonColor + '16' : (colors.cardBackground || colors.background),
-                  },
-                ]}
-                activeOpacity={0.78}
+              <ChapterRow
+                title={isAction ? t('deckDetail.action', 'Tüm kartlar') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
+                badge={isAction ? null : item.ordinal}
+                icon={isAction ? ICONS.stack : null}
+                accent={isAction}
+                stats={stats}
+                selected={selectedChapter?.id === item.id}
+                disabled={tooSmall}
+                note={tooSmall ? t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir') : null}
                 onPress={async () => {
                   handleChapterSelect(item);
                   setChapterSheetVisible(false);
                   await startMode(sheetMode, item);
                 }}
-              >
-                {isAction ? (
-                  <LinearGradient colors={['#F98A21', '#FF6B35']} style={styles.chapterSheetIcon}>
-                    <PhosphorIcon icon={ICONS.start} size={16} color="#fff" />
-                  </LinearGradient>
-                ) : (
-                  <View style={styles.chapterSheetProgressBadge}>
-                    <CircularProgress
-                      progress={chapterProgress.total > 0 ? chapterProgress.learned / chapterProgress.total : 0}
-                      size={34}
-                      strokeWidth={4}
-                      showText={false}
-                      shouldAnimate={false}
-                      fullCircle={true}
-                    />
-                    <View style={styles.fabChapterProgressTextContainer}>
-                      <Text style={[styles.fabChapterProgressText, { color: colors.cardQuestionText }]}>
-                        {chapterPct}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-                <View style={styles.chapterSheetItemTextWrap}>
-                  <Text style={[styles.chapterSheetItemTitle, { color: colors.cardQuestionText }]}>
-                    {isAction ? t('deckDetail.action', 'Aksiyon') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
-                  </Text>
-                  {!hasProgress && !isAction ? (
-                    <Text style={[styles.chapterSheetItemMeta, { color: colors.muted }]}>
-                      {t('common.loading', 'Yükleniyor...')}
-                    </Text>
-                  ) : (
-                    <View style={styles.chapterSheetStatRow}>
-                      <View style={styles.chapterSheetStatItem}>
-                        <PhosphorIcon icon={ICONS.stack} size={13} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.total || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <PhosphorIcon icon={ICONS.statusNew} size={13} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.new || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <PhosphorIcon icon={ICONS.fire} size={13} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.learning || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <PhosphorIcon icon={ICONS.learned} size={13} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.learned || 0}</Text>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
+                first={index === 0}
+                last={index === chapters.length}
+                colors={colors}
+                t={t}
+              />
             );
           }}
         />
@@ -2057,11 +1973,6 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 2,
   },
-  statDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
   statLabel: {
     fontSize: fontSizes.caption,
     fontFamily: fonts.medium,
@@ -2151,102 +2062,9 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginLeft: 64,
   },
-  chapterSheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  chapterSheetTitleWrap: {
-    flex: 1,
-  },
-  chapterSheetTitle: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.bold,
-  },
-  chapterSheetSubtitle: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.medium,
-    marginTop: 1,
-  },
-  chapterSheetHeaderMeta: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.semibold,
-    marginRight: 10,
-  },
-  chapterSheetCloseBtn: {
-    backgroundColor: 'rgba(150,150,150,0.1)',
-    padding: 6,
-    borderRadius: 99,
-  },
   chapterSheetList: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    gap: 8,
-  },
-  chapterSheetItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  chapterSheetIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  chapterSheetProgressBadge: {
-    width: 34,
-    height: 34,
-    marginRight: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chapterSheetItemTextWrap: {
-    flex: 1,
-  },
-  chapterSheetItemTitle: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.bold,
-    marginBottom: 1,
-  },
-  chapterSheetItemMeta: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.medium,
-  },
-  chapterSheetStatRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 2,
-  },
-  chapterSheetStatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  chapterSheetStatText: {
-    fontSize: fontSizes.micro,
-    fontFamily: fonts.semibold,
-  },
-  fabChapterProgressTextContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabChapterProgressText: {
-    fontSize: fontSizes.micro,
-    fontFamily: fonts.bold,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
 });

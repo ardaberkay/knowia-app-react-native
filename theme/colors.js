@@ -137,3 +137,11 @@ const DEFAULT_CATEGORY_COLORS = ['#6F8EAD', '#3F5E78'];
 /** Gradient pair of a category, from the active theme's colors. */
 export const getCategoryColors = (colors, sortOrder) =>
     colors?.categoryColors?.[sortOrder] || DEFAULT_CATEGORY_COLORS;
+// --- Card study status colors (progress bars, chapter rows, stats) ---
+export const STATUS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
+// Bar segments: a light-to-base gradient of each status colour.
+export const STATUS_GRADIENTS = {
+    learned: ['#3DD68C', '#27AE60'],
+    learning: ['#FFB25E', '#F98A21'],
+    new: ['#86C8FF', '#4DA3FF'],
+};

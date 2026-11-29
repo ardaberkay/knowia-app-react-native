@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, memo, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Pressable, RefreshControl, Alert } from 'react-native';
-import { Text } from '../../components/ui/AppText';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Pressable, RefreshControl, Alert, Animated, Keyboard, useWindowDimensions } from 'react-native';
+import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
+import { getDefaultHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,18 +11,20 @@ import { useTranslation } from 'react-i18next';
 import FilterIcon from '../../components/modals/CardFilterIcon';
 import SearchBar from '../../components/tools/SearchBar';
 import CardDetailSheet from '../../components/layout/CardDetailView';
-import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { deleteCard, getCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
+import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc, peekDeckChaptersProgress } from '../../services/ChapterService';
+import { deleteCard, getCardsByChapter, peekCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ChapterSelector from '../../components/modals/ChapterSelector';
-import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated';
+import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { getCategoryColors, STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CardListItem from '../../components/lists/CardList';
 import { useFocusEffect } from '@react-navigation/native';
 import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
@@ -62,15 +64,29 @@ const MemoizedCardItem = memo(({
 
 // Side padding of the cards list (in the list content, see the FlatList).
 const LIST_SIDE_PADDING = 18;
+// Hero in the deck's category colours, like the deck lists' hero: it floats
+// over the list and collapses until the search row is pinned under the header.
+const HERO_RADIUS = 36;
+const HERO_GRADIENT_START = { x: 0, y: 0 };
+const HERO_GRADIENT_END = { x: 1, y: 1 };
+const HERO_ESTIMATED_HEIGHT = 340; // until measured
+const PINNED_SEARCH_GAP = 8;
+const MAX_PULL = 1000;
 
 export default function ChapterCardsScreen({ route, navigation }) {
   const { chapter, deck } = route.params;
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [favoriteCards, setFavoriteCards] = useState([]);
+  // Last seen first page and counts of this chapter (cache, no request): the
+  // list shows at once; the current page from the server replaces it.
+  const [peeked] = useState(() => ({
+    cards: peekCardsByChapter(deck?.id, chapter?.id || null, userId),
+    stats: peekDeckChaptersProgress(deck?.id, userId)?.get(chapter?.id || 'unassigned') || null,
+  }));
+  const [cards, setCards] = useState(() => peeked.cards || []);
+  const [loading, setLoading] = useState(() => !peeked.cards);
+  const [favoriteCards, setFavoriteCards] = useState(() => (peeked.cards || []).filter((c) => c.is_favorite).map((c) => c.id));
   const [search, setSearch] = useState('');
   // filter / sort menu next to the search bar: 'original' | 'az' | 'fav' | 'learned' | 'unlearned'
   const [cardSort, setCardSort] = useState('original');
@@ -86,8 +102,8 @@ export default function ChapterCardsScreen({ route, navigation }) {
     const id = setTimeout(() => setDebouncedSearch(search.trim()), 250);
     return () => clearTimeout(id);
   }, [search]);
-  const [cardStatusMap, setCardStatusMap] = useState(new Map());
-  const [chapterStats, setChapterStats] = useState({ total: 0, learning: 0, learned: 0, new: 0 });
+  const [cardStatusMap, setCardStatusMap] = useState(() => new Map((peeked.cards || []).map((c) => [c.id, c.status || 'new'])));
+  const [chapterStats, setChapterStats] = useState(() => peeked.stats || { total: 0, learning: 0, learned: 0, new: 0 });
   const [selectedCard, setSelectedCard] = useState(null);
   // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
   const [detailVisible, setDetailVisible] = useState(false);
@@ -104,7 +120,47 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const listBottomInset = useListBottomInset();
-  const headerHeight = useHeaderHeight();
+  const windowSize = useWindowDimensions();
+  // Standard header height, known on the first frame (a measured one came late).
+  const headerHeight = getDefaultHeaderHeight(windowSize, false, insets.top);
+  const heroTopSpace = headerHeight + 8;
+  const isOwnerUser = Boolean(userId) && deck?.user_id === userId && !deck?.is_shared;
+
+  const heroGradientColors = getCategoryColors(colors, deck?.categories?.sort_order);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY]
+  );
+  const [heroSize, setHeroSize] = useState(null);
+  const handleHeroLayout = useCallback((e) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setHeroSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
+  }, []);
+  const [searchRowY, setSearchRowY] = useState(null);
+  const handleSearchRowLayout = useCallback((e) => {
+    const { y } = e.nativeEvent.layout;
+    setSearchRowY((prev) => (prev === y ? prev : y));
+  }, []);
+  const heroHeight = heroSize?.h ?? HERO_ESTIMATED_HEIGHT;
+  const collapseDistance = searchRowY == null ? 1 : Math.max(1, searchRowY - (headerHeight + PINNED_SEARCH_GAP));
+  // Follows a pull-to-refresh down, slides up while scrolling, then stays pinned.
+  const heroTranslateY = useMemo(() => scrollY.interpolate({
+    inputRange: [-MAX_PULL, 0, collapseDistance],
+    outputRange: [MAX_PULL, 0, -collapseDistance],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
+  const heroContentOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [0, collapseDistance * 0.6],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
+  // The title moves into the header as the hero's own title fades out.
+  const headerTitleOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [collapseDistance * 0.6, collapseDistance],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
   const latestDetailFetchRef = useRef(null);
   const [progressMap, setProgressMap] = useState(new Map());
   const [pageNum, setPageNum] = useState(0);
@@ -117,32 +173,15 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const shuffleAnimatedStyle = useAnimatedStyle(() => {
     const springConfig = { mass: 0.6, damping: 12, stiffness: 300 };
     return {
-      transform: [
-        { scale: withSpring(shufflePressed.value ? 0.9 : 1, springConfig) },
-        { rotate: withSpring(shufflePressed.value ? '-15deg' : '0deg', springConfig) }
-      ],
+      transform: [{ scale: withSpring(shufflePressed.value ? 0.92 : 1, springConfig) }],
       opacity: withSpring(shufflePressed.value ? 0.9 : 1, springConfig),
     };
   });
 
-  const BAR_HEIGHT = 50;
-  const MARGIN_TOP = 12;
-
-  // Edit bar: shown / hidden at once (no height animation).
-  const editBarStyle = editMode
-    ? { height: BAR_HEIGHT, marginTop: MARGIN_TOP, overflow: 'hidden' }
-    : { height: 0, marginTop: 0, opacity: 0, overflow: 'hidden' };
-
-  const selectedCount = selectedCards.size;
-
-  const moveButtonAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: withTiming(selectedCount > 0 ? 1 : 0.4, { duration: 200 }),
-    };
-  }, [selectedCount]);
 
   useEffect(() => {
-    fetchChapterCards();
+    // With a cached page on screen, refresh it quietly (no spinner).
+    fetchChapterCards({ silent: Boolean(peeked.cards) });
     checkOwnerAndLoadChapters();
   }, [chapter.id, deck?.id, userId]);
 
@@ -178,15 +217,22 @@ export default function ChapterCardsScreen({ route, navigation }) {
   };
 
   useLayoutEffect(() => {
-    // Known on the first render (session + deck params): no wait for the list.
-    const isOwnerUser = Boolean(userId) && deck?.user_id === userId && !deck?.is_shared;
-
+    // Ownership is known on the first render (session + deck params).
     navigation.setOptions({
       headerShown: true,
       headerTransparent: true,
       headerStyle: { backgroundColor: 'transparent' },
-      headerTintColor: colors.text,
-      headerTitle: '',
+      headerShadowVisible: false,
+      headerTintColor: '#FFFFFF',
+      headerTitle: () => (
+        <Animated.Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          style={[styles.headerTitle, { opacity: headerTitleOpacity }]}
+        >
+          {chapter?.name || t('chapterCards.noChapter', 'Atanmamış Kartlar')}
+        </Animated.Text>
+      ),
       headerLeft: undefined,
       headerRight: isOwnerUser ? () => (
         <TouchableOpacity
@@ -203,12 +249,12 @@ export default function ChapterCardsScreen({ route, navigation }) {
           <PhosphorIcon
             icon={editMode ? ICONS.close : ICONS.edit}
             size={22}
-            color={colors.text}
+            color="#FFFFFF"
           />
         </TouchableOpacity>
       ) : () => null,
     });
-  }, [navigation, chapter?.id, userId, deck?.user_id, deck?.is_shared, editMode, colors.text, colors.background, t]);
+  }, [navigation, chapter?.id, chapter?.name, isOwnerUser, editMode, headerTitleOpacity, t]);
 
   // The server applies the search; until its answer comes, the cards on
   // screen are filtered locally so typing shows a result at once.
@@ -231,9 +277,9 @@ export default function ChapterCardsScreen({ route, navigation }) {
       // Header counts come from the same RPC as Chapters / DeckDetail, so every
       // screen shows the same numbers.
       const [cardsData, stats] = await Promise.all([
-        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null, searchForRequest || null, listOptionsFor(cardSort)),
+        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null, searchForRequest || null, { ...listOptionsFor(cardSort), force: true }),
         userId
-          ? getDeckChaptersProgressRpc(deck.id, userId).then((map) => map.get(chapterId || 'unassigned') || emptyStats)
+          ? getDeckChaptersProgressRpc(deck.id, userId, true).then((map) => map.get(chapterId || 'unassigned') || emptyStats)
           : Promise.resolve(emptyStats),
       ]);
       if (requestId !== listRequestIdRef.current) return;
@@ -487,11 +533,9 @@ export default function ChapterCardsScreen({ route, navigation }) {
       );
 
       showSuccess(
-        t(
-          'chapterCards.cardsMoved',
-          '{{count}} kart bölüme taşındı.',
-          { count: cardIds.length }
-        )
+        targetChapterId
+          ? t('chapterCards.cardsMoved', '{{count}} kart bölüme taşındı.', { count: cardIds.length })
+          : t('chapterCards.cardsMovedUnassigned', '{{count}} kart atanmamış kartlara taşındı.', { count: cardIds.length })
       );
 
       // Başarılı taşıma sonrası temizle
@@ -537,228 +581,217 @@ export default function ChapterCardsScreen({ route, navigation }) {
     );
   }, [cardStatusMap, favoriteIdSet, speakingKey, selectedCards, editMode, handleToggleCardSelection, handleCardPress, handleToggleFavoriteCard, handleSpeakCard]);
 
-  if (loading) {
-    return (
-      <DelayedSpinner style={styles.loadingContainer} />
+  const handleConfirmDistribute = () => {
+    if (!chapters?.length) {
+      showError(t('chapters.needChapters', 'Dağıtım için en az bir bölüm oluşturmalısın.'));
+      return;
+    }
+    Alert.alert(
+      t('chapters.distributeTitle', 'Bölümlere dağıt'),
+      t('chapters.distributeConfirm', { count: chapters.length, defaultValue: 'Atanmamış kartlar {{count}} bölüme eşit olarak dağıtılacak. Devam edilsin mi?' }),
+      [
+        { text: t('common.cancel', 'İptal'), style: 'cancel' },
+        { text: t('chapters.distributeAction', 'Dağıt'), onPress: handleDistribute },
+      ],
+      { cancelable: true }
     );
-  }
+  };
 
-  const chapterIcon = chapter?.id ? ICONS.chapter : ICONS.unassigned;
+  const isUnassigned = !chapter?.id;
   const chapterName = chapter?.name || t('chapterCards.noChapter', 'Atanmamış Kartlar');
+  const chapterNumber = chapter?.id ? (chapters.find((c) => c.id === chapter.id)?.ordinal ?? null) : null;
+  const pct = chapterStats.total > 0 ? Math.round((chapterStats.learned / chapterStats.total) * 100) : 0;
+  const allSelected = filteredCards.length > 0 && selectedCards.size === filteredCards.length;
+  const showDistribute = isUnassigned && !editMode && isOwnerUser && cards.length > 0;
+  const bottomBarSpace = editMode || showDistribute ? 76 : 0;
+
+  // Floats over the list (see the collapse values above); only the search
+  // row and the filter take touches.
+  const heroHeader = (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[styles.heroContainer, { transform: [{ translateY: heroTranslateY }] }]}
+      onLayout={handleHeroLayout}
+    >
+      <LinearGradient
+        pointerEvents="box-none"
+        colors={heroGradientColors}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+        style={[styles.heroGradient, { paddingTop: heroTopSpace }]}
+      >
+        {/* Watermark: the chapter (or unassigned) icon, in the top-right corner */}
+        <Animated.View pointerEvents="none" style={[styles.heroWatermark, { top: headerHeight - 36, opacity: heroContentOpacity }]}>
+          <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={170} color="rgba(255,255,255,0.09)" />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={{ opacity: heroContentOpacity }}>
+          <View style={styles.heroTitleRow}>
+            <View style={styles.heroSquare}>
+              {chapterNumber != null ? (
+                <Text style={styles.heroSquareText}>{chapterNumber}</Text>
+              ) : (
+                <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={20} color="#fff" />
+              )}
+            </View>
+            <View style={styles.heroTitleText}>
+              <Text style={styles.heroTitle} numberOfLines={1}>{chapterName}</Text>
+              {deck?.name ? <Text style={styles.heroSubtitle} numberOfLines={1}>{deck.name}</Text> : null}
+            </View>
+          </View>
+
+          {/* Same bar + numbers as DeckDetail, on the hero */}
+          <View style={styles.heroProgressRow}>
+            <Text style={styles.heroPercent}>{t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' })}</Text>
+            <Text style={styles.heroPercentLabel}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
+          </View>
+          <View style={styles.heroTrack}>
+            {chapterStats.total > 0
+              ? ['learned', 'learning', 'new'].filter((k) => chapterStats[k] > 0).map((k) => (
+                <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroSegment, { flex: chapterStats[k] }]} />
+              ))
+              : null}
+          </View>
+          <View style={styles.heroStats}>
+            {[
+              // Label icons = the status icons on the card rows below, in the bar's colours.
+              { key: 'total', label: t('deckDetail.cards', 'Kart'), icon: ICONS.stack, color: 'rgba(255,255,255,0.9)' },
+              { key: 'learned', label: t('deckDetail.learned', 'Öğrenildi'), icon: ICONS.learned, color: STATUS_COLORS.learned },
+              { key: 'learning', label: t('deckDetail.learning', 'Öğreniliyor'), icon: ICONS.fire, color: STATUS_COLORS.learning },
+              { key: 'new', label: t('deckDetail.new', 'Yeni'), icon: ICONS.statusNew, color: STATUS_COLORS.new },
+            ].map((s, i) => (
+              <View key={s.key} style={[styles.heroStat, i > 0 && styles.heroStatDivider]}>
+                <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{chapterStats[s.key] || 0}</Text>
+                <View style={styles.heroStatLabelRow}>
+                  <PhosphorIcon icon={s.icon} size={12} color={s.color} />
+                  <Text style={styles.heroStatLabel} numberOfLines={1}>{s.label}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Animated.View>
+
+        <View pointerEvents="box-none" style={styles.searchRow} onLayout={handleSearchRowLayout}>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t('chapterCards.searchPlaceholder', 'Kartlarda ara...')}
+            style={styles.searchBar}
+            variant="light"
+          />
+          <FilterIcon value={cardSort} onChange={setCardSort} variant="light" />
+        </View>
+      </LinearGradient>
+    </Animated.View>
+  );
 
   return (
     <View style={[styles.bgGradient, { backgroundColor: colors.background }]}>
-      {/* Fixed Header Section */}
-      <View style={styles.fixedHeaderContainer}>
-        <LinearGradient
-          colors={[colors.cardBackground, colors.cardBackground]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.fixedHeaderGradient, { paddingTop: headerHeight + 32 }]}
-        >
-          <View style={styles.headerContent}>
-            {/* Icon and Title Section */}
-            <View style={styles.heroContent}>
-              <View style={styles.heroIconContainer}>
-                <View style={[styles.iconCircle, { backgroundColor: colors.buttonColor + '20' }]}>
-                  <PhosphorIcon icon={chapterIcon} size={28} color={colors.buttonColor} />
-                </View>
-              </View>
-              <View style={styles.heroTextContainer}>
-                <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={1}>
-                  {chapterName}
-                </Text>
-              </View>
-            </View>
+      {/* Behind the list: stretches the hero's top row when pulling to refresh. */}
+      <HeroPullBackdrop
+        scrollY={scrollY}
+        heroSize={heroSize}
+        colors={heroGradientColors}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+      />
 
-            {/* İstatistikler Kartı */}
-            <View style={styles.statsCard}>
-
-              {/* Total */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <PhosphorIcon icon={ICONS.stack} size={18} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.total}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* New */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <PhosphorIcon icon={ICONS.statusNew} size={22} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.new}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Learning */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <PhosphorIcon icon={ICONS.fire} size={20} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.learning}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Learned */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <PhosphorIcon icon={ICONS.learned} size={18} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.learned}
-                </Text>
-              </View>
-
-            </View>
-
-            {/* Search Row */}
-            <View style={styles.searchRow}>
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder={t('chapterCards.searchPlaceholder', 'Kartlarda ara...')}
-                style={styles.searchBar}
-              />
-              <FilterIcon value={cardSort} onChange={setCardSort} />
-            </View>
-
-            {/* Edit mode'da seçim butonları */}
-            <Reanimated.View style={[styles.editModeBar, editBarStyle]}>
-              {/* İçeriğin ezilmemesi için sabit bir kapsayıcı (container) */}
-              <View style={styles.editModeContent}>
-
-                {/* Sol Kısım: Tümünü Seç */}
-                <TouchableOpacity
-                  onPress={handleSelectAll}
-                  style={styles.actionPillButton}
-                  activeOpacity={0.7}
-                >
-                  {/* Same box as the card checkboxes, at pill size. */}
-                  <View
-                    style={[
-                      styles.selectAllBox,
-                      {
-                        borderColor: colors.buttonColor,
-                        backgroundColor: selectedCards.size === filteredCards.length ? colors.buttonColor : 'transparent',
-                      },
-                    ]}
-                  >
-                    {selectedCards.size === filteredCards.length && (
-                      <PhosphorIcon icon={ICONS.check} size={13} color="#FFFFFF" />
-                    )}
-                  </View>
-                  <Text style={[styles.actionPillText, { color: colors.text }]}>
-                    {selectedCards.size === filteredCards.length
-                      ? t('chapterCards.deselectAll', 'Tümünü Kaldır')
-                      : t('chapterCards.selectAll', 'Tümünü Seç')}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Orta Kısım: Seçili Sayısı */}
-                <View style={styles.badgeContainer}>
-                  <Text style={[styles.badgeText, { color: colors.text }]}>
-                    {selectedCards.size} {t('chapterCards.selected', 'seçili')}
-                  </Text>
-                </View>
-
-                {/* Sağ Kısım: Taşı Butonu */}
-                <Reanimated.View style={moveButtonAnimatedStyle}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      triggerHaptic('light');
-                      requestAnimationFrame(() => {
-                        setShowChapterModal(true);
-                      });
-                    }}
-                    style={[styles.actionPillButton, styles.moveButtonVariant]}
-                    activeOpacity={0.7}
-                    disabled={selectedCards.size === 0}
-                  >
-                    <Text style={[styles.moveButtonText, { color: colors.buttonColor }]}>
-                      {t('chapterCards.move', 'Taşı')}
-                    </Text>
-                    <PhosphorIcon
-                      icon={ICONS.chevronRight}
-                      size={16}
-                      color={colors.buttonColor}
-                      style={{ marginLeft: 4 }}
-                    />
-                  </TouchableOpacity>
-                </Reanimated.View>
-
-              </View>
-            </Reanimated.View>
-          </View>
-        </LinearGradient>
-      </View>
-
-      {/* List Content */}
-      <View style={[styles.listContainer, { backgroundColor: colors.background }]}>
-        {cards.length === 0 ? (
+      <Animated.FlatList
+        data={loading ? [] : filteredCards}
+        renderItem={renderCardItem}
+        keyExtractor={(item) => item.id.toString()}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={Keyboard.dismiss}
+        contentContainerStyle={{
+          paddingHorizontal: LIST_SIDE_PADDING,
+          paddingTop: heroHeight + 16,
+          paddingBottom: listBottomInset + bottomBarSpace,
+          flexGrow: 1,
+        }}
+        refreshControl={
+          // The hero starts under the status bar; keep the spinner below it.
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFFFFF" progressViewOffset={insets.top} />
+        }
+        onEndReached={loadMoreChapterCards}
+        onEndReachedThreshold={0.5}
+        ListEmptyComponent={loading ? (
+          <DelayedSpinner style={styles.listSpinner} />
+        ) : (
           <View style={styles.emptyState}>
-            <Image
-              source={require('../../assets/images/cardbg.webp')}
-              style={{ width: 500, height: 500, opacity: 0.2 }}
-              resizeMode="contain"
-            />
-            <Text style={[typography.styles.body, { color: colors.text, opacity: 0.6, textAlign: 'center', fontSize: fontSizes.body, marginTop: -150 }]}>
-              {t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
+            <PhosphorIcon icon={ICONS.stack} size={56} color={colors.muted} style={{ opacity: 0.5, marginBottom: 12 }} />
+            <Text style={[typography.styles.body, styles.emptyText, { color: colors.subtext }]}>
+              {search.trim()
+                ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
+                : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
             </Text>
           </View>
-        ) : (
-          <View>
-            <FlatList
-              data={filteredCards}
-              renderItem={renderCardItem}
-              keyExtractor={(item) => item.id.toString()}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={[styles.cardsList, { paddingHorizontal: LIST_SIDE_PADDING, paddingBottom: listBottomInset + styles.fab.height + 16, paddingTop: 20 } /* clears the FAB */]}
-              refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-              }
-              onEndReached={loadMoreChapterCards}
-              onEndReachedThreshold={0.5}
-              ListFooterComponent={loadingMore ? (
-                <View style={{ paddingVertical: 16, alignItems: 'center' }}>
-                  <ActivityIndicator size="small" color={colors.text} />
-                </View>
-              ) : null}
-              removeClippedSubviews={true}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={11}
-            />
-          </View>
         )}
-      </View>
+        ListFooterComponent={loadingMore ? (
+          <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color={colors.text} />
+          </View>
+        ) : null}
+        removeClippedSubviews={true}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={11}
+      />
 
-      {/* Floating Action Button - Atanmamış kartlar için dağıtım butonu */}
-      {!chapter?.id && !editMode && Boolean(userId) && deck?.user_id === userId && !deck?.is_shared && (
+      {heroHeader}
+
+      {/* Edit mode: select all · n selected · Taşı, near the thumb */}
+      {editMode ? (
+        <View style={[styles.editBar, { backgroundColor: colors.cardBackground, bottom: insets.bottom + 16 }]}>
+          <TouchableOpacity onPress={handleSelectAll} style={styles.editSelectAll} activeOpacity={0.7}>
+            <View
+              style={[
+                styles.selectAllBox,
+                { borderColor: colors.buttonColor, backgroundColor: allSelected ? colors.buttonColor : 'transparent' },
+              ]}
+            >
+              {allSelected ? <PhosphorIcon icon={ICONS.check} size={13} color="#FFFFFF" /> : null}
+            </View>
+            <Text style={[styles.editSelectAllText, { color: colors.text }]} numberOfLines={1}>
+              {allSelected ? t('chapterCards.deselectAll', 'Tümünü Kaldır') : t('chapterCards.selectAll', 'Tümünü Seç')}
+            </Text>
+          </TouchableOpacity>
+          <Text style={[styles.editCount, { color: colors.muted }]} numberOfLines={1}>
+            {selectedCards.size} {t('chapterCards.selected', 'seçili')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              triggerHaptic('light');
+              requestAnimationFrame(() => setShowChapterModal(true));
+            }}
+            disabled={selectedCards.size === 0 || moveLoading}
+            activeOpacity={0.8}
+            style={[styles.editMove, selectedCards.size === 0 && { opacity: 0.4 }]}
+          >
+            <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editMoveGradient}>
+              {moveLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+              <Text style={styles.editMoveText}>{t('chapterCards.move', 'Taşı')}</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {/* Unassigned cards: spread over the chapters (asks first) */}
+      {showDistribute ? (
         <AnimatedPressable
-          style={[styles.fab, shuffleAnimatedStyle, { bottom: insets.bottom + 24 }]} // Dönüş ve küçülme stilini verdik
-          disabled={distLoading} // Yüklenirken tıklamayı kapat
+          style={[styles.fab, shuffleAnimatedStyle, { bottom: insets.bottom + 24 }]}
+          disabled={distLoading}
+          accessibilityRole="button"
+          accessibilityLabel={t('chapters.distributeTitle', 'Bölümlere dağıt')}
           onPressIn={() => {
-            if (!distLoading) shufflePressed.value = 1; // Yüklenmiyorsa animasyonu başlat
+            if (!distLoading) shufflePressed.value = 1;
           }}
           onPressOut={() => {
-            shufflePressed.value = 0; // Parmağı çekince eski haline döndür
+            shufflePressed.value = 0;
           }}
           onPress={() => {
             triggerHaptic('light');
-            requestAnimationFrame(() => {
-              handleDistribute();
-            });
+            requestAnimationFrame(handleConfirmDistribute);
           }}
         >
           <LinearGradient
@@ -769,23 +802,23 @@ export default function ChapterCardsScreen({ route, navigation }) {
             end={{ x: 1, y: 0 }}
           >
             {distLoading ? (
-              <ActivityIndicator size="large" color="#FFFFFF" />
+              <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <PhosphorIcon icon={ICONS.shuffle} size={28} color="#FFFFFF" />
+              <PhosphorIcon icon={ICONS.shuffle} size={20} color="#FFFFFF" />
             )}
+            <Text style={styles.fabLabel} numberOfLines={1}>{t('chapters.distributeTitle', 'Bölümlere dağıt')}</Text>
           </LinearGradient>
         </AnimatedPressable>
-      )}
+      ) : null}
 
-      {/* Bölüm Seçim Modal */}
       <ChapterSelector
         isVisible={showChapterModal}
         onClose={() => {
-          // Modal kapanırken seçimi SAKIN temizleme.
-          // Seçim sadece taşıma başarıyla bittikten sonra temizlenecek.
+          // Keep the selection: it is cleared only after a successful move.
           setShowChapterModal(false);
         }}
         chapters={chapters}
+        currentChapterId={chapter?.id ?? null}
         progressMap={progressMap}
         onSelectChapter={(chapterId) => {
           handleMoveToChapter(chapterId);
@@ -811,222 +844,243 @@ const styles = StyleSheet.create({
   bgGradient: {
     flex: 1,
   },
-  container: {
+  listSpinner: {
     flex: 1,
+    minHeight: 200,
   },
-  loadingContainer: {
+  emptyState: {
     flex: 1,
+    minHeight: 240,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: 200,
-    flexDirection: 'column',
-    marginTop: -120,
+    paddingHorizontal: 24,
   },
-  header: {
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-  },
-  headerTitle: {
+  emptyText: {
     textAlign: 'center',
+    opacity: 0.7,
   },
-  fixedHeaderContainer: {
-    zIndex: 1,
+  cardRow: {
+    marginBottom: 10,
+  },
+
+  // Hero (floats over the list, collapses to the pinned search row)
+  heroContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+  },
+  heroGradient: {
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  fixedHeaderGradient: {
-    paddingBottom: 12,
-    paddingHorizontal: 0,
+  // About half past the right edge, like DeckDetail's category watermark.
+  heroWatermark: {
+    position: 'absolute',
+    right: -80,
   },
-  headerContent: {
-    paddingHorizontal: 12,
-    paddingTop: 20,
-    paddingBottom: 20,
-  },
-  heroContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  heroIconContainer: {
-    marginRight: 12,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  heroTextContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroTitle: {
-    ...typography.styles.title2,
-    fontSize: fontSizes.title1,
-    fontFamily: fonts.bold,
-    marginBottom: 6,
-    letterSpacing: -0.5,
-  },
-  heroSubtitle: {
-    ...typography.styles.subhead,
-    fontSize: fontSizes.body,
-    fontFamily: fonts.medium,
-    lineHeight: 20,
-  },
-  statsCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(150, 150, 150, 0.08)', // Hem dark hem light modda çalışan çok şık, zarif bir arka plan
-    borderRadius: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    marginBottom: 4,
-  },
-  statItem: {
-    flex: 1, // Tüm öğelerin genişliğini kusursuz bir şekilde eşitler
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 10, // Hafif kavisli kare (squircle) görünümü
-    backgroundColor: 'rgba(150, 150, 150, 0.12)', // İkonun arkasındaki premium vurgu
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-  },
-  statText: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.bold, // Sayıların daha okunaklı ve vurgulu olması için kalınlık artırıldı
-    letterSpacing: 0.5,
-  },
-  divider: {
-    width: StyleSheet.hairlineWidth, // Cihazın çizebileceği en ince çizgiyi çizer (Çok profesyonel durur)
-    height: '60%',
-    backgroundColor: 'rgba(150, 150, 150, 0.3)',
-  },
-  searchRow: {
+  heroTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     marginTop: 8,
   },
+  heroSquare: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroSquareText: {
+    color: '#fff',
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+  },
+  heroTitleText: {
+    flex: 1,
+  },
+  heroTitle: {
+    ...typography.styles.title2,
+    color: '#fff',
+    fontFamily: fonts.bold,
+  },
+  heroSubtitle: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+  heroProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  heroPercent: {
+    color: '#fff',
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+  },
+  heroPercentLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+  },
+  heroTrack: {
+    flexDirection: 'row',
+    height: 10,
+    borderRadius: 5,
+    gap: 3,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  heroSegment: {
+    borderRadius: 5,
+  },
+  heroStats: {
+    flexDirection: 'row',
+    marginTop: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    backgroundColor: 'rgba(0,0,0,0.14)',
+  },
+  heroStat: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  heroStatDivider: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: 'rgba(255,255,255,0.3)',
+  },
+  heroStatValue: {
+    color: '#fff',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+  },
+  heroStatLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 1,
+  },
+  heroStatLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+  },
   searchBar: {
     flex: 1,
   },
-  listContainer: {
-    flex: 1,
-    marginTop: -20,
-    zIndex: 2,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: 'hidden',
+  headerTitle: {
+    color: '#fff',
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.bodyLarge,
   },
-  cardsList: {
-    paddingBottom: 20,
-  },
-  divider: {
-    height: 2,
-    alignSelf: 'stretch',
-    marginVertical: 8,
-    borderRadius: 2,
-  },
-  answer: {
-    fontSize: fontSizes.body,
-    marginTop: 4,
-    fontFamily: fonts.regular,
-    letterSpacing: 0.2,
-  },
-  iconBtn: {
-    padding: 8,
-    borderRadius: 12,
-    marginBottom: 4,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: -250,
-  },
-  loadingText: {
-    fontSize: fontSizes.body,
-  },
-  cardRow: {
-    marginBottom: 10,
-  },
-  fab: {
+
+  // Edit bar (bottom)
+  editBar: {
     position: 'absolute',
-    right: 20,
-    bottom: 24,
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    overflow: 'hidden',
-    zIndex: 1000,
-  },
-  fabGradient: {
-    width: '100%',
-    height: '100%',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 35,
+    gap: 10,
+    minHeight: 60,
+    paddingLeft: 14,
+    paddingRight: 8,
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+    zIndex: 3,
+  },
+  editSelectAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
   },
   selectAllBox: {
-    width: 18,
-    height: 18,
-    borderRadius: 5,
+    width: 20,
+    height: 20,
+    borderRadius: 6,
     borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  editModeBar: {
-    width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.15)', // Şık bir yarı saydam arka plan (Glassmorphism etkisi)
-    borderRadius: 16,
-  },
-  editModeContent: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-  },
-  actionPillButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 20, // Tam yuvarlak (hap) görünüm
-    backgroundColor: 'rgba(255, 255, 255, 0.2)', // Butonlar için hafif bir vurgu
-  },
-  actionPillText: {
-    fontSize: fontSizes.footnote,
+  editSelectAllText: {
+    fontSize: fontSizes.subhead,
     fontFamily: fonts.semibold,
-    marginLeft: 4,
+    flexShrink: 1,
   },
-  moveButtonVariant: {
-    backgroundColor: '#fff', // Taşı butonu ana eylem olduğu için tam beyaz
-  },
-  moveButtonText: {
-    color: '#ffffff', // Projenin ana rengi (örneğin mavi/mor)
+  editCount: {
+    flex: 1,
+    textAlign: 'center',
     fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
+  },
+  editMove: {
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  editMoveGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 20,
+  },
+  editMoveText: {
+    color: '#fff',
+    fontSize: fontSizes.body,
     fontFamily: fonts.bold,
   },
-  badgeContainer: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+
+  // "Bölümlere dağıt" pill, like DeckDetail's "Kart Ekle"
+  fab: {
+    position: 'absolute',
+    right: 20,
+    borderRadius: 28,
+    overflow: 'hidden',
+    backgroundColor: '#F98A21',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+    zIndex: 3,
   },
-  badgeText: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.medium,
-    opacity: 0.9,
-  }
+  fabGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+  },
+  fabLabel: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+    color: '#FFFFFF',
+  },
 });

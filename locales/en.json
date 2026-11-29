@@ -357,7 +357,7 @@
     "shareUpdated": "Sharing settings updated",
     "shareUpdateError": "Sharing settings could not be updated",
     "shareUnshareConfirmMessage": "Are you sure you want to remove this deck from the community? Other users will no longer be able to see it.",
-    "action": "Action",
+    "action": "All cards",
     "learned": "Learned",
     "learning": "Learning",
     "new": "New",
@@ -389,7 +389,10 @@
     "modeQuizDesc": "Find the right answer of 4",
     "modeMatch": "Find the Pair",
     "modeMatchDesc": "Match questions with their answers",
-    "gameNeedsCards": "This mode needs at least {{count}} cards in the deck."
+    "gameNeedsCards": "This mode needs at least {{count}} cards in the deck.",
+    "deleteConfirmMessage": "Are you sure you want to delete this deck? This cannot be undone.",
+    "deleteError": "The deck could not be deleted.",
+    "deleteSuccess": "The deck was deleted."
   },
   "cardDetail": {
     "question": "Question",
@@ -798,8 +801,15 @@
     "deleted": "Chapter deleted.",
     "deleteError": "Chapter could not be deleted.",
     "onlyOwner": "Only deck owner can add chapters.",
-    "limitReached": "You can create a maximum of 40 chapters.",
-    "createError": "Chapter could not be added."
+    "limitReached": "You can create at most {{count}} chapters.",
+    "createError": "Chapter could not be added.",
+    "cardsShort": "cards",
+    "addChapter": "Add chapter",
+    "distributeTitle": "Spread over chapters",
+    "distributeConfirm": "Unassigned cards will be spread evenly over {{count}} chapters. Continue?",
+    "distributeAction": "Spread",
+    "deleteTitle": "Delete chapter",
+    "deleteMessage": "Are you sure you want to delete this chapter? Its cards will move to unassigned cards."
   },
   "chapterCards": {
     "title": "Chapter Cards",
@@ -813,8 +823,14 @@
     "noCardsSelected": "Please select at least one card.",
     "cardsMoved": "{{count}} cards moved to chapter.",
     "moveError": "Cards could not be moved.",
-    "selectChapter": "Select Chapter",
-    "noChapters": "No chapters yet"
+    "selectChapter": "Select chapter",
+    "noChapters": "No chapters yet",
+    "moveToUnassigned": "Move to unassigned",
+    "thisChapter": "This chapter",
+    "moveTitle": "Move cards",
+    "noResults": "No cards match your search.",
+    "cardsMovedUnassigned": "{{count}} cards moved to unassigned.",
+    "noChapter": "Unassigned cards"
   },
   "categories": {
     "1": "Language",

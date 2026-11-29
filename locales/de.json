@@ -314,7 +314,6 @@
     "shareUpdated": "Freigabe aktualisiert",
     "shareUpdateError": "Freigabe konnte nicht aktualisiert werden",
     "shareUnshareConfirmMessage": "Möchtest du dieses Deck wirklich aus der Community entfernen? Andere Nutzer können es dann nicht mehr sehen.",
-    "action": "Aktion",
     "learned": "Gelernt",
     "learning": "Lernend",
     "new": "Neu",
@@ -660,7 +659,6 @@
     "deleted": "Kapitel gelöscht.",
     "deleteError": "Kapitel konnte nicht gelöscht werden.",
     "onlyOwner": "Nur der Deck Besitzer kann Kapitel hinzufügen.",
-    "limitReached": "Du kannst maximal 40 Kapitel erstellen.",
     "createError": "Kapitel konnte nicht hinzugefügt werden."
   },
   "chapterCards": {

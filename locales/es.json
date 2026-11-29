@@ -315,7 +315,6 @@
     "shareUpdated": "Configuración de compartir actualizada",
     "shareUpdateError": "No se pudo actualizar la configuración de compartir",
     "shareUnshareConfirmMessage": "¿Estás seguro de que quieres quitar este mazo de la comunidad? Los demás usuarios ya no podrán verlo.",
-    "action": "Acción",
     "learned": "Aprendido",
     "learning": "Aprendiendo",
     "new": "Nuevo",
@@ -671,7 +670,6 @@
     "deleted": "Capítulo eliminado.",
     "deleteError": "No se pudo eliminar el capítulo.",
     "onlyOwner": "Solo el propietario de la baraja puede agregar capítulos.",
-    "limitReached": "Puedes crear un máximo de 40 capítulos.",
     "createError": "No se pudo agregar el capítulo."
   },
   "chapterCards": {

@@ -153,8 +153,21 @@ export const updateCardsChapter = async (cardIds, targetChapterId, deckId = null
 };
 
 // filter: null | 'learned' | 'unlearned' | 'fav', sortBy: 'original' | 'az'
-export const getCardsByChapter = async (deckId, chapterId, page = 0, pageSize = PAGE_SIZE, userId = null, searchQuery = null, { filter = null, sortBy = 'original' } = {}) => {
-  return listCardsRpc({
+// A chapter's (or the unassigned cards') plain first page. Under the deck's
+// `cards_deck_<id>` prefix, so everything that invalidates the deck's card
+// lists (moves, edits, deletes) drops it too. One key per chapter: two
+// chapters never share a cached page.
+const cardsByChapterFirstPageKey = (deckId, chapterId, userId) =>
+  `cards_deck_${deckId}_${userId}_chapter_${chapterId || 'unassigned'}`;
+
+/** Last loaded plain first page of a chapter's cards (even if stale), or null. No request. */
+export const peekCardsByChapter = (deckId, chapterId, userId) =>
+  (userId ? peekCachedQuery(cardsByChapterFirstPageKey(deckId, chapterId, userId)) : null);
+
+// force: skip a still-fresh cached page (the screen shows the peeked page
+// at once and always asks the server for the current one behind it).
+export const getCardsByChapter = async (deckId, chapterId, page = 0, pageSize = PAGE_SIZE, userId = null, searchQuery = null, { filter = null, sortBy = 'original', force = false } = {}) => {
+  const fetchPage = () => listCardsRpc({
     deckId,
     scope: chapterId ? 'chapter' : 'unassigned',
     chapterId: chapterId || null,
@@ -164,6 +177,11 @@ export const getCardsByChapter = async (deckId, chapterId, page = 0, pageSize = 
     page,
     pageSize,
   });
+  const hasSearch = !!(searchQuery && String(searchQuery).trim());
+  const cacheable = page === 0 && !filter && !hasSearch && sortBy !== 'az' && !!userId;
+  if (!cacheable) return fetchPage();
+  // RAM only, like the deck's first page.
+  return cachedQuery(cardsByChapterFirstPageKey(deckId, chapterId, userId), fetchPage, { staleTime: STALE.SHARED, force, persist: false });
 };
 
 /**
