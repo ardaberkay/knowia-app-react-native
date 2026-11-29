@@ -16,6 +16,7 @@ import { renderToImageAsync } from 'expo-font';
 import React from 'react';
 import { useTheme } from '../theme/theme';
 import SwipeDeckScreen from '../screens/cards/SwipeDeckScreen';
+import DeckQuizScreen from '../screens/cards/DeckQuizScreen';
 import EditProfileScreen from '../screens/profile/EditProfileScreen';
 import BlockedScreen from '../screens/profile/BlockedScreen';
 import AccountScreen from '../screens/profile/AccountScreen';
@@ -310,6 +311,7 @@ export default function AppNavigator() {
               }}
             />
             <Stack.Screen name="SwipeDeck" component={SwipeDeckScreen} options={{ headerShown: true, headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', gestureEnabled: false, ...TRANSPARENT_HEADER_FIRST_FRAME, headerTintColor: '#FFFFFF' }} />
+            <Stack.Screen name="DeckQuiz" component={DeckQuizScreen} options={{ headerShown: true, title: '', headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ headerShown: true, title: t('tabs.profileEdit', 'Profili Düzenle'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="Blocked" component={BlockedScreen} options={{ headerShown: true, title: t('profile.blockedSection', 'Engellenenler'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="ProfileAccount" component={AccountScreen} options={{ headerShown: true, title: t('profile.account', 'Hesap'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />

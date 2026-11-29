@@ -20,16 +20,16 @@ export const filterCardsWhileSearching = (cards, query, fetchedQuery) => {
   return cards.filter((card) => normSearchText(`${card.question || ''} ${card.answer || ''}`).includes(q));
 };
 
+// The user's own card reports (a short list), filtered here: sending the
+// cards' ids with .in() made the URL too long for a whole deck (Bad Request).
 const filterReportedCardsForUser = async (cards, userId) => {
   if (!userId || !cards || cards.length === 0) return cards;
 
-  const cardIds = cards.map((c) => c.id);
   const { data: reports, error } = await supabase
     .from('reports')
     .select('target_id')
     .eq('reporter_id', userId)
-    .eq('report_type', 'card')
-    .in('target_id', cardIds);
+    .eq('report_type', 'card');
 
   if (error) throw error;
 
@@ -111,6 +111,26 @@ export const getAllCardsForDeck = async (deckId, userId = null) => {
     .order('created_at', { ascending: false });
   if (error) throw error;
   const cards = data || [];
+  if (!userId) return cards;
+  return filterReportedCardsForUser(cards, userId);
+};
+
+/**
+ * Card pool for the games (multiple choice, matching; practice only): a
+ * chapter's cards, or the whole deck's without chapterId. Text fields only
+ * (no images); example and note are shown after answering. Reported cards are
+ * left out. Capped at 1000 rows (a round uses at most 20).
+ */
+export const getQuizCardPool = async (deckId, { chapterId = null, userId = null } = {}) => {
+  let query = supabase
+    .from('cards')
+    .select('id, question, answer, example, note')
+    .eq('deck_id', deckId)
+    .limit(1000);
+  if (chapterId) query = query.eq('chapter_id', chapterId);
+  const { data, error } = await query;
+  if (error) throw error;
+  const cards = (data || []).filter((c) => c.question?.trim() && c.answer?.trim());
   if (!userId) return cards;
   return filterReportedCardsForUser(cards, userId);
 };

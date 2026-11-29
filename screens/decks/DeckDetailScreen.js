@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Pressable, Switch, Animated, RefreshControl } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
-import { Text } from '../../components/ui/AppText';
+import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { Alert, useWindowDimensions } from 'react-native';
@@ -40,7 +41,7 @@ const DECK_TUTORIAL_KEYS = {
   visitor: 'knowia_seen_deck_tutorial_visitor',
 };
 // Targets inside the scroll view: scrolled into view before they are framed.
-const DECK_TUTORIAL_SCROLL_TARGETS = new Set(['study', 'start', 'chapterPicker', 'cards', 'chapters']);
+const DECK_TUTORIAL_SCROLL_TARGETS = new Set(['study', 'start', 'modes', 'cards', 'chapters']);
 const measureNodeInWindow = (node) => new Promise((resolve) => {
   if (!node?.measureInWindow) { resolve(null); return; }
   node.measureInWindow((x, y, width, height) => resolve(
@@ -54,6 +55,21 @@ const HERO_GRADIENT_START = { x: 0, y: 0 };
 const HERO_GRADIENT_END = { x: 1, y: 1 };
 // Category watermark size in the hero.
 const HERO_ICON_SIZE = 240;
+// Hero bottom corners, same as Home's and the deck lists' heroes.
+const HERO_RADIUS = 36;
+const SIDE_PADDING = 16;
+// Study modes on this page. Picking one opens the chapter sheet; picking a
+// chapter starts it. Test and listen are practice only (no progress).
+const STUDY_MODES = { swipe: 'swipe', quiz: 'quiz', match: 'match' };
+// Both games need at least 4 cards (a question has 3 wrong answers from other cards).
+const GAME_MIN_CARDS = 4;
+const PROGRESS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
+// Bar segments: a light-to-base gradient of each status colour.
+const PROGRESS_GRADIENTS = {
+  learned: ['#3DD68C', '#27AE60'],
+  learning: ['#FFB25E', '#F98A21'],
+  new: ['#86C8FF', '#4DA3FF'],
+};
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
@@ -92,6 +108,7 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
 export default function DeckDetailScreen({ route, navigation }) {
 
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const listBottomInset = useListBottomInset();
   const [deck, setDeck] = useState(() => route.params?.deck);
   const { colors } = useTheme();
@@ -169,18 +186,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   const [categoryInfo, setCategoryInfo] = useState(deck?.categories || null);
   const { t } = useTranslation();
   const { showSuccess, showError } = useSnackbarHelpers();
-  const nameScrollRef = useRef(null);
-  const toNameScrollRef = useRef(null);
-  const [nameHasOverflow, setNameHasOverflow] = useState(deck?.name?.length > 21);
-  const [toNameHasOverflow, setToNameHasOverflow] = useState(deck?.to_name?.length > 21);
-  const [nameContainerWidth, setNameContainerWidth] = useState(0);
-  const [nameContentWidth, setNameContentWidth] = useState(0);
-  const [toNameContainerWidth, setToNameContainerWidth] = useState(0);
-  const [toNameContentWidth, setToNameContentWidth] = useState(0);
-  const nameScrollHintDone = useRef(false);
-  const toNameScrollHintDone = useRef(false);
-  const nameLayoutDone = useRef(false);
-  const toNameLayoutDone = useRef(false);
   const [chapters, setChapters] = useState([]);
   const [chapterProgressMap, setChapterProgressMap] = useState(new Map());
   const [decksLanguages, setDecksLanguages] = useState([]);
@@ -197,11 +202,11 @@ export default function DeckDetailScreen({ route, navigation }) {
   /** onRefresh gibi üstte tanımlı callback'ler güncel fetchChapterProgress'e erişsin */
   const fetchChapterProgressRef = useRef(async () => { });
   const chapterSheetModalRef = useRef(null);
-  /** Başlat’a basıldığında bölüm yoksa sheet açılır; ilk seçimde doğrudan çalışmaya git */
-  const autoStartAfterChapterPickRef = useRef(false);
+  // Study mode the chapter sheet was opened for; picking a chapter starts it.
+  const [sheetMode, setSheetMode] = useState(STUDY_MODES.swipe);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
-  // 120+ karakter genelde 3 satırı aşar (tahmin)
-  const [descriptionNeedsExpand, setDescriptionNeedsExpand] = useState(deck?.description?.length > 120);
+  // Collapsed it shows one line; 40+ characters usually need more (guess until measured)
+  const [descriptionNeedsExpand, setDescriptionNeedsExpand] = useState(deck?.description?.length > 40);
   const descriptionLayoutDone = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const { height: screenHeight } = useWindowDimensions();
@@ -232,7 +237,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Deck tutorial: root + target views it frames
   const tutorialRootRef = useRef(null);
   const tutorialFabRef = useRef(null);
-  const tutorialChapterPickerRef = useRef(null);
+  const tutorialModesRef = useRef(null);
   const tutorialStartRef = useRef(null);
   const tutorialCardsRef = useRef(null);
   const tutorialChaptersRef = useRef(null);
@@ -337,24 +342,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       </SafeAreaView>
     );
   }
-
-  // Scroll hint animation - kaydırılabilir olduğunu kullanıcıya göstermek için
-  const triggerScrollHint = (scrollRef, contentWidth, containerWidth, hintDoneRef) => {
-    if (hintDoneRef.current || !scrollRef.current) return;
-    if (contentWidth <= containerWidth) return;
-
-    hintDoneRef.current = true;
-    // Sadece taşan kadar scroll yap
-    const scrollDistance = contentWidth - containerWidth;
-
-    // Daha hızlı başlasın
-    setTimeout(() => {
-      scrollRef.current?.scrollTo({ x: scrollDistance, animated: true });
-      setTimeout(() => {
-        scrollRef.current?.scrollTo({ x: 0, animated: true });
-      }, 600);
-    }, 300);
-  };
 
   // Cache'den progress'i yükle (hızlı gösterim için)
   const loadCachedProgress = async () => {
@@ -774,14 +761,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     };
   }, [chapters, currentUserId, deck.id, fetchChapterProgress]);
 
-  const openChapterSheet = useCallback(async () => {
-    triggerHaptic('light');
-    autoStartAfterChapterPickRef.current = false;
-    setChapterSheetVisible(true);
-    // Open sheet immediately; fetch progress in background for faster perceived opening.
-    fetchChapterProgress(false);
-  }, [fetchChapterProgress]);
-
   useEffect(() => {
     if (chapterSheetVisible) {
       chapterSheetModalRef.current?.present();
@@ -805,26 +784,63 @@ export default function DeckDetailScreen({ route, navigation }) {
     [userId, deck, navigation]
   );
 
-  const handleStartDeck = useCallback(async () => {
-    triggerHaptic('heavy');
-
-    if (!selectedChapter?.id) {
-      autoStartAfterChapterPickRef.current = true;
-      setChapterSheetVisible(true);
-      // Do not block sheet opening on network.
-      fetchChapterProgress(false);
+  const startMode = useCallback(async (mode, chapter) => {
+    if (mode === STUDY_MODES.swipe) {
+      await navigateToSwipeDeck(chapter);
       return;
     }
+    navigation.navigate('DeckQuiz', {
+      deck,
+      chapter: chapter?.id === 'action' ? undefined : chapter,
+      mode,
+    });
+  }, [navigateToSwipeDeck, navigation, deck]);
 
-    await navigateToSwipeDeck(selectedChapter);
-  }, [selectedChapter, fetchChapterProgress, navigateToSwipeDeck]);
+  // A mode opens the chapter sheet (the last chapter picked stays marked).
+  // Without chapters there is nothing to pick: it starts on the whole deck.
+  const openModeSheet = useCallback((mode) => {
+    // Games need a few cards; say so instead of opening an empty game.
+    if (mode !== STUDY_MODES.swipe && !progressLoading && deckStats.total < GAME_MIN_CARDS) {
+      triggerHaptic('warning');
+      Alert.alert(
+        mode === STUDY_MODES.quiz ? t('deckDetail.modeQuiz', 'Bil Bakalım') : t('deckDetail.modeMatch', 'Eşini Bul'),
+        t('deckDetail.gameNeedsCards', { count: GAME_MIN_CARDS, defaultValue: 'Bu mod için destede en az {{count}} kart olmalı.' })
+      );
+      return;
+    }
+    triggerHaptic(mode === STUDY_MODES.swipe ? 'heavy' : 'light');
+    if (chaptersFetchedRef.current && chapters.length === 0) {
+      startMode(mode, ACTION_CHAPTER);
+      return;
+    }
+    setSheetMode(mode);
+    setChapterSheetVisible(true);
+    // Do not block sheet opening on network.
+    fetchChapterProgress(false);
+  }, [chapters.length, startMode, fetchChapterProgress, progressLoading, deckStats.total, t]);
 
-  const selectedChapterProgress = selectedChapter?.id === 'action'
-    ? deckStats
-    : (selectedChapter?.id ? chapterProgressMap.get(selectedChapter.id) : null);
-  const selectedChapterLearnedPct = selectedChapterProgress?.total > 0
-    ? Math.round((selectedChapterProgress.learned / selectedChapterProgress.total) * 100)
-    : null;
+  const modeTitles = {
+    [STUDY_MODES.swipe]: t('deckDetail.modeSwipe', 'Kaydırarak çalış'),
+    [STUDY_MODES.quiz]: t('deckDetail.modeQuiz', 'Bil Bakalım'),
+    [STUDY_MODES.match]: t('deckDetail.modeMatch', 'Eşini Bul'),
+  };
+  const gamesEnabled = progressLoading || deckStats.total >= GAME_MIN_CARDS;
+  const learnedPct = deckStats.total > 0 ? Math.round((deckStats.learned / deckStats.total) * 100) : 0;
+  const formatPercent = (pct) => t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' });
+
+  // Under "Kaydırarak çalış": the chapter it will start with.
+  const selectedChapterText = (() => {
+    const allCards = t('deckDetail.allCards', 'Tüm kartlar');
+    if (chaptersFetchedRef.current && chapters.length === 0) return allCards;
+    if (selectedChapter?.id === 'action') return `${t('deckDetail.action', 'Aksiyon')} · ${allCards}`;
+    if (selectedChapter?.id) {
+      const name = `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`;
+      const p = chapterProgressMap.get(selectedChapter.id);
+      if (!p?.total) return name;
+      return `${name} · ${formatPercent(Math.round((p.learned / p.total) * 100))} ${t('deckDetail.learned', 'Öğrenildi')}`;
+    }
+    return t('deckDetail.selectChapterTitle', 'Bölüm seç');
+  })();
 
   const handleToggleFavorite = async () => {
     // 1. KULLANICIYI BEKLETME: Kalbi anında doldur/boşalt ve titret
@@ -865,55 +881,34 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // From the ⋯ menu. Nothing changes until the user confirms.
   const handleToggleShare = (nextValue) => {
     if (shareLoading) return;
     triggerHaptic('medium');
     if (nextValue) {
-      // Açarken: switch hemen açılır, onay iste
-      setIsShared(true);
       Alert.alert(
-        t('common.warning', 'Uyarı'),
-        t(
-          'deckDetail.shareConfirmMessage',
-          'Desteyi toplulukta paylaştıktan sonra bölümlerde herhangi bir değişiklik yapamayacaksın. Onaylıyor musun?'
-        ),
+        t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'),
+        `${t('deckDetail.shareDetailsText', 'Bu deste toplulukla paylaşıldığında diğer kullanıcılar tarafından görüntülenebilir ve kullanılabilir. Paylaşım aktifken yeni bölüm veya kart ekleyemez, mevcut içerikleri silemezsin. Paylaşımı istediğin zaman kapatabilirsin.')}\n\n${t('deckDetail.shareConfirmQuestion', 'Onaylıyor musun?')}`,
         [
-          {
-            text: t('common.no', 'Hayır'),
-            style: 'cancel',
-            onPress: () => setIsShared(false),
-          },
+          { text: t('common.no', 'Hayır'), style: 'cancel' },
           { text: t('common.yes', 'Evet'), onPress: () => updateShareSetting(true) },
         ],
         { cancelable: true }
       );
     } else {
-      // Kapatırken: switch hemen kapanır, onay iste; Evet derse false yap
-      setIsShared(false);
       Alert.alert(
-        t('common.warning', 'Uyarı'),
+        t('deckDetail.unshare', 'Paylaşımdan kaldır'),
         t(
           'deckDetail.shareUnshareConfirmMessage',
           'Desteyi topluluktan kaldırmak istediğine emin misin? Artık diğer kullanıcılar bu desteyi göremeyecek.'
         ),
         [
-          {
-            text: t('common.no', 'Hayır'),
-            style: 'cancel',
-            onPress: () => setIsShared(true), // iptal ederse tekrar aç
-          },
-          { text: t('common.yes', 'Evet'), onPress: () => updateShareSetting(false) },
+          { text: t('common.no', 'Hayır'), style: 'cancel' },
+          { text: t('common.yes', 'Evet'), style: 'destructive', onPress: () => updateShareSetting(false) },
         ],
         { cancelable: true }
       );
     }
-  };
-
-  const handleShowShareDetails = () => {
-    Alert.alert(
-      t('deckDetail.shareDetails', 'Community Sharing Details'),
-      t('deckDetail.shareDetailsText', 'When this deck is shared with the community, it can be viewed and used by other users. You can disable sharing at any time.')
-    );
   };
 
   // Delete deck fonksiyonu
@@ -1039,14 +1034,34 @@ export default function DeckDetailScreen({ route, navigation }) {
       selectedLanguageIds: decksLanguages,
     }),
     delete: handleDeleteDeck,
+    share: () => setTimeout(() => handleToggleShare(!isShared), 250),
     report: () => setTimeout(openReportDeckModal, 250),
     hide: handleHideDeck,
   };
+
+  // Scrolled past the hero: a strip in the hero's colours fades in behind the
+  // transparent header, and the deck name moves into it.
+  const collapseEnd = Math.max(1, (heroSize?.h ?? 400) - headerHeight);
+  const collapseStart = Math.max(0, collapseEnd - 60);
+  const collapsedOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [collapseStart, collapseEnd],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseStart, collapseEnd]);
 
   // Header'a ikonları ekle
   React.useLayoutEffect(() => {
     if (!isFocused) return;
     navigation.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          style={[styles.headerTitle, { opacity: collapsedOpacity }]}
+        >
+          {deck?.name}
+        </Animated.Text>
+      ),
       headerTransparent: true,
       headerStyle: { backgroundColor: 'transparent' },
       headerShadowVisible: false,
@@ -1085,6 +1100,9 @@ export default function DeckDetailScreen({ route, navigation }) {
                   deck?.user_id === currentUserId
                     ? [
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: 'pencil' },
+                        isShared
+                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: 'person.2.slash' }
+                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: 'person.2' },
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: 'trash', attributes: { destructive: true } },
                       ]
                     : [
@@ -1105,7 +1123,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         </View>
       ),
     });
-  }, [navigation, colors.text, isFavorite, currentUserId, deck?.user_id, isFocused, t]);
+  }, [navigation, colors.text, isFavorite, isShared, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
 
   const sortCards = (type, cardsList) => {
     if (type === 'az') {
@@ -1118,15 +1136,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   };
 
 
-
-  // Kategori rengine göre renk belirle (colors.js'deki categoryColors'dan ilk rengi al)
-  const getCategoryColor = (sortOrder) => {
-    if (colors.categoryColors && colors.categoryColors[sortOrder]) {
-      return colors.categoryColors[sortOrder][0]; // Gradient'in ilk rengi
-    }
-    // Varsayılan renk
-    return colors.buttonColor;
-  };
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {
@@ -1161,9 +1170,9 @@ export default function DeckDetailScreen({ route, navigation }) {
           description: t('deckDetail.tutorial.chaptersOwnerDesc', 'Kartlarını bölümlere ayır; her bölümü ayrı ayrı çalışabilirsin.'),
         },
         {
-          target: 'study', radius: 18, pad: 6, icon: ICONS.play,
+          target: 'study', radius: 24, pad: 6, icon: ICONS.play,
           title: t('deckDetail.tutorial.startTitle', 'Çalışmaya başla'),
-          description: t('deckDetail.tutorial.startOwnerDesc', "Bir bölüm seç ve Başla'ya dokun. Kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır."),
+          description: t('deckDetail.tutorial.startOwnerDesc', 'Bir çalışma yoluna dokun ve bölümü seç. Kaydırarak çalış: kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır. Test ve Dinle ile kendini sına.'),
         },
         {
           target: 'menu', radius: 22, pad: 8, icon: ICONS.edit,
@@ -1175,14 +1184,14 @@ export default function DeckDetailScreen({ route, navigation }) {
     if (deckTutorial === 'visitor') {
       return [
         {
-          target: 'start', radius: 18, pad: 6, icon: ICONS.play,
+          target: 'start', radius: 24, pad: 6, icon: ICONS.play,
           title: t('deckDetail.tutorial.startTitle', 'Çalışmaya başla'),
-          description: t('deckDetail.tutorial.startVisitorDesc', 'Buradan başlarsın. Kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır.'),
+          description: t('deckDetail.tutorial.startVisitorDesc', 'Buradan başlarsın: dokun ve bölümü seç. Kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır.'),
         },
         {
-          target: 'chapterPicker', radius: 18, pad: 6, icon: ICONS.chapter,
-          title: t('deckDetail.tutorial.pickChapterTitle', 'Bölüm seç'),
-          description: t('deckDetail.tutorial.pickChapterDesc', 'Deste bölümlere ayrılmışsa istediğin bölümü seçip bölüm bölüm ilerleyebilirsin.'),
+          target: 'modes', radius: 24, pad: 6, icon: ICONS.quiz,
+          title: t('deckDetail.tutorial.modesTitle', 'Test ve Dinle'),
+          description: t('deckDetail.tutorial.modesDesc', 'Kendini sına: 4 şıktan doğru cevabı bul ya da soruyu dinleyip doğruyu seç. İlerlemeni etkilemez.'),
         },
         {
           target: 'cards', radius: 18, pad: 4, icon: ICONS.stack,
@@ -1199,9 +1208,9 @@ export default function DeckDetailScreen({ route, navigation }) {
   const measureDeckTutorialTarget = useCallback(async (target) => {
     const nodesFor = {
       fab: [tutorialFabRef],
-      study: [tutorialChapterPickerRef, tutorialStartRef],
+      study: [tutorialStartRef, tutorialModesRef],
       start: [tutorialStartRef],
-      chapterPicker: [tutorialChapterPickerRef],
+      modes: [tutorialModesRef],
       cards: [tutorialCardsRef],
       chapters: [tutorialChaptersRef],
       menu: [tutorialMenuRef],
@@ -1333,195 +1342,105 @@ export default function DeckDetailScreen({ route, navigation }) {
           ) : undefined
         }
       >
-        {/* GRADIENT FLOW DESIGN - Modern & Eye-catching */}
-
-        {/* Hero Gradient Banner */}
-        <EntranceBlock
-          anim={heroAnim}
-          scaleFrom={1.05}
-          style={styles.gfHeroBanner}
-        >
+        {/* Hero: category gradient, bottom corners like Home's hero */}
+        <EntranceBlock anim={heroAnim} scaleFrom={1.05}>
           <LinearGradient
             colors={heroGradientColors}
             start={HERO_GRADIENT_START}
             end={HERO_GRADIENT_END}
-            style={[styles.gfHeroGradient, { paddingTop: insets.top + 60 }]}
+            style={[styles.heroGradient, { paddingTop: insets.top + 60 }]}
             onLayout={onHeroLayout}
           >
-            {/* Decorative Elements. Nothing touches the hero's top edge, so the
+            {/* Decor. Nothing touches the hero's top edge, so the
                 pull-to-refresh stretch never reveals a clipped shape: the
-                category watermark bleeds off the right edge only, balanced by a
+                category watermark bleeds off the right edge, balanced by a
                 circle bleeding off the bottom-left. */}
-            <View style={styles.gfHeroDecor} pointerEvents="none">
-              <View style={styles.gfDecorIcon}>
+            <View style={styles.heroDecor} pointerEvents="none">
+              <View style={styles.heroDecorIcon}>
                 <PhosphorIcon icon={getCategoryIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.08)" />
               </View>
-              <View style={[styles.gfDecorCircle, styles.gfDecorCircle3]} />
-              <View style={[styles.gfDecorCircle, styles.gfDecorCircle2]} />
+              <View style={[styles.heroDecorCircle, styles.heroDecorCircleSmall]} />
+              <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
-            {/* Category Badge */}
-
-
-            {/* Title - Scrollable if overflows */}
-            <View style={styles.gfTitleContainer}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <PhosphorIcon icon={ICONS.deckName} size={28} color="#fff" />
-                <ScrollView
-                  ref={nameScrollRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  scrollEnabled={nameHasOverflow}
-                  style={{ flex: 1 }}
-                  onContentSizeChange={(w) => {
-                    setNameContentWidth(w);
-                    if (nameContainerWidth > 0 && !nameLayoutDone.current) {
-                      nameLayoutDone.current = true;
-                      const hasOverflow = w > nameContainerWidth;
-                      setNameHasOverflow(hasOverflow);
-                      if (hasOverflow) {
-                        triggerScrollHint(nameScrollRef, w, nameContainerWidth, nameScrollHintDone);
-                      }
-                    }
-                  }}
-                  onLayout={(e) => {
-                    const containerW = e.nativeEvent.layout.width;
-                    setNameContainerWidth(containerW);
-                    if (nameContentWidth > 0 && !nameLayoutDone.current) {
-                      nameLayoutDone.current = true;
-                      const hasOverflow = nameContentWidth > containerW;
-                      setNameHasOverflow(hasOverflow);
-                      if (hasOverflow) {
-                        triggerScrollHint(nameScrollRef, nameContentWidth, containerW, nameScrollHintDone);
-                      }
-                    }
-                  }}
-                >
-                  <Text style={styles.gfHeroTitle}>{deck.name}</Text>
-                </ScrollView>
-              </View>
-            </View>
-
-            {/* Subtitle - Scrollable if overflows */}
-            {deck.to_name && (
-              <View style={styles.gfTitleContainer}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <PhosphorIcon icon={ICONS.pair} size={28} color="#fff" />
-                  <ScrollView
-                    ref={toNameScrollRef}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    scrollEnabled={toNameHasOverflow}
-                    style={{ flex: 1 }}
-                    onContentSizeChange={(w) => {
-                      setToNameContentWidth(w);
-                      if (toNameContainerWidth > 0 && !toNameLayoutDone.current) {
-                        toNameLayoutDone.current = true;
-                        const hasOverflow = w > toNameContainerWidth;
-                        setToNameHasOverflow(hasOverflow);
-                        if (hasOverflow) {
-                          triggerScrollHint(toNameScrollRef, w, toNameContainerWidth, toNameScrollHintDone);
-                        }
-                      }
-                    }}
-                    onLayout={(e) => {
-                      const containerW = e.nativeEvent.layout.width;
-                      setToNameContainerWidth(containerW);
-                      if (toNameContentWidth > 0 && !toNameLayoutDone.current) {
-                        toNameLayoutDone.current = true;
-                        const hasOverflow = toNameContentWidth > containerW;
-                        setToNameHasOverflow(hasOverflow);
-                        if (hasOverflow) {
-                          triggerScrollHint(toNameScrollRef, toNameContentWidth, containerW, toNameScrollHintDone);
-                        }
-                      }
-                    }}
-                  >
-                    <Text style={styles.gfHeroSubtitle}>{deck.to_name}</Text>
-                  </ScrollView>
-                </View>
-              </View>
-            )}
+            <Text style={styles.heroTitle}>{deck.name}</Text>
+            {deck.to_name ? <Text style={styles.heroSubtitle}>{deck.to_name}</Text> : null}
 
             {/* Description - Expandable */}
             {deck.description && deck.description.trim().length > 0 && (
-              <View>
+              <View style={styles.heroDescWrap}>
                 {/* Hidden text for measuring actual lines */}
                 <Text
-                  style={[styles.gfHeroDesc, { position: 'absolute', opacity: 0 }]}
+                  style={[styles.heroDesc, { position: 'absolute', opacity: 0 }]}
                   onTextLayout={(e) => {
                     if (!descriptionLayoutDone.current) {
                       descriptionLayoutDone.current = true;
-                      setDescriptionNeedsExpand(e.nativeEvent.lines.length > 2);
+                      setDescriptionNeedsExpand(e.nativeEvent.lines.length > 1);
                     }
                   }}
                 >
                   {deck.description}
                 </Text>
-                {/* Visible text */}
-                <Text
-                  style={styles.gfHeroDesc}
-                  numberOfLines={descriptionExpanded ? undefined : 2}
-                >
+                <Text style={styles.heroDesc} numberOfLines={descriptionExpanded ? undefined : 1}>
                   {deck.description}
                 </Text>
                 {descriptionNeedsExpand && (
                   <TouchableOpacity
                     onPress={() => setDescriptionExpanded(!descriptionExpanded)}
                     activeOpacity={0.7}
-                    style={styles.gfExpandButton}
+                    style={styles.heroExpandButton}
                   >
-                    <Text style={styles.gfExpandButtonText}>
+                    <Text style={styles.heroExpandButtonText}>
                       {descriptionExpanded ? t('common.showLess', 'Daha az göster') : t('common.showMore', 'Daha fazla göster')}
                     </Text>
-                    <View style={{ marginTop: 1 }}>
-                      <PhosphorIcon
-                        icon={ICONS.dropdown}
-                        size={14}
-                        color="rgba(255,255,255,0.9)"
-                        style={{ transform: [{ rotate: descriptionExpanded ? '180deg' : '0deg' }] }}
-                      />
-                    </View>
+                    <PhosphorIcon
+                      icon={ICONS.dropdown}
+                      size={12}
+                      color="rgba(255,255,255,0.9)"
+                      style={{ transform: [{ rotate: descriptionExpanded ? '180deg' : '0deg' }] }}
+                    />
                   </TouchableOpacity>
                 )}
               </View>
             )}
 
-            {/* Creator Chip - admin veya user_id varsa göster; başkasının destesinde tıklanabilir (şikayet/engelle) */}
+            {/* Creator chip (on someone else's deck it opens report / block);
+                on the right, the owner sees whether the deck is shared. */}
+            <View style={styles.creatorRow}>
             {(deck.is_admin_created || deck.user_id) && (
               (currentUserId && deck.user_id !== currentUserId && !deck.is_admin_created) ? (
-                <View style={styles.gfCreatorChipSlot}>
-                <View style={[styles.gfCreatorChip, styles.gfCreatorChipInSlot]} onLayout={onCreatorChipLayout} pointerEvents="none">
-                  <Image
-                    source={
-                      deck.profiles?.image_url
-                        ? { uri: deck.profiles.image_url }
-                        : require('../../assets/images/avatar_default.webp')
-                    }
-                    style={styles.gfCreatorAvatar}
-                  />
-                  <Text style={styles.gfCreatorName}>
-                    {deck.profiles?.username || t('common.user', 'Kullanıcı')}
-                  </Text>
-                  <PhosphorIcon icon={ICONS.dropdown} size={18} color="#fff" style={{ marginLeft: 2 }} />
-                </View>
-                <MenuView
-                  actions={[
-                    { id: 'reportUser', title: t('moderation.reportUser'), image: 'exclamationmark.bubble' },
-                    { id: 'blockUser', title: t('moderation.blockUser'), image: 'hand.raised', attributes: { destructive: true } },
-                  ]}
-                  onOpenMenu={() => triggerHaptic('selection')}
-                  onPressAction={({ nativeEvent }) => {
-                    if (nativeEvent.event === 'reportUser') setTimeout(openReportUserModal, 250);
-                    else if (nativeEvent.event === 'blockUser') handleBlockUser();
-                  }}
-                  style={StyleSheet.absoluteFill}
-                >
-                  <View style={creatorChipSize} />
-                </MenuView>
+                <View style={styles.creatorChipSlot}>
+                  <View style={styles.creatorChip} onLayout={onCreatorChipLayout} pointerEvents="none">
+                    <Image
+                      source={
+                        deck.profiles?.image_url
+                          ? { uri: deck.profiles.image_url }
+                          : require('../../assets/images/avatar_default.webp')
+                      }
+                      style={styles.creatorAvatar}
+                    />
+                    <Text style={styles.creatorName} numberOfLines={1}>
+                      {deck.profiles?.username || t('common.user', 'Kullanıcı')}
+                    </Text>
+                    <PhosphorIcon icon={ICONS.dropdown} size={12} color="rgba(255,255,255,0.9)" />
+                  </View>
+                  <MenuView
+                    actions={[
+                      { id: 'reportUser', title: t('moderation.reportUser'), image: 'exclamationmark.bubble' },
+                      { id: 'blockUser', title: t('moderation.blockUser'), image: 'hand.raised', attributes: { destructive: true } },
+                    ]}
+                    onOpenMenu={() => triggerHaptic('selection')}
+                    onPressAction={({ nativeEvent }) => {
+                      if (nativeEvent.event === 'reportUser') setTimeout(openReportUserModal, 250);
+                      else if (nativeEvent.event === 'blockUser') handleBlockUser();
+                    }}
+                    style={StyleSheet.absoluteFill}
+                  >
+                    <View style={creatorChipSize} />
+                  </MenuView>
                 </View>
               ) : (
-                <View style={styles.gfCreatorChip}>
+                <View style={styles.creatorChip}>
                   <Image
                     source={
                       deck.is_admin_created
@@ -1530,281 +1449,182 @@ export default function DeckDetailScreen({ route, navigation }) {
                           ? { uri: deck.profiles.image_url }
                           : require('../../assets/images/avatar_default.webp')
                     }
-                    style={styles.gfCreatorAvatar}
+                    style={styles.creatorAvatar}
                   />
-                  <Text style={styles.gfCreatorName}>
+                  <Text style={styles.creatorName} numberOfLines={1}>
                     {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                   </Text>
                 </View>
               )
             )}
+            {shareComponentVisible && isShared ? (
+              <View
+                style={styles.sharedBadge}
+                accessible
+                accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
+              >
+                <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+              </View>
+            ) : null}
+            </View>
           </LinearGradient>
         </EntranceBlock>
 
-        <View style={[styles.gfLearningFlowCard, { borderColor: colors.cardBorder, backgroundColor: colors.cardBackground }]}>
-          {/* Progress & Stats Card - Side by Side Layout */}
-          <EntranceBlock
-            anim={statsAnim}
-            translateYFrom={40}
-            style={[
-              styles.gfProgressCard,
-              {
-                backgroundColor: 'transparent',
-                shadowOpacity: 0,
-                elevation: 0,
-              },
-            ]}
-          >
-            <View style={styles.gfCardContent}>
-              {/* Left Side - Progress Ring */}
-              <View style={styles.gfProgressSide}>
-                <View style={[styles.gfProgressGlow, { backgroundColor: getCategoryColor(categoryInfo?.sort_order) + '15' }]} />
-                <CircularProgress
-                  progress={progress}
-                  size={170}
-                  strokeWidth={17}
-                  showText={true}
-                  shouldAnimate={!progressLoading}
-                  fullCircle={true}
-                />
-              </View>
-
-              {/* Right Side - Stats */}
-              <View style={styles.gfStatsSide}>
-                {/* Total Cards - Top Badge with Gradient */}
-                <LinearGradient
-                  colors={getCategoryGradient(categoryInfo?.sort_order)}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.gfTotalBadgeGradient}
-                >
-                  <PhosphorIcon icon={ICONS.stack} size={18} color="#fff" />
-                  <View style={styles.gfTotalBadgeTextWrap}>
-                    <Text style={styles.gfTotalBadgeNumber}>{deckStats.total}</Text>
-                    <Text style={styles.gfTotalBadgeLabel}>{t('deckDetail.cards', 'Kart')}</Text>
-                  </View>
-                </LinearGradient>
-
-                {/* Stats List */}
-                <View style={styles.gfStatsListVertical}>
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={['#27AE60', '#2ECC71']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <PhosphorIcon icon={ICONS.learned} size={18} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{statText(deckStats.learned)}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={['#F98A21', '#FF6B35']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <PhosphorIcon icon={ICONS.fire} size={18} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{statText(deckStats.learning)}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.learning', 'Öğreniliyor')}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={[colors.secondary, colors.secondary + 'CC']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <PhosphorIcon icon={ICONS.statusNew} size={18} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{statText(deckStats.new)}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.new', 'Yeni')}</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </EntranceBlock>
-
-          <View style={styles.gfLearningFlowDividerWrap}>
-            <View style={[styles.gfLearningFlowDivider, { backgroundColor: colors.border }]} />
+        {/* Progress: one bar (learned / learning / new) and four numbers */}
+        <EntranceBlock anim={statsAnim} translateYFrom={24} style={styles.section}>
+          <View style={styles.progressHeader}>
+            <Text style={[styles.progressPercent, { color: colors.text }]}>
+              {progressLoading ? '–' : formatPercent(learnedPct)}
+            </Text>
+            <Text style={[styles.progressPercentLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
-
-          <EntranceBlock
-            anim={cardsAnim}
-            translateYFrom={24}
-            style={[
-              styles.gfStudyCard,
-              {
-                backgroundColor: 'transparent',
-                borderColor: 'transparent',
-                marginHorizontal: 0,
-                marginBottom: 0,
-                padding: 0,
-              },
-            ]}
-          >
-            <TouchableOpacity
-              ref={tutorialChapterPickerRef}
-              style={[styles.gfStudyChapterButton, { borderColor: colors.border, backgroundColor: colors.background }]}
-              onPress={openChapterSheet}
-              activeOpacity={0.75}
-            >
-              <LinearGradient
-                colors={[colors.secondary, colors.secondary + 'CC']}
-                style={styles.gfStudyChapterIcon}
+          {/* Rounded segments with a small gap; empty ones are left out */}
+          <View style={[styles.progressTrack, { backgroundColor: colors.progressBar || 'rgba(255,255,255,0.08)' }]}>
+            {!progressLoading && deckStats.total > 0
+              ? ['learned', 'learning', 'new'].filter((key) => deckStats[key] > 0).map((key) => (
+                <LinearGradient
+                  key={key}
+                  colors={PROGRESS_GRADIENTS[key]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.progressSegment, { flex: deckStats[key] }]}
+                />
+              ))
+              : null}
+          </View>
+          <View style={styles.statsRow}>
+            {[
+              { key: 'total', value: deckStats.total, label: t('deckDetail.cards', 'Kart'), dot: null },
+              { key: 'learned', value: deckStats.learned, label: t('deckDetail.learned', 'Öğrenildi'), dot: PROGRESS_COLORS.learned },
+              { key: 'learning', value: deckStats.learning, label: t('deckDetail.learning', 'Öğreniliyor'), dot: PROGRESS_COLORS.learning },
+              { key: 'new', value: deckStats.new, label: t('deckDetail.new', 'Yeni'), dot: PROGRESS_COLORS.new },
+            ].map((stat, index) => (
+              <View
+                key={stat.key}
+                style={[styles.stat, index > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }]}
               >
-                <PhosphorIcon icon={ICONS.chapter} size={22} color="#fff" />
-              </LinearGradient>
-              <View style={styles.gfStudyTextWrap}>
-                <Text style={[styles.gfStudyPrimaryText, { color: colors.cardQuestionText }]}>
-                  {selectedChapter?.id === 'action'
-                    ? t('deckDetail.action', 'Aksiyon')
-                    : selectedChapter?.id
-                      ? `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`
-                      : t('deckDetail.selectChapterCtaShort', 'Bölüm seç')}
+                <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {stat.key === 'total' ? stat.value : statText(stat.value)}
                 </Text>
-                {!!selectedChapter?.id && (
-                  <Text style={[styles.gfStudyMetaText, { color: colors.muted }]}>
-                    %{selectedChapterLearnedPct ?? 0} {t('deckDetail.learned', 'öğrenildi')}
-                  </Text>
-                )}
-              </View>
-              <PhosphorIcon icon={ICONS.dropdown} size={18} color={colors.muted} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              ref={tutorialStartRef}
-              style={[
-                styles.gfStartButton,
-                { opacity: selectedChapter?.id ? 1 : 0.92 },
-              ]}
-              activeOpacity={0.85}
-              onPress={handleStartDeck}
-            >
-              <LinearGradient
-                colors={['#F98A21', '#FF6B35']}
-                locations={[0, 0.99]}
-                style={styles.gfStartButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <View style={styles.gfStartMain}>
-                  <PhosphorIcon icon={ICONS.play} size={20} color="#fff" />
-                  <Text style={styles.gfStartButtonText}>{t('deckDetail.start', 'Başla')}</Text>
+                <View style={styles.statLabelRow}>
+                  {stat.dot ? <View style={[styles.statDot, { backgroundColor: stat.dot }]} /> : null}
+                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
                 </View>
-              </LinearGradient>
-            </TouchableOpacity>
-          </EntranceBlock>
-        </View>
+              </View>
+            ))}
+          </View>
+        </EntranceBlock>
 
-        {/* Action Buttons - Combined Card */}
+        {/* Study modes: each opens the chapter sheet */}
+        <EntranceBlock anim={cardsAnim} translateYFrom={24} style={styles.section}>
+          <TouchableOpacity
+            ref={tutorialStartRef}
+            style={styles.modePrimary}
+            activeOpacity={0.85}
+            onPress={() => openModeSheet(STUDY_MODES.swipe)}
+          >
+            <LinearGradient
+              colors={['#F98A21', '#FF6B35']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.modePrimaryGradient}
+            >
+              <View style={styles.modePrimaryIcon}>
+                <PhosphorIcon icon={ICONS.play} size={22} color="#fff" />
+              </View>
+              <View style={styles.modeTextWrap}>
+                <Text style={styles.modePrimaryTitle} numberOfLines={1}>{modeTitles[STUDY_MODES.swipe]}</Text>
+                <Text style={styles.modePrimaryDesc} numberOfLines={1}>{selectedChapterText}</Text>
+              </View>
+              <PhosphorIcon icon={ICONS.chevronRight} size={18} color="rgba(255,255,255,0.9)" />
+            </LinearGradient>
+          </TouchableOpacity>
+
+          {/* Test / Listen: practice only, one card with two rows */}
+          <View
+            ref={tutorialModesRef}
+            collapsable={false}
+            style={[styles.menuCard, styles.modesCard, { backgroundColor: colors.cardBackground }]}
+          >
+            {[
+              { mode: STUDY_MODES.quiz, icon: ICONS.quiz, desc: t('deckDetail.modeQuizDesc', 'Doğru cevabı 4 şıktan bul') },
+              { mode: STUDY_MODES.match, icon: ICONS.match, desc: t('deckDetail.modeMatchDesc', 'Soruları cevaplarıyla eşleştir') },
+            ].map((item, index) => (
+              <React.Fragment key={item.mode}>
+                {index > 0 ? <View style={[styles.menuDivider, { backgroundColor: colors.border }]} /> : null}
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  activeOpacity={0.7}
+                  onPress={() => openModeSheet(item.mode)}
+                >
+                  {/* Games: solid orange tile, like the app's other orange actions */}
+                  <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.menuIcon}>
+                    <PhosphorIcon icon={item.icon} size={18} color="#fff" />
+                  </LinearGradient>
+                  <View style={styles.modeTextWrap}>
+                    <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{modeTitles[item.mode]}</Text>
+                    <Text style={[styles.modeRowDesc, { color: colors.muted }]} numberOfLines={1}>
+                      {gamesEnabled ? item.desc : t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir')}
+                    </Text>
+                  </View>
+                  <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
+                </TouchableOpacity>
+              </React.Fragment>
+            ))}
+          </View>
+        </EntranceBlock>
+
+        {/* Cards / chapters */}
         <EntranceBlock
           anim={cardsAnim}
-          translateYFrom={30}
-          style={[
-            styles.gfActionsCard,
-            {
-              backgroundColor: colors.cardBackground,
-              borderColor: colors.cardBorder,
-            },
-          ]}
+          translateYFrom={24}
+          style={[styles.menuCard, styles.menuCardSpaced, { backgroundColor: colors.cardBackground }]}
         >
-          {/* Cards Button */}
           <TouchableOpacity
             ref={tutorialCardsRef}
-            style={styles.gfActionRow}
+            style={styles.menuRow}
             onPress={() => navigation.navigate('DeckCards', { deck })}
             activeOpacity={0.7}
           >
-            <LinearGradient
-              colors={[colors.buttonColor, colors.buttonColor + 'DD']}
-              style={styles.gfActionIconBox}
-            >
-              <PhosphorIcon icon={ICONS.stack} size={24} color="#fff" />
-            </LinearGradient>
-            <View style={styles.gfActionTextWrap}>
-              <Text style={[styles.gfActionTitle, { color: colors.cardQuestionText }]}>{t('deckDetail.cards', 'Kartlar')}</Text>
-              <Text style={[styles.gfActionDesc, { color: colors.muted }]}>{t('deckDetail.browseCards', 'Tüm kartları görüntüle')}</Text>
+            <View style={[styles.menuIcon, { backgroundColor: PROGRESS_COLORS.new }]}>
+              <PhosphorIcon icon={ICONS.stack} size={18} color="#fff" />
             </View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={22} color={colors.muted} />
+            <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{t('deckDetail.cards', 'Kartlar')}</Text>
+            <Text style={[styles.menuCount, { color: colors.muted }]}>{deckStats.total}</Text>
+            <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
           </TouchableOpacity>
 
-          {/* Divider */}
-          <View style={[styles.gfActionDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-          {/* Chapters Button */}
           <TouchableOpacity
             ref={tutorialChaptersRef}
-            style={styles.gfActionRow}
+            style={styles.menuRow}
             onPress={() => navigation.navigate('Chapters', { deck })}
             activeOpacity={0.7}
           >
-            <LinearGradient
-              colors={[colors.secondary, colors.secondary + 'DD']}
-              style={styles.gfActionIconBox}
-            >
-              <PhosphorIcon icon={ICONS.chapter} size={24} color="#fff" />
-            </LinearGradient>
-            <View style={styles.gfActionTextWrap}>
-              <Text style={[styles.gfActionTitle, { color: colors.cardQuestionText }]}>{t('deckDetail.chapters', 'Bölümler')}</Text>
-              <Text style={[styles.gfActionDesc, { color: colors.muted }]}>{chapters.length} {t('deckDetail.chaptersCount', 'bölüm')}</Text>
+            <View style={[styles.menuIcon, { backgroundColor: PROGRESS_COLORS.new }]}>
+              <PhosphorIcon icon={ICONS.chapter} size={18} color="#fff" />
             </View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={22} color={colors.muted} />
+            <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{t('deckDetail.chapters', 'Bölümler')}</Text>
+            <Text style={[styles.menuCount, { color: colors.muted }]}>{chapters.length}</Text>
+            <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
           </TouchableOpacity>
         </EntranceBlock>
 
-
-        {/* Share Card - Modern Toggle */}
-        {shareComponentVisible && (
-          <EntranceBlock
-            anim={cardsAnim}
-            opacityOnly
-            style={[
-              styles.gfShareCard,
-              { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder },
-            ]}
-          >
-            <View style={styles.gfShareMainRow}>
-              <LinearGradient
-                colors={isShared ? ['#27AE60', '#2ECC71'] : [colors.muted + '30', colors.muted + '20']}
-                style={styles.gfShareIconBg}
-              >
-                <PhosphorIcon icon={ICONS.community} size={22} color={isShared ? '#fff' : colors.muted} />
-              </LinearGradient>
-              <View style={styles.gfShareContent}>
-                <Text style={[styles.gfShareTitle, { color: colors.cardQuestionText }]}>
-                  {t('deckDetail.shareWithCommunity', 'Toplulukla Paylaş')}
-                </Text>
-                <Text style={[styles.gfShareStatus, { color: isShared ? '#27AE60' : colors.muted }]}>
-                  {isShared ? t('deckDetail.sharedStatus', 'Herkes görebilir') : t('deckDetail.notSharedStatus', 'Sadece sen')}
-                </Text>
-              </View>
-              <Switch
-                value={isShared}
-                onValueChange={handleToggleShare}
-                trackColor={{ false: colors.progressBar, true: '#27AE60' + '70' }}
-                thumbColor={isShared ? '#27AE60' : '#f4f3f4'}
-                disabled={shareLoading}
-              />
-            </View>
-            <TouchableOpacity
-              style={[styles.gfShareInfoBtn, { borderTopColor: colors.border }]}
-              onPress={handleShowShareDetails}
-              activeOpacity={0.7}
-            >
-              <PhosphorIcon icon={ICONS.info} size={18} color={colors.secondary} />
-              <Text style={[styles.gfShareInfoText, { color: colors.secondary }]}>
-                {t('deckDetail.moreInfo', 'Daha fazla bilgi')}
-              </Text>
-            </TouchableOpacity>
-          </EntranceBlock>
-        )}
       </Animated.ScrollView>
+
+      {/* Behind the transparent header once the hero has scrolled away */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.collapsedBar, { height: headerHeight, opacity: collapsedOpacity }]}
+      >
+        <LinearGradient
+          colors={heroGradientColors}
+          start={HERO_GRADIENT_START}
+          end={HERO_GRADIENT_END}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
 
       {showAddCardFab && (
         <>
@@ -1858,7 +1678,6 @@ export default function DeckDetailScreen({ route, navigation }) {
         index={0}
         onChange={(idx) => {
           if (idx === -1) {
-            autoStartAfterChapterPickRef.current = false;
             if (canApplyDetailState()) {
               setChapterSheetVisible(false);
             }
@@ -1869,19 +1688,21 @@ export default function DeckDetailScreen({ route, navigation }) {
       >
         <View style={{ maxHeight: Math.round(screenHeight * 0.75) }}>
         <View style={[styles.chapterSheetHeader, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.chapterSheetTitle, { color: colors.cardQuestionText }]}>
-            {t('deckDetail.selectChapterTitle', 'Bölüm seç')}
-          </Text>
+          <View style={styles.chapterSheetTitleWrap}>
+            <Text style={[styles.chapterSheetTitle, { color: colors.cardQuestionText }]} numberOfLines={1}>
+              {modeTitles[sheetMode]}
+            </Text>
+            <Text style={[styles.chapterSheetSubtitle, { color: colors.muted }]} numberOfLines={1}>
+              {t('deckDetail.selectChapterTitle', 'Bölüm seç')}
+            </Text>
+          </View>
           <Text style={[styles.chapterSheetHeaderMeta, { color: colors.muted }]}>
             {chapterProgressLoading
               ? `${chapterProgressLoadedCount}/${chapters.length} ${t('common.loading', 'yükleniyor')}`
               : `${chapters.length} ${t('deckDetail.chaptersCount', 'bölüm')}`}
           </Text>
           <TouchableOpacity
-            onPress={() => {
-              autoStartAfterChapterPickRef.current = false;
-              setChapterSheetVisible(false);
-            }}
+            onPress={() => setChapterSheetVisible(false)}
             hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
             style={styles.chapterSheetCloseBtn}
           >
@@ -1923,13 +1744,9 @@ export default function DeckDetailScreen({ route, navigation }) {
                 ]}
                 activeOpacity={0.78}
                 onPress={async () => {
-                  const shouldAutoStart = autoStartAfterChapterPickRef.current;
-                  autoStartAfterChapterPickRef.current = false;
                   handleChapterSelect(item);
                   setChapterSheetVisible(false);
-                  if (shouldAutoStart) {
-                    await navigateToSwipeDeck(item);
-                  }
+                  await startMode(sheetMode, item);
                 }}
               >
                 {isAction ? (
@@ -2041,127 +1858,126 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     color: '#FFFFFF',
   },
-  // GRADIENT FLOW STYLES - Modern & Eye-catching
-  gfHeroBanner: {
-    marginBottom: -50,
-
-  },
-  gfHeroGradient: {
-    paddingBottom: 80,
+  // Hero
+  heroGradient: {
+    paddingBottom: 28,
     paddingHorizontal: 24,
-    borderBottomLeftRadius: 48,
-    borderBottomRightRadius: 48,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  gfHeroDecor: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  heroDecor: {
+    ...StyleSheet.absoluteFillObject,
   },
-  // Category watermark: ~47% off the right edge, centred on the hero's visible
-  // area (its bottom 50px sits under the stats cards, see gfHeroBanner).
-  gfDecorIcon: {
+  // Category watermark: ~47% off the right edge, a little below the centre.
+  heroDecorIcon: {
     position: 'absolute',
     width: HERO_ICON_SIZE,
     height: HERO_ICON_SIZE,
     right: -HERO_ICON_SIZE * 0.47,
     top: '50%',
-    marginTop: -HERO_ICON_SIZE / 2 - 25,
+    marginTop: -HERO_ICON_SIZE / 2 + 36,
   },
-  gfDecorCircle: {
+  heroDecorCircle: {
     position: 'absolute',
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
-  // Bottom-left counterweight to the right-edge watermark. It bleeds off the
-  // left edge and sits just above the stats-card overlap.
-  gfDecorCircle2: {
+  // Bottom-left counterweight to the watermark. The hero is short, so both
+  // circles hug the bottom-left corner: the big one mostly below the edge.
+  heroDecorCircleBig: {
     width: 110,
     height: 110,
-    bottom: 56,
-    left: -40,
+    bottom: -66,
+    left: -34,
   },
-  // Small partner to gfDecorCircle2, diagonally up-right of it with a clear gap,
-  // so the left side reads as one pair and the right side as the watermark.
-  gfDecorCircle3: {
-    width: 40,
-    height: 40,
-    bottom: 155,
-    left: 75,
+  // Small partner, right of the big one, just above the bottom edge.
+  heroDecorCircleSmall: {
+    width: 32,
+    height: 32,
+    bottom: 16,
+    left: 84,
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  gfCategoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    alignSelf: 'flex-start',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    gap: 10,
-    marginBottom: 16,
-  },
-  gfCategoryText: {
+  heroTitle: {
+    ...typography.styles.title1,
     color: '#fff',
-    fontSize: fontSizes.footnote,
-    fontFamily: fonts.bold,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  gfHeroTitle: {
-    color: '#fff',
-    fontSize: fontSizes.largeTitle,
-    fontFamily: fonts.bold,
     letterSpacing: -0.5,
-    lineHeight: 38,
-    textShadowColor: 'rgba(0,0,0,0.2)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    lineHeight: 32,
   },
-  gfHeroSubtitle: {
-    color: '#fff',
-    fontSize: fontSizes.largeTitle,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.5,
-    lineHeight: 38,
-    textShadowColor: 'rgba(0,0,0,0.2)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+  heroSubtitle: {
+    ...typography.styles.title3,
+    color: 'rgba(255,255,255,0.85)',
+    lineHeight: 24,
+    marginTop: 4,
   },
-  gfTitleContainer: {
-    position: 'relative',
-    marginBottom: 6,
+  heroDescWrap: {
+    marginTop: 10,
   },
-  gfHeroDesc: {
-    color: 'rgba(255,255,255,0.75)',
+  heroDesc: {
+    color: 'rgba(255,255,255,0.8)',
     fontSize: fontSizes.subhead,
-    fontFamily: fonts.medium,
-    fontStyle: 'italic',
+    fontFamily: fonts.regular,
     lineHeight: 20,
-    marginBottom: 8,
   },
-  gfExpandButton: {
+  heroExpandButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     alignSelf: 'flex-start',
     gap: 4,
-    marginBottom: 12,
     paddingVertical: 4,
+    marginTop: 2,
   },
-  gfExpandButtonText: {
+  heroExpandButtonText: {
     color: 'rgba(255,255,255,0.9)',
     fontSize: fontSizes.footnote,
     fontFamily: fonts.semibold,
   },
-  gfCreatorChipSlot: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
+  // Creator chip on the left, shared badge on the right.
+  creatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 16,
   },
-  gfCreatorChipInSlot: {
-    marginTop: 0,
+  creatorChipSlot: {
+    flexShrink: 1,
+  },
+  // Same look as the creator chip, icon only.
+  sharedBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginLeft: 'auto',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    paddingVertical: 6,
+    paddingLeft: 6,
+    paddingRight: 12,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    maxWidth: '80%',
+  },
+  creatorAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  creatorName: {
+    flexShrink: 1,
+    color: '#fff',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.semibold,
   },
   // Same size as the icon: the iOS 26 bar draws its glass capsule around this.
   headerMenuHost: {
@@ -2174,276 +1990,168 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gfCreatorChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    paddingRight: 18,
-    borderRadius: 32,
-    gap: 12,
-    marginTop: 8,
-  },
-  gfCreatorAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.5)',
-  },
-  gfCreatorName: {
+  headerTitle: {
     color: '#fff',
-    fontSize: fontSizes.subhead,
     fontFamily: fonts.semibold,
+    fontSize: fontSizes.bodyLarge,
   },
-  gfProgressCard: {
-    paddingVertical: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  gfCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  gfProgressSide: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gfProgressGlow: {
+  // In the hero's colours behind the transparent header (bottom corners like the hero).
+  collapsedBar: {
     position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    top: 0,
+    left: 0,
+    right: 0,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
+    overflow: 'hidden',
+    zIndex: 2,
   },
-  gfStatsSide: {
-    width: 130,
-    paddingLeft: 12,
+
+  section: {
+    marginHorizontal: SIDE_PADDING,
+    marginTop: 20,
   },
-  gfTotalBadgeGradient: {
+
+  // Progress
+  progressHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    gap: 10,
-    marginBottom: 14,
+    alignItems: 'baseline',
+    gap: 6,
+    marginBottom: 10,
   },
-  gfTotalBadgeTextWrap: {
-    alignItems: 'flex-start',
-  },
-  gfTotalBadgeNumber: {
+  progressPercent: {
     fontSize: fontSizes.title2,
     fontFamily: fonts.bold,
-    color: '#fff',
-    letterSpacing: -0.5,
-    lineHeight: 24,
-    paddingTop: 4,
   },
-  gfTotalBadgeLabel: {
-    fontSize: fontSizes.micro,
-    fontFamily: fonts.bold,
-    color: 'rgba(255,255,255,0.85)',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+  progressPercentLabel: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.medium,
   },
-  gfStatsListVertical: {
-    gap: 8,
-  },
-  gfStatRowItem: {
+  progressTrack: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
-  gfStatRowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  gfStatRowText: {
-    flex: 1,
-  },
-  gfStatRowValue: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.5,
-  },
-  gfStatRowLabel: {
-    fontSize: fontSizes.micro - 1,
-    fontFamily: fonts.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.2,
-    marginTop: 1,
-  },
-  gfActionsCard: {
-    marginHorizontal: 16,
-    borderRadius: 38,
-    borderWidth: 1,
+    height: 12,
+    borderRadius: 6,
+    gap: 3,
     overflow: 'hidden',
-    marginBottom: 20,
   },
-  gfActionRow: {
+  progressSegment: {
+    borderRadius: 6,
+  },
+  statsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-  },
-  gfActionIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  gfActionTextWrap: {
-    flex: 1,
-  },
-  gfActionTitle: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.bold,
-    marginBottom: 2,
-  },
-  gfActionDesc: {
-    fontSize: fontSizes.footnote,
-    fontFamily: fonts.medium,
-  },
-  gfActionDivider: {
-    height: 1,
-  },
-  gfShareCard: {
-    marginHorizontal: 16,
-    padding: 20,
-    paddingBottom: 0,
-    borderRadius: 32,
-    borderWidth: 1,
-    marginBottom: 20,
-  },
-  gfShareMainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingBottom: 16,
-  },
-  gfShareIconBg: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
-  gfShareContent: {
-    flex: 1,
-  },
-  gfShareTitle: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.bold,
-    marginBottom: 4,
-  },
-  gfShareStatus: {
-    fontSize: fontSizes.footnote,
-    fontFamily: fonts.medium,
-  },
-  gfShareInfoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    gap: 6,
-  },
-  gfShareInfoText: {
-    fontSize: fontSizes.subhead,
-    fontFamily: fonts.semibold,
-  },
-  gfLearningFlowCard: {
-    marginHorizontal: 16,
-    borderRadius: 34,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 14,
-  },
-  gfLearningFlowDividerWrap: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBottom: 12,
-  },
-  gfLearningFlowDivider: {
-    width: '78%',
-    maxWidth: 280,
-    height: StyleSheet.hairlineWidth,
-    borderRadius: 1,
-  },
-  gfStudyCard: {
-    marginHorizontal: 0,
-    borderRadius: 30,
-    borderWidth: 1,
-    padding: 0,
-    marginBottom: 0,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-  },
-  gfStudyChapterButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 28,
-    paddingHorizontal: 12,
+    marginTop: 12,
     paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  gfStudyChapterIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  gfStudyTextWrap: {
+  stat: {
     flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
   },
-  gfStudyPrimaryText: {
-    fontSize: fontSizes.body,
+  statValue: {
+    fontSize: fontSizes.title3,
     fontFamily: fonts.bold,
-    marginBottom: 2,
   },
-  gfStudyMetaText: {
+  statLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  statDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statLabel: {
     fontSize: fontSizes.caption,
     fontFamily: fonts.medium,
   },
-  gfStartButton: {
-    width: 128,
+
+  // Study modes
+  modePrimary: {
     borderRadius: 26,
+    borderCurve: 'continuous',
     overflow: 'hidden',
+    backgroundColor: '#F98A21', // solid base under the gradient
   },
-  gfStartButtonGradient: {
+  modePrimaryGradient: {
     flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  modePrimaryIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+  },
+  modeTextWrap: {
     flex: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
   },
-  gfStartMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  gfStartButtonText: {
+  modePrimaryTitle: {
     color: '#fff',
     fontSize: fontSizes.bodyLarge,
     fontFamily: fonts.bold,
-    letterSpacing: 0.2,
+  },
+  modePrimaryDesc: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+  modesCard: {
+    marginTop: 12,
+  },
+  modeRowDesc: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+
+  // Cards like Profile's menu card: no border, continuous corners
+  menuCard: {
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  menuCardSpaced: {
+    marginHorizontal: SIDE_PADDING,
+    marginTop: 16,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: {
+    flexShrink: 1,
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
+  },
+  menuCount: {
+    marginLeft: 'auto',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+  },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 64,
   },
   chapterSheetHeader: {
     flexDirection: 'row',
@@ -2452,10 +2160,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
+  chapterSheetTitleWrap: {
+    flex: 1,
+  },
   chapterSheetTitle: {
     fontSize: fontSizes.bodyLarge,
     fontFamily: fonts.bold,
-    flex: 1,
+  },
+  chapterSheetSubtitle: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+    marginTop: 1,
   },
   chapterSheetHeaderMeta: {
     fontSize: fontSizes.caption,

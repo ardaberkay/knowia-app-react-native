@@ -113,6 +113,12 @@ export const ICONS = {
   swipeLeft: { name: 'arrow-arc-left', weight: 'bold' },
   swipeRight: { name: 'arrow-arc-right', weight: 'bold' },
   swipes: { name: 'hand-swipe-right', weight: 'bold' }, // swipe count on the session summary
+  quiz: { name: 'list-checks', weight: 'bold' }, // multiple-choice mode
+  match: { name: 'intersect', weight: 'bold' }, // matching mode
+  listen: { name: 'headphones', weight: 'fill' }, // spoken questions (multiple choice)
+  readText: { name: 'text-aa', weight: 'bold' }, // written questions (multiple choice)
+  expand: { name: 'arrows-out-simple', weight: 'bold' }, // show a cut-off text in full
+  streak: { name: 'lightning', weight: 'fill' }, // correct answers in a row (games)
   // Study tutorial steps
   tapToFlip: { name: 'hand-tap', weight: 'bold' },
   swipeToLearn: { name: 'hand-swipe-right', weight: 'bold' },
