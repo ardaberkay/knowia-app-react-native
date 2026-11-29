@@ -320,7 +320,8 @@
     "learning": "En cours",
     "new": "Nouveau",
     "chaptersCount": "chapitres",
-    "selectChapterTitle": "Chapitres"
+    "selectChapterTitle": "Chapitres",
+    "tutorial": {}
   },
   "cardDetail": {
     "question": "Question",

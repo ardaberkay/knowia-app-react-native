@@ -319,7 +319,8 @@
     "learning": "Lernend",
     "new": "Neu",
     "chaptersCount": "Kapitel",
-    "selectChapterTitle": "Kapitel"
+    "selectChapterTitle": "Kapitel",
+    "tutorial": {}
   },
   "cardDetail": {
     "question": "Frage",

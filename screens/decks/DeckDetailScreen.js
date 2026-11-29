@@ -36,12 +36,13 @@ import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
+// v2: the page was redesigned and got the games, so the guide shows once more.
 const DECK_TUTORIAL_KEYS = {
-  owner: 'knowia_seen_deck_tutorial_owner',
-  visitor: 'knowia_seen_deck_tutorial_visitor',
+  owner: 'knowia_seen_deck_tutorial_owner_v2',
+  visitor: 'knowia_seen_deck_tutorial_visitor_v2',
 };
 // Targets inside the scroll view: scrolled into view before they are framed.
-const DECK_TUTORIAL_SCROLL_TARGETS = new Set(['study', 'start', 'modes', 'cards', 'chapters']);
+const DECK_TUTORIAL_SCROLL_TARGETS = new Set(['start', 'modes', 'cards', 'chapters']);
 const measureNodeInWindow = (node) => new Promise((resolve) => {
   if (!node?.measureInWindow) { resolve(null); return; }
   node.measureInWindow((x, y, width, height) => resolve(
@@ -241,7 +242,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   const tutorialStartRef = useRef(null);
   const tutorialCardsRef = useRef(null);
   const tutorialChaptersRef = useRef(null);
-  const tutorialMenuRef = useRef(null);
   const [deckTutorial, setDeckTutorial] = useState(null); // 'owner' | 'visitor' | null
   const [deckTutorialStep, setDeckTutorialStep] = useState(0);
   const [deckTutorialLayouts, setDeckTutorialLayouts] = useState({});
@@ -1093,7 +1093,7 @@ export default function DeckDetailScreen({ route, navigation }) {
             />
           </TouchableOpacity>
 
-          <View ref={tutorialMenuRef} collapsable={false} style={{ width: 24, alignItems: 'center' }}>
+          <View style={{ width: 24, alignItems: 'center' }}>
             {currentUserId ? (
               <MenuView
                 actions={
@@ -1153,6 +1153,22 @@ export default function DeckDetailScreen({ route, navigation }) {
   // ---- Deck tutorial ----
   const isDeckOwner = Boolean(currentUserId) && deck?.user_id === currentUserId;
   const deckTutorialSteps = useMemo(() => {
+    // Shared by both guides: the main study button and the games card.
+    const startStep = {
+      target: 'start', radius: 26, pad: 6, icon: ICONS.play,
+      title: t('deckDetail.modeSwipe', 'Kaydırarak çalış'),
+      // How swiping works is shown by the swipe screen's own guide.
+      description: t('deckDetail.tutorial.startDesc', 'Dokun ve bölümü seç. Altındaki yazı hangi bölümle başlayacağını gösterir.'),
+    };
+    const gamesStep = {
+      target: 'modes', radius: 26, pad: 6, icon: ICONS.quiz,
+      title: t('deckDetail.tutorial.modesTitle', 'Bil Bakalım ve Eşini Bul'),
+      description: t('deckDetail.tutorial.modesDesc', 'Kendini sına. İlerlemeni etkilemez.'),
+      points: [
+        { icon: ICONS.quiz, text: t('deckDetail.tutorial.modesQuiz', 'Bil Bakalım: 4 şıktan doğruyu bul; sesli de oynanır.') },
+        { icon: ICONS.match, text: t('deckDetail.tutorial.modesMatch', 'Eşini Bul: soruları cevaplarıyla eşleştir.') },
+      ],
+    };
     if (deckTutorial === 'owner') {
       return [
         showAddCardFab && {
@@ -1169,30 +1185,14 @@ export default function DeckDetailScreen({ route, navigation }) {
           title: t('deckDetail.tutorial.chaptersTitle', 'Bölümler'),
           description: t('deckDetail.tutorial.chaptersOwnerDesc', 'Kartlarını bölümlere ayır; her bölümü ayrı ayrı çalışabilirsin.'),
         },
-        {
-          target: 'study', radius: 24, pad: 6, icon: ICONS.play,
-          title: t('deckDetail.tutorial.startTitle', 'Çalışmaya başla'),
-          description: t('deckDetail.tutorial.startOwnerDesc', 'Bir çalışma yoluna dokun ve bölümü seç. Kaydırarak çalış: kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır. Test ve Dinle ile kendini sına.'),
-        },
-        {
-          target: 'menu', radius: 22, pad: 8, icon: ICONS.edit,
-          title: t('deckDetail.tutorial.menuOwnerTitle', 'Deste menüsü'),
-          description: t('deckDetail.tutorial.menuOwnerDesc', 'Desteni buradan düzenleyebilir ya da silebilirsin.'),
-        },
+        startStep,
+        gamesStep,
       ].filter(Boolean);
     }
     if (deckTutorial === 'visitor') {
       return [
-        {
-          target: 'start', radius: 24, pad: 6, icon: ICONS.play,
-          title: t('deckDetail.tutorial.startTitle', 'Çalışmaya başla'),
-          description: t('deckDetail.tutorial.startVisitorDesc', 'Buradan başlarsın: dokun ve bölümü seç. Kartlar tek tek gelir; çevir, bildiklerini sağa, tekrar etmek istediklerini sola kaydır.'),
-        },
-        {
-          target: 'modes', radius: 24, pad: 6, icon: ICONS.quiz,
-          title: t('deckDetail.tutorial.modesTitle', 'Test ve Dinle'),
-          description: t('deckDetail.tutorial.modesDesc', 'Kendini sına: 4 şıktan doğru cevabı bul ya da soruyu dinleyip doğruyu seç. İlerlemeni etkilemez.'),
-        },
+        startStep,
+        gamesStep,
         {
           target: 'cards', radius: 18, pad: 4, icon: ICONS.stack,
           title: t('deckDetail.tutorial.cardsTitle', 'Kartlar'),
@@ -1208,12 +1208,10 @@ export default function DeckDetailScreen({ route, navigation }) {
   const measureDeckTutorialTarget = useCallback(async (target) => {
     const nodesFor = {
       fab: [tutorialFabRef],
-      study: [tutorialStartRef, tutorialModesRef],
       start: [tutorialStartRef],
       modes: [tutorialModesRef],
       cards: [tutorialCardsRef],
       chapters: [tutorialChaptersRef],
-      menu: [tutorialMenuRef],
     };
     const measureUnion = async () => {
       const rects = (await Promise.all((nodesFor[target] || []).map((r) => measureNodeInWindow(r.current)))).filter(Boolean);
