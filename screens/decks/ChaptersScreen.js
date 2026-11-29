@@ -175,7 +175,8 @@ export default function ChaptersScreen({ route, navigation }) {
         setProgressMap(progress);
       }
     } catch (e) {
-      showError(e.message || t('chapters.createError', 'Bölüm eklenemedi.'));
+      console.error('Chapter create error:', e?.message || e);
+      showError(t('chapters.createError', 'Bölüm eklenemedi.'));
     } finally {
       addingRef.current = false;
       setAdding(false);

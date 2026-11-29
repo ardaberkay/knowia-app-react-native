@@ -570,7 +570,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
       if (e?.code === '23505' || e?.message?.includes('unique') || e?.message?.includes('duplicate')) {
         showError(t('moderation.alreadyReportedWithThis', 'Zaten bu sebeple şikayet ettiniz'));
       } else {
-        showError(e?.message || t('moderation.alreadyReported', 'Zaten şikayet ettiniz'));
+        console.error('Report error:', e?.message || e);
+        showError(t('common.error', 'Bir hata oluştu'));
       }
     }
   }, [userId, reportCardId, t, showSuccess, showError]);

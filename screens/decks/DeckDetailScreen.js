@@ -803,7 +803,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       setReportModalTargetId(deck.user_id);
       setReportModalVisible(true);
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
@@ -823,7 +824,8 @@ export default function DeckDetailScreen({ route, navigation }) {
               showSuccess(t('moderation.blocked'));
               navigation.goBack();
             } catch (err) {
-              showError(err?.message || t('common.error'));
+              console.error('Moderation action error:', err?.message || err);
+              showError(t('common.error', 'Bir hata oluştu'));
             }
           },
         },
@@ -839,7 +841,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       showSuccess(t('moderation.deckHidden'));
       navigation.goBack();
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
@@ -853,7 +856,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       setReportModalTargetId(deck.id);
       setReportModalVisible(true);
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
@@ -868,7 +872,10 @@ export default function DeckDetailScreen({ route, navigation }) {
       showSuccess(t('moderation.reportReceived'));
     } catch (e) {
       if (e?.code === '23505') showError(t('moderation.alreadyReported'));
-      else showError(e?.message || t('common.error'));
+      else {
+        console.error('Moderation action error:', e?.message || e);
+        showError(t('common.error', 'Bir hata oluştu'));
+      }
       throw e;
     }
   };

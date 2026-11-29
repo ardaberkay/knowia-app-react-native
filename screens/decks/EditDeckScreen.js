@@ -94,7 +94,8 @@ export function DeckForm({ mode, initialValues, knownCategory = null, header = n
         languageIds: values.languages,
       }, { leave });
     } catch (e) {
-      showError(e?.message || (mode === 'edit'
+      console.error('Deck save error:', e?.message || e);
+      showError((mode === 'edit'
         ? t('common.errorDeckMessage', 'Deste güncellenemedi.')
         : t('create.error', 'Deste oluşturulamadı.')));
     } finally {

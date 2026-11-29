@@ -83,7 +83,7 @@ export default function LoginScreen({ navigation }) {
       }
     } catch (error) {
       console.log('Google giriş catch bloğu:', error);
-      Alert.alert(t('login.error', 'Hata'), error.message);
+      Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
     } finally {
       setLoading(false);
     }
@@ -111,7 +111,7 @@ export default function LoginScreen({ navigation }) {
       // 🔥 Sadece kullanıcı gerçekten bir hata yaşarsa Alert göster, 
       // kendi isteğiyle pencereyi kapattıysa sessizce işlemi bitir.
       if (error.code !== 'ERR_REQUEST_CANCELED') {
-        Alert.alert(t('login.error', 'Hata'), error.message || 'Giriş yapılamadı.');
+        Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
       }
     } finally {
       setLoading(false);
@@ -216,7 +216,8 @@ export default function LoginScreen({ navigation }) {
                   [{ text: t('login.ok', 'Tamam') }]
                 );
               } catch (error) {
-                Alert.alert(t('login.error', 'Hata'), error.message);
+                console.error('Reset password email error:', error?.message || error);
+                Alert.alert(t('login.error', 'Hata'), t('login.resetPasswordError', 'Şifre sıfırlama e-postası gönderilemedi.'));
               } finally {
                 setLoading(false);
               }

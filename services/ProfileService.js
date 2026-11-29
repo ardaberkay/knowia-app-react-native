@@ -6,7 +6,7 @@ import { STALE } from '../lib/queryClient';
 import i18n from '../lib/i18n';
 
 export async function getCurrentUserProfile(userId) {
-  if (!userId) throw new Error('Kullanıcı oturumu bulunamadı');
+  if (!userId) throw new Error('getCurrentUserProfile: no user');
 
   const { data, error } = await supabase
     .from('profiles')

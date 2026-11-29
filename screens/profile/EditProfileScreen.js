@@ -99,7 +99,8 @@ function AccountSheet({ kind, visible, currentEmail, onClose }) {
         const { error } = await supabase.auth.updateUser({ email: email.trim() });
         if (error) {
           const exists = /already registered|already exists/i.test(error.message || '');
-          fail('email', exists ? t('editProfile.emailAlreadyExists') : error.message, firstRef);
+          if (!exists) console.error('Email update error:', error.message);
+          fail('email', exists ? t('editProfile.emailAlreadyExists') : t('editProfile.emailUpdateError', 'E-posta güncellenemedi.'), firstRef);
           return;
         }
         onClose();
@@ -107,14 +108,19 @@ function AccountSheet({ kind, visible, currentEmail, onClose }) {
       } else {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) {
-          showError(error.message);
+          console.error('Password update error:', error.message);
+          const same = /different from the old/i.test(error.message || '');
+          showError(same
+            ? t('editProfile.samePassword', 'Yeni şifre eskisiyle aynı olamaz.')
+            : t('editProfile.passwordUpdateError', 'Şifre güncellenemedi.'));
           return;
         }
         onClose();
         showSuccess(t('editProfile.passwordUpdated', 'Şifren güncellendi.'));
       }
     } catch (e) {
-      showError(e?.message || t('common.profileUpdatedError'));
+      console.error('Account update error:', e?.message || e);
+      showError(t('common.profileUpdatedError'));
     } finally {
       setSaving(false);
     }
@@ -236,13 +242,14 @@ export default function EditProfileScreen({ navigation }) {
     (async () => {
       try {
         setLoading(true);
-        if (!session?.user?.id) throw new Error(t('common.sessionNotFound') || 'Oturum bulunamadı');
+        if (!session?.user?.id) throw new Error('no session');
         const data = await getCurrentUserProfile(session.user.id);
         setProfile(data);
         reset({ username: data.username || '', image: data.image_url || '' });
         setImageFilePath(data.image_url ? storagePathFromPublicUrl(data.image_url, 'avatars') : null);
       } catch (err) {
-        showError(err.message || t('common.profileUpdatedError'));
+        console.error('Profile load error:', err?.message || err);
+        showError(t('common.profileLoadError', 'Profil yüklenemedi.'));
       } finally {
         setLoading(false);
       }
@@ -308,7 +315,11 @@ export default function EditProfileScreen({ navigation }) {
       reset({ username: name, image: newImageUrl });
       leave(() => navigation.goBack());
     } catch (err) {
-      showError(err?.message || t('common.profileUpdatedError'));
+      console.error('Profile save error:', err?.message || err);
+      // unique username: the only server error worth naming
+      showError(err?.code === '23505'
+        ? t('editProfile.usernameTaken', 'Bu kullanıcı adı alınmış.')
+        : t('common.profileUpdatedError'));
     } finally {
       setSaving(false);
     }

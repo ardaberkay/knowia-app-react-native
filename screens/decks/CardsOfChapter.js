@@ -467,7 +467,8 @@ export default function ChapterCardsScreen({ route, navigation }) {
       showSuccess(t('chapters.distributed', 'Atanmamış kartlar bölümlere dağıtıldı.'));
       await fetchChapterCards();
     } catch (e) {
-      showError(e.message || t('chapters.distributeError', 'Dağıtım yapılamadı.'));
+      console.error('Distribute error:', e?.message || e);
+      showError(t('chapters.distributeError', 'Dağıtım yapılamadı.'));
     } finally {
       setDistLoading(false);
     }
@@ -544,13 +545,8 @@ export default function ChapterCardsScreen({ route, navigation }) {
 
       await fetchChapterCards();
     } catch (e) {
-      showError(
-        e.message ||
-        t(
-          'chapterCards.moveError',
-          'Kartlar taşınamadı.'
-        )
-      );
+      console.error('Move cards error:', e?.message || e);
+      showError(t('chapterCards.moveError', 'Kartlar taşınamadı.'));
     } finally {
       setMoveLoading(false);
     }

@@ -115,7 +115,8 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
     } catch (e) {
       // not saved: the newly uploaded photo must not stay in storage
       if (uploadedUrl) removeUnusedCardImages([uploadedUrl]);
-      showError(e?.message || (mode === 'edit'
+      console.error('Card save error:', e?.message || e);
+      showError((mode === 'edit'
         ? t('common.cardNotSaved', 'Kart güncellenemedi.')
         : t('common.addCardError', 'Kart eklenemedi.')));
     } finally {

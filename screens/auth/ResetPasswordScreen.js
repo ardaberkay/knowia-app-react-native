@@ -78,7 +78,14 @@ export default function ResetPasswordScreen() {
         [{ text: t('resetPassword.ok', 'Tamam'), onPress: () => setIsRecoveryMode(false) }]
       );
     } catch (error) {
-      Alert.alert(t('resetPassword.error', 'Hata'), error.message);
+      console.error('Password reset error:', error?.message || error);
+      const same = /different from the old/i.test(error?.message || '');
+      Alert.alert(
+        t('resetPassword.error', 'Hata'),
+        same
+          ? t('editProfile.samePassword', 'Yeni şifre eskisiyle aynı olamaz.')
+          : t('editProfile.passwordUpdateError', 'Şifre güncellenemedi.'),
+      );
     } finally {
       setLoading(false);
     }

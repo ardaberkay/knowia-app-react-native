@@ -341,7 +341,7 @@ export default function CsvUploadModal({
           return { ...img, originalFileName: originalFileName };
         });
         setSelectedImages(assetsWithOriginalNames);
-        showSuccess(`${result.assets.length} ${t('addCard.imagesSelected', 'görsel seçildi')}`);
+        showSuccess(t('addCard.imagesSelectedCount', { count: result.assets.length, defaultValue: '{{count}} görsel seçildi' }));
       }
     } catch (error) {
       showError(t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
@@ -450,7 +450,7 @@ export default function CsvUploadModal({
         setImageIdMap({});
 
         if (cardsWithSvg.length > 0) {
-          showError(`${cardsWithSvg.length} ${t('addCard.svgNotSupported', 'kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.')}`);
+          showError(t('addCard.svgNotSupported', { count: cardsWithSvg.length, defaultValue: '{{count}} kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.' }));
         }
         if (hasLocalImageFiles) { setSelectedImages([]); }
       }
@@ -474,7 +474,7 @@ export default function CsvUploadModal({
     if (imageIds.length > 0) {
       const unmatchedIds = imageIds.filter(id => !imageIdMap[id]);
       if (unmatchedIds.length > 0) {
-        showError(`${unmatchedIds.length} ${t('addCard.unmatchedImages', 'görsel eşleştirilmemiş. Lütfen tüm görselleri eşleştirin.')}`);
+        showError(t('addCard.unmatchedImages', { count: unmatchedIds.length, defaultValue: '{{count}} görsel eşleştirilmemiş. Lütfen tüm görselleri eşleştirin.' }));
         return;
       }
     }
@@ -823,7 +823,10 @@ export default function CsvUploadModal({
                     </View>
                     {csvPreview.errors.map((err, idx) => (
                       <Text key={idx} style={styles.alertBoxTextError}>
-                        <Text style={{ fontFamily: fonts.bold }}>Satır {err.row}: </Text>{err.message}
+                        {err.row != null ? (
+                          <Text style={{ fontFamily: fonts.bold }}>{`${t('addCard.rowLabel', { row: err.row, defaultValue: 'Satır {{row}}' })}: `}</Text>
+                        ) : null}
+                        {err.message}
                       </Text>
                     ))}
                   </View>
@@ -838,7 +841,7 @@ export default function CsvUploadModal({
                         <Text style={[styles.imageMapTitle, { color: colors.text }]}>{t('addCard.selectImages', 'Görselleri Seç ve Eşleştir')}</Text>
                         <Text style={[styles.imageMapSub, { color: colors.muted }]}>
                           {selectedImages.length > 0
-                            ? `${selectedImages.length} ${t('addCard.imagesSelected', 'görsel seçildi')}`
+                            ? t('addCard.imagesSelectedCount', { count: selectedImages.length, defaultValue: '{{count}} görsel seçildi' })
                             : t('addCard.noImagesSelected', 'Henüz görsel seçilmedi')}
                         </Text>
                       </View>

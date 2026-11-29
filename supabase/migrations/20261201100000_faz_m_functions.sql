@@ -16,6 +16,8 @@
 --      join'lenen deste satırında koşul olarak uygulanır (ek sorgu yok).
 --      Paylaşımdan kalkmış bir destenin kartı eskisi gibi görünmez.
 --
+-- 3) Kopya index'ler silinir (aşağıda tek tek: hangisinin kapsadığı yazıyor).
+--
 -- İmzalar ve dönen kolonlar aynı; uygulamada değişiklik gerekmez.
 -- SQL editöründe tek seferde çalıştır. Tek transaction. Tekrar çalıştırılabilir.
 
@@ -160,5 +162,20 @@ $$;
 
 revoke all on function public.chapter_future_reviews(uuid, uuid) from public, anon;
 grant execute on function public.chapter_future_reviews(uuid, uuid) to authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 3) Kopya index'ler: aynı sütunları başka bir index zaten kapsıyor; her
+--    yazımda (kayıt, deste açma, kart ekleme) boşuna güncelleniyorlardı.
+--    Hiçbiri adıyla kullanılmıyor.
+-- ─────────────────────────────────────────────────────────────
+-- profiles.username iki kez benzersiz: profiles_username_unique kalıyor
+alter table public.profiles drop constraint if exists unique_username;
+-- (deck_id) → decks_stats_dekc_id_user_id_idx (deck_id, user_id) kapsıyor
+drop index if exists public.decks_stats_dekc_id_idx;
+-- (user_id) → decks_stats_user_deck_day_key / decks_stats_user_deck_started_idx kapsıyor
+drop index if exists public.decks_stats_user_id_idx;
+-- (deck_id, chapter_id, created_at) → 30 Kasım'daki
+-- cards_deck_chapter_created_desc_idx (deck_id, chapter_id, created_at desc, id desc) kapsıyor
+drop index if exists public.cards_deck_chapter_created_idx;
 
 commit;

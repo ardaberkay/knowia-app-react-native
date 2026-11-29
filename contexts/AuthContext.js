@@ -214,17 +214,20 @@ const register = async (email, password) => {
         if (result.type === 'success' && result.url) {
           const link = parseAuthLink(result.url);
           if (!link) {
-            Alert.alert("Bağlantı Hatası", "Google bilgileri göndermedi.");
+            Alert.alert(i18n.t('login.connectionError', 'Bağlantı Hatası'), i18n.t('login.googleNoData', 'Google bilgileri göndermedi.'));
           } else {
             const { error: sessionError } = await supabase.auth.exchangeCodeForSession(link.code);
-            if (sessionError) Alert.alert("Giriş Başarısız", sessionError.message);
+            if (sessionError) {
+              console.error('OAuth session exchange failed:', sessionError.message);
+              Alert.alert(i18n.t('login.loginFailed', 'Giriş Başarısız'), i18n.t('login.error_generic'));
+            }
           }
         }
       }
       return { error: null };
     } catch (error) {
       console.log('Supabase OAuth catch bloğu:', error);
-      Alert.alert("Hata", "Beklenmeyen bir hata oluştu.");
+      Alert.alert(i18n.t('login.error', 'Hata'), i18n.t('common.unexpectedError', 'Beklenmeyen bir hata oluştu.'));
       return { error };
     } finally {
       oauthInProgressRef.current = false;

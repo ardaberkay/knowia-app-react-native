@@ -64,7 +64,15 @@ export default function RegisterScreen({ navigation }) {
         [{ text: t('register.ok', 'Tamam'), onPress: () => navigation.navigate('Login') }]
       );
     } catch (error) {
-      Alert.alert('Hata', error.message);
+      console.error('Register error:', error?.message || error);
+      // "already registered" is worth saying; other server texts are technical
+      const exists = /already registered|already exists/i.test(error?.message || '');
+      Alert.alert(
+        t('register.error', 'Hata'),
+        exists
+          ? t('register.emailExists', 'Bu e-posta ile zaten bir hesap var.')
+          : t('register.errorMessageRegister', 'Kayıt yapılırken bir hata oluştu'),
+      );
     } finally {
       setLoading(false);
     }
