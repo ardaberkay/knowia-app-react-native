@@ -19,8 +19,7 @@ import { typography, fontSizes, fonts } from '../../theme/typography';
 import {
   getChapterProgressCounts,
   getTotalLearnedCardsCount,
-  startSwipeSession,
-  getSwipeSessionQueueCount,
+  openSwipeSession,
   getSwipeSessionCompletionCounts,
   getChapterFutureReviewSummary,
   getSwipeSessionNextCards,
@@ -727,17 +726,22 @@ export default function SwipeDeckScreen({ route, navigation }) {
           : (chapter === null ? null : chapter.id);
         const unassignedOnly = chapter === null;
 
-        // The user's total learned count only depends on the user, so it is
-        // fetched alongside the session start instead of after the cards.
+        // Everything the first screen needs goes out at once: the session
+        // opens in one request (id + queued count + first cards), next to the
+        // deck, the favourites and the counters' starting point. The user's
+        // total learned count only depends on the user.
         const shouldInitGlobalLearned = !hasInitializedGlobalLearnedRef.current || learnedRuntimeState.userId !== authUserId;
         // The counters' starting point; a failure only leaves them at 0.
         const progressScope = typeof chapter === 'undefined' ? undefined : chapterId;
-        const [sessionId, swipeConfig, fetchedLearnedCount, chapterCounts] = await Promise.all([
-          startSwipeSession({ deckId: deck.id, chapterId, unassignedOnly }),
+        const [opened, swipeConfig, fetchedLearnedCount, chapterCounts, deckData, favCardIds] = await Promise.all([
+          openSwipeSession({ deckId: deck.id, chapterId, unassignedOnly, limit: SESSION_BATCH_LIMIT }),
           getSwipeClientConfig(),
           shouldInitGlobalLearned ? getTotalLearnedCardsCount(authUserId) : null,
           getChapterProgressCounts(authUserId, deck.id, progressScope).catch(() => null),
+          getDeckById(deck.id),
+          getFavoriteCardIds(authUserId),
         ]);
+        const { sessionId, targetCount, cards: rpcCards } = opened;
 
         if (cancelled || !isMountedRef.current) {
           // Left the screen while the session was starting: close it now,
@@ -749,7 +753,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
         dueCheckIntervalMsRef.current = Math.max(15, swipeConfig.left_delay_seconds) * 1000;
         undoLimitRef.current = swipeConfig.undo_limit;
         sessionIdRef.current = sessionId;
-        const targetCount = await getSwipeSessionQueueCount(sessionId);
         setSessionTargetCount(targetCount);
         paginationCursorRef.current = {
           afterSortKey: null,
@@ -759,19 +762,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
           currentSortKey: null,
           currentQueueId: null,
         };
-
-        const [deckData, favCardIds, rpcCards] = await Promise.all([
-          getDeckById(deck.id),
-          getFavoriteCardIds(authUserId),
-          getSwipeSessionNextCards({
-            sessionId,
-            afterSortKey: null,
-            afterQueueId: null,
-            currentSortKey: null,
-            currentQueueId: null,
-            limit: SESSION_BATCH_LIMIT,
-          }),
-        ]);
 
         if (deckData?.categories?.sort_order != null) {
           setCategorySortOrder(deckData.categories.sort_order);
