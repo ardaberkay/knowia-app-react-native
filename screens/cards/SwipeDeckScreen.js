@@ -13,6 +13,7 @@ import Reanimated, {
   interpolateColor,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import {
@@ -35,7 +36,6 @@ import { listChapters } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { addFavoriteCard, removeFavoriteCard, getFavoriteCardIds } from '../../services/FavoriteService';
-import { useHeaderHeight } from '@react-navigation/elements';
 import * as BlockService from '../../services/BlockService';
 import ReportModal from '../../components/modals/ReportModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -105,6 +105,11 @@ const CountUpText = ({ value, active, style }) => {
 // screen's push transition is over, so neither one stutters the animation.
 const REVEAL_MIN_MS = 500; // from the screen opening
 const REVEAL_SETTLE_MS = 120; // after the cards arrive
+// The rest of the screen (counters, progress, swiping) comes in once the
+// placeholder has gathered, so the gather plays alone (it stuttered when they
+// all started in the same frames, on chapters that load fast).
+const CHROME_AFTER_REVEAL_MS = 320;
+const TRANSITION_FALLBACK_MS = 900; // reveal anyway if 'transitionEnd' never fires
 
 // --- Alt kontrol butonu ---
 const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) => {
@@ -161,8 +166,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const { session } = useAuth();
   const authUserId = session?.user?.id;
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const { width, height } = useWindowDimensions();
+  // Right on the first frame (remembered from DeckDetail): the measured one
+  // arrived a moment late, and on chapters that load fast the card showed a
+  // bit high, then slid down.
+  const headerHeight = useStableHeaderHeight();
 
   // The card size is measured and owned by SwipeCardStage (so measuring never
   // re-renders this screen). The counters' swipe worklets read its width here.
@@ -173,15 +181,38 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // Visual counterpart of `loading`: true once the reveal may play.
   const [revealed, setRevealed] = useState(false);
   const screenOpenedAtRef = useRef(Date.now());
+  // The push animation (and the chapter sheet closing behind it) must be over
+  // before the reveal: small chapters load so fast that the gather overlapped
+  // them and stuttered. Fallback in case the event never comes.
+  const [transitionDone, setTransitionDone] = useState(false);
   useEffect(() => {
-    if (loading) {
+    const unsubscribe = navigation.addListener('transitionEnd', (e) => {
+      if (!e?.data?.closing) setTransitionDone(true);
+    });
+    const fallback = setTimeout(() => setTransitionDone(true), TRANSITION_FALLBACK_MS);
+    return () => {
+      unsubscribe();
+      clearTimeout(fallback);
+    };
+  }, [navigation]);
+  useEffect(() => {
+    if (loading || !transitionDone) {
       setRevealed(false);
       return undefined;
     }
     const wait = Math.max(REVEAL_SETTLE_MS, REVEAL_MIN_MS - (Date.now() - screenOpenedAtRef.current));
     const timer = setTimeout(() => setRevealed(true), wait);
     return () => clearTimeout(timer);
-  }, [loading]);
+  }, [loading, transitionDone]);
+  const [chromeRevealed, setChromeRevealed] = useState(false);
+  useEffect(() => {
+    if (!revealed) {
+      setChromeRevealed(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setChromeRevealed(true), CHROME_AFTER_REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [revealed]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const pendingIncomingCardsRef = useRef([]);
@@ -224,14 +255,16 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // left + right when the session opened: the cards dealt with before it
   const [doneBeforeSession, setDoneBeforeSession] = useState(0);
   // learned in this session only, for the summary screen
-  const [sessionLearnedCount, setSessionLearnedCount] = useState(0);
+  // Read only by the end screen (rendered when the session ends), so a ref.
+  const sessionLearnedCountRef = useRef(0);
   // card_id -> 'new' | 'learning' | 'learned', as this screen last left it
   const cardStatusRef = useRef(new Map());
   const swipeDeckRef = useRef(null);
-  const [history, setHistory] = useState([]);
+  // Undo bookkeeping, read only when undoing: refs, kept to the undo limit.
+  const historyRef = useRef([]); // card index per swipe
   const [undoDisabled, setUndoDisabled] = useState(false);
-  const [historyDirections, setHistoryDirections] = useState([]);
-  const [totalSwipeCount, setTotalSwipeCount] = useState(0);
+  const historyDirectionsRef = useRef([]);
+  const totalSwipeCountRef = useRef(0); // read by the end screen
   const [sessionTargetCount, setSessionTargetCount] = useState(0);
   const [completionSummary, setCompletionSummary] = useState(null);
   const [nextChapter, setNextChapter] = useState(null);
@@ -454,7 +487,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const isEmptyOrCompletionState = cards.length === 0 || currentIndex >= cards.length || originalFlowComplete;
     if (
       hasCheckedSwipeTutorialRef.current ||
-      !revealed ||
+      !chromeRevealed ||
       !hasWorkableCard ||
       !hasRenderedActiveCard ||
       isEmptyOrCompletionState
@@ -474,7 +507,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return () => {
       isMounted = false;
     };
-  }, [revealed, cards.length, currentIndex, originalFlowComplete, activeCardsLength, activeCardId, firstRenderedCardId]);
+  }, [chromeRevealed, cards.length, currentIndex, originalFlowComplete, activeCardsLength, activeCardId, firstRenderedCardId]);
 
   const getEffectiveLearnedEstimate = useCallback(() => {
     return learnedRuntimeState.baseLearned + learnedRuntimeState.deltaLearned;
@@ -667,7 +700,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
       setLeftCount(0);
       setChapterTotal(0);
       setDoneBeforeSession(0);
-      setSessionLearnedCount(0);
+      sessionLearnedCountRef.current = 0;
+      totalSwipeCountRef.current = 0;
+      historyRef.current = [];
+      historyDirectionsRef.current = [];
       cardStatusRef.current = new Map();
       seenCardIdsRef.current = new Set();
       lastDirectionByCardRef.current = new Map();
@@ -893,8 +929,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // Hidden off the screen edges while loading; they slide in with the cards.
   const countersIn = useSharedValue(0);
   useEffect(() => {
-    if (revealed) countersIn.value = withSpring(1, { damping: 16, stiffness: 170, mass: 0.8 });
-  }, [countersIn, revealed]);
+    if (chromeRevealed) countersIn.value = withSpring(1, { damping: 16, stiffness: 170, mass: 0.8 });
+  }, [countersIn, chromeRevealed]);
 
   const animatedLeftCounterPop = useAnimatedStyle(() => ({
     opacity: Math.min(1, countersIn.value * 1.5),
@@ -972,7 +1008,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
   const progressTotal = progressOffset + sessionTargetCount;
   // empty while loading, then it slides to its place with the cards
-  const currentProgress = revealed && progressTotal > 0
+  const currentProgress = chromeRevealed && progressTotal > 0
     ? Math.min(100, ((progressOffset + sessionProgressCount) / progressTotal) * 100)
     : 0;
 
@@ -1264,13 +1300,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
     };
     cardStatusRef.current.set(swipedCardId, nextStatus);
 
-    historyStateSnapshotsRef.current.push({
+    // Undo record of this swipe: only what it changes (copying every set on
+    // each swipe grew with the session and slowed long sessions down).
+    const snapshot = {
       counterChange,
-      sessionCountedCardKeys: new Set(sessionCountedCardKeysRef.current),
-      sessionProgressCount: sessionProgressCountRef.current,
-      leftCountedCardIds: new Set(leftCountedCardIds.current),
-      historyLeftCardIds: [...historyLeftCardIds.current],
-    });
+      prevSessionProgressCount: sessionProgressCountRef.current,
+      addedSessionKey: null,
+      addedLeftCountedId: null,
+      pushedHistoryLeft: false,
+    };
+    historyStateSnapshotsRef.current.push(snapshot);
+    if (historyStateSnapshotsRef.current.length > undoLimitRef.current) {
+      historyStateSnapshotsRef.current.shift();
+    }
 
     // Only the first swipe of a queue entry advances the original-session
     // progress. Reinserted cards keep the same key, so they do not advance it.
@@ -1281,6 +1323,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
     if (sessionProgressKey && !isAlreadyCountedInSession) {
       sessionCountedCardKeysRef.current.add(sessionProgressKey);
+      snapshot.addedSessionKey = sessionProgressKey;
     }
 
     const nextProgressCount = sessionProgressKey && !isAlreadyCountedInSession
@@ -1307,22 +1350,30 @@ export default function SwipeDeckScreen({ route, navigation }) {
     if (counterChange.left) setLeftCount((prev) => Math.max(0, prev + counterChange.left));
     if (counterChange.right) setRightCount((prev) => Math.max(0, prev + counterChange.right));
     if (actualDirection === 'right') {
-      setSessionLearnedCount((prev) => prev + 1);
+      sessionLearnedCountRef.current += 1;
       learnedRuntimeState.deltaLearned += 1;
       estimatedTotalLearnedRef.current += 1;
       scheduleReviewCheck({ delayMs: REVIEW_PROMPT_DELAY_MS, requireMilestoneHit: true });
     } else if (actualDirection === 'left' || actualDirection === 'skip') {
       if (actualDirection === 'left') {
         historyLeftCardIds.current.push(card.card_id);
+        snapshot.pushedHistoryLeft = true;
       }
-      leftCountedCardIds.current.add(card.card_id);
+      if (!leftCountedCardIds.current.has(card.card_id)) {
+        leftCountedCardIds.current.add(card.card_id);
+        snapshot.addedLeftCountedId = card.card_id;
+      }
     }
 
     if (!userId) return;
 
-    setHistory((prev) => [...prev, cardIndex]);
-    setHistoryDirections((prev) => [...prev, actualDirection]);
-    setTotalSwipeCount((prev) => prev + 1);
+    historyRef.current.push(cardIndex);
+    historyDirectionsRef.current.push(actualDirection);
+    if (historyRef.current.length > undoLimitRef.current) {
+      historyRef.current.shift();
+      historyDirectionsRef.current.shift();
+    }
+    totalSwipeCountRef.current += 1;
     currentPositionCursorRef.current = {
       currentSortKey: card.sort_key,
       currentQueueId: card.queue_id,
@@ -1383,7 +1434,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   const handleUndo = async () => {
     if (showSwipeTutorial) return;
-    if (undoDisabled || history.length === 0 || undoDepth === 0 || !sessionIdRef.current) return;
+    if (undoDisabled || historyRef.current.length === 0 || undoDepth === 0 || !sessionIdRef.current) return;
     if (isAnimatingRef.current) return;
 
     setUndoDisabled(true);
@@ -1394,9 +1445,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     // move back to the historical index. Re-fetching the whole queue here was
     // desynchronizing the mounted SwipeCardDeck slots and could leave a blank
     // card after repeated Undo operations.
-    const lastIndex = history[history.length - 1];
+    const lastIndex = historyRef.current[historyRef.current.length - 1];
     const undoneCard = cardsRef.current[lastIndex] || cards[lastIndex];
-    const lastDirection = historyDirections[historyDirections.length - 1];
+    const lastDirection = historyDirectionsRef.current[historyDirectionsRef.current.length - 1];
 
     try {
       // The swipe being undone must be stored first, or the server would undo
@@ -1433,21 +1484,21 @@ export default function SwipeDeckScreen({ route, navigation }) {
       if (lastDirection === 'right') {
         learnedRuntimeState.deltaLearned = Math.max(0, learnedRuntimeState.deltaLearned - 1);
         estimatedTotalLearnedRef.current = Math.max(0, estimatedTotalLearnedRef.current - 1);
-        setSessionLearnedCount((c) => Math.max(0, c - 1));
+        sessionLearnedCountRef.current = Math.max(0, sessionLearnedCountRef.current - 1);
       }
 
       if (lastDirection) {
         const previousState = historyStateSnapshotsRef.current.pop();
         if (previousState) {
-          sessionCountedCardKeysRef.current = new Set(previousState.sessionCountedCardKeys);
-          sessionProgressCountRef.current = previousState.sessionProgressCount;
-          leftCountedCardIds.current = new Set(previousState.leftCountedCardIds);
-          historyLeftCardIds.current = [...previousState.historyLeftCardIds];
-          setSessionProgressCount(previousState.sessionProgressCount);
+          if (previousState.addedSessionKey) sessionCountedCardKeysRef.current.delete(previousState.addedSessionKey);
+          if (previousState.addedLeftCountedId) leftCountedCardIds.current.delete(previousState.addedLeftCountedId);
+          if (previousState.pushedHistoryLeft) historyLeftCardIds.current.pop();
+          sessionProgressCountRef.current = previousState.prevSessionProgressCount;
+          setSessionProgressCount(previousState.prevSessionProgressCount);
         }
-        setTotalSwipeCount((c) => Math.max(0, c - 1));
-        setHistory((prev) => prev.slice(0, -1));
-        setHistoryDirections((prev) => prev.slice(0, -1));
+        totalSwipeCountRef.current = Math.max(0, totalSwipeCountRef.current - 1);
+        historyRef.current.pop();
+        historyDirectionsRef.current.pop();
       }
 
       // Do NOT call getSwipeSessionNextCards() here and do NOT replace `cards`.
@@ -1736,9 +1787,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return (
       <SwipeCompletionView
         isEmptyChapter={Boolean(chapter?.id) && sessionTargetCount === 0 && cards.length === 0}
-        sessionLearned={sessionLearnedCount}
+        sessionLearned={sessionLearnedCountRef.current}
         sessionTargetCount={sessionTargetCount}
-        totalSwipeCount={totalSwipeCount}
+        totalSwipeCount={totalSwipeCountRef.current}
         completionSummary={completionSummary}
         nextChapter={nextChapter}
         onBack={() => navigation.goBack()}
@@ -1772,7 +1823,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={leftCount} active={revealed} style={[styles.counterText, animatedLeftCount]} />
+            <CountUpText value={leftCount} active={chromeRevealed} style={[styles.counterText, animatedLeftCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedLeftIcon]}>
               <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
             </Reanimated.View>
@@ -1780,7 +1831,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
         </Reanimated.View>
 
         <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
-          {!revealed ? null : (() => {
+          {!chromeRevealed ? null : (() => {
             // Header position remains 1-based for the currently visible card,
             // while sessionProgressCount remains the real 0..N completion count.
             const activeProgressKey = getSessionProgressCardKey(cards[currentIndex]);
@@ -1848,7 +1899,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={rightCount} active={revealed} style={[styles.counterText, animatedRightCount]} />
+            <CountUpText value={rightCount} active={chromeRevealed} style={[styles.counterText, animatedRightCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedRightIcon]}>
               <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
             </Reanimated.View>
@@ -1866,7 +1917,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
         placeholderColors={placeholderColors}
         cards={cards}
         currentIndex={currentIndex}
-        disabled={showSwipeTutorial || !revealed}
+        disabled={showSwipeTutorial || !chromeRevealed}
         renderCard={renderSwipeCard}
         renderCardActions={renderSwipeCardActions}
         activeSwipeX={activeSwipeX}
@@ -1881,7 +1932,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
       {/* 3. Alt Kontroller */}
       <View
-        pointerEvents={revealed ? 'auto' : 'none'}
+        pointerEvents={chromeRevealed ? 'auto' : 'none'}
         style={{ width: '100%', zIndex: 10, elevation: 10, backgroundColor: 'transparent', gap: 16 }}
       >
         <View

@@ -329,7 +329,9 @@ import React, {
       elevation: 10,
     }), [layerZIndex]);
   
-    const content = renderCard?.(card, {
+    // Memoised: a change that only touches the action buttons (favourite,
+    // read aloud, 'see more') re-renders the buttons, not the card's content.
+    const content = useMemo(() => renderCard?.(card, {
       isActive,
       isPreview: !isActive,
       index: cardIndex,
@@ -339,7 +341,7 @@ import React, {
       entranceOpacity,
       cardWidth,
       cardHeight,
-    });
+    }), [renderCard, card, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
   
     // Actions deliberately stay outside GestureDetector. They are still inside
     // the same transformed physical card layer, so they move with the card, but
@@ -592,6 +594,10 @@ import React, {
       if (loading) setPlaceholderMounted(true);
     }, [loading]);
     const handlePlaceholderExited = useCallback(() => setPlaceholderMounted(false), []);
+    // The placeholder gathers only once the real deck has been drawn under it
+    // (two frames after it is shown): building the first cards (texts,
+    // gradients, layers) in the same frames as the gather made it stutter.
+    const [deckPainted, setDeckPainted] = useState(false);
     const stageRef = useRef(null);
     const [area, setArea] = useState(null);
 
@@ -621,6 +627,24 @@ import React, {
       if (cardWidthValue && size) cardWidthValue.value = size.width;
     }, [cardWidthValue, size]);
 
+    const deckVisible = Boolean(size && showDeck);
+    useEffect(() => {
+      if (!deckVisible || loading) {
+        setDeckPainted(false);
+        return undefined;
+      }
+      let second = null;
+      const first = requestAnimationFrame(() => {
+        second = requestAnimationFrame(() => setDeckPainted(true));
+      });
+      return () => {
+        cancelAnimationFrame(first);
+        if (second != null) cancelAnimationFrame(second);
+      };
+    }, [deckVisible, loading]);
+    // No deck to wait for (e.g. nothing to study): exit as soon as loading ends.
+    const placeholderLoading = loading || (deckVisible && !deckPainted);
+
     return (
       <View ref={stageRef} collapsable={false} onLayout={handleLayout} style={style}>
         {size && showDeck ? (
@@ -638,7 +662,7 @@ import React, {
               width={size.width}
               height={size.height}
               colors={placeholderColors}
-              loading={loading}
+              loading={placeholderLoading}
               onExited={handlePlaceholderExited}
             />
           </View>

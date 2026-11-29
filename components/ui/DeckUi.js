@@ -158,7 +158,9 @@ const DeckCard = ({
             />
           </View>
           <View style={styles.deckCardContentModern}>
-            <View style={styles.deckProfileRow}>
+            {/* Featured (favourites carousel): the same row as the list pages'
+                vertical cards (32 photo, 14 name). */}
+            <View style={[styles.deckProfileRow, isFeatured && styles.deckProfileRowFeatured]}>
               <Image
                 source={
                   deck.is_admin_created
@@ -167,14 +169,20 @@ const DeckCard = ({
                       ? { uri: deck.profiles.image_url }
                       : require('../../assets/images/avatar_default.webp')
                 }
-                style={styles.deckProfileAvatar}
+                style={isFeatured ? styles.deckProfileAvatarFeatured : styles.deckProfileAvatar}
               />
-              <FadeText
-                text={deck.profiles?.username || 'Kullanıcı'}
-                style={styles.deckProfileUsername}
-                maxWidth={'75%'}
-                maxChars={12}
-              />
+              {isFeatured ? (
+                <Text style={styles.deckProfileUsernameFeatured} numberOfLines={1} ellipsizeMode="tail">
+                  {deck.profiles?.username || 'Kullanıcı'}
+                </Text>
+              ) : (
+                <FadeText
+                  text={deck.profiles?.username || 'Kullanıcı'}
+                  style={styles.deckProfileUsername}
+                  maxWidth={'75%'}
+                  maxChars={12}
+                />
+              )}
             </View>
             <View style={styles.centerContentContainer}>
               {/* single-line titles here, so the group is centred as a whole */}
@@ -190,7 +198,7 @@ const DeckCard = ({
                 )}
               </View>
             </View>
-            {!isInProgressVariant ? (
+            {!isInProgressVariant && !isFeatured ? (
               <View style={styles.deckStatsModern}>
                 {/* Popularity Badge */}
                 {showPopularityBadge && deck.popularity_score && deck.popularity_score > 0 && (
@@ -208,6 +216,13 @@ const DeckCard = ({
               </View>
             ) : null}
           </View>
+
+          {isFeatured ? (
+            <View style={styles.featuredCountBadge} pointerEvents="none">
+              <PhosphorIcon icon={ICONS.stack} size={18} color="#fff" style={{ marginRight: 3 }} />
+              <Text style={styles.featuredCountText}>{deck.card_count || 0}</Text>
+            </View>
+          ) : null}
 
           {/* Progress */}
           {isInProgressVariant && (
@@ -413,6 +428,43 @@ const styles = StyleSheet.create({
     zIndex: 10,
     maxWidth: 120,
   },
+  // Featured card = the list pages' vertical card: profile row and count badge
+  deckProfileRowFeatured: {
+    maxWidth: undefined,
+    left: 0,
+    right: 0,
+  },
+  deckProfileAvatarFeatured: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  deckProfileUsernameFeatured: {
+    flex: 1,
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  featuredCountBadge: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F98A21',
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  featuredCountText: {
+    color: '#fff',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+  },
   deckProfileAvatar: {
     width: 26,
     height: 26,
@@ -522,8 +574,9 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.footnote,
     letterSpacing: -0.38,
   },
+  // a little smaller than the number's other text, so the number leads
   progressPercentSign: {
-    fontSize: fontSizes.micro,
+    fontSize: fontSizes.micro - 2,
     fontFamily: fonts.bold,
     color: 'rgba(255, 255, 255, 0.92)',
     marginLeft: 0,

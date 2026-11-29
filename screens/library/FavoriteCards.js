@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { getFavoriteCards, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
+import { getFavoriteCards, peekFavoriteCards, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { deleteCard, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import SearchBar from '../../components/tools/SearchBar';
 import FilterIcon from '../../components/modals/CardFilterIcon';
@@ -37,6 +37,9 @@ const MemoizedFavCardItem = memo(({ item, isFavorite, isSpeaking, onPress, onTog
   </View>
 ));
 
+// First page size of this list (also its cache key).
+const FAVORITE_CARDS_PAGE_SIZE = 50;
+
 export default function FavoriteCards() {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -45,9 +48,12 @@ export default function FavoriteCards() {
   const userId = session?.user?.id;
   const listBottomInset = useListBottomInset(0, { automaticInsets: true });
 
-  const PAGE_SIZE = 50;
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const PAGE_SIZE = FAVORITE_CARDS_PAGE_SIZE;
+  // Last seen first page (cache, no request): shown at once, refreshed behind.
+  const peekedRef = useRef(peekFavoriteCards(userId, FAVORITE_CARDS_PAGE_SIZE));
+  const firstLoadRef = useRef(true);
+  const [cards, setCards] = useState(() => (peekedRef.current || []).map((card) => ({ ...card, status: card.status || 'new' })));
+  const [loading, setLoading] = useState(() => !peekedRef.current);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -58,7 +64,7 @@ export default function FavoriteCards() {
   const [selectedCard, setSelectedCard] = useState(null);
   // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
   const [detailVisible, setDetailVisible] = useState(false);
-  const [favoriteCards, setFavoriteCards] = useState([]);
+  const [favoriteCards, setFavoriteCards] = useState(() => (peekedRef.current || []).map((card) => card.id));
   const [currentUserId, setCurrentUserId] = useState(null);
   const latestDetailFetchRef = useRef(null);
   const flatListRef = useRef(null);
@@ -164,7 +170,9 @@ export default function FavoriteCards() {
 
   useEffect(() => {
     debouncedQueryFetchBootRef.current = true;
-    fetchData(false);
+    // First load with the cached page on screen: quiet refresh (no loader).
+    fetchData(firstLoadRef.current && Boolean(peekedRef.current));
+    firstLoadRef.current = false;
   }, [userId, fetchData]);
 
   useEffect(() => {

@@ -963,9 +963,10 @@ const styles = StyleSheet.create({
       -0.38,
   },
 
+  // a little smaller, so the number leads
   progressPercentSign: {
     fontSize:
-      fontSizes.micro,
+      fontSizes.micro - 2,
     fontFamily: fonts.bold,
     color:
       'rgba(255, 255, 255, 0.92)',

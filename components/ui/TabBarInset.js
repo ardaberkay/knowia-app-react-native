@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useHeaderHeight, getDefaultHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '../../theme/layout';
@@ -62,4 +63,24 @@ export function useListBottomInset(extra = 0, { automaticInsets = false } = {}) 
   const bottom = inTabs ? Math.max(tabInset ?? insets.bottom, tabFloor) : insets.bottom;
   const systemAdded = !inTabs && automaticInsets && Platform.OS === 'ios' ? insets.bottom : 0;
   return Math.max(0, bottom - systemAdded) + spacing.xl + extra;
+}
+
+// Header height that is right on the first frame. useHeaderHeight starts from
+// a standard estimate and gets the real (measured) height a moment later; on
+// iOS 26 the real bar is a little taller, so content laid out from it jumped
+// down when it arrived. The first real measurement is remembered here (any
+// screen using this hook records it, e.g. DeckDetail) and later screens start
+// from it, so nothing moves.
+let knownHeaderHeight = null;
+
+export function useStableHeaderHeight() {
+  const measured = useHeaderHeight();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const estimate = getDefaultHeaderHeight({ width, height }, false, insets.top);
+  if (measured && Math.abs(measured - estimate) > 0.5) {
+    knownHeaderHeight = measured;
+    return measured;
+  }
+  return knownHeaderHeight ?? measured ?? estimate;
 }

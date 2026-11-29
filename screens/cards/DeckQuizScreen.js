@@ -5,7 +5,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDefaultHeaderHeight } from '@react-navigation/elements';
+import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
@@ -900,11 +900,11 @@ export default function DeckQuizScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const windowSize = useWindowDimensions();
-  // iOS: the header is see-through and the game does not scroll. Its standard
-  // height is known on the first frame; a measured one arrived a moment late
-  // and the content slid down. Android's header is opaque (content starts below).
-  const topInset = Platform.OS === 'ios' ? getDefaultHeaderHeight(windowSize, false, insets.top) + 8 : 12;
+  // iOS: the header is see-through and the game does not scroll, so it starts
+  // below it, at the real header height known on the first frame (remembered
+  // from DeckDetail). Android's header is opaque (content starts below).
+  const stableHeaderHeight = useStableHeaderHeight();
+  const topInset = Platform.OS === 'ios' ? stableHeaderHeight + 8 : 12;
   const { session } = useAuth();
   const userId = session?.user?.id;
   const [pool, setPool] = useState(null);

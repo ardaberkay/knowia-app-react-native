@@ -12,7 +12,7 @@ import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/re
 import { getDecksByCategory, getLibrarySummary } from '../../services/DeckService';
 import { qk, STALE } from '../../lib/queryClient';
 import { deleteCard } from '../../services/CardService';
-import { getFavoriteDecks, getFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
+import { getFavoriteDecks, getFavoriteCards, peekFavoriteDecks, peekFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { useTranslation } from 'react-i18next';
 import PagerView from 'react-native-pager-view';
 import LibraryHeader, { LIBRARY_HEADER_ESTIMATED_HEIGHT, LIBRARY_TABS_BLOCK_HEIGHT } from '../../components/layout/LibraryHeader';
@@ -39,6 +39,14 @@ const MY_DECKS_SEARCH_THRESHOLD = 10;
 // Favorilerim overview: newest decks in the carousel, newest cards in the list.
 const FAVORITE_DECKS_PREVIEW_COUNT = 10;
 const FAVORITE_CARDS_PREVIEW_COUNT = 5;
+// First pages the Favorilerim tab loads (and finds in the cache next time).
+const FAVORITE_DECKS_PAGE_SIZE = 50;
+const FAVORITE_CARDS_PAGE_SIZE = 20;
+// Official decks show as Knowia (no profile photo).
+const withKnowiaProfile = (decks) => (decks || []).map((deck) => (deck.is_admin_created
+  ? { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } }
+  : deck));
+const withStatus = (cards) => (cards || []).map((card) => ({ ...card, status: card.status || 'new' }));
 const favoritedAt = (item) => new Date(item.favorited_at || item.created_at || 0).getTime();
 const sortByFavoritedAt = (items) => items.slice().sort((a, b) => favoritedAt(b) - favoritedAt(a));
 
@@ -81,8 +89,15 @@ export default function LibraryScreen() {
   const { showSuccess, showError } = useSnackbarHelpers();
   const listBottomInset = useListBottomInset();
   const [activeTab, setActiveTab] = useState('myDecks');
-  const [favoriteDecks, setFavoriteDecks] = useState([]);
-  const [favoritesLoading, setFavoritesLoading] = useState(true);
+  // Last seen favourites (cache, no request): the tab shows them at once and
+  // refreshes behind them, without a loader.
+  const [peekedFavorites] = useState(() => {
+    const decks = peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE);
+    const cards = peekFavoriteCards(userId, FAVORITE_CARDS_PAGE_SIZE);
+    return decks && cards ? { decks: withKnowiaProfile(decks), cards: withStatus(cards) } : null;
+  });
+  const [favoriteDecks, setFavoriteDecks] = useState(() => peekedFavorites?.decks || []);
+  const [favoritesLoading, setFavoritesLoading] = useState(() => !peekedFavorites);
   const [myDecksRefreshing, setMyDecksRefreshing] = useState(false);
   const [favoritesFetched, setFavoritesFetched] = useState(false);
   const [activeDeckMenuId, setActiveDeckMenuId] = useState(null);
@@ -131,8 +146,8 @@ export default function LibraryScreen() {
       Animated.multiply(clampScroll(favoritesScrollY), favoritesShare)
     );
   }, [collapseDistance, favoritesScrollY, myDecksScrollY, pagerProgress]);
-  const [favoriteCards, setFavoriteCards] = useState([]);
-  const [favoriteCardIds, setFavoriteCardIds] = useState([]);
+  const [favoriteCards, setFavoriteCards] = useState(() => peekedFavorites?.cards || []);
+  const [favoriteCardIds, setFavoriteCardIds] = useState(() => (peekedFavorites?.cards || []).map((card) => card.id));
   // Hero summary ("12 deste · 32 kart"): real counts from the server, refreshed
   // when the loaded lists change size (create/delete/favourite) and on focus.
   const [librarySummary, setLibrarySummary] = useState(null);
@@ -182,7 +197,6 @@ export default function LibraryScreen() {
   // Search and filter removed
 
   const MY_DECKS_PAGE_SIZE = 50;
-  const FAVORITE_DECKS_PAGE_SIZE = 50;
 
   const handleSetPage = (pageIndex) => {
     if (pagerRef.current && typeof pagerRef.current.setPage === 'function') {
@@ -248,43 +262,24 @@ export default function LibraryScreen() {
   // Favorilerim sekmesine geçildiğinde veri yoksa (veya henüz gelmediyse) yükle
   useEffect(() => {
     if (activeTab === 'favorites' && !favoritesFetched && userId) {
-      fetchFavorites();
+      // cached favourites already on screen: refresh quietly
+      fetchFavorites(Boolean(peekedFavorites));
     }
   }, [activeTab, favoritesFetched, userId]);
 
-  const FAVORITE_CARDS_PAGE_SIZE = 20;
   const fetchFavorites = async (silent = false, forceRefresh = false) => {
     if (!userId) return;
     if (!silent) setFavoritesLoading(true);
     try {
-      const decks = await getFavoriteDecks(userId, {
-        page: 0,
-        limit: FAVORITE_DECKS_PAGE_SIZE,
-        forceRefresh,
-      });
-      // is_admin_created kontrolü - tüm kategoriler için geçerli
-      const modifiedDecks = (decks || []).map((deck) => {
-        if (deck.is_admin_created) {
-          return {
-            ...deck,
-            profiles: {
-              ...deck.profiles,
-              username: 'Knowia',
-              image_url: null, // app_icon.png kullanılacak
-            },
-          };
-        }
-        return deck;
-      });
-      setFavoriteDecks(modifiedDecks);
-
-      // Newest favourites first; search and filters live on the "Tümü" screen.
-      const cards = await getFavoriteCards(userId, 0, FAVORITE_CARDS_PAGE_SIZE, forceRefresh, 'original', null);
+      // Both at once (they were one after the other: twice the wait).
+      // Newest favourites first; search and filters live on the "Tümü" screens.
+      const [decks, cards] = await Promise.all([
+        getFavoriteDecks(userId, { page: 0, limit: FAVORITE_DECKS_PAGE_SIZE, forceRefresh }),
+        getFavoriteCards(userId, 0, FAVORITE_CARDS_PAGE_SIZE, forceRefresh, 'original', null),
+      ]);
+      setFavoriteDecks(withKnowiaProfile(decks));
       // status comes with the rows (list_favorite_cards RPC)
-      const cardsWithProgress = (cards || []).map(card => ({
-        ...card,
-        status: card.status || 'new'
-      }));
+      const cardsWithProgress = withStatus(cards);
 
       setFavoriteCards(cardsWithProgress);
       setFavoriteCardIds(cardsWithProgress.map(card => card.id));
@@ -294,7 +289,8 @@ export default function LibraryScreen() {
       setFavoriteCards([]);
       setFavoriteCardIds([]);
     } finally {
-      if (!silent) setFavoritesLoading(false);
+      // Always: a loader turned on elsewhere must not outlive the fetch.
+      setFavoritesLoading(false);
     }
   };
 
@@ -626,8 +622,9 @@ export default function LibraryScreen() {
         initialPage={activeTab === 'myDecks' ? 0 : 1}
         onPageSelected={(e) => {
           const index = e.nativeEvent.position;
-          // Ensure loading is shown immediately when navigating to favorites
-          if (index === 1 && !favoritesFetched) {
+          // Loader at once when going to favourites with nothing to show yet
+          // (cached favourites are shown instead and refreshed quietly).
+          if (index === 1 && !favoritesFetched && !peekedFavorites) {
             setFavoritesLoading(true);
           }
           setActiveTab(index === 0 ? 'myDecks' : 'favorites');

@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { getFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import { getFavoriteDecks, peekFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import SearchBar from '../../components/tools/SearchBar';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import DeckList from '../../components/lists/DeckList';
@@ -17,6 +17,9 @@ import { StyleSheet } from 'react-native';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 
+// First page size of this list (also its cache key).
+const FAVORITE_DECKS_PAGE_SIZE = 50;
+
 export default function FavoriteDecks() {
   const navigation = useNavigation();
   const { colors } = useTheme();
@@ -25,8 +28,12 @@ export default function FavoriteDecks() {
   const userId = session?.user?.id;
   const listBottomInset = useListBottomInset(0, { automaticInsets: true });
 
-  const [favoriteDecks, setFavoriteDecks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Last seen first page (cache, no request): shown at once, refreshed behind.
+  const peekedRef = useRef(peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE));
+  const [favoriteDecks, setFavoriteDecks] = useState(() => (peekedRef.current || []).map((deck) => (deck.is_admin_created
+    ? { ...deck, profiles: { ...deck.profiles, username: 'Knowia', image_url: null } }
+    : deck)));
+  const [loading, setLoading] = useState(() => !peekedRef.current);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sort, setSort] = useState('default');
@@ -39,7 +46,7 @@ export default function FavoriteDecks() {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const PAGE_SIZE = 50;
+  const PAGE_SIZE = FAVORITE_DECKS_PAGE_SIZE;
   const fetchGenRef = useRef(0);
 
   const mapAdminDecks = (decks) =>
@@ -66,9 +73,10 @@ export default function FavoriteDecks() {
       categorySortOrdersOverride = selectedCategories,
       languageIdsOverride = selectedLanguages,
       searchOverride = debouncedQuery,
+      silent = false,
     } = opts;
     const requestGen = ++fetchGenRef.current;
-    if (!append) setLoading(true);
+    if (!append && !silent) setLoading(true);
     try {
       if (!userId) {
         setFavoriteDecks([]);
@@ -122,7 +130,8 @@ export default function FavoriteDecks() {
   }, []);
 
   useEffect(() => {
-    fetchFavorites({ forceRefresh: false, pageOverride: 0, append: false });
+    // With the cached first page on screen, refresh it quietly (no loader).
+    fetchFavorites({ forceRefresh: false, pageOverride: 0, append: false, silent: Boolean(peekedRef.current) });
   }, [userId]);
 
   useEffect(() => {
@@ -130,7 +139,11 @@ export default function FavoriteDecks() {
     return () => clearTimeout(id);
   }, [query]);
 
+  // Search / filter changes only: the first load is the effect above (this
+  // also ran on mount, so the list was requested twice and the loader came back).
+  const filtersBootRef = useRef(true);
   useEffect(() => {
+    if (filtersBootRef.current) { filtersBootRef.current = false; return; }
     if (!userId) return;
     fetchFavorites({
       forceRefresh: false,

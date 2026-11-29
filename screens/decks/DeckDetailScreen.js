@@ -3,7 +3,6 @@ import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, Refr
 import { Image } from '../../components/ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { Alert, useWindowDimensions } from 'react-native';
@@ -28,7 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
@@ -106,7 +105,8 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
 export default function DeckDetailScreen({ route, navigation }) {
 
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
+  // Also records the real header height for the next screens (swipe etc.).
+  const headerHeight = useStableHeaderHeight();
   const listBottomInset = useListBottomInset();
   const [deck, setDeck] = useState(() => route.params?.deck);
   const { colors } = useTheme();

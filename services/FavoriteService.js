@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { listDecksRpc } from './DeckService';
-import { cachedQuery, invalidateCache, patchCachedQueries } from './CacheService';
+import { cachedQuery, invalidateCache, patchCachedQueries, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 
 const FAVORITE_CARDS_PAGE_SIZE = 50;
@@ -9,6 +9,11 @@ const FAVORITE_CARDS_PAGE_SIZE = 50;
 // Favori Desteleri Getir (ilişkili deck verisiyle birlikte). Engel/gizle filtresi uygulanır.
 // Sıra: en son favorilenen en üstte (favorite_decks.created_at desc).
 // options: { page?: number, limit?: number } - limit verilirse Supabase range ile sayfalama yapılır.
+// Last loaded plain first pages (even if stale), or null. No request: the
+// screens show them at once and refresh behind them.
+export const peekFavoriteDecks = (userId, limit) => (userId ? peekCachedQuery(`fav_decks_${userId}_v3_first_${limit || 'all'}`) : null);
+export const peekFavoriteCards = (userId, pageSize = FAVORITE_CARDS_PAGE_SIZE) => (userId ? peekCachedQuery(`fav_cards_${userId}_v3_first_${pageSize}`) : null);
+
 export const getFavoriteDecks = async (userId, options = {}) => {
   const {
     page = 0,

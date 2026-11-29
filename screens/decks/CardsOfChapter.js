@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, memo,
 import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Pressable, RefreshControl, Alert, Animated, Keyboard, useWindowDimensions } from 'react-native';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDefaultHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
@@ -20,7 +19,7 @@ import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ChapterSelector from '../../components/modals/ChapterSelector';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { getCategoryColors, STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
@@ -120,9 +119,8 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const listBottomInset = useListBottomInset();
-  const windowSize = useWindowDimensions();
-  // Standard header height, known on the first frame (a measured one came late).
-  const headerHeight = getDefaultHeaderHeight(windowSize, false, insets.top);
+  // Right on the first frame (the real height, remembered from DeckDetail).
+  const headerHeight = useStableHeaderHeight();
   const heroTopSpace = headerHeight + 8;
   const isOwnerUser = Boolean(userId) && deck?.user_id === userId && !deck?.is_shared;
 
