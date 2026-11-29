@@ -8,14 +8,21 @@ import i18n from '../lib/i18n';
 export async function getCurrentUserProfile(userId) {
   if (!userId) throw new Error('getCurrentUserProfile: no user');
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, created_at, email, updated_at, image_url, notifications_enabled')
-    .eq('id', userId)
-    .single();
+  // The own e-mail comes from the signed-in session, not from profiles.email:
+  // that column is to be closed to reads once 1.2.0 is gone (it exposes every
+  // user's address).
+  const [{ data, error }, { data: sessionData }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, username, created_at, updated_at, image_url, notifications_enabled')
+      .eq('id', userId)
+      .single(),
+    supabase.auth.getSession(),
+  ]);
 
   if (error) throw error;
-  return data;
+  const sessionUser = sessionData?.session?.user;
+  return { ...data, email: sessionUser?.id === userId ? sessionUser.email ?? null : null };
 }
 
 // profiles.last_active_at = "last seen" for the dashboard; nothing in the app
