@@ -229,7 +229,7 @@ export default function LoginScreen({ navigation }) {
             onPress={handleLogin}
             disabled={loading}
           >
-            <Text style={[styles.buttonText, typography.styles.headline, { color: colors.buttonColor }]}>
+            <Text style={[styles.buttonText, typography.styles.headline, { color: '#FFFFFF' }]}>
               {loading ? t('login.loading', 'Giriş yapılıyor...') : t('login.login', 'Giriş Yap')}
             </Text>
           </TouchableOpacity>
@@ -331,7 +331,8 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    // dark on the orange background: the clearest contrast, and the app's own dark
+    backgroundColor: '#1C1C1C',
   },
   buttonDisabled: {
     opacity: 0.7,
