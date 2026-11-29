@@ -608,10 +608,10 @@ export default function LibraryScreen() {
         accessibilityRole="button"
         style={styles.seeAllLink}
       >
-        <Text style={[typography.styles.subhead, styles.seeAllText, { color: colors.secondary }]}>
+        <Text style={[typography.styles.subhead, styles.seeAllText, { color: colors.linkMuted }]}>
           {t('library.all', 'Tümü')}
         </Text>
-        <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.secondary} />
+        <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.linkMuted} />
       </TouchableOpacity>
     </View>
   );
@@ -703,9 +703,12 @@ export default function LibraryScreen() {
                   onPress={(deck) => navigation.navigate('DeckDetail', { deck })}
                 />
               ) : (
-                <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
-                  {t('library.favoriteDecksEmptyHint', 'Beğendiğin desteleri kalple kaydet, burada görünsün.')}
-                </Text>
+                <View style={styles.favoriteEmptyRow}>
+                  <PhosphorIcon icon={ICONS.favoriteOff} size={16} color={colors.muted} style={styles.favoriteEmptyIcon} />
+                  <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
+                    {t('library.favoriteDecksEmptyHint', 'Beğendiğin desteleri kalple kaydet, burada görünsün.')}
+                  </Text>
+                </View>
               )}
 
               <View style={styles.favoriteSectionGap} />
@@ -737,9 +740,12 @@ export default function LibraryScreen() {
                   ))}
                 </View>
               ) : (
-                <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
-                  {t('library.favoriteCardsEmptyHint', 'Çalışırken karttaki kalbe dokun, burada görünsün.')}
-                </Text>
+                <View style={styles.favoriteEmptyRow}>
+                  <PhosphorIcon icon={ICONS.favoriteOff} size={16} color={colors.muted} style={styles.favoriteEmptyIcon} />
+                  <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
+                    {t('library.favoriteCardsEmptyHint', 'Çalışırken karttaki kalbe dokun, burada görünsün.')}
+                  </Text>
+                </View>
               )}
             </Animated.ScrollView>
           )}
@@ -818,9 +824,19 @@ const styles = StyleSheet.create({
   favoriteCardRow: {
     marginBottom: 10,
   },
-  favoriteEmptyText: {
+  favoriteEmptyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
+  },
+  // centred on the first line of the hint
+  favoriteEmptyIcon: {
+    marginTop: (lineHeights.subhead - 16) / 2,
+  },
+  favoriteEmptyText: {
+    flex: 1,
     lineHeight: lineHeights.subhead,
   },
   loadingContainer: {

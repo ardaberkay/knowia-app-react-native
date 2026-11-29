@@ -12,6 +12,7 @@ import CommunityDeckCard from '../ui/CommunityDeckCard';
 import { getCategoryColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from '../ui/PhosphorIcon';
+import { ListEmptyState } from '../skeleton/DeckSkeleton';
 
 // Grid deck cards keep a fixed portrait ratio instead of a share of the screen
 // height, so they never turn square on short phones or wide on tablets.
@@ -748,56 +749,8 @@ const DeckList = ({
       windowSize={5}
       renderItem={renderListItem}
       ListEmptyComponent={
-        <View
-          style={styles.noDecksEmpty}
-        >
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Image
-              source={require('../../assets/images/deckbg.webp')}
-              style={{
-                position: 'absolute',
-                alignSelf: 'center',
-                width: 300,
-                height: 300,
-                opacity: 0.2,
-              }}
-              resizeMode="contain"
-            />
-          </View>
-
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Text
-              style={[
-                typography.styles.body,
-                {
-                  color:
-                    colors.border,
-                  textAlign: 'center',
-                  fontSize:
-                    fontSizes.body,
-                  marginTop:
-                    20,
-                },
-              ]}
-            >
-              {t(
-                'discover.noDecks',
-                'Deste Bulunamadı'
-              )}
-            </Text>
-          </View>
+        <View style={styles.noDecksEmpty}>
+          <ListEmptyState icon={ICONS.deck} text={t('discover.noDecks', 'Deste Bulunamadı')} />
         </View>
       }
       showsVerticalScrollIndicator={

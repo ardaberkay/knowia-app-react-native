@@ -455,7 +455,7 @@ export default function HomeScreen() {
             </View>
           </View>
           <View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={20} color="#007AFF" />
+            <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
           </View>
         </HeaderWrapper>
         {isCategoryLoading ? (
@@ -534,10 +534,7 @@ export default function HomeScreen() {
 
               <View style={styles.emptyDeckPromptText}>
                 <Text style={styles.emptyDeckPromptTitle}>
-                  {t(
-                    'home.emptyHeadTitle',
-                    'Hemen başla!'
-                  )} 🚀
+                  {t('home.emptyHeadTitle', 'Hemen başla!')}
                 </Text>
 
                 <Text style={styles.emptyDeckPromptDescription}>
@@ -599,19 +596,21 @@ export default function HomeScreen() {
               );
             })}
             {showEndIcon && (
-              <View style={[styles.endIconContainer, { height: emptyDeckCardDimensions.height }]}>
-                <View
-                  style={[
-                    styles.endIconPill,
-                    {
-                      borderColor: isDarkMode ? 'rgba(249, 138, 33, 0.5)' : 'rgba(249, 138, 33, 0.35)',
-                      backgroundColor: isDarkMode ? 'rgba(249, 138, 33, 0.08)' : 'rgba(249, 138, 33, 0.05)',
-                    },
-                  ]}
-                >
-                  <PhosphorIcon icon={ICONS.chevronRight} size={30} color="#F98A21" style={{ marginLeft: 2, marginTop: 1 }} />
+              // After the first 10 decks: a quiet 'see all' (no card, no orange); opens the list.
+              <TouchableOpacity
+                onPress={handleSeeAll}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+                accessibilityLabel={t('library.all', 'Tümü')}
+                style={[styles.endIconContainer, { height: emptyDeckCardDimensions.height }]}
+              >
+                <View style={[styles.endIconCircle, { borderColor: colors.linkMuted + '66' }]}>
+                  <PhosphorIcon icon={ICONS.arrowRight} size={18} color={colors.linkMuted} />
                 </View>
-              </View>
+                <Text style={[styles.endIconLabel, { color: colors.linkMuted }]} numberOfLines={1}>
+                  {t('library.all', 'Tümü')}
+                </Text>
+              </TouchableOpacity>
             )}
           </ScrollView>
         )}
@@ -706,17 +705,22 @@ const styles = StyleSheet.create({
   endIconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-    width: 44,
+    gap: 6,
+    width: 56,
     marginLeft: 4,
     marginRight: 8,
   },
-  endIconPill: {
+  endIconCircle: {
     justifyContent: 'center',
     alignItems: 'center',
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+  },
+  endIconLabel: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
   },
   glassCard: {
     borderRadius: 40,

@@ -112,7 +112,7 @@ const CommunityDeckCard = ({
                 >
                     <PhosphorIcon
                         icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                        size={20}
+                        size={18}
                         color={localFavorite ? '#F98A21' : colors.headText}
                     />
                 </TouchableOpacity>
@@ -208,13 +208,14 @@ const styles = StyleSheet.create({
         fontFamily: fonts.semibold,
         color: 'rgba(255, 255, 255, 0.9)',
     },
+    // same size as the vertical cards' heart
     favoriteButton: {
         position: 'absolute',
         top: 8,
         right: 8,
-        width: 32,
-        height: 32,
-        borderRadius: 16,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 10,

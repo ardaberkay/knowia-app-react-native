@@ -1,11 +1,11 @@
-import { useState, useMemo, useCallback } from 'react';
-import { StyleSheet, View, TouchableOpacity, Alert, ImageBackground, useWindowDimensions } from 'react-native';
+import { useState, useMemo, useCallback, useRef } from 'react';
+import { StyleSheet, View, TouchableOpacity, Alert, ImageBackground, useWindowDimensions, Platform } from 'react-native';
 import { Text, TextInput } from '../../components/ui/AppText';
 import FormScrollView from '../../components/layout/FormScrollView';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
@@ -22,6 +22,8 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const passwordInputRef = useRef(null);
+  const confirmInputRef = useRef(null);
   const { register } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -78,6 +80,8 @@ export default function RegisterScreen({ navigation }) {
         style={styles.scrollView}
         contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]}
         keyboardShouldPersistTaps="handled"
+        // a drag on the form closes the keyboard
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
         extraScrollHeight={50}
       >
@@ -94,6 +98,9 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
@@ -101,12 +108,16 @@ export default function RegisterScreen({ navigation }) {
               <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} />
             </View>
             <TextInput
+              ref={passwordInputRef}
               style={[styles.input, typography.styles.body]}
               placeholder={t('register.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => confirmInputRef.current?.focus()}
             />
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
@@ -121,12 +132,15 @@ export default function RegisterScreen({ navigation }) {
               <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} />
             </View>
             <TextInput
+              ref={confirmInputRef}
               style={[styles.input, typography.styles.body]}
               placeholder={t('register.confirmPasswordPlaceholder', 'Şifre Tekrar')}
               placeholderTextColor={colors.muted}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry={!showConfirmPassword}
+              returnKeyType="go"
+              onSubmitEditing={handleRegister}
             />
             <TouchableOpacity
               onPress={() => setShowConfirmPassword(prev => !prev)}
@@ -138,7 +152,7 @@ export default function RegisterScreen({ navigation }) {
           </View>
           <View style={styles.policyLinksRow}>
             <TouchableOpacity onPress={() => openLink(REGISTER_LINKS.privacy)} activeOpacity={0.7}>
-              <Text style={[typography.styles.subhead, styles.policyLink, { color: colors.secondary }]}>
+              <Text style={[typography.styles.subhead, styles.policyLink, { color: '#FFFFFF' }]}>
                 {t('profile.privacy', 'Gizlilik Politikası')}
               </Text>
             </TouchableOpacity>
@@ -146,7 +160,7 @@ export default function RegisterScreen({ navigation }) {
               {t('register.and', ' ve ')}
             </Text>
             <TouchableOpacity onPress={() => openLink(REGISTER_LINKS.terms)} activeOpacity={0.7}>
-              <Text style={[typography.styles.subhead, styles.policyLink, { color: colors.secondary }]}>
+              <Text style={[typography.styles.subhead, styles.policyLink, { color: '#FFFFFF' }]}>
                 {t('profile.terms', 'Kullanım Koşulları')}
               </Text>
             </TouchableOpacity>
@@ -155,11 +169,11 @@ export default function RegisterScreen({ navigation }) {
             {t('register.agreeByRegistering', 'Kayıt olarak kabul etmiş olursunuz.')}
           </Text>
           <TouchableOpacity 
-            style={[styles.button, { backgroundColor: colors.buttonColor, borderWidth: 1, borderColor: 'rgba(0, 0, 0, 0.1)' }, loading && styles.buttonDisabled]}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleRegister}
             disabled={loading}
           >
-            <Text style={[styles.buttonText, typography.styles.headline, { color: colors.buttonText }]}>
+            <Text style={[styles.buttonText, typography.styles.headline, { color: colors.buttonColor }]}>
               {loading ? t('register.registering', 'Kayıt yapılıyor...') : t('register.register', 'Kayıt Ol')}
             </Text>
           </TouchableOpacity>
@@ -167,7 +181,7 @@ export default function RegisterScreen({ navigation }) {
             style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }]}
             onPress={() => navigation.navigate('Login')}
           >
-            <Text style={[styles.linkText, typography.styles.body, { color: colors.secondary }]}>
+            <Text style={[styles.linkText, typography.styles.body, { color: '#FFFFFF' }]}>
               {t('register.didUAcc', 'Zaten hesabınız var mı?')} {' '}
               <Text style={typography.styles.headline}>{t('register.login', 'Giriş yapın')}</Text>
             </Text>
@@ -237,12 +251,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    // fontSize ve fontFamily artık typography'den geliyor
+    fontFamily: fonts.bold,
   },
   linkButton: {
 

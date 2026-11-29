@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
 import * as BlockService from '../../services/BlockService';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
@@ -139,12 +139,7 @@ export default function BlockedScreen() {
         <DelayedSpinner style={styles.loadingContainer} />
       ) : blockedTab === 'users' ? (
         blockedUsers.length === 0 ? (
-          <View style={styles.emptyState}>
-            <PhosphorIcon icon={ICONS.block} size={72} color={colors.subtext || '#999'} style={styles.emptyStateIcon} />
-            <Text style={[typography.styles.body, { color: colors.subtext }, styles.emptyStateText]}>
-              {t('profile.noBlockedUsers', 'Engellenen kullanıcı yok')}
-            </Text>
-          </View>
+          <ListEmptyState icon={ICONS.block} text={t('profile.noBlockedUsers', 'Engellenen kullanıcı yok')} style={styles.emptyState} />
         ) : (
           <ScrollView style={styles.scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: listBottomInset }} showsVerticalScrollIndicator={false}>
             {blockedUsers.map((user) => (
@@ -168,12 +163,7 @@ export default function BlockedScreen() {
           </ScrollView>
         )
       ) : hiddenDecks.length === 0 ? (
-        <View style={styles.emptyState}>
-          <PhosphorIcon icon={ICONS.stack} size={72} color={colors.subtext || '#999'} style={styles.emptyStateIcon} />
-          <Text style={[typography.styles.body, { color: colors.subtext }, styles.emptyStateText]}>
-            {t('profile.noHiddenDecks', 'Gizlenen deste yok')}
-          </Text>
-        </View>
+        <ListEmptyState icon={ICONS.deck} text={t('profile.noHiddenDecks', 'Gizlenen deste yok')} style={styles.emptyState} />
       ) : (
         <ScrollView style={styles.scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: listBottomInset }} showsVerticalScrollIndicator={false}>
           {hiddenDecks.map((deck) => (
@@ -248,15 +238,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 48,
-  },
-  emptyStateIcon: {
-    marginBottom: 16,
-    opacity: 0.6,
-  },
-  emptyStateText: {
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    opacity: 0.6,
   },
   scroll: {
     flex: 1,

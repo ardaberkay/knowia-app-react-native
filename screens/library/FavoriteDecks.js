@@ -10,7 +10,8 @@ import { getFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../ser
 import SearchBar from '../../components/tools/SearchBar';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import DeckList from '../../components/lists/DeckList';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
+import { ICONS } from '../../theme/icons';
 import { typography, fontSizes } from '../../theme/typography';
 import { StyleSheet } from 'react-native';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
@@ -197,17 +198,11 @@ export default function FavoriteDecks() {
       {loading ? (
         <DelayedSpinner style={styles.loadingContainer} />
       ) : favoriteDecks.length === 0 ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: -150 }}>
-          <Image
-            source={require('../../assets/images/deckbg.webp')}
-            style={{ width: 300, height: 300, opacity: 0.2 }}
-            resizeMode="contain"
-            fadeDuration={0}
-          />
-          <Text style={[typography.styles.body, { color: colors.text, opacity: 0.6, textAlign: 'center', fontSize: fontSizes.body, marginTop: -20 }]}>
-            {t('library.addFavoriteDeckEmpty', 'Bir deste favorilere ekle')}
-          </Text>
-        </View>
+        <ListEmptyState
+          icon={ICONS.favorite}
+          text={t('library.addFavoriteDeckEmpty', 'Bir deste favorilere ekle')}
+          style={{ flex: 1, marginTop: -150 }}
+        />
       ) : (
         <DeckList
           decks={favoriteDecks}

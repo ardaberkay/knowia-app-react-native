@@ -13,7 +13,8 @@ import CardListItem from '../../components/lists/CardList';
 import { useFocusEffect } from '@react-navigation/native';
 import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 import CardDetailSheet, { CardStackSlider } from '../../components/layout/CardDetailView';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
+import { ICONS } from '../../theme/icons';
 import { typography, fontSizes } from '../../theme/typography';
 import { StyleSheet } from 'react-native';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -309,17 +310,8 @@ export default function FavoriteCards() {
   ), [cards, debouncedQuery, openDetail, loadMore, query, sort, t, fetchData]);
 
   const favListEmpty = useMemo(() => (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', height: 400, marginTop: -250, pointerEvents: 'none' }}>
-      <Image
-        source={require('../../assets/images/cardbg.webp')}
-        style={{ width: 500, height: 500, opacity: 0.2 }}
-        resizeMode="contain"
-      />
-      <Text style={[typography.styles.body, { color: colors.text, opacity: 0.6, fontSize: fontSizes.body, marginTop: -150 }]}>
-        {t('cardDetail.addToDeck', 'Desteye bir kart ekle')}
-      </Text>
-    </View>
-  ), [colors.text, t]);
+    <ListEmptyState icon={ICONS.favorite} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} style={{ minHeight: 300 }} />
+  ), [t]);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>

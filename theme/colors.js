@@ -10,6 +10,8 @@ export const lightColors = {
     success: '#27AE60',
     error: '#EB5757',
     muted: '#8C8C8C',
+    // 'Tümü' arrows and other quiet links: visible on cards and the page, not loud
+    linkMuted: '#8E8E93',
     optional: '#F2C94C',
     buttonText: '#FFFFFF',
     tabBarBackground: '#FFFDF9',
@@ -75,6 +77,8 @@ export const darkColors = {
     error: '#EB5757',
     optional: '#F2C94C',
     muted: '#BDBDBD',
+    // 'Tümü' arrows and other quiet links: visible on cards and the page, not loud
+    linkMuted: '#8E8E93',
     orWhite: '#FFFFFF',
     buttonText: '#FFFFFF',
     tabBarBackground: '#1C1C1C',

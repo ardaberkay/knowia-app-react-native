@@ -32,6 +32,7 @@ export default function LoginScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState(false);
   const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
   const { login, signInWithGoogle, signInWithApple, resetPasswordForEmail } = useAuth();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
@@ -131,6 +132,8 @@ export default function LoginScreen({ navigation }) {
         style={styles.scrollView}
         contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]}
         keyboardShouldPersistTaps="handled"
+        // a drag on the form closes the keyboard
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
         extraScrollHeight={50}
       >
@@ -160,18 +163,24 @@ export default function LoginScreen({ navigation }) {
               }}
               autoCapitalize="none"
               keyboardType="email-address"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
             <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
               <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} /></View>
             <TextInput
+              ref={passwordInputRef}
               style={[styles.input, typography.styles.body]}
               placeholder={t('login.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              returnKeyType="go"
+              onSubmitEditing={handleLogin}
             />
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
@@ -213,14 +222,14 @@ export default function LoginScreen({ navigation }) {
             }}
             disabled={loading}
           >
-            <Text style={[typography.styles.body, { color: colors.secondary, fontFamily: fonts.semibold, right: 6, marginBottom: -10}]}>{t('login.forgotPassword', 'Şifremi Unuttum')}</Text>
+            <Text style={[typography.styles.body, { color: '#FFFFFF', fontFamily: fonts.semibold, right: 6, marginBottom: -10}]}>{t('login.forgotPassword', 'Şifremi Unuttum')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.button, { backgroundColor: colors.buttonColor }, loading && styles.buttonDisabled]}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleLogin}
             disabled={loading}
           >
-            <Text style={[styles.buttonText, typography.styles.headline, { color: colors.buttonText }]}>
+            <Text style={[styles.buttonText, typography.styles.headline, { color: colors.buttonColor }]}>
               {loading ? t('login.loading', 'Giriş yapılıyor...') : t('login.login', 'Giriş Yap')}
             </Text>
           </TouchableOpacity>
@@ -260,7 +269,7 @@ export default function LoginScreen({ navigation }) {
             style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }]}
             onPress={() => navigation.navigate('Register')}
           >
-            <Text style={[styles.linkText, typography.styles.body, { color: colors.secondary }]}>
+            <Text style={[styles.linkText, typography.styles.body, { color: '#FFFFFF' }]}>
               {t('login.didUAcc', 'Hesabın yok mu?')} {' '}
               <Text style={typography.styles.headline}>{t('login.register', 'Kayıt ol')}</Text>
             </Text>
@@ -322,12 +331,13 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    // fontSize ve fontFamily artık typography'den geliyor
+    fontFamily: fonts.bold,
   },
   linkButton: {
 
@@ -352,9 +362,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 15,
+    padding: 13,
     borderRadius: 10,
     gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
   },
   googleButtonText: {
     marginLeft: 10,
@@ -363,9 +375,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 15,
+    padding: 13,
     borderRadius: 10,
     gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
   },
   appleButtonText: {
     marginLeft: 10,

@@ -202,8 +202,8 @@ const DeckCard = ({
                   </View>
                 )}
                 <View style={styles.deckCountBadge}>
-                  <PhosphorIcon icon={ICONS.stack} size={15} color="#fff" style={{ marginRight: 3 }} />
-                  <Text style={[typography.styles.body, styles.deckCountBadgeText]}>{deck.card_count || 0}</Text>
+                  <PhosphorIcon icon={ICONS.stack} size={13} color="#fff" style={{ marginRight: 3 }} />
+                  <Text style={styles.deckCountBadgeText}>{deck.card_count || 0}</Text>
                 </View>
               </View>
             ) : null}
@@ -265,7 +265,7 @@ const DeckCard = ({
             >
               <PhosphorIcon
                 icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff} // ARTIK LOKAL STATE'İ DİNLİYOR
-                size={20}
+                size={18}
                 color={localFavorite ? '#F98A21' : colors.headText} // ARTIK LOKAL STATE'İ DİNLİYOR
               />
             </TouchableOpacity>
@@ -346,13 +346,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   titleDivider: { width: 60, height: 2, borderRadius: 1, marginVertical: 10 },
+  // same size as the wide (community) card's heart
   favoriteButton: {
     position: 'absolute',
     bottom: 8,
     right: 8,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
   deckCountBadgeText: {
     color: '#fff',
     fontFamily: fonts.bold,
-    fontSize: fontSizes.body,
+    fontSize: fontSizes.footnote,
   },
   popularityBadge: {
     flexDirection: 'row',
@@ -413,15 +414,16 @@ const styles = StyleSheet.create({
     maxWidth: 120,
   },
   deckProfileAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     marginRight: 8,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.4)',
   },
+  // same as every deck card's username: 12 semibold
   deckProfileUsername: {
-    fontSize: fontSizes.footnote,
+    fontSize: fontSizes.caption,
     color: 'rgba(255, 255, 255, 0.8)',
     fontFamily: fonts.semibold,
   },
@@ -480,14 +482,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   progressPercentChip: {
-    width: 40,
-    height: 40,
+    width: 34,
+    height: 34,
     borderRadius: 999,
     backgroundColor: '#F98A21',
     position: 'absolute',
     left: -8,
     top: '50%',
-    transform: [{ translateY: -20 }],
+    transform: [{ translateY: -17 }],
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 2,
@@ -517,7 +519,7 @@ const styles = StyleSheet.create({
   progressPercentChipNumber: {
     color: '#FFFFFF',
     fontFamily: fonts.bold,
-    fontSize: fontSizes.subhead,
+    fontSize: fontSizes.footnote,
     letterSpacing: -0.38,
   },
   progressPercentSign: {

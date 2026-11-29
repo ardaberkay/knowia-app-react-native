@@ -4,7 +4,7 @@ import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useTranslation } from 'react-i18next';
 import CardListItem from '../../components/lists/CardList';
 import SearchBar from '../../components/tools/SearchBar';
@@ -554,19 +554,7 @@ export default function DeckCardsScreen({ route, navigation }) {
                 }
                 ListEmptyComponent={
                   <View style={styles.noDecksEmpty} pointerEvents="none">
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} pointerEvents="none">
-                      <Image
-                        source={require('../../assets/images/cardbg.webp')}
-                        style={{ position: 'absolute', alignSelf: 'center', width: 500, height: 500, opacity: 0.2 }}
-                        resizeMode="contain"
-                        pointerEvents="none"
-                      />
-                    </View>
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} pointerEvents="none">
-                      <Text style={[typography.styles.body, { color: colors.border, textAlign: 'center', fontSize: fontSizes.body, marginTop: 20 }]}>
-                        {t('cardDetail.addToDeck', 'Desteye bir kart ekle')}
-                      </Text>
-                    </View>
+                    <ListEmptyState icon={ICONS.stack} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} />
                   </View>
                 }
                 renderItem={renderCardItem}

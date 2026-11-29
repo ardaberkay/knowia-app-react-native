@@ -70,6 +70,8 @@ export async function distributeUnassignedEvenly(deckId, chapterIds, userId = nu
   });
   if (error) throw error;
   if (userId) await invalidateCache(chaptersProgressCacheKey(deckId, userId));
+  // Cards changed chapters: the deck's cached card pages (incl. each chapter's) are old.
+  await invalidateCache(`cards_deck_${deckId}`);
   return true;
 }
 

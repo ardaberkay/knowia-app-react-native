@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { listChapters, getNextOrdinal, createChapter, getDeckChaptersProgressRpc, deleteChapter, reorderChapterOrdinals } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
@@ -282,17 +282,7 @@ export default function ChaptersScreen({ route, navigation }) {
 
   const listEmpty = useCallback(() => (
     <View style={styles.emptyStateContainer}>
-      <View style={styles.emptyState}>
-        <PhosphorIcon
-          icon={ICONS.chapter}
-          size={72}
-          color={colors.muted}
-          style={{ marginBottom: 12, opacity: 0.5 }}
-        />
-        <Text style={[styles.emptyStateText, typography.styles.body, { color: colors.subtext, opacity: 0.6 }]}>
-          {t('chapters.noChaptersDesc', 'Bu destede henüz bölüm oluşturulmamış.')}
-        </Text>
-      </View>
+      <ListEmptyState icon={ICONS.chapter} text={t('chapters.noChaptersDesc', 'Bu destede henüz bölüm oluşturulmamış.')} />
     </View>
   ), [colors, t]);
 
@@ -394,14 +384,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 25,
     minHeight: 300,
-  },
-  emptyState: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyStateText: {
-    textAlign: 'center',
-    lineHeight: 22,
   },
   deleteButton: {
     width: 36,

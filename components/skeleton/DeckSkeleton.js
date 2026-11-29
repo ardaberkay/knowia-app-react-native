@@ -3,6 +3,9 @@ import { View, StyleSheet, Animated, ActivityIndicator, useWindowDimensions } fr
 import { useTheme } from '../../theme/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDeckCardSize } from '../ui/DeckUi';
+import { Text } from '../ui/AppText';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { typography } from '../../theme/typography';
 
 // Loading state for the list screens: the native spinner, shown only once
 // loading has taken longer than `delay` ms. A fast load shows nothing, so the
@@ -18,6 +21,19 @@ export const DelayedSpinner = ({ delay = 300, style }) => {
   return (
     <View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center' }, style]}>
       {visible ? <ActivityIndicator /> : null}
+    </View>
+  );
+};
+
+// Empty state of the lists (same look everywhere, as on the chapter cards
+// page): a faded 56 icon and a short line under it, centred in `style`.
+// Callers keep their own container size, so nothing around it moves.
+export const ListEmptyState = ({ icon, text, style }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.emptyState, style]} pointerEvents="none">
+      <PhosphorIcon icon={icon} size={56} color={colors.muted} style={styles.emptyIcon} />
+      <Text style={[typography.styles.body, styles.emptyText, { color: colors.subtext }]}>{text}</Text>
     </View>
   );
 };
@@ -203,6 +219,19 @@ export default function DeckSkeleton({ progressMode = false }) {
 }
 
 const styles = StyleSheet.create({
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyIcon: {
+    opacity: 0.5,
+    marginBottom: 12,
+  },
+  emptyText: {
+    textAlign: 'center',
+    opacity: 0.7,
+  },
   skeletonCard: {
     backgroundColor: 'transparent',
     borderRadius: 18,

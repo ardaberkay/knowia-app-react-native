@@ -15,7 +15,7 @@ import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc, p
 import { deleteCard, getCardsByChapter, peekCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { LinearGradient } from 'expo-linear-gradient';
-import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ChapterSelector from '../../components/modals/ChapterSelector';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
@@ -718,14 +718,13 @@ export default function ChapterCardsScreen({ route, navigation }) {
         ListEmptyComponent={loading ? (
           <DelayedSpinner style={styles.listSpinner} />
         ) : (
-          <View style={styles.emptyState}>
-            <PhosphorIcon icon={ICONS.stack} size={56} color={colors.muted} style={{ opacity: 0.5, marginBottom: 12 }} />
-            <Text style={[typography.styles.body, styles.emptyText, { color: colors.subtext }]}>
-              {search.trim()
-                ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
-                : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
-            </Text>
-          </View>
+          <ListEmptyState
+            icon={ICONS.stack}
+            style={styles.emptyState}
+            text={search.trim()
+              ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
+              : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
+          />
         )}
         ListFooterComponent={loadingMore ? (
           <View style={{ paddingVertical: 16, alignItems: 'center' }}>
@@ -854,10 +853,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
-  },
-  emptyText: {
-    textAlign: 'center',
-    opacity: 0.7,
   },
   cardRow: {
     marginBottom: 10,
