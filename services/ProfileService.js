@@ -157,6 +157,13 @@ export async function invalidateActivitySummary(userId) {
   await invalidateCache(`activity_summary_${userId}_`);
 }
 
+// The three helpers below run on every Home focus. What they last saw is kept
+// in memory (undefined = not read yet), so storage is read once per app run,
+// not on every focus.
+let syncedTimeZone;
+let syncedLanguage;
+let pendingGoal;
+
 /**
  * Saves the device time zone on the server when it differs from the last one
  * sent, so a day is counted in the user's local time. Cheap to call on focus.
@@ -165,12 +172,14 @@ export async function syncActivityTimeZone(userId) {
   if (!userId) return;
   const tz = getDeviceTimeZone();
   if (!tz) return;
+  const value = `${userId}:${tz}`;
   try {
-    const synced = await AsyncStorage.getItem(TIMEZONE_SYNC_KEY);
-    if (synced === `${userId}:${tz}`) return;
+    if (syncedTimeZone === undefined) syncedTimeZone = await AsyncStorage.getItem(TIMEZONE_SYNC_KEY);
+    if (syncedTimeZone === value) return;
     const { error } = await supabase.rpc('set_activity_settings', { p_timezone: tz });
     if (error) throw error;
-    await AsyncStorage.setItem(TIMEZONE_SYNC_KEY, `${userId}:${tz}`);
+    syncedTimeZone = value;
+    await AsyncStorage.setItem(TIMEZONE_SYNC_KEY, value);
     await invalidateActivitySummary(userId);
   } catch (e) {
     console.error('Saat dilimi kaydedilemedi:', e?.message || e);
@@ -187,12 +196,14 @@ const LANGUAGE_SYNC_KEY = 'profile_language_synced';
 export async function syncProfileLanguage(userId, language = i18n.language) {
   const lang = String(language || '').toLowerCase().split(/[-_]/)[0];
   if (!userId || !/^[a-z]{2}$/.test(lang)) return;
+  const value = `${userId}:${lang}`;
   try {
-    const synced = await AsyncStorage.getItem(LANGUAGE_SYNC_KEY);
-    if (synced === `${userId}:${lang}`) return;
+    if (syncedLanguage === undefined) syncedLanguage = await AsyncStorage.getItem(LANGUAGE_SYNC_KEY);
+    if (syncedLanguage === value) return;
     const { error } = await supabase.from('profiles').update({ language: lang }).eq('id', userId);
     if (error) throw error;
-    await AsyncStorage.setItem(LANGUAGE_SYNC_KEY, `${userId}:${lang}`);
+    syncedLanguage = value;
+    await AsyncStorage.setItem(LANGUAGE_SYNC_KEY, value);
   } catch (e) {
     if (__DEV__) console.warn('Dil kaydedilemedi:', e?.message || e);
   }
@@ -202,15 +213,17 @@ export async function syncProfileLanguage(userId, language = i18n.language) {
 // device, written to the profile on the first Home visit after sign-in.
 const PENDING_GOAL_KEY = 'pending_daily_goal';
 export async function savePendingDailyGoal(goal) {
-  try { await AsyncStorage.setItem(PENDING_GOAL_KEY, String(goal)); } catch { /* optional */ }
+  pendingGoal = String(goal);
+  try { await AsyncStorage.setItem(PENDING_GOAL_KEY, pendingGoal); } catch { /* optional */ }
 }
 export async function applyPendingDailyGoal(userId) {
   if (!userId) return;
   try {
-    const raw = await AsyncStorage.getItem(PENDING_GOAL_KEY);
-    if (!raw) return;
-    const goal = Number(raw);
+    if (pendingGoal === undefined) pendingGoal = await AsyncStorage.getItem(PENDING_GOAL_KEY);
+    if (!pendingGoal) return;
+    const goal = Number(pendingGoal);
     if (Number.isFinite(goal) && goal >= CUSTOM_GOAL_MIN && goal <= CUSTOM_GOAL_MAX) await setDailyGoal(userId, goal);
+    pendingGoal = null;
     await AsyncStorage.removeItem(PENDING_GOAL_KEY);
   } catch (e) {
     if (__DEV__) console.warn('Bekleyen günlük hedef yazılamadı:', e?.message || e);
