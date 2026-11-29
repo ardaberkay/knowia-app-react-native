@@ -122,7 +122,19 @@ export default {
         }
       ],
       "./plugins/withAndroidKeyboardMode",
-      "./plugins/withAndroidShortCmakePaths"
+      "./plugins/withAndroidShortCmakePaths",
+      // Crash reports. Org and project slugs come from .env. Source maps are
+      // uploaded at build time only when SENTRY_AUTH_TOKEN is set (EAS secret);
+      // without it the build still succeeds, traces just stay minified.
+      [
+        "@sentry/react-native",
+        {
+          url: "https://sentry.io/",
+          organization: process.env.SENTRY_ORG,
+          project: process.env.SENTRY_PROJECT,
+          disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN
+        }
+      ]
     ],
     extra: {
       eas: {

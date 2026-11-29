@@ -21,6 +21,27 @@ import * as Notifications from 'expo-notifications';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistOptions } from './lib/queryClient';
 import { getDeckById } from './services/DeckService';
+import * as Sentry from '@sentry/react-native';
+import { captureConsoleIntegration } from '@sentry/core';
+
+// Crash and error reports. Errors logged with console.error in catch blocks
+// are sent too. Nothing that identifies the user: no user id, no IP
+// (sendDefaultPii off), and request breadcrumbs lose their query string
+// because Supabase filters carry user ids. Without a DSN in .env it stays off.
+Sentry.init({
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  environment: __DEV__ ? 'development' : 'production',
+  sendDefaultPii: false,
+  integrations: [captureConsoleIntegration({ levels: ['error'] })],
+  beforeBreadcrumb(breadcrumb) {
+    const url = breadcrumb.data?.url;
+    if ((breadcrumb.category === 'fetch' || breadcrumb.category === 'xhr') && typeof url === 'string') {
+      const queryStart = url.indexOf('?');
+      if (queryStart !== -1) breadcrumb.data.url = url.slice(0, queryStart);
+    }
+    return breadcrumb;
+  },
+});
 
 // Splash ayarlarını sabitliyoruz (fade efekti ile yumuşak geçiş)
 SplashScreen.setOptions({
@@ -176,7 +197,7 @@ function AppContent() {
   );
 }
 
-export default function App() {
+function App() {
   return (
     <GestureHandlerRootView style={styles.gestureRoot}>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
@@ -189,6 +210,8 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(App);
 
 const styles = StyleSheet.create({
   gestureRoot: {
