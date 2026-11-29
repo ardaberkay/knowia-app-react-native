@@ -292,20 +292,28 @@ const DeckCard = ({
   );
 };
 
+const MemoDeckCard = React.memo(DeckCard);
+
 // Favourite decks in a stacked carousel (see StackCarousel): large deck
 // cards; tapping the front deck opens it.
 export function DeckStackCarousel({ decks, colors, typography, onPress }) {
   // Taps are handled by the carousel (onFrontPress); the card gets none.
+  // Each card is rasterized, like the cards slider's faces (CardDetailView,
+  // FlipCard): its clipped gradient, faded title and photo are drawn once and
+  // reused while the carousel moves or scales it, and while iOS scales the
+  // page behind an opening or closing sheet.
   const renderItem = useCallback(({ item, width, height }) => (
-    <DeckCard
-      deck={item}
-      colors={colors}
-      typography={typography}
-      variant="featured"
-      width={width}
-      height={height}
-      onPress={noop}
-    />
+    <View shouldRasterizeIOS collapsable={false} style={{ width, height }}>
+      <MemoDeckCard
+        deck={item}
+        colors={colors}
+        typography={typography}
+        variant="featured"
+        width={width}
+        height={height}
+        onPress={noop}
+      />
+    </View>
   ), [colors, typography]);
 
   return (
@@ -603,4 +611,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default React.memo(DeckCard);
+export default MemoDeckCard;

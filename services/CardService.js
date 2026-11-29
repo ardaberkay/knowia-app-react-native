@@ -189,6 +189,7 @@ export const createCard = async (deckId, cardData) => {
   if (error) throw error;
   await invalidateCache(`cards_deck_${deckId}`);
   await invalidateCache(`progress_deck_${deckId}_`);
+  await invalidateCache(`progress_chapters_${deckId}_`); // the unassigned count
   return data?.[0] || null;
 };
 
@@ -221,6 +222,7 @@ export const importCards = async (deckId, rows, { batchSize = 100, onProgress } 
   if (inserted > 0) {
     await invalidateCache(`cards_deck_${deckId}`);
     await invalidateCache(`progress_deck_${deckId}_`);
+    await invalidateCache(`progress_chapters_${deckId}_`);
     await invalidateCache(`deck_detail_${deckId}`);
   }
   return { inserted, failedRows };
@@ -308,6 +310,7 @@ export const deleteCard = async (cardId, deckId = null) => {
   const ownerDeckId = deckId || card?.deck_id;
   if (ownerDeckId) await invalidateCache(`cards_deck_${ownerDeckId}`);
   if (ownerDeckId) await invalidateCache(`progress_deck_${ownerDeckId}_`);
+  if (ownerDeckId) await invalidateCache(`progress_chapters_${ownerDeckId}_`);
   await invalidateCache('fav_cards_');
 };
 

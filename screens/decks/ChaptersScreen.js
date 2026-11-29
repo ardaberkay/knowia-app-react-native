@@ -34,10 +34,11 @@ export default function ChaptersScreen({ route, navigation }) {
   const chaptersRef = useRef(chapters);
   chaptersRef.current = chapters;
   const [loading, setLoading] = useState(true);
-  const [isOwner, setIsOwner] = useState(false);
   const [progressMap, setProgressMap] = useState(new Map());
-  const [currentUserId, setCurrentUserId] = useState(null);
   const [editMode, setEditMode] = useState(false);
+  // Owner of a deck that isn't shared (a shared deck's chapters can't change).
+  // Known on the first render (session + deck params).
+  const isOwner = Boolean(userId) && userId === deck?.user_id && !deck?.is_shared;
   const [refreshing, setRefreshing] = useState(false);
   // One chapter at a time: quick taps would read the same next ordinal and
   // create duplicates.
@@ -56,33 +57,24 @@ export default function ChaptersScreen({ route, navigation }) {
     };
   });
 
-  // currentUserId'yi erken yükle (header için)
-  useEffect(() => {
-    setCurrentUserId(userId || null);
-    // Owner can edit only if deck is not shared (treat undefined as not shared)
-    if (deck?.user_id) {
-      setIsOwner(userId === deck.user_id && !deck.is_shared);
-    }
-  }, [userId, deck?.user_id, deck?.is_shared]);
-
+  const loadedRef = useRef(false);
   useEffect(() => {
     let mounted = true;
     async function load() {
       if (!deck?.id) { setLoading(false); return; }
       try {
+        // Chapters and their counts (+ unassigned) at the same time.
+        const [data, progress] = await Promise.all([
+          listChapters(deck.id),
+          userId ? getDeckChaptersProgressRpc(deck.id, userId) : null,
+        ]);
         if (!mounted) return;
-        const data = await listChapters(deck.id);
-        if (mounted) {
-          setChapters(data);
-          // Load progress for all chapters (+unassigned) in one RPC call
-          if (userId) {
-            const progress = await getDeckChaptersProgressRpc(deck.id, userId);
-            if (mounted) setProgressMap(progress);
-          }
-        }
+        setChapters(data);
+        if (progress) setProgressMap(progress);
       } catch (e) {
         // noop
       } finally {
+        loadedRef.current = true;
         if (mounted) setLoading(false);
       }
     }
@@ -90,30 +82,34 @@ export default function ChaptersScreen({ route, navigation }) {
     return () => { mounted = false; };
   }, [deck?.id, userId]);
 
-  // Refresh progress when screen comes into focus
+  // Back on the screen: the counts again (cached; a request only after a
+  // change, e.g. cards moved, added, deleted or studied). The unassigned row
+  // counts too, so also for a deck without chapters.
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', async () => {
-      if (!deck?.id || !currentUserId || chapters.length === 0) return;
+      if (!deck?.id || !userId || !loadedRef.current) return;
       try {
-        const progress = await getDeckChaptersProgressRpc(deck.id, currentUserId);
+        const progress = await getDeckChaptersProgressRpc(deck.id, userId);
         setProgressMap(progress);
       } catch (e) {
         // noop
       }
     });
     return unsubscribe;
-  }, [navigation, deck?.id, currentUserId, chapters]);
+  }, [navigation, deck?.id, userId]);
 
   const onRefresh = useCallback(async () => {
     if (!deck?.id) return;
     setRefreshing(true);
     try {
-      const data = await listChapters(deck.id, true);
+      const [data, progress] = await Promise.all([
+        listChapters(deck.id, true),
+        userId ? getDeckChaptersProgressRpc(deck.id, userId, true) : null,
+      ]);
       setChapters(data);
-      if (userId) {
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
-        setProgressMap(progress);
-      }
+      if (progress) setProgressMap(progress);
+    } catch (e) {
+      // the list keeps what it had
     } finally {
       setRefreshing(false);
     }
@@ -163,15 +159,15 @@ export default function ChaptersScreen({ route, navigation }) {
     setAdding(true);
     try {
       const next = await getNextOrdinal(deck.id);
-      const inserted = await createChapter(deck.id, next, currentUserId);
+      const inserted = await createChapter(deck.id, next, userId);
       // Ordinal'e göre sırala, aynı ordinal'de yeni eklenenler altta (created_at ascending)
       const updatedChapters = [...chapters, inserted].sort((a, b) => {
         if (a.ordinal !== b.ordinal) return a.ordinal - b.ordinal;
         return new Date(a.created_at) - new Date(b.created_at);
       });
       setChapters(updatedChapters);
-      if (currentUserId) {
-        const progress = await getDeckChaptersProgressRpc(deck.id, currentUserId);
+      if (userId) {
+        const progress = await getDeckChaptersProgressRpc(deck.id, userId);
         setProgressMap(progress);
       }
     } catch (e) {
@@ -201,7 +197,7 @@ export default function ChaptersScreen({ route, navigation }) {
             const before = chaptersRef.current;
             setChapters(before.filter((c) => c.id !== chapterId).map((c, i) => ({ ...c, ordinal: i + 1 })));
             try {
-              await deleteChapter(chapterId, deck.id, currentUserId);
+              await deleteChapter(chapterId, deck.id, userId);
             } catch (e) {
               setChapters(before);
               showError(t('chapters.deleteError', 'Bölüm silinemedi.'));
@@ -212,8 +208,8 @@ export default function ChaptersScreen({ route, navigation }) {
             try {
               await reorderChapterOrdinals(deck.id);
               setChapters(await listChapters(deck.id, true));
-              if (currentUserId) {
-                setProgressMap(await getDeckChaptersProgressRpc(deck.id, currentUserId, true));
+              if (userId) {
+                setProgressMap(await getDeckChaptersProgressRpc(deck.id, userId, true));
               }
             } catch (e) {
               // the optimistic list stays; a refresh fixes the numbers
@@ -222,7 +218,7 @@ export default function ChaptersScreen({ route, navigation }) {
         },
       ]
     );
-  }, [deck?.id, currentUserId, t, showSuccess, showError]);
+  }, [deck?.id, userId, t, showSuccess, showError]);
 
   const handleChapterPress = useCallback((item) => {
     navigation.navigate('ChapterCards', { chapter: { id: item.id, name: `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}` }, deck });
@@ -286,7 +282,7 @@ export default function ChaptersScreen({ route, navigation }) {
     </View>
   ), [colors, t]);
 
-  const showAddButton = Boolean(userId) && userId === deck?.user_id && !deck?.is_shared;
+  const showAddButton = isOwner;
 
   return (
     <View style={[styles.bgGradient, { backgroundColor: colors.background }]}>

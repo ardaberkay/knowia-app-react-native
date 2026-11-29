@@ -20,7 +20,7 @@ import { useListBottomInset } from '../../components/ui/TabBarInset';
 // Default shallow memo: the screen passes stable callbacks, so a row
 // re-renders only when its card, favourite or read-aloud state changes.
 const MemoizedFavCardItem = memo(({ item, isFavorite, isSpeaking, onPress, onToggleFavorite, onSpeak }) => (
-  <View style={{ paddingHorizontal: 12, marginBottom: 10 }}>
+  <View style={styles.cardRow}>
     <CardListItem
       question={item.question}
       answer={item.answer}
@@ -36,6 +36,7 @@ const MemoizedFavCardItem = memo(({ item, isFavorite, isSpeaking, onPress, onTog
 
 // First page size of this list (also its cache key).
 const FAVORITE_CARDS_PAGE_SIZE = 50;
+const cardKeyExtractor = (item) => item.id?.toString();
 
 export default function FavoriteCards() {
   const { colors } = useTheme();
@@ -62,13 +63,18 @@ export default function FavoriteCards() {
   // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
   const [detailVisible, setDetailVisible] = useState(false);
   const [favoriteCards, setFavoriteCards] = useState(() => (peekedRef.current || []).map((card) => card.id));
-  const [currentUserId, setCurrentUserId] = useState(null);
   const latestDetailFetchRef = useRef(null);
   const flatListRef = useRef(null);
   const serverSearchRef = useRef('');
   const favFetchGenRef = useRef(0);
   const firstPageInFlightRef = useRef(false);
+  const loadingMoreRef = useRef(false); // two end-reached events in one frame load one page
   const debouncedQueryFetchBootRef = useRef(true);
+  // Read by the stable handlers below (current values without new identities).
+  const favoriteCardsRef = useRef(favoriteCards);
+  favoriteCardsRef.current = favoriteCards;
+  const selectedCardRef = useRef(selectedCard);
+  selectedCardRef.current = selectedCard;
   const [refreshing, setRefreshing] = useState(false);
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
@@ -79,7 +85,6 @@ export default function FavoriteCards() {
     if (!userId) {
       setCards([]);
       setFavoriteCards([]);
-      setCurrentUserId(null);
       return;
     }
     const currentSort = sortOverride ?? sort;
@@ -89,7 +94,6 @@ export default function FavoriteCards() {
     const fetchId = ++favFetchGenRef.current;
     firstPageInFlightRef.current = true;
     if (!silent) setLoading(true);
-    setCurrentUserId(userId);
     try {
       const cardsData = await getFavoriteCards(userId, 0, PAGE_SIZE, forceRefresh, sortBy, filter, searchArg);
       if (fetchId !== favFetchGenRef.current) return;
@@ -115,12 +119,13 @@ export default function FavoriteCards() {
   }, [userId, sort]);
 
   const loadMore = useCallback(async () => {
-    if (!hasMore || loadingMore || loading || !userId) return;
+    if (!hasMore || loadingMore || loading || !userId || loadingMoreRef.current) return;
     // a first page (often a silent search) is still loading: no next page yet
     if (firstPageInFlightRef.current) return;
     // A new search is on its way: don't load the next page of the old one
     // (that was the loader under the instantly filtered results).
     if (normSearchText(query) !== normSearchText(cardsSearch)) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     const loadGen = favFetchGenRef.current;
     try {
@@ -155,22 +160,31 @@ export default function FavoriteCards() {
     } catch (e) {
       setHasMore(false);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
   }, [hasMore, loadingMore, loading, page, userId, query, cardsSearch]);
+  // Stable for the list and the slider (loadMore changes with its state).
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
+  const handleEndReached = useCallback(() => loadMoreRef.current(), []);
+
+  // fetchData changes with the sort; the effects below must not re-run for
+  // that (a sort change loads its own page, see the filter's onChange).
+  const fetchDataRef = useRef(fetchData);
+  fetchDataRef.current = fetchData;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchData(true, true);
+    await fetchDataRef.current(true, true);
     setRefreshing(false);
-  }, [fetchData]);
+  }, []);
 
   useEffect(() => {
-    debouncedQueryFetchBootRef.current = true;
     // First load with the cached page on screen: quiet refresh (no loader).
-    fetchData(firstLoadRef.current && Boolean(peekedRef.current));
+    fetchDataRef.current(firstLoadRef.current && Boolean(peekedRef.current));
     firstLoadRef.current = false;
-  }, [userId, fetchData]);
+  }, [userId]);
 
   useEffect(() => {
     const id = setTimeout(() => setDebouncedQuery(query.trim()), 250);
@@ -184,8 +198,8 @@ export default function FavoriteCards() {
     }
     if (!userId) return;
     serverSearchRef.current = debouncedQuery;
-    fetchData(true, false);
-  }, [debouncedQuery, userId, fetchData]);
+    fetchDataRef.current(true, false);
+  }, [debouncedQuery, userId]);
 
   const fetchAndSetCardDetail = useCallback(async (card) => {
     if (!card) {
@@ -210,15 +224,16 @@ export default function FavoriteCards() {
     setDetailVisible(true);
   }, [fetchAndSetCardDetail]);
 
+  // Stable (refs): a new identity would re-render every visible row.
   const handleToggleFavoriteCard = useCallback(async (cardId) => {
     if (!userId) return;
-    const wasFavorite = favoriteCards.includes(cardId);
+    const wasFavorite = favoriteCardsRef.current.includes(cardId);
 
     if (wasFavorite) {
       setFavoriteCards(prev => prev.filter(id => id !== cardId));
       setCards(prev => prev.filter(c => c.id !== cardId));
       // No longer a favourite: it leaves this page, close its sheet.
-      if (selectedCard && selectedCard.id === cardId) setDetailVisible(false);
+      if (selectedCardRef.current?.id === cardId) setDetailVisible(false);
     } else {
       setFavoriteCards(prev => [...prev, cardId]);
     }
@@ -227,12 +242,12 @@ export default function FavoriteCards() {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
     } catch (e) {
       if (wasFavorite) {
-        fetchData(false, true);
+        fetchDataRef.current(false, true);
       } else {
         setFavoriteCards(prev => prev.filter(id => id !== cardId));
       }
     }
-  }, [userId, favoriteCards, selectedCard, fetchData]);
+  }, [userId]);
 
   const handleDeleteCard = async (cardId) => {
     Alert.alert(
@@ -279,6 +294,15 @@ export default function FavoriteCards() {
     />
   ), [favoriteCardsSet, speakingKey, openDetail, handleToggleFavoriteCard, handleSpeakCard]);
 
+  const handleSortChange = useCallback((newSort) => {
+    setSort(newSort);
+    if (flatListRef.current) {
+      flatListRef.current.scrollToOffset({ offset: 0, animated: false });
+    }
+    serverSearchRef.current = query.trim();
+    fetchDataRef.current(false, false, newSort);
+  }, [query]);
+
   const favListHeader = useMemo(() => (
     <>
       {/* Browse the cards; back to the first card on a new search / filter. */}
@@ -287,7 +311,7 @@ export default function FavoriteCards() {
           key={`${debouncedQuery}|${sort}`}
           cards={visibleCards}
           onOpenDetail={openDetail}
-          onEndReached={loadMore}
+          onEndReached={handleEndReached}
         />
       ) : null}
       <View style={styles.searchContainer}>
@@ -295,28 +319,33 @@ export default function FavoriteCards() {
           value={query}
           onChangeText={setQuery}
           placeholder={t('common.searchPlaceholder', 'Favori kartlarda ara...')}
-          style={{ flex: 1 }}
+          style={styles.searchBar}
         />
         <FilterIcon
           value={sort}
-          onChange={(newSort) => {
-            setSort(newSort);
-            if (flatListRef.current) {
-              flatListRef.current.scrollToOffset({ offset: 0, animated: false });
-            }
-            serverSearchRef.current = query.trim();
-            fetchData(false, false, newSort);
-          }}
+          onChange={handleSortChange}
           hideFavorites={true}
           hideAz={true}
         />
       </View>
     </>
-  ), [cards, debouncedQuery, openDetail, loadMore, query, sort, t, fetchData]);
+  ), [cards.length, debouncedQuery, handleEndReached, handleSortChange, openDetail, query, sort, t, visibleCards]);
 
   const favListEmpty = useMemo(() => (
-    <ListEmptyState icon={ICONS.favorite} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} style={{ minHeight: 300 }} />
+    <ListEmptyState icon={ICONS.favorite} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} style={styles.emptyState} />
   ), [t]);
+
+  // The list's other props kept stable too (the list is a pure component).
+  const contentContainerStyle = useMemo(() => ({ flexGrow: 1, paddingBottom: listBottomInset }), [listBottomInset]);
+  const refreshControl = useMemo(
+    () => <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />,
+    [onRefresh, refreshing]
+  );
+  const listFooter = useMemo(() => (loadingMore ? (
+    <View style={styles.listFooterLoading}>
+      <ActivityIndicator size="small" color={colors.text} />
+    </View>
+  ) : null), [colors.text, loadingMore]);
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
@@ -326,32 +355,23 @@ export default function FavoriteCards() {
         <FlatList
           ref={flatListRef}
           data={visibleCards}
-          keyExtractor={item => item.id?.toString()}
+          keyExtractor={cardKeyExtractor}
           showsVerticalScrollIndicator={false}
           // iOS: starts below the see-through header (SCROLL_EDGE_HEADER);
           // the automatic inset also covers the bottom safe area.
           contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingBottom: listBottomInset,
-          }}
+          contentContainerStyle={contentContainerStyle}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          onScrollBeginDrag={() => Keyboard.dismiss()}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          onEndReached={loadMore}
+          onScrollBeginDrag={Keyboard.dismiss}
+          refreshControl={refreshControl}
+          onEndReached={handleEndReached}
           onEndReachedThreshold={0.5}
           ListHeaderComponent={favListHeader}
           ListEmptyComponent={favListEmpty}
           renderItem={renderFavCardItem}
           extraData={speakingKey}
-          ListFooterComponent={loadingMore ? (
-            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
-              <ActivityIndicator size="small" color={colors.text} />
-            </View>
-          ) : null}
+          ListFooterComponent={listFooter}
           removeClippedSubviews={true}
           initialNumToRender={8}
           maxToRenderPerBatch={8}
@@ -366,7 +386,7 @@ export default function FavoriteCards() {
         onDismiss={() => setDetailVisible(false)}
         isFavorite={Boolean(selectedCard && favoriteCardsSet.has(selectedCard.id))}
         onToggleFavorite={(card) => handleToggleFavoriteCard(card.id)}
-        onDelete={currentUserId && selectedCard?.deck?.user_id === currentUserId ? (card) => handleDeleteCard(card.id) : undefined}
+        onDelete={userId && selectedCard?.deck?.user_id === userId ? (card) => handleDeleteCard(card.id) : undefined}
       />
     </SafeAreaView>
   );
@@ -390,5 +410,19 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingHorizontal: 12,
     marginBottom: 8,
+  },
+  searchBar: {
+    flex: 1,
+  },
+  cardRow: {
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  emptyState: {
+    minHeight: 300,
+  },
+  listFooterLoading: {
+    paddingVertical: 16,
+    alignItems: 'center',
   },
 });

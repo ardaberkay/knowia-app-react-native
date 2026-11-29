@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, FlatList, Alert, Animated, Easing, RefreshControl, Pressable, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, RefreshControl, Pressable, ActivityIndicator } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
@@ -60,6 +60,9 @@ const sameCardRows = (a, b) => a.length === b.length && a.every((card, i) => {
     && card.answer === other.answer && card.image === other.image;
 });
 
+const cardKeyExtractor = (item) => item.id?.toString();
+const PAGE_SIZE = 50;
+
 export default function DeckCardsScreen({ route, navigation }) {
   const { deck } = route.params;
   const { colors } = useTheme();
@@ -72,7 +75,6 @@ export default function DeckCardsScreen({ route, navigation }) {
   const [favoriteCards, setFavoriteCards] = useState([]);
   const [cardSort, setCardSort] = useState('original');
   const [selectedCard, setSelectedCard] = useState(null);
-  const [currentUserId, setCurrentUserId] = useState(null);
   // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
   const [detailVisible, setDetailVisible] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -80,8 +82,6 @@ export default function DeckCardsScreen({ route, navigation }) {
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const PAGE_SIZE = 50;
-  const spinValue = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef(null);
   const dataFetchedRef = useRef(false);
   const latestDetailFetchRef = useRef(null);
@@ -91,6 +91,15 @@ export default function DeckCardsScreen({ route, navigation }) {
   const cardsFetchGenRef = useRef(0);
   const debouncedSearchFetchBootRef = useRef(true);
   const favoriteCardsRef = useRef(new Set());
+  // Refs, not state: the list calls loadMore from an earlier render (e.g. on
+  // its first, empty render, before the first page has even been requested),
+  // so `loading` / `loadingMore` can be stale. Without these guards page 2 was
+  // requested at once and, when it came back first (first visit, no cache),
+  // showed up as the list until page 1 replaced it.
+  const loadingMoreRef = useRef(false);
+  const firstPageInFlightRef = useRef(false);
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [reportModalAlreadyCodes, setReportModalAlreadyCodes] = useState([]);
   const [reportCardId, setReportCardId] = useState(null);
@@ -114,10 +123,6 @@ export default function DeckCardsScreen({ route, navigation }) {
   });
 
   useEffect(() => {
-    setCurrentUserId(userId || null);
-  }, [userId]);
-
-  useEffect(() => {
     favoriteCardsRef.current = new Set(favoriteCards);
   }, [favoriteCards]);
 
@@ -132,6 +137,9 @@ export default function DeckCardsScreen({ route, navigation }) {
       filter: filterOverride,
       forceRefresh = false,
       search: searchOverride,
+      // Back on the screen: refresh the first page but keep the pages loaded
+      // after it, so the list doesn't shrink back to 50 cards under the user.
+      keepLoadedPages = false,
     } = options || {};
 
     const nextSearch = searchOverride !== undefined
@@ -163,17 +171,32 @@ export default function DeckCardsScreen({ route, navigation }) {
       if (fetchId !== cardsFetchGenRef.current) return;
       serverSortRef.current = nextSort;
       serverFilterRef.current = nextFilter;
+      setCardsSearch(nextSearch);
+      dataFetchedRef.current = true;
+
+      const onScreen = cardsRef.current;
+      if (keepLoadedPages && onScreen.length > PAGE_SIZE && cardsWithProgress.length >= PAGE_SIZE) {
+        // Fresh first page + the later pages already on screen (minus any
+        // card the fresh page now holds); page / hasMore stay as they are.
+        const freshIds = new Set(cardsWithProgress.map(c => c.id));
+        const rest = onScreen.slice(PAGE_SIZE).filter(c => !freshIds.has(c.id));
+        const merged = [...cardsWithProgress, ...rest];
+        const restIds = new Set(rest.map(c => c.id));
+        const restFavorites = [...favoriteCardsRef.current].filter(id => restIds.has(id));
+        setCards(prev => (sameCardRows(prev, merged) ? prev : merged));
+        setFavoriteCards([...new Set([...favoriteCardIds, ...restFavorites])]);
+        return;
+      }
+
       // Same cards as on screen (e.g. the cached list shown first): keep the
       // current list so nothing flashes or jumps back.
       setCards(prev => (sameCardRows(prev, cardsWithProgress) ? prev : cardsWithProgress));
-      setCardsSearch(nextSearch);
       setFavoriteCards(prev => {
         const next = Array.from(favoriteCardIds);
         return prev.length === next.length && next.every(id => prev.includes(id)) ? prev : next;
       });
       setPage(0);
       setHasMore(cardsData.length >= PAGE_SIZE);
-      dataFetchedRef.current = true;
     } catch (e) {
       console.error("Error fetching deck cards:", e);
       if (fetchId === cardsFetchGenRef.current) {
@@ -205,13 +228,6 @@ export default function DeckCardsScreen({ route, navigation }) {
     setRefreshing(false);
   }, [fetchData]);
 
-  // Refs, not state: the list calls this from an earlier render (e.g. on its
-  // first, empty render, before the first page has even been requested), so
-  // `loading` / `loadingMore` can be stale. Without these guards page 2 was
-  // requested at once and, when it came back first (first visit, no cache),
-  // showed up as the list until page 1 replaced it.
-  const loadingMoreRef = useRef(false);
-  const firstPageInFlightRef = useRef(false);
   const loadMore = useCallback(async () => {
     if (!dataFetchedRef.current || loadingMoreRef.current) return;
     // a first page (often a silent search) is still loading: no next page yet
@@ -284,10 +300,15 @@ export default function DeckCardsScreen({ route, navigation }) {
   useFocusEffect(
     useCallback(() => {
       if (dataFetchedRef.current) {
-        fetchData(true);
+        fetchData(true, { keepLoadedPages: true });
       }
     }, [fetchData])
   );
+
+  // Stable for the list and the slider (loadMore changes with its state).
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
+  const handleEndReached = useCallback(() => loadMoreRef.current(), []);
 
   // Ref (favoriteCardsRef) effect'ten sonra güncellenir; liste ilk render'da ref'e bakarsa
   // favori ikonları bir kare gecikmeli/boş kalır. isFavorite için state ile aynı commit'te güncellenen Set kullan.
@@ -313,38 +334,22 @@ export default function DeckCardsScreen({ route, navigation }) {
     }
   }, [fetchData, search]);
 
-  useEffect(() => {
-    if (loading) {
-      Animated.loop(
-        Animated.timing(spinValue, {
-          toValue: 1,
-          duration: 1000,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        })
-      ).start();
-    } else {
-      spinValue.stopAnimation();
-      spinValue.setValue(0);
-    }
-  }, [loading]);
-
   const openReportCardModal = useCallback(async (card) => {
-    if (!currentUserId || !card) return;
+    if (!userId || !card) return;
     try {
-      const codes = await BlockService.getMyReportReasonCodesForTarget(currentUserId, 'card', card.id);
+      const codes = await BlockService.getMyReportReasonCodesForTarget(userId, 'card', card.id);
       setReportModalAlreadyCodes(codes || []);
       setReportCardId(card.id);
       setReportModalVisible(true);
     } catch (e) {
       showError(t('moderation.alreadyReported', 'Zaten şikayet ettiniz') || e?.message);
     }
-  }, [currentUserId, t, showError]);
+  }, [userId, t, showError]);
 
   const handleReportModalSubmit = useCallback(async (reasonCode, reasonText) => {
-    if (!currentUserId || !reportCardId) return;
+    if (!userId || !reportCardId) return;
     try {
-      await BlockService.reportCard(currentUserId, reportCardId, reasonCode, reasonText);
+      await BlockService.reportCard(userId, reportCardId, reasonCode, reasonText);
       setReportModalVisible(false);
       setReportCardId(null);
       showSuccess(t('moderation.reportReceived', 'Şikayetiniz alındı'));
@@ -356,7 +361,7 @@ export default function DeckCardsScreen({ route, navigation }) {
         showError(t('common.error', 'Bir hata oluştu'));
       }
     }
-  }, [currentUserId, reportCardId, t, showSuccess, showError]);
+  }, [userId, reportCardId, t, showSuccess, showError]);
 
   const handleToggleFavoriteCard = useCallback(async (cardId) => {
     if (!userId) return;
@@ -499,7 +504,56 @@ export default function DeckCardsScreen({ route, navigation }) {
     );
   }, [loadingMore, colors.text, t]);
 
-  const isDeckOwner = Boolean(currentUserId && deck.user_id === currentUserId);
+  const isDeckOwner = Boolean(userId && deck.user_id === userId);
+
+  // The list's props are kept stable (memoized), so the list (a pure
+  // component) skips the screen's renders that don't touch it: the detail
+  // sheet opening / closing, the report sheet, favourites of other rows.
+  const contentContainerStyle = useMemo(
+    () => ({ flexGrow: 1, paddingBottom: listContentPaddingBottom }),
+    [listContentPaddingBottom]
+  );
+  const refreshControl = useMemo(
+    () => <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />,
+    [onRefresh, refreshing]
+  );
+  const handleSliderLayout = useCallback((e) => setSliderHeight(e.nativeEvent.layout.height), []);
+  const listHeader = useMemo(() => (
+    <>
+      {/* Browse the cards; re-mounted (back to the first card) when the
+          search or filter changes the list. */}
+      {visibleCards.length > 0 ? (
+        <View onLayout={handleSliderLayout}>
+          <CardStackSlider
+            key={`${debouncedSearch}|${cardSort}`}
+            cards={visibleCards}
+            deck={deck}
+            onOpenDetail={openDetail}
+            onEndReached={handleEndReached}
+          />
+        </View>
+      ) : sliderHeight > 0 ? (
+        <View style={{ height: sliderHeight }} />
+      ) : null}
+      <View style={styles.cardsBlurSearchContainer}>
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('common.searchPlaceholder', 'Kartlarda ara...')}
+          style={styles.searchBar}
+        />
+        <FilterIcon
+          value={cardSort}
+          onChange={handleSortChange}
+        />
+      </View>
+    </>
+  ), [cardSort, debouncedSearch, deck, handleEndReached, handleSliderLayout, handleSortChange, openDetail, search, sliderHeight, t, visibleCards]);
+  const listEmpty = useMemo(() => (
+    <View style={styles.noDecksEmpty} pointerEvents="none">
+      <ListEmptyState icon={ICONS.stack} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} />
+    </View>
+  ), [t]);
 
   return (
     <>
@@ -516,51 +570,16 @@ export default function DeckCardsScreen({ route, navigation }) {
               <FlatList
                 ref={flatListRef}
                 data={visibleCards}
-                keyExtractor={item => item.id?.toString()}
+                keyExtractor={cardKeyExtractor}
                 showsVerticalScrollIndicator={false}
                 contentInsetAdjustmentBehavior="automatic"
-                contentContainerStyle={{ flexGrow: 1, paddingBottom: listContentPaddingBottom }}
-                refreshControl={
-                  <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-                }
-                ListHeaderComponent={
-                  <>
-                    {/* Browse the cards; re-mounted (back to the first card)
-                        when the search or filter changes the list. */}
-                    {visibleCards.length > 0 ? (
-                      <View onLayout={(e) => setSliderHeight(e.nativeEvent.layout.height)}>
-                        <CardStackSlider
-                          key={`${debouncedSearch}|${cardSort}`}
-                          cards={visibleCards}
-                          onOpenDetail={openDetail}
-                          onEndReached={loadMore}
-                        />
-                      </View>
-                    ) : sliderHeight > 0 ? (
-                      <View style={{ height: sliderHeight }} />
-                    ) : null}
-                  <View style={styles.cardsBlurSearchContainer}>
-                    <SearchBar
-                      value={search}
-                      onChangeText={setSearch}
-                      placeholder={t("common.searchPlaceholder", "Kartlarda ara...")}
-                      style={{ flex: 1 }}
-                    />
-                    <FilterIcon
-                      value={cardSort}
-                      onChange={handleSortChange}
-                    />
-                  </View>
-                  </>
-                }
-                ListEmptyComponent={
-                  <View style={styles.noDecksEmpty} pointerEvents="none">
-                    <ListEmptyState icon={ICONS.stack} text={t('cardDetail.addToDeck', 'Desteye bir kart ekle')} />
-                  </View>
-                }
+                contentContainerStyle={contentContainerStyle}
+                refreshControl={refreshControl}
+                ListHeaderComponent={listHeader}
+                ListEmptyComponent={listEmpty}
                 renderItem={renderCardItem}
                 extraData={speakingKey}
-                onEndReached={loadMore}
+                onEndReached={handleEndReached}
                 onEndReachedThreshold={0.5}
                 ListFooterComponent={listFooter}
                 removeClippedSubviews={true}
@@ -677,6 +696,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingHorizontal: 12,
     marginBottom: 8,
+  },
+  searchBar: {
+    flex: 1,
   },
   cardListItem: {
     paddingHorizontal: 12,

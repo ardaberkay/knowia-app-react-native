@@ -54,9 +54,12 @@ const FLIP_MID_SCALE = 0.92;
 // sits in it; a bit larger than the button so it is easy to hit).
 const DETAIL_HOT_SPOT = 56;
 
-export const CardStackSlider = memo(function CardStackSlider({ cards, onOpenDetail, onEndReached }) {
+export const CardStackSlider = memo(function CardStackSlider({ cards, deck, onOpenDetail, onEndReached }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  // Cards fetched for one deck don't carry it (card.deck): they take the
+  // colours of the deck the screen shows.
+  const deckSortOrder = deck?.categories?.sort_order;
 
   // Each card registers its flip; a tap on the front card (reported by the
   // carousel with the tap point) flips it, or opens the detail from the ⓘ
@@ -94,10 +97,11 @@ export const CardStackSlider = memo(function CardStackSlider({ cards, onOpenDeta
       height={height}
       progress={progress}
       registerFlip={registerFlip}
+      sortOrder={item?.deck ? item.deck.categories?.sort_order : deckSortOrder}
       colors={colors}
       t={t}
     />
-  ), [colors, registerFlip, t]);
+  ), [colors, deckSortOrder, registerFlip, t]);
 
   return (
     <StackCarousel
@@ -117,10 +121,11 @@ export const CardStackSlider = memo(function CardStackSlider({ cards, onOpenDeta
       dotsGap={18}
     />
   );
-// Re-render only for a new card list: screens pass loadMore, whose identity
-// changes with their loading state (twice per page), and a re-render of the
-// carousel mid-swipe stalls it.
-}, (prev, next) => prev.cards === next.cards);
+// Re-render only for a new card list (or deck colour): screens pass loadMore,
+// whose identity changes with their loading state (twice per page), and a
+// re-render of the carousel mid-swipe stalls it.
+}, (prev, next) => prev.cards === next.cards
+  && prev.deck?.categories?.sort_order === next.deck?.categories?.sort_order);
 
 const cardKey = (card, index) => (card?.id ? String(card.id) : `card-${index}`);
 
@@ -135,7 +140,7 @@ const cardKey = (card, index) => (card?.id ? String(card.id) : `card-${index}`);
 //   - each face is rasterized (shouldRasterizeIOS): its rounded gradient
 //     (clipped, an offscreen pass) is drawn once and reused while the card
 //     moves, scales or turns.
-const FlipCard = memo(({ card, index, width, height, progress, registerFlip, colors, t }) => {
+const FlipCard = memo(({ card, index, width, height, progress, registerFlip, sortOrder, colors, t }) => {
   const flip = useSharedValue(0); // 0 = question side, 1 = answer side
   const [hasBack, setHasBack] = useState(false);
 
@@ -182,7 +187,7 @@ const FlipCard = memo(({ card, index, width, height, progress, registerFlip, col
   });
 
   const faceProps = {
-    gradientColors: getCategoryColors(colors, card?.deck?.categories?.sort_order),
+    gradientColors: getCategoryColors(colors, sortOrder),
     colors,
   };
 

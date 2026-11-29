@@ -60,6 +60,10 @@ const MemoizedCardItem = memo(({
   </View>
 ));
 
+const cardKeyExtractor = (item) => item.id.toString();
+const PAGE_SIZE = 50;
+const NO_CARDS = [];
+
 // Side padding of the cards list (in the list content, see the FlatList).
 const LIST_SIDE_PADDING = 18;
 // Hero in the deck's category colours, like the deck lists' hero: it floats
@@ -105,10 +109,8 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const [selectedCard, setSelectedCard] = useState(null);
   // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
   const [detailVisible, setDetailVisible] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
   const [distLoading, setDistLoading] = useState(false);
   const [chapters, setChapters] = useState([]);
-  const [currentUserId, setCurrentUserId] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [selectedCards, setSelectedCards] = useState(new Set());
   const selectedCardsRef = useRef(new Set());
@@ -164,7 +166,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [hasMoreCards, setHasMoreCards] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const PAGE_SIZE = 50;
+  const loadingMoreRef = useRef(false); // two end-reached events in one frame load one page
   const shufflePressed = useSharedValue(0);
 
   const shuffleAnimatedStyle = useAnimatedStyle(() => {
@@ -197,17 +199,16 @@ export default function ChapterCardsScreen({ route, navigation }) {
     fetchChapterCards({ silent: true });
   }, [cardSort]);
 
+  // Chapters (for the hero number and the move sheet) and their counts.
   const checkOwnerAndLoadChapters = async () => {
+    if (!userId || !deck) return;
     try {
-      if (userId && deck) {
-        setCurrentUserId(userId);
-        setIsOwner(userId === deck.user_id && !deck.is_shared);
-
-        const data = await listChapters(deck.id);
-        setChapters(data);
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId);
-        setProgressMap(progress);
-      }
+      const [data, progress] = await Promise.all([
+        listChapters(deck.id),
+        getDeckChaptersProgressRpc(deck.id, userId),
+      ]);
+      setChapters(data);
+      setProgressMap(progress);
     } catch (e) {
       // noop
     }
@@ -302,28 +303,39 @@ export default function ChapterCardsScreen({ route, navigation }) {
     }
   };
 
+  // Callbacks made in an earlier render (refresh, delete, the list's end)
+  // call the current loaders through these refs: a stale one would reload
+  // with the search / filter of that render.
+  const fetchChapterCardsRef = useRef(fetchChapterCards);
+  fetchChapterCardsRef.current = fetchChapterCards;
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       if (userId && deck?.id) {
-        const data = await listChapters(deck.id, true);
+        const [data, progress] = await Promise.all([
+          listChapters(deck.id, true),
+          getDeckChaptersProgressRpc(deck.id, userId, true),
+        ]);
         setChapters(data);
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
         setProgressMap(progress);
       }
-      await fetchChapterCards();
+      await fetchChapterCardsRef.current();
+    } catch (e) {
+      // the list keeps what it had
     } finally {
       setRefreshing(false);
     }
   }, [deck?.id, userId]);
 
   const loadMoreChapterCards = async () => {
-    if (!hasMoreCards || loadingMore || loading) return;
+    if (!hasMoreCards || loadingMore || loading || loadingMoreRef.current) return;
     // a first page (often a silent search) is still loading: no next page yet
     if (firstPageInFlightRef.current) return;
     // A new search is on its way: don't load the next page of the old one
     // (that was the loader under the instantly filtered results).
     if (normSearchText(search) !== normSearchText(cardsSearch)) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     const requestId = listRequestIdRef.current;
     try {
@@ -353,9 +365,13 @@ export default function ChapterCardsScreen({ route, navigation }) {
     } catch (e) {
       console.error('Error loading more chapter cards:', e);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
   };
+  const loadMoreRef = useRef(loadMoreChapterCards);
+  loadMoreRef.current = loadMoreChapterCards;
+  const handleEndReached = useCallback(() => loadMoreRef.current(), []);
 
   // ref: the toggle stays the same function, so rows don't all re-render
   const favoriteCardsRef = useRef(favoriteCards);
@@ -401,16 +417,27 @@ export default function ChapterCardsScreen({ route, navigation }) {
           onPress: async () => {
             try {
               await deleteCard(card.id);
-              setDetailVisible(false);
-              await fetchChapterCards();
             } catch (e) {
               showError(t('cardDetail.deleteError', 'Kart silinirken bir hata oluştu.'));
+              return;
+            }
+            // The row leaves the list in place (no reload back to the first
+            // page); only the counts are fetched again.
+            setDetailVisible(false);
+            setCards((prev) => prev.filter((c) => c.id !== card.id));
+            if (!userId || !deck?.id) return;
+            try {
+              const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
+              setProgressMap(progress);
+              setChapterStats(progress.get(chapter?.id || 'unassigned') || { total: 0, learning: 0, learned: 0, new: 0 });
+            } catch (e) {
+              // the old counts stay until the next refresh
             }
           },
         },
       ]
     );
-  }, [showError, t]);
+  }, [chapter?.id, deck?.id, showError, t, userId]);
 
   // Back from the edit page with the saved card.
   const editedCard = route.params?.editedCard;
@@ -463,7 +490,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
     }
     setDistLoading(true);
     try {
-      await distributeUnassignedEvenly(deck.id, chapters.map(c => c.id), currentUserId);
+      await distributeUnassignedEvenly(deck.id, chapters.map(c => c.id), userId);
       showSuccess(t('chapters.distributed', 'Atanmamış kartlar bölümlere dağıtıldı.'));
       await fetchChapterCards();
     } catch (e) {
@@ -527,7 +554,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
         cardIds,
         targetChapterId,
         deck.id,
-        currentUserId
+        userId
       );
 
       showSuccess(
@@ -677,6 +704,37 @@ export default function ChapterCardsScreen({ route, navigation }) {
     </Animated.View>
   );
 
+  // The list's props are kept stable, so the list (a pure component) skips
+  // the screen's renders that don't touch it (detail sheet, edit bar, move sheet).
+  const listData = loading ? NO_CARDS : filteredCards;
+  const contentContainerStyle = useMemo(() => ({
+    paddingHorizontal: LIST_SIDE_PADDING,
+    paddingTop: heroHeight + 16,
+    paddingBottom: listBottomInset + bottomBarSpace,
+    flexGrow: 1,
+  }), [bottomBarSpace, heroHeight, listBottomInset]);
+  const refreshControl = useMemo(() => (
+    // The hero starts under the status bar; keep the spinner below it.
+    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFFFFF" progressViewOffset={insets.top} />
+  ), [insets.top, onRefresh, refreshing]);
+  const hasSearch = search.trim().length > 0;
+  const listEmpty = useMemo(() => (loading ? (
+    <DelayedSpinner style={styles.listSpinner} />
+  ) : (
+    <ListEmptyState
+      icon={ICONS.stack}
+      style={styles.emptyState}
+      text={hasSearch
+        ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
+        : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
+    />
+  )), [hasSearch, loading, t]);
+  const listFooter = useMemo(() => (loadingMore ? (
+    <View style={styles.listFooterLoading}>
+      <ActivityIndicator size="small" color={colors.text} />
+    </View>
+  ) : null), [colors.text, loadingMore]);
+
   return (
     <View style={[styles.bgGradient, { backgroundColor: colors.background }]}>
       {/* Behind the list: stretches the hero's top row when pulling to refresh. */}
@@ -689,41 +747,19 @@ export default function ChapterCardsScreen({ route, navigation }) {
       />
 
       <Animated.FlatList
-        data={loading ? [] : filteredCards}
+        data={listData}
         renderItem={renderCardItem}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={cardKeyExtractor}
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onScrollBeginDrag={Keyboard.dismiss}
-        contentContainerStyle={{
-          paddingHorizontal: LIST_SIDE_PADDING,
-          paddingTop: heroHeight + 16,
-          paddingBottom: listBottomInset + bottomBarSpace,
-          flexGrow: 1,
-        }}
-        refreshControl={
-          // The hero starts under the status bar; keep the spinner below it.
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFFFFF" progressViewOffset={insets.top} />
-        }
-        onEndReached={loadMoreChapterCards}
+        contentContainerStyle={contentContainerStyle}
+        refreshControl={refreshControl}
+        onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={loading ? (
-          <DelayedSpinner style={styles.listSpinner} />
-        ) : (
-          <ListEmptyState
-            icon={ICONS.stack}
-            style={styles.emptyState}
-            text={search.trim()
-              ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
-              : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
-          />
-        )}
-        ListFooterComponent={loadingMore ? (
-          <View style={{ paddingVertical: 16, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color={colors.text} />
-          </View>
-        ) : null}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
         removeClippedSubviews={true}
         initialNumToRender={10}
         maxToRenderPerBatch={10}
@@ -824,9 +860,9 @@ export default function ChapterCardsScreen({ route, navigation }) {
         onDismiss={() => setDetailVisible(false)}
         isFavorite={Boolean(selectedCard && favoriteCards.includes(selectedCard.id))}
         onToggleFavorite={(card) => handleToggleFavoriteCard(card.id)}
-        onEdit={isOwner ? handleSheetEdit : undefined}
-        onDelete={isOwner ? handleSheetDelete : undefined}
-        showCreatedAt={isOwner}
+        onEdit={isOwnerUser ? handleSheetEdit : undefined}
+        onDelete={isOwnerUser ? handleSheetDelete : undefined}
+        showCreatedAt={isOwnerUser}
       />
     </View>
   );
@@ -849,6 +885,10 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     marginBottom: 10,
+  },
+  listFooterLoading: {
+    paddingVertical: 16,
+    alignItems: 'center',
   },
 
   // Hero (floats over the list, collapses to the pinned search row)
