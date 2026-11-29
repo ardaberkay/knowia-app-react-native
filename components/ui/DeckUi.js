@@ -115,8 +115,9 @@ const DeckCard = ({
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
   const isProgressCompleted = progressPercent >= 100;
-  // Chip slightly bigger; overlap'i dengeleyip düşük % görünürlüğünü koruyoruz.
-  const progressChipOverlap = 11;
+  // Space before the bar, so it starts right at the percent circle's edge
+  // (circle 34 at left -8: its edge is 26 in, the bar row starts at 24).
+  const progressChipOverlap = 5;
   const progressFillMinWidth = progressPercent > 0 ? 4 : 0;
 
   const renderDeckTitle = (text) => {

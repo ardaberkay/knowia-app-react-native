@@ -50,3 +50,8 @@ knowia_schema.sql
 knowia_plan.md
 # Supabase CLI local state
 supabase/.temp/
+
+# Build outputs (local gradle / EAS local builds), never commit
+*.apk
+*.aab
+*.ipa
