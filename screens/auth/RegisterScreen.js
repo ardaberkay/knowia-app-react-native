@@ -251,8 +251,10 @@ const styles = StyleSheet.create({
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
-    // dark on the orange background: the clearest contrast, and the app's own dark
-    backgroundColor: '#1C1C1C',
+    // frosted glass on the orange background: translucent white, thin white edge
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
   buttonDisabled: {
     opacity: 0.7,
