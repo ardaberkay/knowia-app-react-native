@@ -1536,7 +1536,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       } else {
         await addFavoriteCard(userId, cardId);
       }
-    } catch (e) {
+    } catch {
       setFavoriteIds((prev) => {
         const next = new Set(prev);
         if (next.has(cardId)) {

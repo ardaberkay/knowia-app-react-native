@@ -209,7 +209,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
       ]);
       setChapters(data);
       setProgressMap(progress);
-    } catch (e) {
+    } catch {
       // noop
     }
   };
@@ -321,7 +321,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
         setProgressMap(progress);
       }
       await fetchChapterCardsRef.current();
-    } catch (e) {
+    } catch {
       // the list keeps what it had
     } finally {
       setRefreshing(false);
@@ -383,7 +383,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
     setFavoriteCards(prev => wasFavorite ? prev.filter(id => id !== cardId) : [...prev, cardId]);
     try {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       setFavoriteCards(prev => wasFavorite ? [...prev, cardId] : prev.filter(id => id !== cardId));
     }
   }, [userId]);
@@ -417,7 +417,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
           onPress: async () => {
             try {
               await deleteCard(card.id);
-            } catch (e) {
+            } catch {
               showError(t('cardDetail.deleteError', 'Kart silinirken bir hata oluştu.'));
               return;
             }
@@ -430,7 +430,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
               const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
               setProgressMap(progress);
               setChapterStats(progress.get(chapter?.id || 'unassigned') || { total: 0, learning: 0, learned: 0, new: 0 });
-            } catch (e) {
+            } catch {
               // the old counts stay until the next refresh
             }
           },
@@ -477,7 +477,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
       if (latestDetailFetchRef.current === cardId) {
         setSelectedCard((prev) => (prev?.id === cardId ? { ...prev, ...detail, isFullDataLoaded: true } : prev));
       }
-    } catch (e) {
+    } catch {
       // keep lightweight data
     }
   }, []);

@@ -249,15 +249,16 @@ export const useSnackbar = () => {
 };
 
 /**
- * Helper fonksiyonlar (hook kullanarak)
+ * Helper fonksiyonlar (hook kullanarak). Stable across renders (showSnackbar
+ * itself is), so screens can list them as hook dependencies without
+ * re-creating their callbacks on every render.
  */
 export const useSnackbarHelpers = () => {
   const showSnackbar = useSnackbar();
-  
-  return {
+  return useMemo(() => ({
     showSuccess: (message) => showSnackbar(message, 'success'),
     showError: (message) => showSnackbar(message, 'error'),
     showInfo: (message) => showSnackbar(message, 'default'),
     showSnackbar,
-  };
+  }), [showSnackbar]);
 };

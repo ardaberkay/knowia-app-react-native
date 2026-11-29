@@ -16,7 +16,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import * as BlockService from '../../services/BlockService';
 import { deleteCard, getCardsByDeck, getCardDetail, peekCardsByDeck, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
-import { invalidateCache } from '../../services/CacheService';
 import ReportModal from '../../components/modals/ReportModal';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -368,9 +367,9 @@ export default function DeckCardsScreen({ route, navigation }) {
     const wasFavorite = favoriteCardsRef.current.has(cardId);
     setFavoriteCards(prev => wasFavorite ? prev.filter(id => id !== cardId) : [...prev, cardId]);
     try {
+      // The service sets the card's is_favorite in the cached pages itself,
+      // so they stay fresh (no reload of this list or the deck lists).
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-      // Bu ekranda favoriler/unfavorite sonrası "fav" filtresi ve cache tutarlılığı için deck card cache'ini temizle.
-      await invalidateCache(`cards_deck_${deck.id}`);
 
       // Favoriler filtresindeyken unfavorite olduysa kartı listeden düşür.
       if (serverFilterRef.current === 'fav' && wasFavorite) {
@@ -381,10 +380,10 @@ export default function DeckCardsScreen({ route, navigation }) {
       if (serverFilterRef.current === 'fav' && !wasFavorite) {
         fetchData(true, { sort: 'original', filter: 'fav', forceRefresh: true, search: search.trim() });
       }
-    } catch (e) {
+    } catch {
       setFavoriteCards(prev => wasFavorite ? [...prev, cardId] : prev.filter(id => id !== cardId));
     }
-  }, [userId, deck.id, fetchData, search]);
+  }, [userId, fetchData, search]);
 
   // --- Detail sheet ---
   const openDetail = useCallback((card) => {
@@ -411,7 +410,7 @@ export default function DeckCardsScreen({ route, navigation }) {
               setDetailVisible(false);
               setCards((prev) => prev.filter((c) => c.id !== card.id));
               showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
-            } catch (e) {
+            } catch {
               showError(t('cardDetail.deleteError', 'Kart silinemedi'));
             }
           },

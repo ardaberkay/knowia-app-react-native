@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -63,10 +63,10 @@ export const ShimmerOverlay = ({ style, delay = 0, duration = 4000, isDarkMode =
     return () => loop.stop();
   }, [delay, duration, shimmerAnim]);
 
-  const translateX = shimmerAnim.interpolate({
+  const translateX = useMemo(() => shimmerAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [-screenWidth, screenWidth],
-  });
+  }), [screenWidth, shimmerAnim]);
 
   const shimmerColors = isDarkMode
     ? ['transparent', 'rgba(255, 255, 255, 0.15)', 'transparent']

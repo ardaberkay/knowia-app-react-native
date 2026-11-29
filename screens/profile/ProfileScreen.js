@@ -561,7 +561,7 @@ export default function ProfileScreen() {
       await setDailyGoal(authUserId, goal);
       const fresh = await getActivitySummary(authUserId, { days: HEATMAP_DAYS, force: true });
       if (fresh) setActivity(fresh);
-    } catch (e) {
+    } catch {
       setActivity(previous);
       showError(t('profile.activity.goalSaveError', 'Günlük hedef kaydedilemedi'));
     }

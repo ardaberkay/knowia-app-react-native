@@ -25,7 +25,7 @@ export const ThemeProvider = ({ children }) => {
         const pref = localPref === 'light' ? 'light' : 'dark'; // default dark
         setThemePreference(pref);
         setIsDarkMode(pref === 'dark');
-      } catch (e) {
+      } catch {
         // Hata olursa da dark kalsın
         setThemePreference('dark');
         setIsDarkMode(true);

@@ -161,7 +161,7 @@ export default function AppNavigator() {
       try {
         const v = await AsyncStorage.getItem('hasSeenOnboarding');
         if (mounted) setHasSeenOnboarding(v === 'true');
-      } catch (e) {
+      } catch {
         if (mounted) setHasSeenOnboarding(false);
       }
     };
@@ -177,18 +177,8 @@ export default function AppNavigator() {
     setHasSeenOnboarding(true);
   }, []);
 
-  console.log('AppNavigator render:', { hasSession: !!session, loading, isRecoveryMode });
-
-  if (loading) {
-    console.log('Loading state, null döndürülüyor');
-    return null; // veya bir loading ekranı
-  }
-
-  if (hasSeenOnboarding === null) {
-    return null;
-  }
-
-  console.log('Session durumu:', session ? 'Var' : 'Yok', 'Recovery mode:', isRecoveryMode);
+  // the splash stays up meanwhile (App.js hides it once the navigator is ready)
+  if (loading || hasSeenOnboarding === null) return null;
 
   // Recovery modundayken session olsa bile auth stack'i göster
   const showAuthStack = !session || isRecoveryMode;

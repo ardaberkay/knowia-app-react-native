@@ -215,11 +215,15 @@ export default function DiscoverScreen() {
   // All native-driven: the header slides up by the title's height, the title
   // and glow fade out, and a solid background fades in under the chips so the
   // list never shows through.
+  // Made once per height (not on every render: new interpolations rebuild the
+  // native animation nodes; the screen re-renders on every list / tab change).
   const collapse = Math.max(1, titleHeight);
-  const headerTranslate = scrollY.interpolate({ inputRange: [0, collapse], outputRange: [0, -titleHeight], extrapolate: 'clamp' });
-  const titleOpacity = scrollY.interpolate({ inputRange: [0, collapse * 0.7], outputRange: [1, 0], extrapolate: 'clamp' });
-  const glowFade = scrollY.interpolate({ inputRange: [0, collapse * 1.5], outputRange: [1, 0], extrapolate: 'clamp' });
-  const solidOpacity = scrollY.interpolate({ inputRange: [0, collapse], outputRange: [0, 1], extrapolate: 'clamp' });
+  const { headerTranslate, titleOpacity, glowFade, solidOpacity } = useMemo(() => ({
+    headerTranslate: scrollY.interpolate({ inputRange: [0, collapse], outputRange: [0, -titleHeight], extrapolate: 'clamp' }),
+    titleOpacity: scrollY.interpolate({ inputRange: [0, collapse * 0.7], outputRange: [1, 0], extrapolate: 'clamp' }),
+    glowFade: scrollY.interpolate({ inputRange: [0, collapse * 1.5], outputRange: [1, 0], extrapolate: 'clamp' }),
+    solidOpacity: scrollY.interpolate({ inputRange: [0, collapse], outputRange: [0, 1], extrapolate: 'clamp' }),
+  }), [collapse, scrollY, titleHeight]);
 
   // Glow colour follows the selected tab (cross-fade, native driver).
   const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
@@ -227,6 +231,11 @@ export default function DiscoverScreen() {
   useEffect(() => {
     Animated.timing(tabAnim, { toValue: Math.max(0, tabIndex), duration: 280, useNativeDriver: true }).start();
   }, [tabAnim, tabIndex]);
+  const tabGlowOpacity = useMemo(() => TABS.map((_tab, i) => tabAnim.interpolate({
+    inputRange: [i - 1, i, i + 1],
+    outputRange: [0, 1, 0],
+    extrapolate: 'clamp',
+  })), [tabAnim]);
 
   const handleTabPress = (key) => {
     if (key === activeTab) return;
@@ -296,7 +305,7 @@ export default function DiscoverScreen() {
             id={`discoverGlow_${tab.key}`}
             color={tab.color}
             height={headerHeight + 40}
-            opacity={tabAnim.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' })}
+            opacity={tabGlowOpacity[i]}
           />
         ))}
       </Animated.View>

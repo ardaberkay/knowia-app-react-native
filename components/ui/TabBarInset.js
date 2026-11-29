@@ -29,11 +29,7 @@ export function withTabBarInset(Screen) {
             edges={{ bottom: true }}
             pointerEvents="none"
             style={styles.probe}
-            onLayout={(e) => {
-              const h = e.nativeEvent.layout.height;
-              if (__DEV__) console.log('[TabBarInset] measured bottom inset:', h);
-              setInset(h);
-            }}
+            onLayout={(e) => setInset(e.nativeEvent.layout.height)}
           />
         </View>
       </TabBarInsetContext.Provider>

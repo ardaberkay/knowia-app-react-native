@@ -71,7 +71,7 @@ export default function ChaptersScreen({ route, navigation }) {
         if (!mounted) return;
         setChapters(data);
         if (progress) setProgressMap(progress);
-      } catch (e) {
+      } catch {
         // noop
       } finally {
         loadedRef.current = true;
@@ -91,7 +91,7 @@ export default function ChaptersScreen({ route, navigation }) {
       try {
         const progress = await getDeckChaptersProgressRpc(deck.id, userId);
         setProgressMap(progress);
-      } catch (e) {
+      } catch {
         // noop
       }
     });
@@ -108,7 +108,7 @@ export default function ChaptersScreen({ route, navigation }) {
       ]);
       setChapters(data);
       if (progress) setProgressMap(progress);
-    } catch (e) {
+    } catch {
       // the list keeps what it had
     } finally {
       setRefreshing(false);
@@ -198,7 +198,7 @@ export default function ChaptersScreen({ route, navigation }) {
             setChapters(before.filter((c) => c.id !== chapterId).map((c, i) => ({ ...c, ordinal: i + 1 })));
             try {
               await deleteChapter(chapterId, deck.id, userId);
-            } catch (e) {
+            } catch {
               setChapters(before);
               showError(t('chapters.deleteError', 'Bölüm silinemedi.'));
               return;
@@ -211,7 +211,7 @@ export default function ChaptersScreen({ route, navigation }) {
               if (userId) {
                 setProgressMap(await getDeckChaptersProgressRpc(deck.id, userId, true));
               }
-            } catch (e) {
+            } catch {
               // the optimistic list stays; a refresh fixes the numbers
             }
           },

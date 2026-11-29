@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../ui/AppText';
@@ -36,10 +36,32 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   const notCollapsed = useRef(new Animated.Value(0)).current;
   if (!collapsed) collapsed = notCollapsed; // eslint-disable-line no-param-reassign
   const distance = Math.max(1, collapseDistance || 1);
-  const translateY = collapsed.interpolate({ inputRange: [0, distance], outputRange: [0, -distance], extrapolate: 'clamp' });
-  const contentOpacity = collapsed.interpolate({ inputRange: [0, distance * 0.7], outputRange: [1, 0], extrapolate: 'clamp' });
-  const glowOpacity = collapsed.interpolate({ inputRange: [0, distance], outputRange: [1, 0], extrapolate: 'clamp' });
-  const solidOpacity = collapsed.interpolate({ inputRange: [0, distance], outputRange: [0, 1], extrapolate: 'clamp' });
+  // Made once per value / distance: new interpolations on every render would
+  // rebuild the native animation nodes each time the header re-renders.
+  const { translateY, contentOpacity, glowOpacity, solidOpacity } = useMemo(() => ({
+    translateY: collapsed.interpolate({ inputRange: [0, distance], outputRange: [0, -distance], extrapolate: 'clamp' }),
+    contentOpacity: collapsed.interpolate({ inputRange: [0, distance * 0.7], outputRange: [1, 0], extrapolate: 'clamp' }),
+    glowOpacity: collapsed.interpolate({ inputRange: [0, distance], outputRange: [1, 0], extrapolate: 'clamp' }),
+    solidOpacity: collapsed.interpolate({ inputRange: [0, distance], outputRange: [0, 1], extrapolate: 'clamp' }),
+  }), [collapsed, distance]);
+  // Per tab (index): its glow and its intro, cross-faded on the pager position.
+  const tabAnim = useMemo(() => [0, 1].map((index) => ({
+    glowOpacity: progress.interpolate({
+      inputRange: [index - 1, index, index + 1],
+      outputRange: [0, 1, 0],
+      extrapolate: 'clamp',
+    }),
+    introOpacity: progress.interpolate({
+      inputRange: [index - 1, index - 0.5, index, index + 0.5, index + 1],
+      outputRange: [0, 0, 1, 0, 0],
+      extrapolate: 'clamp',
+    }),
+    introTranslateY: progress.interpolate({
+      inputRange: [index - 1, index, index + 1],
+      outputRange: [6, 0, 6],
+      extrapolate: 'clamp',
+    }),
+  })), [progress]);
 
   const tabs = [
     {
@@ -89,16 +111,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
         <Animated.View
           key={`glow_${tab.key}`}
           pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              opacity: progress.interpolate({
-                inputRange: [index - 1, index, index + 1],
-                outputRange: [0, 1, 0],
-                extrapolate: 'clamp',
-              }),
-            },
-          ]}
+          style={[StyleSheet.absoluteFill, { opacity: tabAnim[index].glowOpacity }]}
         >
           <Svg width="100%" height="100%">
             <Defs>
@@ -121,21 +134,12 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
       </View>
       <View style={styles.introArea}>
         {tabs.map((tab, index) => {
-          const opacity = progress.interpolate({
-            inputRange: [index - 1, index - 0.5, index, index + 0.5, index + 1],
-            outputRange: [0, 0, 1, 0, 0],
-            extrapolate: 'clamp',
-          });
-          const translateY = progress.interpolate({
-            inputRange: [index - 1, index, index + 1],
-            outputRange: [6, 0, 6],
-            extrapolate: 'clamp',
-          });
+          const { introOpacity, introTranslateY } = tabAnim[index];
           return (
             <Animated.View
               key={tab.key}
               pointerEvents="none"
-              style={[styles.intro, { opacity, transform: [{ translateY }] }]}
+              style={[styles.intro, { opacity: introOpacity, transform: [{ translateY: introTranslateY }] }]}
             >
               <View style={styles.introText}>
                 <Animated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}

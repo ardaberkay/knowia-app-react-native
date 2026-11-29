@@ -68,6 +68,19 @@ const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 /** Çıkış animasyonunda opacity/transform sabitlenir; bileşen tipi değişmez (ScrollView remount flash'ı önlenir) */
 function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, opacityOnly = false }) {
   const isFocused = useIsFocused();
+  // Made once: new interpolations on every render would rebuild the native
+  // animation nodes each time the page re-renders (data loads, sheets).
+  const transform = useMemo(() => {
+    if (opacityOnly) return null;
+    const list = [];
+    if (scaleFrom != null) {
+      list.push({ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [scaleFrom, 1] }) });
+    }
+    if (translateYFrom) {
+      list.push({ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [translateYFrom, 0] }) });
+    }
+    return list.length > 0 ? list : null;
+  }, [anim, opacityOnly, scaleFrom, translateYFrom]);
 
   if (!isFocused) {
     return (
@@ -77,23 +90,7 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
     );
   }
 
-  const animatedStyle = { opacity: anim };
-  if (!opacityOnly) {
-    const transform = [];
-    if (scaleFrom != null) {
-      transform.push({
-        scale: anim.interpolate({ inputRange: [0, 1], outputRange: [scaleFrom, 1] }),
-      });
-    }
-    if (translateYFrom) {
-      transform.push({
-        translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [translateYFrom, 0] }),
-      });
-    }
-    if (transform.length > 0) {
-      animatedStyle.transform = transform;
-    }
-  }
+  const animatedStyle = transform ? { opacity: anim, transform } : { opacity: anim };
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }
 
@@ -351,7 +348,7 @@ export default function DeckDetailScreen({ route, navigation }) {
           const favIds = await getFavoriteDeckIds(session.user.id);
           if (!canApplyDetailState()) return;
           setIsFavorite(favIds.includes(deck.id));
-        } catch (e) {
+        } catch {
           if (!canApplyDetailState()) return;
           setIsFavorite(false);
         }
@@ -707,7 +704,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         // Önceden favori değildi, demek ki butona basıp EKLEDİ
         await addFavoriteDeck(userId, deck.id);
       }
-    } catch (e) {
+    } catch {
       // 3. HATA DURUMU: İnternet koptuysa kalbi çaktırmadan eski haline geri çevir (Rollback)
       setIsFavorite(previousState);
     }
@@ -722,7 +719,7 @@ export default function DeckDetailScreen({ route, navigation }) {
       setIsShared(newValue);
       setDeck((prev) => (prev ? { ...prev, is_shared: newValue } : prev));
       Alert.alert(t('common.success', 'Success'), t('deckDetail.shareUpdated', 'Sharing settings updated'));
-    } catch (e) {
+    } catch {
       Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
     } finally {
       setShareLoading(false);
@@ -778,7 +775,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 t('deckDetail.deleteSuccess', 'Deste başarıyla silindi.'),
                 [{ text: t('common.ok', 'Tamam'), onPress: () => navigation.goBack() }]
               );
-            } catch (e) {
+            } catch {
               Alert.alert(
                 t('common.error', 'Hata'),
                 t('deckDetail.deleteError', 'Deste silinirken bir hata oluştu.')

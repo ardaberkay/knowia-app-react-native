@@ -270,7 +270,7 @@ export default function LibraryScreen() {
       setFavoriteCards(cardsWithProgress);
       setFavoriteCardIds(cardsWithProgress.map(card => card.id));
       setFavoritesFetched(true);
-    } catch (e) {
+    } catch {
       setFavoriteDecks([]);
       setFavoriteCards([]);
       setFavoriteCardIds([]);
@@ -312,7 +312,7 @@ export default function LibraryScreen() {
     }
     try {
       await addFavoriteDeck(userId, deckId);
-    } catch (e) {
+    } catch {
       patchMyDeck(deckId, { is_favorite: false });
       if (deckToAdd) setFavoriteDecks(prev => prev.filter(d => d.id !== deckId));
     }
@@ -325,7 +325,7 @@ export default function LibraryScreen() {
     setFavoriteDecks(prev => prev.filter(d => d.id !== deckId));
     try {
       await removeFavoriteDeck(userId, deckId);
-    } catch (e) {
+    } catch {
       patchMyDeck(deckId, { is_favorite: true });
       if (removedDeck) setFavoriteDecks(prev => [removedDeck, ...prev]);
     }
@@ -368,7 +368,7 @@ export default function LibraryScreen() {
               }
 
               showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
-            } catch (e) {
+            } catch {
               showError(t('cardDetail.deleteError', 'Kart silinemedi'));
             }
           }
@@ -403,7 +403,7 @@ export default function LibraryScreen() {
 
     try {
       await removeFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       if (removedCard) {
         setFavoriteCards(prev => [...prev, removedCard]);
         setFavoriteCardIds(prev => [...prev, cardId]);
@@ -445,7 +445,7 @@ export default function LibraryScreen() {
 
     try {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       if (wasFavorite) {
         fetchFavorites(true);
       } else {

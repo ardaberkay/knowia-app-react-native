@@ -5,7 +5,7 @@ import * as StoreReview from 'expo-store-review';
 const REVIEW_MILESTONES = [15, 60, 120, 200];
 const REVIEW_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
-// TODO: App Store Connect'ten numeric Apple app id girin.
+// App Store app id (numeric) and the Android package, for the store page fallback.
 const IOS_APP_ID = '6761316889';
 const ANDROID_PACKAGE_NAME = 'com.arda.knowia';
 

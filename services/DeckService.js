@@ -164,10 +164,14 @@ export const deleteDeck = async (deckId) => {
     // Deste ve kartları silindi: görselleri şimdi sil (başka kartın kullandıkları kalır)
     await removeUnusedCardImages(cards.map((card) => card.image));
 
-    // 5. Önbelleği (Cache) temizliyoruz
+    // 5. Önbelleği (Cache) temizliyoruz (favourite lists too: a deleted deck
+    // must not stay in the Library's favourites)
     await invalidateCache(`deck_detail_${deckId}`);
     await invalidateCache(`cards_deck_${deckId}`);
+    await invalidateCache(`progress_deck_${deckId}_`);
     await invalidateCache('mydecks_');
+    await invalidateCache('fav_decks_');
+    await invalidateCache('fav_deck_ids_');
 
   } catch (error) {
     console.error("Deste silme işlemi başarısız:", error);
@@ -273,35 +277,41 @@ export const getDeckLanguages = async (deckId, forceRefresh = false) => cachedQu
  * - back: the 'back' row, else the front language.
  * Both are null when the deck has no languages (caller uses the app language).
  *
+ * Cached in RAM under the deck's deck_detail_<id> prefix (a deck edit drops
+ * it): the cards list, its detail sheet and the games of one deck share one
+ * request.
+ *
  * @param {string} deckId
  * @param {string} [appLanguage] - current UI language code, for the legacy fallback
  * @returns {Promise<{ front: string|null, back: string|null }>}
  */
 export const getDeckSpeechLanguages = async (deckId, appLanguage) => {
-  const { data, error } = await supabase
-    .from('decks_languages')
-    .select('side, languages(language_code)')
-    .eq('deck_id', deckId);
-  if (error) throw error;
+  const app = (appLanguage || '').toLowerCase().slice(0, 2);
+  return cachedQuery(`deck_detail_${deckId}_speech_${app}`, async () => {
+    const { data, error } = await supabase
+      .from('decks_languages')
+      .select('side, languages(language_code)')
+      .eq('deck_id', deckId);
+    if (error) throw error;
 
-  const rows = (data || [])
-    .map((row) => ({ side: row.side, code: row.languages?.language_code?.toLowerCase() || null }))
-    .filter((row) => row.code);
-  if (rows.length === 0) return { front: null, back: null };
+    const rows = (data || [])
+      .map((row) => ({ side: row.side, code: row.languages?.language_code?.toLowerCase() || null }))
+      .filter((row) => row.code);
+    if (rows.length === 0) return { front: null, back: null };
 
-  let front = rows.find((row) => row.side === 'front')?.code || null;
-  let back = rows.find((row) => row.side === 'back')?.code || null;
+    let front = rows.find((row) => row.side === 'front')?.code || null;
+    let back = rows.find((row) => row.side === 'back')?.code || null;
 
-  if (!front && !rows.some((row) => row.side)) {
-    const app = (appLanguage || '').toLowerCase().slice(0, 2);
-    const foreign = rows.find((row) => row.code !== app);
-    front = (foreign || rows[0]).code;
-    const other = rows.find((row) => row.code !== front);
-    back = other ? other.code : null;
-  }
+    if (!front && !rows.some((row) => row.side)) {
+      const foreign = rows.find((row) => row.code !== app);
+      front = (foreign || rows[0]).code;
+      const other = rows.find((row) => row.code !== front);
+      back = other ? other.code : null;
+    }
 
-  front = front || rows[0].code;
-  return { front, back: back || front };
+    front = front || rows[0].code;
+    return { front, back: back || front };
+  }, { staleTime: STALE.SHARED, persist: false });
 };
 
 const TAB_TO_SORT_BY = {

@@ -107,7 +107,7 @@ export default function FavoriteCards() {
       setFavoriteCards(cardsWithProgress.map(card => card.id));
       setPage(0);
       setHasMore((cardsData || []).length >= PAGE_SIZE);
-    } catch (e) {
+    } catch {
       if (fetchId === favFetchGenRef.current) {
         setCards([]);
         setFavoriteCards([]);
@@ -157,7 +157,7 @@ export default function FavoriteCards() {
       setFavoriteCards(prev => [...new Set([...prev, ...newCards.map(c => c.id)])]);
       setPage(nextPage);
       setHasMore(cardsData.length >= PAGE_SIZE);
-    } catch (e) {
+    } catch {
       setHasMore(false);
     } finally {
       loadingMoreRef.current = false;
@@ -214,7 +214,7 @@ export default function FavoriteCards() {
       if (latestDetailFetchRef.current === cardId && detail) {
         setSelectedCard(prev => prev?.id === cardId ? { ...prev, ...detail } : prev);
       }
-    } catch (e) {
+    } catch {
       // keep lightweight data
     }
   }, []);
@@ -240,7 +240,7 @@ export default function FavoriteCards() {
 
     try {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       if (wasFavorite) {
         fetchDataRef.current(false, true);
       } else {
@@ -265,7 +265,7 @@ export default function FavoriteCards() {
               setFavoriteCards(prev => prev.filter(id => id !== cardId));
               if (selectedCard && selectedCard.id === cardId) setDetailVisible(false);
               showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
-            } catch (e) {
+            } catch {
               showError(t('cardDetail.deleteError', 'Kart silinemedi'));
             }
           }

@@ -41,7 +41,7 @@ export default function RegisterScreen({ navigation }) {
         toolbarColor: colors.buttonColor,
         enableBarCollapsing: true,
       });
-    } catch (err) {
+    } catch {
       Alert.alert(t('register.error', 'Hata'), t('register.linkError', 'Link açılamadı'));
     }
   }, [colors.buttonColor, t]);

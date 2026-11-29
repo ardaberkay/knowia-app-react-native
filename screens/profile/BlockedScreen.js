@@ -79,7 +79,7 @@ export default function BlockedScreen() {
               setBlockedUsers((prev) => prev.filter((u) => u.id !== blockedId));
               showSuccess(t('profile.unblockSuccess', 'Engel kaldırıldı'));
               triggerHaptic('light');
-            } catch (e) {
+            } catch {
               showError(t('profile.unblockError', 'İşlem başarısız'));
             }
           },
@@ -103,7 +103,7 @@ export default function BlockedScreen() {
               setHiddenDecks((prev) => prev.filter((d) => d.id !== deckId));
               showSuccess(t('profile.unhideSuccess', 'Deste tekrar gösterilecek'));
               triggerHaptic('light');
-            } catch (e) {
+            } catch {
               showError(t('profile.unhideError', 'İşlem başarısız'));
             }
           },

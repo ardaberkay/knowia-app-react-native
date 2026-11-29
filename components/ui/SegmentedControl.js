@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { typography, fontSizes } from '../../theme/typography';
@@ -65,20 +65,28 @@ function SegmentedControl({
     setTrackWidth((prev) => (Math.abs(prev - w) < 0.5 ? prev : w));
   }, []);
 
-  const inputRange = segments.map((_, i) => i);
+  // Interpolations made once per size (new ones on every render would rebuild
+  // the native animation nodes).
+  const thumbTranslateX = useMemo(() => {
+    const inputRange = Array.from({ length: count }, (_, i) => i);
+    return progress.interpolate({
+      inputRange: count > 1 ? inputRange : [0, 1],
+      outputRange: count > 1 ? inputRange.map((i) => i * segmentWidth + thumbInset) : [thumbInset, thumbInset],
+      extrapolate: 'clamp',
+    });
+  }, [count, progress, segmentWidth, thumbInset]);
+  const segmentOpacities = useMemo(() => Array.from({ length: count }, (_, index) => (count > 1
+    ? progress.interpolate({
+      inputRange: [index - 1, index, index + 1],
+      outputRange: [0, 1, 0],
+      extrapolate: 'clamp',
+    })
+    : 1)), [count, progress]);
 
   const thumbStyle = {
     width: thumbWidth,
     opacity: segmentWidth > 0 ? 1 : 0,
-    transform: [
-      {
-        translateX: progress.interpolate({
-          inputRange: count > 1 ? inputRange : [0, 1],
-          outputRange: count > 1 ? inputRange.map((i) => i * segmentWidth + thumbInset) : [thumbInset, thumbInset],
-          extrapolate: 'clamp',
-        }),
-      },
-    ],
+    transform: [{ translateX: thumbTranslateX }],
   };
 
   const trackStyle = isUnderline
@@ -102,13 +110,7 @@ function SegmentedControl({
       <Animated.View pointerEvents="none" style={[thumbBaseStyle, thumbStyle]} />
 
       {segments.map((segment, index) => {
-        const activeOpacity = count > 1
-          ? progress.interpolate({
-            inputRange: [index - 1, index, index + 1],
-            outputRange: [0, 1, 0],
-            extrapolate: 'clamp',
-          })
-          : 1;
+        const activeOpacity = segmentOpacities[index];
 
         return (
           <Pressable

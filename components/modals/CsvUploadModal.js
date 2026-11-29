@@ -346,7 +346,7 @@ export default function CsvUploadModal({
         setSelectedImages(assetsWithOriginalNames);
         showSuccess(t('addCard.imagesSelectedCount', { count: result.assets.length, defaultValue: '{{count}} görsel seçildi' }));
       }
-    } catch (error) {
+    } catch {
       showError(t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
     }
   };

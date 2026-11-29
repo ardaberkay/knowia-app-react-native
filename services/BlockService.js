@@ -35,19 +35,15 @@ export const getHiddenDeckIds = async (userId) => {
  */
 export const getBlockedUsers = async (userId) => {
   if (!userId) return [];
+  // One request: the blocked user's profile comes through the blocked_id
+  // foreign key (the table has two keys to profiles, so it is named).
   const { data: rows, error } = await supabase
     .from('blocked_users')
-    .select('blocked_id')
-    .eq('blocker_id', userId);
+    .select('blocked_id, profile:profiles!blocked_users_blocked_id_fkey(id, username, image_url)')
+    .eq('blocker_id', userId)
+    .order('created_at', { ascending: false });
   if (error) throw error;
-  if (!rows?.length) return [];
-  const ids = rows.map((r) => r.blocked_id);
-  const { data: profiles, error: profError } = await supabase
-    .from('profiles')
-    .select('id, username, image_url')
-    .in('id', ids);
-  if (profError) throw profError;
-  return profiles || [];
+  return (rows || []).map((r) => r.profile).filter(Boolean);
 };
 
 /**
@@ -207,7 +203,8 @@ export const reportCard = async (reporterId, cardId, reasonCode, reasonText) => 
     reason,
   });
   if (error) throw error;
-  // reported cards leave the lists and the counts
+  // reported cards leave the lists and the counts (deck and chapter counts)
   await invalidateCache('progress_deck_');
+  await invalidateCache('progress_chapters_');
   await invalidateCache('cards_deck_');
 };
