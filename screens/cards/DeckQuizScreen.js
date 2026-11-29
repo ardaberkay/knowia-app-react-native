@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   View, StyleSheet, ScrollView, Pressable, TouchableOpacity, Animated, Easing, useWindowDimensions, Platform,
 } from 'react-native';

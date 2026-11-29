@@ -1,6 +1,5 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { View, Image } from 'react-native';
-import { Text } from '../../components/ui/AppText';
+import { useEffect, useState, useRef, useMemo } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
@@ -12,8 +11,6 @@ import FilterModal, { FilterModalButton } from '../../components/modals/FilterMo
 import DeckList from '../../components/lists/DeckList';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { ICONS } from '../../theme/icons';
-import { typography, fontSizes } from '../../theme/typography';
-import { StyleSheet } from 'react-native';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 
@@ -126,7 +123,7 @@ export default function FavoriteDecks() {
   };
 
   useEffect(() => {
-    getLanguages().then(setAllLanguages);
+    getLanguages().then(setAllLanguages).catch((e) => console.error('Error loading languages:', e));
   }, []);
 
   useEffect(() => {

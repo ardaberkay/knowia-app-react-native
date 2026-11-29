@@ -202,14 +202,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // paddingTop dinamik olarak uygulanacak
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: 10,
-  },
-  subtitle: {
-    textAlign: 'center',
-    marginBottom: 30,
-  },
   form: {
     gap: 15,
   },

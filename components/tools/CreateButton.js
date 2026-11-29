@@ -1,15 +1,12 @@
-import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { Text } from '../ui/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { fontSizes, fonts } from '../../theme/typography';
 
 // icon: an ICONS entry from theme/icons.js, shown before the text when showIcon.
 export default function CreateButton({ onPress, disabled = false, text, loading = false, style, textStyle, colors, showIcon = false, icon }) {
-  const { colors: themeColors } = useTheme();
   const { t } = useTranslation();
 
   const gradientColors = colors || ['#F98A21', '#FF6B35'];

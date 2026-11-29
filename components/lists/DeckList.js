@@ -94,7 +94,6 @@ const DeckCard = React.memo(
 
     const isProgressCompleted =
       progressPercent >= 100;
-    const chapterCount = deck.chapter_count || 0;
 
     const progressChipOverlap = 11;
 

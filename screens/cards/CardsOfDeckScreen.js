@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, FlatList, Alert, Animated, Easing, Image, RefreshControl, Pressable, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, Alert, Animated, Easing, RefreshControl, Pressable, ActivityIndicator } from 'react-native';
 import { Text } from '../../components/ui/AppText';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { fontSizes, fonts } from '../../theme/typography';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useTranslation } from 'react-i18next';
 import CardListItem from '../../components/lists/CardList';
@@ -638,11 +638,6 @@ const styles = StyleSheet.create({
     minHeight: 200,
     flexDirection: 'column',
     marginTop: -120,
-  },
-  loadingText: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.semibold,
-    textAlign: 'center',
   },
   addCardFab: {
     position: 'absolute',

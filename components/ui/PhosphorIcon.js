@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text } from 'react-native';
 import glyphs from '../../assets/fonts/phosphor-glyphs.json';
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useHeaderHeight, getDefaultHeaderHeight } from '@react-navigation/elements';
 import { SafeAreaView } from 'react-native-screens/experimental';

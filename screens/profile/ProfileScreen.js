@@ -21,7 +21,7 @@ import {
 } from '../../services/ProfileService';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { cacheProfile, getCachedProfile, cacheProfileImage } from '../../services/CacheService';
+import { cacheProfile, getCachedProfile } from '../../services/CacheService';
 import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -507,7 +507,6 @@ export default function ProfileScreen() {
       const fresh = await getCurrentUserProfile(authUserId);
       setProfile(fresh);
       await cacheProfile(authUserId, fresh);
-      if (fresh?.image_url) await cacheProfileImage(authUserId, fresh.image_url);
     } catch (e) {
       console.error('Error loading profile:', e);
     }

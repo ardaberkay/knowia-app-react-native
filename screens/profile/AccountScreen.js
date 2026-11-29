@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Share, Alert, Platform } from 'react-native';
+import { useCallback } from 'react';
+import { StyleSheet, TouchableOpacity, ScrollView, Share, Alert, Platform } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';

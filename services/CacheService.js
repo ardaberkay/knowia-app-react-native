@@ -5,9 +5,8 @@ const SWIPE_TUTORIAL_STORAGE_KEY = 'knowia_seen_swipe_tutorial';
 
 // Profile cache (cache-first in ProfileScreen). Lists and the other service
 // caches live in TanStack Query: see cachedQuery below and lib/queryClient.js.
-export const CACHE_DURATIONS = {
+const CACHE_DURATIONS = {
   PROFILE: 7 * 24 * 60 * 60 * 1000,         // 1 hafta (mutation: EditProfile çıkışında)
-  PROFILE_IMAGE: 7 * 24 * 60 * 60 * 1000,   // 1 hafta
 };
 
 export const hasSeenSwipeTutorial = async () => {
@@ -76,56 +75,6 @@ export const getCachedProfile = async (userId) => {
 };
 
 /**
- * Profil görselini cache'le
- * @param {string} userId - Kullanıcı ID'si
- * @param {string} imageUrl - Görsel URL'i
- */
-export const cacheProfileImage = async (userId, imageUrl) => {
-  try {
-    if (!imageUrl) return;
-    
-    const cacheKey = `profile_image_${userId}`;
-    const cacheData = {
-      imageUrl: imageUrl,
-      timestamp: Date.now(),
-    };
-    await AsyncStorage.setItem(cacheKey, JSON.stringify(cacheData));
-  } catch (error) {
-    console.error('Error caching profile image:', error);
-  }
-};
-
-/**
- * Cache'den profil görselini yükle
- * @param {string} userId - Kullanıcı ID'si
- * @returns {string|null} - Cache'lenmiş görsel URL'i veya null
- */
-export const getCachedProfileImage = async (userId) => {
-  try {
-    const cacheKey = `profile_image_${userId}`;
-    const cached = await AsyncStorage.getItem(cacheKey);
-    
-    if (cached) {
-      const cacheData = JSON.parse(cached);
-      const cacheAge = Date.now() - (cacheData.timestamp || 0);
-      
-      // Cache süresi dolmamışsa
-      if (cacheAge < CACHE_DURATIONS.PROFILE_IMAGE) {
-        return cacheData.imageUrl;
-      } else {
-        // Süresi dolmuşsa cache'i temizle
-        await AsyncStorage.removeItem(cacheKey);
-      }
-    }
-    
-    return null;
-  } catch (error) {
-    console.error('Error getting cached profile image:', error);
-    return null;
-  }
-};
-
-/**
  * Kullanıcının cache'ini temizle (logout veya profil güncellemesi sonrası)
  * @param {string} userId - Kullanıcı ID'si
  */
@@ -133,7 +82,7 @@ export const clearUserCache = async (userId) => {
   try {
     await Promise.all([
       AsyncStorage.removeItem(`profile_${userId}`),
-      AsyncStorage.removeItem(`profile_image_${userId}`),
+      AsyncStorage.removeItem(`profile_image_${userId}`), // old profile image cache, no longer written
     ]);
   } catch (error) {
     console.error('Error clearing user cache:', error);

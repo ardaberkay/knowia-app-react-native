@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView, Image, Modal, TouchableWithoutFeedback, Pressable, Platform } from 'react-native';
 import { MenuView } from '@expo/ui/community/menu';
 import { Text } from '../ui/AppText';
@@ -10,11 +10,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { Buffer } from 'buffer';
-import { uploadCardImage, removeUnusedCardImages } from '../../services/StorageService';
+import { uploadCardImage, removeUnusedCardImages, resizeToWebp, readFileBuffer } from '../../services/StorageService';
 import { importCards } from '../../services/CardService';
-import { CARD_LIMITS, CSV_LIMITS, CARD_IMAGE } from '../../lib/limits';
+import { CARD_LIMITS, CSV_LIMITS } from '../../lib/limits';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSnackbarHelpers } from '../ui/Snackbar';
 import PhosphorIcon from '../ui/PhosphorIcon';
@@ -282,17 +281,10 @@ export default function CsvUploadModal({
     return type === 'file_name' || type === 'local_file' || (type === 'external_url' && !isSvgUrl(key));
   };
 
-  // Resized and saved as real WebP (the file was JPEG with a .webp name before).
-  const toWebp = async (uri) => (await ImageManipulator.manipulateAsync(
-    uri,
-    [{ resize: { width: CARD_IMAGE.width } }],
-    { compress: CARD_IMAGE.compress, format: ImageManipulator.SaveFormat.WEBP }
-  )).uri;
-
+  // A local image → resized real WebP → uploaded; returns its public URL.
   const uploadImageFile = async (uri) => {
     if (!userId) throw new Error('no user');
-    const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' });
-    return uploadCardImage(deck.id, userId, Buffer.from(base64, 'base64'));
+    return uploadCardImage(deck.id, userId, await readFileBuffer(await resizeToWebp(uri)));
   };
 
   // → { url } or { error: 'svg' | 'download' | 'tooLarge' | 'unmatched' | 'upload' }
@@ -307,7 +299,7 @@ export default function CsvUploadModal({
         if (!res?.uri || (res.status && res.status >= 400)) return { error: 'download' };
         const info = await FileSystem.getInfoAsync(res.uri);
         if (info?.size && info.size > CSV_LIMITS.maxUrlImageBytes) return { error: 'tooLarge' };
-        try { return { url: await uploadImageFile(await toWebp(res.uri)) }; }
+        try { return { url: await uploadImageFile(res.uri) }; }
         catch { return { error: 'upload' }; }
       } catch {
         return { error: 'download' };
@@ -318,7 +310,7 @@ export default function CsvUploadModal({
     // file name in the CSV → the picked photo the user matched to it
     const picked = imageIdMap[key];
     if (!picked) return { error: 'unmatched' };
-    try { return { url: await uploadImageFile(await toWebp(picked.uri)) }; }
+    try { return { url: await uploadImageFile(picked.uri) }; }
     catch { return { error: 'upload' }; }
   };
 
@@ -1276,24 +1268,6 @@ const styles = StyleSheet.create({
   },
 
   // Dropdown Menu Styles
-  dropdownScrollView: {
-    maxHeight: 200,
-  },
-  dropdownListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  dropdownImageThumbnail: {
-    width: 30,
-    height: 30,
-    borderRadius: 6,
-    marginRight: 10,
-  },
-  dropdownListItemText: {
-    fontSize: fontSizes.subhead,
-  },
 
   // --- İÇ AKSİYON BUTONLARI (İPTAL / İÇE AKTAR) ---
   previewActionButtons: {

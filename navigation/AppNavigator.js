@@ -24,7 +24,7 @@ import SettingsScreen from '../screens/profile/SettingsScreen';
 import InfoScreen from '../screens/profile/InfoScreen';
 import DeckEditScreen from '../screens/decks/EditDeckScreen';
 import { withTabBarInset } from '../components/ui/TabBarInset';
-import { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
+import PhosphorIcon, { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
 import { TAB_ICONS, ICONS } from '../theme/icons';
 import AddCardScreen from '../screens/cards/CreateCardScreen';
 import DeckCardsScreen from '../screens/cards/CardsOfDeckScreen';
@@ -40,7 +40,6 @@ import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { triggerHaptic } from '../lib/hapticManager';
 import { fontSizes, fonts } from '../theme/typography';
-import PhosphorIcon from '../components/ui/PhosphorIcon';
 
 const Stack = createNativeStackNavigator();
 

@@ -1,10 +1,9 @@
-import React, { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { typography, fontSizes } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from './PhosphorIcon';
-import { ICONS } from '../../theme/icons';
 
 /**
  * Segmented tabs driven by a native Animated value.

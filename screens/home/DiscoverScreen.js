@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Animated, Keyboard, Pressable } from 'react-native';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { View, StyleSheet, ScrollView, Animated, Keyboard, Pressable } from 'react-native';
 import { MenuView } from '@expo/ui/community/menu';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';

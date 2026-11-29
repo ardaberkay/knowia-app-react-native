@@ -1,9 +1,28 @@
 import { supabase } from '../lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Buffer } from 'buffer';
 import { CARD_IMAGE } from '../lib/limits';
+
+/**
+ * A local image resized to the card / avatar width and saved as real WebP
+ * (contextual ImageManipulator API; manipulateAsync is deprecated and runs the
+ * same native code). Returns the new file's uri.
+ */
+export const resizeToWebp = async (uri) => {
+  const context = ImageManipulator.manipulate(uri);
+  context.resize({ width: CARD_IMAGE.width });
+  const image = await context.renderAsync();
+  try {
+    const saved = await image.saveAsync({ compress: CARD_IMAGE.compress, format: SaveFormat.WEBP });
+    return saved.uri;
+  } finally {
+    // native shared objects: free them now, not when the GC gets to them
+    context.release();
+    image.release();
+  }
+};
 
 /**
  * Picks one photo from the library and resizes it to the card / avatar size
@@ -12,12 +31,7 @@ import { CARD_IMAGE } from '../lib/limits';
 export const pickResizedImage = async () => {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 1 });
   if (result.canceled || !result.assets?.length) return null;
-  const resized = await ImageManipulator.manipulateAsync(
-    result.assets[0].uri,
-    [{ resize: { width: CARD_IMAGE.width } }],
-    { compress: CARD_IMAGE.compress, format: ImageManipulator.SaveFormat.WEBP },
-  );
-  return resized.uri;
+  return resizeToWebp(result.assets[0].uri);
 };
 
 // Local file → bytes for an upload.

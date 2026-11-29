@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Pressable, Platform, BackHandler, Image, useWindowDimensions } from 'react-native';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -682,7 +682,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const clearDeckProgressCaches = useCallback(async () => {
     if (!deck?.id || !authUserId) return;
     await Promise.all([
-      invalidateCache(`deck_progress_${deck.id}_${authUserId}`),
       invalidateCache(`progress_deck_${deck.id}_${authUserId}`),
       invalidateCache(`progress_chapters_${deck.id}_${authUserId}`),
     ]);
@@ -1835,39 +1834,17 @@ export default function SwipeDeckScreen({ route, navigation }) {
               )
               : sessionProgressCount;
 
-            const allOriginalCardsCompleted =
-              sessionTargetCount > 0 && sessionProgressCount >= sessionTargetCount;
-
+            // (all original cards done = the completion view, rendered above)
             const activeCardIsReinserted =
               Boolean(cards[currentIndex]?.card_id) &&
               leftCountedCardIds.current.has(cards[currentIndex].card_id);
 
-            const hasReinsertToShow =
-              activeCardIsReinserted ||
-              cards
-                .slice(currentIndex + 1)
-                .some((c) => c?.card_id && leftCountedCardIds.current.has(c.card_id));
-
-            const showVaktiGeldi =
-              sessionTargetCount > 0 &&
-              allOriginalCardsCompleted &&
-              activeCardIsReinserted;
             const iconWrapStyle = {
               borderRadius: 10,
               padding: 6,
               backgroundColor: colors.cardBackground || 'rgba(128,128,128,0.15)',
               marginRight: 10,
             };
-            if (showVaktiGeldi) {
-              return (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <View style={iconWrapStyle}>
-                    <PhosphorIcon icon={ICONS.repeat} size={22} color={colors.text} />
-                  </View>
-                  <Text style={[styles.deckProgressText, { color: colors.text }]}>{t('swipeDeck.vaktiGeldi', 'Vakti Geldi')}</Text>
-                </View>
-              );
-            }
             return (
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {activeCardIsReinserted && (
@@ -2175,9 +2152,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderRightWidth: 0,
     borderColor: '#e0e0e0',
-  },
-  horizontalButtonText: {
-    ...typography.styles.headline,
   },
   timeButtonTextColumn: {
     flexShrink: 1,

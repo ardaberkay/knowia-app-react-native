@@ -784,5 +784,4 @@ import React, {
       height: '100%',
     },});
   
-  export default memo(SwipeCardDeck);
   

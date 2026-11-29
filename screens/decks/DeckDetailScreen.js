@@ -1,29 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, useWindowDimensions } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
-import { Alert, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getDeckById, getDeckLanguages } from '../../services/DeckService';
-import { getAllCardsForDeck } from '../../services/CardService';
-import { getFavoriteDeckIds, getFavoriteCardIds } from '../../services/FavoriteService';
+import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats } from '../../services/DeckService';
+import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { deleteDeck, updateDeckShare, insertDeckStats } from '../../services/DeckService';
 import { getDeckProgressCounts, peekDeckProgressCounts } from '../../services/CardService';
-import { addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ReportModal from '../../components/modals/ReportModal';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { MenuView } from '@expo/ui/community/menu';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
@@ -115,7 +110,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   const isFocused = useIsFocused();
   // Favori durumunu route.params'dan al (eğer varsa), yoksa false
   const [isFavorite, setIsFavorite] = useState(deck?.is_favorite || false);
-  const [favLoading, setFavLoading] = useState(false);
   // Last known totals (cache, no request) show on the first frame; without
   // them the numbers show "–" until the server answers, never a false 0.
   // Or the counts the list row already had ("Çalıştığım Desteler" rows carry
@@ -129,17 +123,9 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
     return null;
   });
-  const [progress, setProgress] = useState(() => (peekedStats?.total ? peekedStats.learned / peekedStats.total : 0));
   const [progressLoading, setProgressLoading] = useState(!peekedStats);
-  const [learnedCardsCount, setLearnedCardsCount] = useState(peekedStats?.learned || 0);
   const [deckStats, setDeckStats] = useState(peekedStats || { total: deck?.card_count || 0, learned: 0, learning: 0, new: 0 });
   const statText = (value) => (progressLoading ? '–' : value);
-  const [cards, setCards] = useState([]);
-  const [search, setSearch] = useState('');
-  const [filteredCards, setFilteredCards] = useState([]);
-  const [favoriteCards, setFavoriteCards] = useState([]);
-  const [cardSort, setCardSort] = useState('original'); // 'original', 'az', 'fav'
-  const [originalCards, setOriginalCards] = useState([]);
   // Header kebab menu actions, read through a ref from the setOptions closure.
   const moreMenuActionsRef = useRef({});
   // The creator chip's size, so the native menu trigger laid over it matches.
@@ -338,50 +324,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     );
   }
 
-  // Cache'den progress'i yükle (hızlı gösterim için)
-  const loadCachedProgress = async () => {
-    try {
-      const storageKey = `deck_progress_${deck.id}_${session?.user?.id || 'guest'}`;
-      const cached = await AsyncStorage.getItem(storageKey);
-      if (cached) {
-        const cachedData = JSON.parse(cached);
-        // Cache'deki veri çok eski değilse (1 saat içindeyse) kullan
-        const cacheAge = Date.now() - (cachedData.timestamp || 0);
-        if (cacheAge < 3600000) { // 1 saat
-          if (!canApplyDetailState()) return false;
-          setProgress(cachedData.progress || 0);
-          setLearnedCardsCount(cachedData.learned || 0);
-          setDeckStats(cachedData.stats || { total: deck.card_count || 0, learned: 0, learning: 0, new: deck.card_count || 0 });
-          setProgressLoading(false); // Cache'den geldi, loading'i kapat
-          return true; // Cache kullanıldı
-        }
-      }
-    } catch (e) {
-      console.error('Error loading cached progress:', e);
-    }
-    return false; // Cache kullanılmadı
-  };
-
-  const fetchProgress = async (useCache = true) => {
-    // Önce cache'den yükle (eğer isteniyorsa)
-    if (useCache) {
-      const cacheUsed = await loadCachedProgress();
-      if (cacheUsed) {
-        // Cache kullanıldı, arka planda güncel veriyi çek (loading gösterme)
-        // setTimeout ile biraz geciktir ki cache önce görünsün
-        setTimeout(() => {
-          if (canApplyDetailState()) {
-            fetchProgressFromAPI(false);
-          }
-        }, 100);
-        return;
-      }
-    }
-
-    // Cache yoksa veya kullanılmıyorsa direkt API'den çek
-    await fetchProgressFromAPI(true);
-  };
-
   const fetchProgressFromAPI = async (showLoading = true, forceRefresh = false) => {
     if (!canApplyDetailState()) return;
     if (showLoading) {
@@ -394,23 +336,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         return;
       }
 
-      const calculatedProgress = stats.total > 0 ? stats.learned / stats.total : 0;
-
-      setProgress(calculatedProgress);
-      setLearnedCardsCount(stats.learned);
       setDeckStats(stats);
-
-      try {
-        const storageKey = `deck_progress_${deck.id}_${userId}`;
-        await AsyncStorage.setItem(storageKey, JSON.stringify({
-          progress: calculatedProgress,
-          learned: stats.learned,
-          stats,
-          timestamp: Date.now()
-        }));
-      } catch (cacheError) {
-        console.error('Error caching progress:', cacheError);
-      }
 
       if (showLoading) {
         setProgressLoading(false);
@@ -421,7 +347,6 @@ export default function DeckDetailScreen({ route, navigation }) {
         return;
       }
       console.error('Progress fetch error:', e);
-      setProgress(0);
       if (showLoading) {
         setProgressLoading(false);
       }
@@ -447,15 +372,12 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   }, [deck?.is_favorite, deck?.id, session?.user?.id]);
 
-  // Progress'i hemen yüklemeye başla (deck varsa) - Cache'den önce yükle
+  // Deck totals: the cached ones (getDeckProgressCounts keeps them in RAM and on
+  // disk) are already on screen and refresh silently; without them the numbers
+  // show "–" until the server answers.
   useEffect(() => {
-    if (deck?.id) {
-      // Cache'den hızlıca yükle, sonra API'den güncelle
-      // known totals are already on screen: refresh them silently
-      if (peekedStats) fetchProgressFromAPI(false);
-      else fetchProgress(true); // useCache = true
-    }
-  }, [deck?.id, session?.user?.id]); // deck.id ve session değiştiğinde tekrar yükle
+    if (deck?.id) fetchProgressFromAPI(!peekedStats);
+  }, [deck?.id, session?.user?.id]);
 
   // Sayfa focus olduğunda progress ve deck verisini güncelle (useFocusEffect + isActive:
   // geri tuşuyla çıkış sırasında tamamlanan API cevapları setState / params mutasyonu yapmasın;
@@ -504,10 +426,9 @@ export default function DeckDetailScreen({ route, navigation }) {
       const uid = userId;
 
       // 1. ADIM: Sadece temel bilgileri çek (Hafif istekler)
-      const [deckData, favDeckIds, langIds] = await Promise.all([
+      const [deckData, favDeckIds] = await Promise.all([
         getDeckById(deck.id, true),
         uid ? getFavoriteDeckIds(uid, true) : Promise.resolve([]),
-        getDeckLanguages(deck.id),
       ]);
 
       if (deckData) {
@@ -530,8 +451,6 @@ export default function DeckDetailScreen({ route, navigation }) {
         await fetchChapterProgressRef.current(true);
       }
 
-      // DİKKAT: getAllCardsForDeck silindi. 2800 kartlık yük kalktı!
-
     } catch (e) {
       console.error('DeckDetail refresh error:', e);
     } finally {
@@ -540,41 +459,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       }
     }
   }, [deck?.id, userId, chapters.length, canApplyDetailState]);
-
-  useEffect(() => {
-    if (!search.trim()) {
-      setFilteredCards(cards);
-    } else {
-      const s = search.trim().toLowerCase();
-      setFilteredCards(
-        cards.filter(
-          c => (c.question && c.question.toLowerCase().includes(s)) || (c.answer && c.answer.toLowerCase().includes(s))
-        )
-      );
-    }
-  }, [search, cards]);
-
-  useEffect(() => {
-    const fetchFavoriteCards = async () => {
-      if (!userId) {
-        if (canApplyDetailState()) setFavoriteCards([]);
-        return;
-      }
-      try {
-        const ids = await getFavoriteCardIds(userId);
-        if (!canApplyDetailState()) return;
-        setFavoriteCards(ids);
-      } catch (e) {
-        if (!canApplyDetailState()) return;
-        setFavoriteCards([]);
-      }
-    };
-    fetchFavoriteCards();
-  }, [deck.id, userId, canApplyDetailState]);
-
-  useEffect(() => {
-    setFilteredCards(sortCards(cardSort, cards));
-  }, [cardSort, cards, originalCards, favoriteCards]);
 
   // Session değiştiğinde kontrol et (AuthContext'ten gelen session)
   useEffect(() => {
@@ -1109,18 +993,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       ),
     });
   }, [navigation, colors.text, isFavorite, isShared, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
-
-  const sortCards = (type, cardsList) => {
-    if (type === 'az') {
-      return [...cardsList].sort((a, b) => (a.question || '').localeCompare(b.question || '', 'tr'));
-    } else if (type === 'fav') {
-      return [...cardsList].filter(card => favoriteCards.includes(card.id));
-    } else {
-      return [...originalCards];
-    }
-  };
-
-
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {

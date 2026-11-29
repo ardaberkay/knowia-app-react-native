@@ -36,7 +36,8 @@ export default function ResetPasswordScreen() {
   // (PKCE) and switched the app into recovery mode. No session = bad/expired link.
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    // an unreadable session is the same as none: the link can't be used
+    supabase.auth.getSession().catch(() => ({ data: null })).then(({ data }) => {
       if (!active) return;
       if (!data?.session) {
         Alert.alert(

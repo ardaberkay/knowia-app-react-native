@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import { Alert, Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import i18n from '../lib/i18n';
 
@@ -8,7 +8,6 @@ import i18n from '../lib/i18n';
 import Constants from 'expo-constants';
 
 const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-const version = Constants.expoConfig?.version;
 
 /**
  * Kullanıcıdan push bildirim izni alır ve Expo push token'ı Supabase'deki profiles tablosuna kaydeder.

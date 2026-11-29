@@ -1,4 +1,4 @@
-import React, { useState, useCallback, createContext, useContext, useRef, useMemo } from 'react';
+import { useState, useCallback, createContext, useContext, useRef, useMemo } from 'react';
 import { StyleSheet, Animated, View } from 'react-native';
 import { Text } from './AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';

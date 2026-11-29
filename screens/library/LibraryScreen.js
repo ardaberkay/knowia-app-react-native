@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert, Animated, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, Animated } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
@@ -28,7 +28,6 @@ import MyDecksSkeleton from '../../components/skeleton/MyDecksSkeleton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
-import ProfileAvatarButton from '../../components/layout/ProfileAvatarButton';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
@@ -82,7 +81,7 @@ const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
 
 
 export default function LibraryScreen() {
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
   const navigation = useNavigation();
@@ -100,7 +99,6 @@ export default function LibraryScreen() {
   const [favoritesLoading, setFavoritesLoading] = useState(() => !peekedFavorites);
   const [myDecksRefreshing, setMyDecksRefreshing] = useState(false);
   const [favoritesFetched, setFavoritesFetched] = useState(false);
-  const [activeDeckMenuId, setActiveDeckMenuId] = useState(null);
   const { t } = useTranslation();
   const pagerRef = useRef(null);
   // Pager scroll position (native driver): progress = position + offset,
@@ -175,18 +173,10 @@ export default function LibraryScreen() {
   }), [myDecksDebouncedQuery, myDecksSort, myDecksSelectedCategories, selectedLanguages]);
 
   useEffect(() => {
-    getLanguages().then(setAllLanguages);
+    getLanguages().then(setAllLanguages).catch((e) => console.error('Error loading languages:', e));
   }, []);
 
-  // useWindowDimensions hook'u - ekran döndürme desteği
-  const { width } = useWindowDimensions();
 
-  const horizontalPadding = 16 * 2;
-  const cardSpacing = 12;
-  const numColumns = 2;
-  const cardWidth = (width - horizontalPadding - cardSpacing) / numColumns;
-  const cardAspectRatio = 120 / 168;
-  const cardHeight = cardWidth / cardAspectRatio;
 
   // The header floats over the pages: the lists start below it.
   const favoritesScrollViewPaddingTop = headerHeight + 4; // same top as Destelerim
@@ -842,11 +832,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 200,
     flexDirection: 'column',
-  },
-  loadingText: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.semibold,
-    textAlign: 'center',
   },
 });
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { Text } from '../ui/AppText';
 
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { APP_LANGUAGES } from '../../lib/i18n';
 
 
 export default function LanguageSelector({ isVisible, onClose, onLanguageChange }) {
@@ -24,14 +25,7 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
   // Marka Rengi Fallback
   const primaryColor = colors.buttonColor || colors.primary || '#F98A21';
 
-  const languages = useMemo(() => [
-    { code: 'tr', name: 'Türkçe' },
-    { code: 'en', name: 'English' },
-    { code: 'es', name: 'Spanish' },
-    { code: 'fr', name: 'French' },
-    { code: 'pt', name: 'Portuguese' },
-    { code: 'de', name: 'German' },
-  ], []);
+  const languages = APP_LANGUAGES;
 
   // --- MODAL GÖRÜNÜRLÜK KONTROLÜ ---
   useEffect(() => {

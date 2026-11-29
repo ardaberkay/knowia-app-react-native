@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Pressable, Platform } from 'react-native';
 import { Text } from '../ui/AppText';
 import { BottomSheetModal } from '@expo/ui/community/bottom-sheet';

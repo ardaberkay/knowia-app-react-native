@@ -45,41 +45,6 @@ export async function updateNotificationPreference(userId, enabled) {
     .eq('id', userId);
 }
 
-/**
- * Kullanıcının tema tercih bilgisini getirir.
- * @returns {Promise<'system'|'dark'|'light'>}
- */
-export async function getThemePreference(userId) {
-  try {
-    if (!userId) return 'system';
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('theme_preference')
-      .eq('id', userId)
-      .single();
-    if (error) return 'system';
-    return data?.theme_preference || 'system';
-  } catch (e) {
-    return 'system';
-  }
-}
-
-/**
- * Kullanıcının tema tercih bilgisini günceller.
- * @param {'system'|'dark'|'light'} preference
- */
-export async function updateThemePreference(userId, preference) {
-  try {
-    if (!userId) return;
-    await supabase
-      .from('profiles')
-      .update({ theme_preference: preference })
-      .eq('id', userId);
-  } catch (e) {
-    // Sessizce geç
-  }
-}
-
 export async function updateProfile(userId, { username, imageUrl }) {
   if (!userId) throw new Error('userId gerekli');
   const { error } = await supabase

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { ShimmerBox as BaseShimmerBox } from './DeckSkeleton';

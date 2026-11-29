@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState, useRef, useCallback, memo } from 'react';
-import { View, FlatList, Image, Alert, Keyboard, RefreshControl, ActivityIndicator } from 'react-native';
-import { Text } from '../../components/ui/AppText';
+import { useEffect, useMemo, useState, useRef, useCallback, memo } from 'react';
+import { View, FlatList, Alert, Keyboard, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
@@ -15,8 +14,6 @@ import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 import CardDetailSheet, { CardStackSlider } from '../../components/layout/CardDetailView';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { ICONS } from '../../theme/icons';
-import { typography, fontSizes } from '../../theme/typography';
-import { StyleSheet } from 'react-native';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 
@@ -393,9 +390,5 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingHorizontal: 12,
     marginBottom: 8,
-  },
-  cardListItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 0,
   },
 });

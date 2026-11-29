@@ -1,4 +1,3 @@
-import React from 'react';
 import { Image as ExpoImage } from 'expo-image';
 
 // App-wide image (expo-image). Remote images (card images, avatars) are kept

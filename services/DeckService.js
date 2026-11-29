@@ -40,8 +40,8 @@ export const listDecksRpc = async ({ category, searchQuery = '', sortBy = 'defau
 };
 
 export const getDecksByCategory = async (userId, category, options = false) => {
-  // options hem eski boolean forceRefresh çağrılarını hem de yeni { forceRefresh, page, limit } yapısını destekler
-  let forceRefresh = false;
+  // options = { page, limit, includeHasMore, searchQuery, sortBy, ... }. Caching
+  // is TanStack Query's job (the screens), so there is no forceRefresh here.
   let page = 0;
   let limit;
   let includeHasMore = false;
@@ -51,10 +51,7 @@ export const getDecksByCategory = async (userId, category, options = false) => {
   let languageIds = [];
   let favoritesOnly = false;
 
-  if (typeof options === 'boolean') {
-    forceRefresh = options;
-  } else if (options && typeof options === 'object') {
-    forceRefresh = options.forceRefresh ?? false;
+  if (options && typeof options === 'object') {
     page = options.page ?? 0;
     limit = options.limit;
     includeHasMore = Boolean(options.includeHasMore);
@@ -129,16 +126,6 @@ export const getDecksByCategory = async (userId, category, options = false) => {
   }
 
   return includeHasMore ? { decks: resultData, hasMore } : resultData;
-};
-
-// Kullanıcı bir destede çalışmaya başladığında is_started alanını true yapar
-export const setDeckStarted = async (userId, deckId) => {
-  const { error } = await supabase
-    .from('decks')
-    .update({ is_started: true })
-    .eq('id', deckId)
-    .eq('user_id', userId);
-  if (error) throw error;
 };
 
 /**

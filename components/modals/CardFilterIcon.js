@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { MenuView } from '@expo/ui/community/menu';
 import { useTheme } from '../../theme/theme';

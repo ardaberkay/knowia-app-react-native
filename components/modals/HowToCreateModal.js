@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import HowToGuideSheet from './HowToGuideSheet';
 import { ICONS } from '../../theme/icons';

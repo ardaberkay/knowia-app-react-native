@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, StatusBar, Alert, Keyboard, Platform, Pressable } from 'react-native';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { MenuView } from '@expo/ui/community/menu';
@@ -17,7 +17,7 @@ import { uploadAvatar, removeAvatar, storagePathFromPublicUrl, pickResizedImage,
 import { useProfile } from '../../contexts/ProfileContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { cacheProfile, cacheProfileImage, clearUserCache } from '../../services/CacheService';
+import { cacheProfile, clearUserCache } from '../../services/CacheService';
 import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -302,7 +302,6 @@ export default function EditProfileScreen({ navigation }) {
       await clearUserCache(profile.id);
       const updatedProfile = await getCurrentUserProfile(profile.id);
       await cacheProfile(profile.id, updatedProfile);
-      if (newImageUrl) await cacheProfileImage(profile.id, newImageUrl);
       await refetchProfile();
 
       showSuccess(t('common.profileUpdated'));

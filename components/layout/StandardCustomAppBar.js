@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { Text } from '../ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

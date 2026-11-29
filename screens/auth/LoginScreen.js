@@ -10,6 +10,7 @@ import Svg, { Path } from 'react-native-svg';
 import LanguageSelector from '../../components/modals/LanguageSelector';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { appLanguageName } from '../../lib/i18n';
 
 // Google's multicolour "G" (Google sign-in branding asks for the full-colour
 // mark). Same artwork the button used before (Iconify logos:google-icon).
@@ -145,7 +146,7 @@ export default function LoginScreen({ navigation }) {
           >
             <PhosphorIcon icon={ICONS.language} size={20} color="#fff" />
             <Text style={[styles.languageButtonText, { color: '#fff' }]}>
-              {i18n.language === 'tr' ? 'Türkçe' : i18n.language === 'en' ? 'English' : i18n.language === 'es' ? 'Spanish' : i18n.language === 'fr' ? 'French' : i18n.language === 'pt' ? 'Portuguese' : i18n.language === 'de' ? 'German' : ''}
+              {appLanguageName(i18n.language)}
             </Text>
           </TouchableOpacity>
           <View style={[styles.inputContainer, emailError && { borderColor: colors.error || '#FF3B30', borderWidth: 2 }]}>
@@ -301,13 +302,6 @@ const styles = StyleSheet.create({
     // paddingTop dinamik olarak uygulanacak
     justifyContent: 'center',
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: 10,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
-  },
 
   form: {
     gap: 15,
@@ -386,16 +380,6 @@ const styles = StyleSheet.create({
   },
   appleButtonText: {
     marginLeft: 10,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 4,
-    marginBottom: 10,
-  },
-  forgotButton: {
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderWidth: 1,
-    borderColor: '#FF992B',
   },
   forgotTextButton: {
     alignSelf: 'flex-end',

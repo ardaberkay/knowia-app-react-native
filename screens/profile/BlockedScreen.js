@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Platform } from 'react-native';
+import { useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { Text } from '../../components/ui/AppText';
@@ -217,10 +217,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.footnote,
     fontFamily: fonts.semibold,
   },
-  loading: {
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -228,10 +224,6 @@ const styles = StyleSheet.create({
     minHeight: 200,
     flexDirection: 'column',
     marginTop: -120,
-  },
-  empty: {
-    paddingVertical: 24,
-    paddingHorizontal: 4,
   },
   emptyState: {
     flex: 1,
@@ -294,20 +286,6 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     marginRight: 12,
-  },
-  deckImage: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-  deckImagePlaceholder: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    marginRight: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   label: {
     flex: 1,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { StyleSheet, View, TouchableOpacity, Alert, ScrollView, Image, RefreshControl, Pressable, Animated } from 'react-native';
+import { StyleSheet, View, TouchableOpacity, ScrollView, Image, RefreshControl, Pressable, Animated } from 'react-native';
 import { Text } from '../../components/ui/AppText';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProfile } from '../../contexts/ProfileContext';
@@ -22,12 +22,10 @@ import {
   DEFAULT_DAILY_GOAL,
 } from '../../services/ProfileService';
 import { registerForPushNotificationsAsync } from '../../services/NotificationService';
-import * as Notifications from 'expo-notifications';
 import DeckSkeleton from '../../components/skeleton/DeckSkeleton';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
 import { useTranslation } from 'react-i18next';
 import DeckCard, { useDeckCardSize } from '../../components/ui/DeckUi';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import StandardCustomAppBar from '../../components/layout/StandardCustomAppBar';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
@@ -115,7 +113,6 @@ export default function HomeScreen() {
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
     [scrollY]
   );
-  const [currentUserId, setCurrentUserId] = useState(null);
   const [favoriteDecks, setFavoriteDecks] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const notificationSetupDoneRef = useRef(false);
@@ -132,9 +129,10 @@ export default function HomeScreen() {
   useScrollToTop(scrollViewRef);
 
   useEffect(() => {
-    setCurrentUserId(userId);
     if (userId) {
-      getFavoriteDeckIds(userId).then(ids => setFavoriteDecks(favoriteIdsToRows(ids)));
+      getFavoriteDeckIds(userId)
+        .then(ids => setFavoriteDecks(favoriteIdsToRows(ids)))
+        .catch((e) => console.error('Favorite decks could not be loaded:', e));
     }
   }, []);
 
@@ -220,6 +218,8 @@ export default function HomeScreen() {
           ? getActivitySummary(userId, { days: 1, force: true }).then((summary) => { if (summary) setActivity(summary); })
           : Promise.resolve(),
       ]);
+    } catch (e) {
+      console.error('Home refresh error:', e);
     } finally {
       setRefreshing(false);
     }
@@ -384,7 +384,6 @@ export default function HomeScreen() {
       : (categoryDecks || []);
     const isCategoryLoading = loading || categoryDecks === undefined;
     const isInProgressSection = category === 'inProgressDecks';
-    const isDefaultDecksSection = category === 'defaultDecks';
     const isCommunityDecksSection = category === 'communityDecks';
     const activeDeckCount = isInProgressSection
       ? (totalActiveDeckCount ?? categoryDecks?.length ?? 0)
@@ -465,7 +464,7 @@ export default function HomeScreen() {
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View style={styles.verticalCommunitySkeletonContainer}>
+            <View>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -700,11 +699,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
     lineHeight: 16,
     opacity: 0.9,
-  },
-  emptyText: {
-    fontSize: fontSizes.subhead,
-    textAlign: 'center',
-    marginTop: 20,
   },
   endIconContainer: {
     justifyContent: 'center',

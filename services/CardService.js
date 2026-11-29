@@ -39,27 +39,6 @@ const filterReportedCardsForUser = async (cards, userId) => {
   return cards.filter((c) => !hiddenIds.has(c.id));
 };
 
-const filterReportedLearningRowsForUser = async (rows, userId) => {
-  if (!userId || !rows || rows.length === 0) return rows;
-
-  const cardIds = rows.map((r) => r.card_id);
-  const { data: reports, error } = await supabase
-    .from('reports')
-    .select('target_id')
-    .eq('reporter_id', userId)
-    .eq('report_type', 'card')
-    .in('target_id', cardIds);
-
-  if (error) throw error;
-
-  const hiddenIds = new Set((reports || []).map((r) => r.target_id));
-  if (hiddenIds.size === 0) return rows;
-
-  return rows.filter((r) => !hiddenIds.has(r.card_id));
-};
-
-
-
 /**
  * One page of a deck's (or a chapter's) cards from the list_cards RPC. Reported
  * cards, the learned / unlearned / fav filter and the search run in SQL before
@@ -95,24 +74,6 @@ export const getCardsByDeck = async (deckId, page = 0, pageSize = PAGE_SIZE, sor
   if (!cacheable) return fetchPage();
   // RAM only: card lists can be large, they don't go to disk.
   return cachedQuery(cacheKey, fetchPage, { staleTime: STALE.SHARED, force: forceRefresh, persist: false });
-};
-
-/**
- * Bir destedeki tüm kartları (liste + detay alanlarıyla) döndürür.
- * DeckDetailScreen gibi ekranlarda tek seferde tüm kartları göstermek için kullanılır.
- * @param {string} deckId - Deste id
- * @returns {Promise<Array>} Kart listesi (id, question, answer, image, example, note, created_at)
- */
-export const getAllCardsForDeck = async (deckId, userId = null) => {
-  const { data, error } = await supabase
-    .from('cards')
-    .select('id, question, answer, image, example, note, created_at')
-    .eq('deck_id', deckId)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  const cards = data || [];
-  if (!userId) return cards;
-  return filterReportedCardsForUser(cards, userId);
 };
 
 /**
@@ -211,25 +172,6 @@ export const getChapterProgressCounts = async (userId, deckId, chapterId) => {
   if (typeof chapterId === 'undefined') return progressCountsRpc(deckId, 'deck');
   if (chapterId === null) return progressCountsRpc(deckId, 'unassigned');
   return progressCountsRpc(deckId, 'chapter', chapterId);
-};
-
-export const ensureUserCardProgress = async (_deckId, _userId) => {
-  // Artık 'new' status'unda progress satırı oluşturmuyoruz.
-  // Öğrenilecek kartlar = progress kaydı olmayan + (status 'learning' ve next_review <= now).
-  // Progress kaydı, kullanıcı ilk swipe/skip yaptığında insert ediliyor.
-};
-
-export const getCardsForLearning = async (deckId, userId) => {
-  const { data, error } = await supabase
-    .from('user_card_progress')
-    .select('card_id, status, next_review, cards!inner(question, answer, image, example, note)')
-    .eq('user_id', userId)
-    .neq('status', 'learned')
-    .lte('next_review', new Date().toISOString())
-    .eq('cards.deck_id', deckId);
-
-  if (error) throw error;
-  return data.sort(() => Math.random() - 0.5);
 };
 
 export const createCard = async (deckId, cardData) => {
@@ -393,36 +335,7 @@ export const getCardProgress = async (userId, cardId) => {
   return data || null;
 };
 
-export const upsertCardProgress = async (userId, cardId, status, nextReview) => {
-  const { error } = await supabase
-    .from('user_card_progress')
-    .upsert({
-      user_id: userId,
-      card_id: cardId,
-      status,
-      next_review: nextReview,
-    }, { onConflict: 'user_id,card_id' });
-  if (error) throw error;
-};
-
-export const getCardsToLearn = async (deckId, userId, chapterId = null, unassignedOnly = false, limit = 30, offset = 0) => {
-  const { data, error } = await supabase.rpc('get_cards_to_learn', {
-    p_deck_id: deckId,
-    p_user_id: userId,
-    p_chapter_id: chapterId,
-    p_unassigned_only: unassignedOnly,
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  let rows = data || [];
-  if (userId) {
-    rows = await filterReportedLearningRowsForUser(rows, userId);
-  }
-  return rows;
-};
-
-export const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
+const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
   const { data, error } = await supabase.rpc('swipe_session_start', {
     p_deck_id: deckId,
     p_chapter_id: chapterId,
@@ -432,7 +345,7 @@ export const startSwipeSession = async ({ deckId, chapterId = null, unassignedOn
   return typeof data === 'string' ? data : data?.session_id;
 };
 
-export const getSwipeSessionQueueCount = async (sessionId) => {
+const getSwipeSessionQueueCount = async (sessionId) => {
   if (!sessionId) return 0;
   const { count, error } = await supabase
     .from('swipe_session_queue')
@@ -578,14 +491,6 @@ export const endSwipeSession = async ({ sessionId }) => {
   });
   if (error) throw error;
   return data;
-};
-
-export const batchUpsertProgress = async (progressItems) => {
-  if (!progressItems || progressItems.length === 0) return;
-  const { error } = await supabase
-    .from('user_card_progress')
-    .upsert(progressItems, { onConflict: 'user_id,card_id' });
-  if (error) throw error;
 };
 
 // Deck totals (learned / learning / new) are cached (RAM + disk), so DeckDetail

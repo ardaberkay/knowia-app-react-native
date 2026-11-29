@@ -1,5 +1,12 @@
-import React, {
-  memo, startTransition, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
 } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';

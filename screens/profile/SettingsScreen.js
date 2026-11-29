@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Switch, Alert, Linking } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,15 +14,7 @@ import LanguageSelector from '../../components/modals/LanguageSelector';
 import { ProfileMenuCard } from './ProfileScreen';
 import { fontSizes, fonts } from '../../theme/typography';
 import { ICONS } from '../../theme/icons';
-
-const LANGUAGE_NAMES = {
-  tr: 'Türkçe',
-  en: 'English',
-  es: 'Spanish',
-  fr: 'French',
-  pt: 'Portuguese',
-  de: 'German',
-};
+import { appLanguageName } from '../../lib/i18n';
 
 /**
  * Profile › Settings: language, haptics, notifications.
@@ -50,7 +42,7 @@ export default function SettingsScreen() {
     let active = true;
     Notifications.getPermissionsAsync().then(({ status }) => {
       if (active) setNotificationsEnabled(status === 'granted' && !!contextProfile?.notifications_enabled);
-    });
+    }).catch(() => { });
     return () => { active = false; };
   }, [contextProfile?.notifications_enabled]);
   const handleToggleNotifications = async (value) => {
@@ -95,7 +87,7 @@ export default function SettingsScreen() {
     // reminders follow the app language
     syncProfileLanguage(authUserId, lng);
   }, [i18n, authUserId]);
-  const languageName = LANGUAGE_NAMES[i18n.language] || '';
+  const languageName = appLanguageName(i18n.language);
 
   const switchProps = (value) => ({
     trackColor: { false: '#ccc', true: '#5AA3F0' },

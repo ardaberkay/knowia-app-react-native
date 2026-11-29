@@ -495,13 +495,6 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   // Fade efekti için stiller
-  fadeTextContainer: {
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  fadeText: {
-    // Text stilleri buraya gelecek
-  },
   maskedView: {
     // flex: 1 kaldırıldı
   },

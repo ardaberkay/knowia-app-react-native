@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Keyboard } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Keyboard } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormScrollView from '../../components/layout/FormScrollView';
 import {
