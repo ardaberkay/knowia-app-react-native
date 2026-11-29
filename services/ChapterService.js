@@ -99,32 +99,9 @@ export async function deleteChapter(chapterId, deckId = null, userId = null) {
  * @param {string} deckId
  */
 export async function reorderChapterOrdinals(deckId) {
-  // Get all chapters ordered by current ordinal
-  const { data: chapters, error: fetchError } = await supabase
-    .from('chapters')
-    .select('id, ordinal')
-    .eq('deck_id', deckId)
-    .order('ordinal', { ascending: true })
-    .order('created_at', { ascending: true });
-  
-  if (fetchError) throw fetchError;
-  if (!chapters || chapters.length === 0) return;
-  
-  // Update ordinals sequentially (1, 2, 3, ...)
-  const updates = chapters.map((chapter, index) => ({
-    id: chapter.id,
-    ordinal: index + 1,
-  }));
-  
-  // Batch update all chapters
-  for (const update of updates) {
-    const { error } = await supabase
-      .from('chapters')
-      .update({ ordinal: update.ordinal })
-      .eq('id', update.id);
-    
-    if (error) throw error;
-  }
+  // One RPC renumbers them on the server (was one request per chapter).
+  const { error } = await supabase.rpc('reorder_chapter_ordinals', { p_deck_id: deckId });
+  if (error) throw error;
   await invalidateCache(`chapters_${deckId}`);
   return true;
 }
