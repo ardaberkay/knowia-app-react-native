@@ -54,12 +54,13 @@ export function withTabBarInset(Screen) {
 // on device the probe came back without the tab bar (content ended up behind
 // it), so tab screens never get less than this plus the system inset.
 const IOS_TAB_BAR_HEIGHT = 49;
+const ANDROID_TAB_BAR_HEIGHT = 80; // Material 3 NavigationBar, başlangıç değeri
 
 export function useListBottomInset(extra = 0, { automaticInsets = false } = {}) {
   const tabInset = useContext(TabBarInsetContext);
   const insets = useSafeAreaInsets();
   const inTabs = tabInset !== undefined;
-  const tabFloor = Platform.OS === 'ios' ? insets.bottom + IOS_TAB_BAR_HEIGHT : 0;
+  const tabFloor = Platform.OS === 'ios' ? insets.bottom + IOS_TAB_BAR_HEIGHT : ANDROID_TAB_BAR_HEIGHT;
   const bottom = inTabs ? Math.max(tabInset ?? insets.bottom, tabFloor) : insets.bottom;
   const systemAdded = !inTabs && automaticInsets && Platform.OS === 'ios' ? insets.bottom : 0;
   return Math.max(0, bottom - systemAdded) + spacing.xl + extra;

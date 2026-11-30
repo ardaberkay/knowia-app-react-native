@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react';
-import { Text as RNText, TextInput as RNTextInput, StyleSheet } from 'react-native';
+import { Text as RNText, TextInput as RNTextInput, StyleSheet, Platform } from 'react-native';
 import { fonts } from '../../theme/typography';
 import i18n from '../../lib/i18n';
 
@@ -9,12 +9,15 @@ import i18n from '../../lib/i18n';
 // so the cap has to live in a wrapper.) Import Text / TextInput from here
 // instead of 'react-native'. For Animated.Text / Reanimated.Text, pass
 // maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} explicitly.
-export const MAX_FONT_SIZE_MULTIPLIER = 1.2;
+export const MAX_FONT_SIZE_MULTIPLIER = 1.1;
 
 // Text without a font of its own uses Inter instead of the system font.
 // Only the outermost Text gets it: nested Text inherits from its parent, and a
 // base font there would override the parent's weight.
-const BASE_STYLE = { fontFamily: fonts.regular };
+const BASE_STYLE = {
+  fontFamily: fonts.regular,
+  ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
+};
 const InsideText = createContext(false);
 
 // textTransform: 'uppercase' ignores the language: in Turkish "i" became "I"
