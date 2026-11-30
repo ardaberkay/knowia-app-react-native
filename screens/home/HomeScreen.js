@@ -44,7 +44,7 @@ function getCategoryIcon(category) {
     case 'communityDecks': return ICONS.community;
     default: return ICONS.deck;
   }
-}
+} 
 
 // Scale animasyonlu kart bileşeni
 const AnimatedPressable = ({ onPress, children, style }) => {
