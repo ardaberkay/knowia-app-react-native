@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia does not record audio. This permission is never requested."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

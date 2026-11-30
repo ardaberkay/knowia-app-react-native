@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia ses kaydı yapmaz. Bu izin hiçbir zaman istenmez."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}
