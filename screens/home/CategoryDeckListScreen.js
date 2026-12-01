@@ -367,7 +367,7 @@ export default function CategoryDeckListScreen({ route }) {
                     fontSize: heroDimensions.titleFontSize,
                     marginBottom: heroDimensions.titleMarginBottom,
                   }
-                ]}>
+                ]} numberOfLines={1} adjustsFontSizeToFit>
                   {screenTitle}
                 </Text>
                 <Text style={[
