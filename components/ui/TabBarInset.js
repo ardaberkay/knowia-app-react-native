@@ -1,9 +1,12 @@
-import { createContext, useContext, useState } from 'react';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useHeaderHeight, getDefaultHeaderHeight } from '@react-navigation/elements';
-import { SafeAreaView } from 'react-native-screens/experimental';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { spacing } from '../../theme/layout';
+import { createContext, useContext, useState } from "react";
+import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import {
+  useHeaderHeight,
+  getDefaultHeaderHeight,
+} from "@react-navigation/elements";
+import { SafeAreaView } from "react-native-screens/experimental";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { spacing } from "../../theme/layout";
 
 // The native tab bar (iOS UITabBar / Android BottomNavigationView) floats over
 // the tab screens, but it doesn't report its height to JS. react-native-screens'
@@ -15,7 +18,7 @@ const TabBarInsetContext = createContext(undefined);
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  probe: { position: 'absolute', left: 0, right: 0, bottom: 0, flex: 0 },
+  probe: { position: "absolute", left: 0, right: 0, bottom: 0, flex: 0 },
 });
 
 export function withTabBarInset(Screen) {
@@ -35,7 +38,7 @@ export function withTabBarInset(Screen) {
       </TabBarInsetContext.Provider>
     );
   }
-  TabScreen.displayName = `withTabBarInset(${Screen.displayName || Screen.name || 'Screen'})`;
+  TabScreen.displayName = `withTabBarInset(${Screen.displayName || Screen.name || "Screen"})`;
   return TabScreen;
 }
 
@@ -50,15 +53,30 @@ export function withTabBarInset(Screen) {
 // on device the probe came back without the tab bar (content ended up behind
 // it), so tab screens never get less than this plus the system inset.
 const IOS_TAB_BAR_HEIGHT = 49;
+const ANDROID_TAB_BAR_HEIGHT = 80; // Material 3 bottom navigation
+const TAB_EXTRA = 12;
 
-export function useListBottomInset(extra = 0, { automaticInsets = false } = {}) {
+export function useListBottomInset(
+  extra = 0,
+  { automaticInsets = false } = {},
+) {
   const tabInset = useContext(TabBarInsetContext);
   const insets = useSafeAreaInsets();
   const inTabs = tabInset !== undefined;
-  const tabFloor = Platform.OS === 'ios' ? insets.bottom + IOS_TAB_BAR_HEIGHT : 0;
-  const bottom = inTabs ? Math.max(tabInset ?? insets.bottom, tabFloor) : insets.bottom;
-  const systemAdded = !inTabs && automaticInsets && Platform.OS === 'ios' ? insets.bottom : 0;
-  return Math.max(0, bottom - systemAdded) + spacing.xl + extra;
+  const tabFloor =
+    insets.bottom +
+    (Platform.OS === "ios" ? IOS_TAB_BAR_HEIGHT : ANDROID_TAB_BAR_HEIGHT);
+  const bottom = inTabs
+    ? Math.max(tabInset ?? insets.bottom, tabFloor)
+    : insets.bottom;
+  const systemAdded =
+    !inTabs && automaticInsets && Platform.OS === "ios" ? insets.bottom : 0;
+  return (
+    Math.max(0, bottom - systemAdded) +
+    spacing.xl +
+    extra +
+    (inTabs ? TAB_EXTRA : 0)
+  );
 }
 
 // Header height that is right on the first frame. useHeaderHeight starts from

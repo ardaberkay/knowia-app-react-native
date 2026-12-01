@@ -139,7 +139,7 @@ export default function LoginScreen({ navigation }) {
               <PhosphorIcon icon={ICONS.email} size={22} color={emailError ? (colors.error || '#FF3B30') : colors.muted} /></View>
             <TextInput
               ref={emailInputRef}
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('login.emailPlaceholder', 'E-posta')}
               placeholderTextColor={colors.muted}
               value={email}
@@ -159,7 +159,7 @@ export default function LoginScreen({ navigation }) {
               <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} /></View>
             <TextInput
               ref={passwordInputRef}
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('login.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}

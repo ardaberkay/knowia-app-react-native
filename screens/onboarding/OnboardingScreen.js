@@ -402,7 +402,7 @@ export default function OnboardingScreen() {
           ))}
         </View>
         <CreateButton
-          onPress={() => (isLast ? finish('register') : goTo(page + 1))}
+          onPress={() => (isLast ? finish('login') : goTo(page + 1))}
           text={isLast ? t('onboarding.start', 'Hemen Başla') : t('onboarding.next', 'İleri')}
           style={styles.primary}
         />

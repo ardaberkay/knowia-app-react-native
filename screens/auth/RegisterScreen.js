@@ -99,7 +99,7 @@ export default function RegisterScreen({ navigation }) {
               <PhosphorIcon icon={ICONS.email} size={22} color={colors.muted} />
             </View>
             <TextInput
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('register.emailPlaceholder', 'Email')}
               placeholderTextColor={colors.muted}
               value={email}
@@ -117,7 +117,7 @@ export default function RegisterScreen({ navigation }) {
             </View>
             <TextInput
               ref={passwordInputRef}
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('register.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}
