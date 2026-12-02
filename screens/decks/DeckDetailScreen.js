@@ -1643,9 +1643,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: HERO_ICON_SIZE,
     height: HERO_ICON_SIZE,
-    right: -HERO_ICON_SIZE * 0.47,
+    right: -HERO_ICON_SIZE * 0.6,
     top: '50%',
-    marginTop: -HERO_ICON_SIZE / 2 + 36,
+    marginTop: -HERO_ICON_SIZE / 2 + 30,
   },
   heroDecorCircle: {
     position: 'absolute',

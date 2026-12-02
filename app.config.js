@@ -4,7 +4,7 @@ export default {
     name: "Knowia",
     slug: "knowia",
     backgroundColor: "#FF8D1A",
-    version: "1.3.0",
+    version: "1.3.1",
     owner: "imati",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
@@ -51,6 +51,9 @@ export default {
         backgroundColor: "#FF8D1A",
       },
       package: "com.arda.knowia",
+      runtimeVersion: {
+        policy: "appVersion",
+      },
       googleServicesFile:
         process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
       permissions: ["android.permission.DETECT_SCREEN_CAPTURE"],
