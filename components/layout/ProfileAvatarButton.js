@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, Pressable, Platform } from 'react-native'; // TouchableOpacity'yi Pressable ile değiştirdik
+import { StyleSheet, Pressable, Platform } from 'react-native'; // TouchableOpacity'yi Pressable ile değiştirdik
+import { Image } from '../ui/AppImage';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { useProfile } from '../../contexts/ProfileContext';
-import { scale, moderateScale } from '../../lib/scaling';
 import { triggerHaptic } from '../../lib/hapticManager';
 
 // Pressable bileşenini animasyonlu hale getiriyoruz
@@ -33,7 +33,7 @@ function ProfileAvatarButton({ compact = false }) {
 
   // URI objesi her render'da yenilenirse Image gereksiz yeniden decode edebilir; uri + cache sabit tutulur.
   const imageSource = useMemo(() => {
-    if (!profile?.image_url) return require('../../assets/avatar_default.webp');
+    if (!profile?.image_url) return require('../../assets/images/avatar_default.webp');
     const uri = profile.image_url;
     if (Platform.OS === 'android') {
       return { uri, cache: 'force-cache' };
@@ -66,33 +66,33 @@ function ProfileAvatarButton({ compact = false }) {
 
 const styles = StyleSheet.create({
   profileAvatarButton: {
-    width: scale(47),
-    height: scale(47),
-    borderRadius: moderateScale(22),
+    width: 47,
+    height: 47,
+    borderRadius: 22,
     overflow: 'hidden',
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
   profileAvatar: {
-    width: scale(47),
-    height: scale(47),
-    borderRadius: moderateScale(22),
+    width: 47,
+    height: 47,
+    borderRadius: 22,
     resizeMode: 'cover',
     backgroundColor: 'transparent',
   },
   profileAvatarButtonCompact: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: moderateScale(22),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
   profileAvatarCompact: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: moderateScale(22),
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     resizeMode: 'cover',
     backgroundColor: 'transparent',
   },

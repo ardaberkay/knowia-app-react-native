@@ -1,45 +1,87 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+} from "react";
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
-  FlatList,
+  Animated,
   RefreshControl,
-  Image,
   ActivityIndicator,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Iconify } from 'react-native-iconify';
-import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
-import { useTranslation } from 'react-i18next';
-import {
-  scale,
-  moderateScale,
-  verticalScale,
   useWindowDimensions,
-  getIsTablet,
-} from '../../lib/scaling';
-import { triggerHaptic } from '../../lib/hapticManager';
-import CommunityDeckCard from '../ui/CommunityDeckCard';
-import Svg, { Path } from 'react-native-svg';
+} from "react-native";
+import { Image } from "../ui/AppImage";
+import { Text } from "../ui/AppText";
+import { LinearGradient } from "expo-linear-gradient";
+import { useTheme } from "../../theme/theme";
+import { typography, fontSizes, fonts } from "../../theme/typography";
+import { useTranslation } from "react-i18next";
+import i18n from "i18next";
+import { triggerHaptic } from "../../lib/hapticManager";
+import CommunityDeckCard from "../ui/CommunityDeckCard";
+import { getCategoryColors } from "../../theme/colors";
+import { getCategoryIcon, ICONS } from "../../theme/icons";
+import PhosphorIcon from "../ui/PhosphorIcon";
+import { ListEmptyState } from "../skeleton/DeckSkeleton";
 
-const getInProgressGradient = (percent) => {
-  if (percent >= 75) {
-    return ['#FFCC70', '#FF7505', '#D74400'];
-  }
-
-  if (percent >= 50) {
-    return ['#FFC888', '#FB7A0E', '#E0500A'];
-  }
-
-  if (percent >= 25) {
-    return ['#FFC2A0', '#F28E2C', '#D45E16'];
-  }
-
-  return ['#FFB890', '#EA8F48', '#C66E30'];
+// Grid deck cards keep a fixed portrait ratio instead of a share of the screen
+// height, so they never turn square on short phones or wide on tablets.
+// 1.32 matches the original look on the reference phone (≈187×247).
+const GRID_PADDING_HORIZONTAL = 12;
+const GRID_CARD_GAP = 12;
+const GRID_CARD_ASPECT_RATIO = 1.32;
+export const useDeckGridCardHeight = () => {
+  const { width } = useWindowDimensions();
+  return useMemo(() => {
+    const cardWidth = (width - GRID_PADDING_HORIZONTAL * 2 - GRID_CARD_GAP) / 2;
+    return cardWidth * GRID_CARD_ASPECT_RATIO;
+  }, [width]);
 };
+
+// Progress chip: a soft orange in the bar's own hue while in progress; the
+// deep orange + ✓ at 100 %.
+const PROGRESS_CHIP_GRADIENT = ["#FFCC70", "#FF7505", "#D74400"];
+const PROGRESS_CHIP_SOFT = ["#FFB466", "#FF9A3D", "#F7852A"];
+
+// 1234 → "1,2B" (TR) / "1.2K": the corner badge and the counts pill keep a fixed size.
+const compactCount = (value, lang) => {
+  const n = Number(value) || 0;
+  if (n < 1000) return String(n);
+  const short = (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, "");
+  return lang?.startsWith("tr") ? `${short.replace(".", ",")}B` : `${short}K`;
+};
+
+// Frosted look shared by the counts pill and the ranking circle.
+const FROSTED = {
+  backgroundColor: "rgba(255, 255, 255, 0.22)",
+  borderColor: "rgba(255, 255, 255, 0.35)",
+};
+
+// Badge in the card's top-right corner showing what Discover sorts by.
+// Returns { icon, value } or null (counts of 0 show no badge).
+function getRankingBadge(mode, deck) {
+  if (!mode) return null;
+  if (mode === true || mode === "trend") {
+    return {
+      icon: ICONS.trending,
+      value: Math.max(1, Math.round(Number(deck?.popularity_score) || 0)),
+    };
+  }
+  const count =
+    Number(
+      mode === "likes" ? deck?.favorite_count : deck?.unique_started_count,
+    ) || 0;
+  if (count <= 0) return null;
+  return {
+    icon: mode === "likes" ? ICONS.favorite : ICONS.community,
+    value: count,
+  };
+}
 
 const DeckCard = React.memo(
   ({
@@ -48,7 +90,7 @@ const DeckCard = React.memo(
     onToggleFavorite,
     isInitiallyFavorite,
     colors,
-    variant = 'favorite',
+    variant = "favorite",
     gradientColors,
     categoryIcon,
     cardStyle,
@@ -56,79 +98,58 @@ const DeckCard = React.memo(
     marginStyle,
     iconDimensions,
     showPopularityBadge = false,
-    onDeleteDeck,
   }) => {
-    const [localFavorite, setLocalFavorite] = useState(
-      isInitiallyFavorite
-    );
+    const [localFavorite, setLocalFavorite] = useState(isInitiallyFavorite);
+
+    // showPopularityBadge: true / 'trend' = popularity score, 'likes' =
+    // favourite count, 'people' = how many people studied it.
+    const badge = getRankingBadge(showPopularityBadge, deck);
 
     const progressValue = Math.max(
       0,
-      Math.min(
-        1,
-        Number(deck?.deckProgress?.progress || 0)
-      )
+      Math.min(1, Number(deck?.deckProgress?.progress || 0)),
     );
 
-    const progressPercent = Math.round(
-      progressValue * 100
-    );
+    const progressPercent = Math.round(progressValue * 100);
 
-    const isProgressCompleted =
-      progressPercent >= 100;
-    const chapterCount = deck.chapter_count || 0;
-    const isProgressNearComplete =
-      progressPercent >= 75 &&
-      progressPercent < 100;
+    const isProgressCompleted = progressPercent >= 100;
 
-    const progressChipOverlap = scale(11);
+    const progressChipOverlap = 11;
 
-    const progressFillMinWidth =
-      progressPercent > 0 ? scale(4) : 0;
-
-    const inProgressGradient =
-      getInProgressGradient(progressPercent);
+    const progressFillMinWidth = progressPercent > 0 ? 4 : 0;
 
     useEffect(() => {
       setLocalFavorite(isInitiallyFavorite);
     }, [isInitiallyFavorite]);
 
+    const handlePress = () => onPress(deck);
+
     const handleFavoritePress = () => {
-      triggerHaptic('medium');
+      triggerHaptic("medium");
 
       setLocalFavorite((prev) => !prev);
 
       onToggleFavorite(deck.id);
     };
 
-    const handleDeletePress = () => {
-      triggerHaptic('medium');
-
-      if (onDeleteDeck) {
-        onDeleteDeck(deck.id);
-      }
-    };
-
-    const renderDeckText = (text) => {
+    // alone (no to_name) the name may always take 2 lines
+    const renderDeckText = (text, alone = false) => {
       if (!text) {
         return null;
       }
 
-      const isSingleWord =
-        !text.trim().includes(' ');
+      const isSingleWord = !text.trim().includes(" ");
 
-      if (isSingleWord) {
+      if (isSingleWord && !alone) {
         return (
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
             style={[
-              typography.styles.body,
+              typography.styles.headline,
               {
                 color: colors.headText,
-                fontSize: moderateScale(16),
-                fontWeight: '800',
-                textAlign: 'center',
+                textAlign: "center",
               },
             ]}
           >
@@ -143,13 +164,11 @@ const DeckCard = React.memo(
           ellipsizeMode="tail"
           textBreakStrategy="simple"
           style={[
-            typography.styles.body,
+            typography.styles.headline,
             {
               color: colors.headText,
-              fontSize: moderateScale(16),
-              fontWeight: '800',
-              textAlign: 'center',
-              width: '100%',
+              textAlign: "center",
+              width: "100%",
             },
           ]}
         >
@@ -159,75 +178,42 @@ const DeckCard = React.memo(
     };
 
     const renderCardCountBadge = () => {
-      if (variant === 'myDecks') {
+      if (variant === "myDecks") {
+        // fixed-size pill, top centre: cards | chapters
         return (
-          <View style={styles.myDecksBadge}>
-            <Svg
-              width={scale(165)}
-              height={verticalScale(36)}
-              viewBox="0 0 165 36"
-              style={StyleSheet.absoluteFill}
-            >
-              <Path
-                d="
-              M 0 0
-              H 165
-              C 162 11, 153 23, 140 31
-              C 136 34, 131 35, 124 35
-              H 41
-              C 34 35, 29 34, 25 31
-              C 12 23, 3 11, 0 0
-              Z
-            "
-                fill="#FF8D1A"
-              />
-            </Svg>
-            <View style={styles.myDecksBadgeContent}>
-              <Iconify
-                icon="ri:stack-fill"
-                size={moderateScale(16)}
-                color="#fff"
-                style={{ marginRight: scale(3) }}
-              />
-
-              <Text style={styles.myDecksBadgeText}>
-                {deck.card_count || 0}
+          <View style={styles.countsPill}>
+            <View style={styles.countsHalf}>
+              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" />
+              <Text style={styles.countsText}>
+                {compactCount(deck.card_count, i18n.language)}
               </Text>
-
-              <View style={styles.myDecksDivider} />
-
-              <Iconify
-                icon="streamline-flex:module-puzzle-2"
-                size={moderateScale(16)}
-                color="#fff"
-                style={{ marginRight: scale(3) }}
-              />
-
-              <Text style={styles.myDecksBadgeText}>
-                {deck.chapter_count || 0}
+            </View>
+            <View style={styles.countsDivider} />
+            <View style={styles.countsHalf}>
+              <PhosphorIcon icon={ICONS.chapter} size={14} color="#fff" />
+              <Text style={styles.countsText}>
+                {compactCount(deck.chapter_count, i18n.language)}
               </Text>
             </View>
           </View>
         );
       }
-      // NORMAL DECKLER — mevcut yapın aynen
       return (
         <View style={styles.deckCountBadge}>
           <View style={styles.cardCountContent}>
-            <Iconify
-              icon="ri:stack-fill"
-              size={moderateScale(18)}
+            <PhosphorIcon
+              icon={ICONS.stack}
+              size={18}
               color="#fff"
-              style={{ marginRight: scale(3) }}
+              style={{ marginRight: 3 }}
             />
 
             <Text
               style={[
-                typography.styles.body,
+                typography.styles.subhead,
                 {
-                  color: '#fff',
-                  fontWeight: 'bold',
-                  fontSize: moderateScale(16),
+                  color: "#fff",
+                  fontFamily: fonts.semibold,
                 },
               ]}
             >
@@ -239,63 +225,33 @@ const DeckCard = React.memo(
     };
 
     const renderProgressBadge = () => (
-      <View
-        style={[
-          styles.deckCountBadge,
-          styles.progressBottomBadge,
-        ]}
-      >
+      <View style={[styles.deckCountBadge, styles.progressBottomBadge]}>
         <View
           style={[
             styles.progressPercentChip,
-            isProgressNearComplete &&
-            styles.progressPercentChipNearComplete,
-            isProgressCompleted &&
-            styles.progressPercentChipCompleted,
+            isProgressCompleted && styles.progressPercentChipCompleted,
           ]}
         >
           <LinearGradient
             colors={
-              isProgressCompleted
-                ? [
-                  '#FFCC70',
-                  '#FF7505',
-                  '#D74400',
-                ]
-                : inProgressGradient
+              isProgressCompleted ? PROGRESS_CHIP_GRADIENT : PROGRESS_CHIP_SOFT
             }
             locations={[0, 0.45, 1]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={
-              styles.progressPercentChipGradient
-            }
+            style={styles.progressPercentChipGradient}
           />
 
-          <View
-            style={styles.progressPercentChipInner}
-          >
+          <View style={styles.progressPercentChipInner}>
             {isProgressCompleted ? (
-              <Iconify
-                icon="streamline:check-solid"
-                size={moderateScale(16)}
-                color="#FFFFFF"
-              />
+              <PhosphorIcon icon={ICONS.check} size={16} color="#FFFFFF" />
             ) : (
               <>
-                <Text
-                  style={
-                    styles.progressPercentChipNumber
-                  }
-                >
+                <Text style={styles.progressPercentChipNumber}>
                   {progressPercent}
                 </Text>
 
-                <Text
-                  style={styles.progressPercentSign}
-                >
-                  %
-                </Text>
+                <Text style={styles.progressPercentSign}>%</Text>
               </>
             )}
           </View>
@@ -308,14 +264,11 @@ const DeckCard = React.memo(
             }}
           />
 
-          <View
-            style={styles.progressBottomTrack}
-          >
+          <View style={styles.progressBottomTrack}>
             <View
               style={[
                 styles.progressBottomFill,
-                isProgressCompleted &&
-                styles.progressBottomFillCompleted,
+                isProgressCompleted && styles.progressBottomFillCompleted,
                 {
                   width: `${progressPercent}%`,
                   minWidth: progressFillMinWidth,
@@ -326,30 +279,21 @@ const DeckCard = React.memo(
         </View>
       </View>
     );
-    const showProfile =
-      variant === 'inProgress' ||
-      variant === 'favorite';
+    const showProfile = variant === "inProgress" || variant === "favorite";
 
-    const showProgress =
-      variant === 'inProgress' ||
-      variant === 'myDecks';
+    const showProgress = variant === "inProgress" || variant === "myDecks";
 
-    const showCardCount =
-      variant === 'myDecks' ||
-      variant === 'favorite';
-
-    const showDelete =
-      variant === 'myDecks';
+    const showCardCount = variant === "myDecks" || variant === "favorite";
 
     const cardCountPositionStyle =
-      variant === 'myDecks'
+      variant === "myDecks"
         ? styles.cardCountTopLeft
         : styles.cardCountBottomLeft;
 
     return (
       <TouchableOpacity
         activeOpacity={0.93}
-        onPress={onPress}
+        onPress={handlePress}
         style={[
           cardStyle,
           {
@@ -369,16 +313,13 @@ const DeckCard = React.memo(
             style={[
               styles.backgroundCategoryIcon,
               {
-                left:
-                  iconDimensions.verticalIconLeft,
+                left: iconDimensions.verticalIconLeft,
               },
             ]}
           >
-            <Iconify
+            <PhosphorIcon
               icon={categoryIcon}
-              size={
-                iconDimensions.verticalIconSize
-              }
+              size={iconDimensions.verticalIconSize}
               color="rgba(0, 0, 0, 0.1)"
               style={styles.categoryIconStyle}
             />
@@ -386,107 +327,58 @@ const DeckCard = React.memo(
 
           {/* Profile */}
           {showProfile && (
-            <View
-              style={styles.deckProfileRow}
-            >
+            <View style={styles.deckProfileRow}>
               <Image
                 source={
                   deck.is_admin_created
-                    ? require('../../assets/app_icon.png')
+                    ? require("../../assets/images/app_icon.png")
                     : deck.profiles?.image_url
                       ? {
-                        uri: deck.profiles
-                          .image_url,
-                      }
-                      : require('../../assets/avatar_default.webp')
+                          uri: deck.profiles.image_url,
+                        }
+                      : require("../../assets/images/avatar_default.webp")
                 }
-                style={
-                  styles.deckProfileAvatar
-                }
+                style={styles.deckProfileAvatar}
               />
 
               <View
                 style={{
                   flex: 1,
-                  marginRight: scale(4),
-                  paddingRight: showPopularityBadge ? scale(30) : 0,
+                  marginRight: 4,
+                  paddingRight: badge ? 40 : 0,
                 }}
               >
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
-                  style={[
-                    typography.styles.body,
-                    styles.deckProfileUsername,
-                  ]}
+                  style={styles.deckProfileUsername}
                 >
-                  {deck.profiles?.username ||
-                    'Kullanıcı'}
+                  {deck.profiles?.username || "Kullanıcı"}
                 </Text>
               </View>
             </View>
           )}
 
-          {/* Delete */}
-          {showDelete &&
-            onDeleteDeck && (
-              <TouchableOpacity
-                style={[
-                  styles.deckDeleteButton,
-                  {
-                    backgroundColor:
-                      colors.iconBackground,
-                  },
-                ]}
-                onPress={
-                  handleDeletePress
-                }
-                activeOpacity={0.7}
-              >
-                <Iconify
-                  icon="mdi:garbage"
-                  size={moderateScale(21)}
-                  color="#E74C3C"
-                />
-              </TouchableOpacity>
-            )}
-
-          {/* Popularity */}
-          {showPopularityBadge && (
-            <View style={styles.popularityBadge}>
-              <Iconify
-                icon="mdi:fire"
-                size={moderateScale(14)}
-                color="#fff"
-              />
-
-              <Text style={styles.popularityBadgeText}>
-                {Math.max(
-                  1,
-                  Math.round(Number(deck?.popularity_score) || 0)
-                )}
+          {/* Ranking badge: fixed 40 circle in the top-right (what the list is
+              sorted by: trend / people / likes icon + the number). */}
+          {badge && (
+            <View style={styles.cornerBadge} pointerEvents="none">
+              <PhosphorIcon icon={badge.icon} size={12} color="#fff" />
+              <Text style={styles.cornerBadgeText}>
+                {compactCount(badge.value, i18n.language)}
               </Text>
             </View>
           )}
           {/* Bottom Left - Progress */}
           {showProgress && (
-            <View
-              style={
-                styles.progressContainer
-              }
-            >
+            <View style={styles.progressContainer}>
               {renderProgressBadge()}
             </View>
           )}
 
           {/* Bottom Left - Card Count */}
           {showCardCount && (
-            <View
-              style={[
-                styles.cardCountContainer,
-                cardCountPositionStyle,
-              ]}
-            >
+            <View style={[styles.cardCountContainer, cardCountPositionStyle]}>
               {renderCardCountBadge()}
             </View>
           )}
@@ -496,69 +388,45 @@ const DeckCard = React.memo(
             style={[
               styles.favoriteButton,
               {
-                backgroundColor:
-                  colors.iconBackground,
+                backgroundColor: colors.iconBackground,
               },
             ]}
-            onPress={
-              handleFavoritePress
-            }
+            onPress={handleFavoritePress}
             activeOpacity={0.7}
           >
-            <Iconify
-              icon={
-                localFavorite
-                  ? 'solar:heart-bold'
-                  : 'solar:heart-broken'
-              }
-              size={moderateScale(21)}
-              color={
-                localFavorite
-                  ? '#F98A21'
-                  : colors.headText
-              }
+            <PhosphorIcon
+              icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+              size={20}
+              color={localFavorite ? "#F98A21" : colors.headText}
             />
           </TouchableOpacity>
 
-          {/* Deck Name */}
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-              width: '100%',
-              paddingHorizontal: scale(12),
-            }}
-          >
+          {/* Deck name: with a to_name the divider sits exactly in the middle
+              (name above it, to_name below), whatever their line counts. */}
+          <View style={styles.titleArea}>
             {deck.to_name ? (
               <>
-                {renderDeckText(deck.name)}
-
+                <View style={styles.titleHalfTop}>
+                  {renderDeckText(deck.name)}
+                </View>
                 <View
-                  style={{
-                    width: scale(60),
-                    height: moderateScale(2),
-                    backgroundColor:
-                      colors.divider,
-                    borderRadius:
-                      moderateScale(1),
-                    marginVertical:
-                      verticalScale(8),
-                  }}
+                  style={[
+                    styles.titleDivider,
+                    { backgroundColor: colors.divider },
+                  ]}
                 />
-
-                {renderDeckText(
-                  deck.to_name
-                )}
+                <View style={styles.titleHalfBottom}>
+                  {renderDeckText(deck.to_name)}
+                </View>
               </>
             ) : (
-              renderDeckText(deck.name)
+              renderDeckText(deck.name, true)
             )}
           </View>
         </LinearGradient>
       </TouchableOpacity>
     );
-  }
+  },
 );
 
 const DeckList = ({
@@ -566,129 +434,96 @@ const DeckList = ({
   favoriteDecks,
   onToggleFavorite,
   onPressDeck,
-  onDeleteDeck,
   ListHeaderComponent,
   refreshing = false,
   onRefresh,
   showPopularityBadge = false,
-  layoutMode = 'double',
-  cardVariant = 'favorite',
+  // 'double': 2-column grid of vertical cards; 'horizontal': wide cards, one per row
+  layoutMode = "double",
+  cardVariant = "favorite",
   loadingMore = false,
   contentPaddingTop = 0,
-  contentPaddingBottom = '10%',
+  contentPaddingBottom = "10%",
   progressViewOffset = 0,
   onScrollBeginDrag,
+  // Optional Animated.event (native driver), e.g. for a collapsing header.
+  onScroll,
   onEndReached,
+  renderLeadingItem = null,
+  // iOS: 'automatic' for a list under a see-through header (SCROLL_EDGE_HEADER).
+  contentInsetAdjustmentBehavior = "never",
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { height } = useWindowDimensions();
-  const isTablet = getIsTablet();
+  const DECK_CARD_VERTICAL_HEIGHT = useDeckGridCardHeight();
 
-  const deckCardDimensions =
-    useMemo(() => {
-      const verticalHeight = isTablet
-        ? height * 0.24
-        : height * 0.27;
+  const categoryIconDimensions = useMemo(() => {
+    const verticalIconSize = 150;
 
-      return {
-        verticalHeight,
-      };
-    }, [height, isTablet]);
+    const verticalIconLeft = -75;
 
-  const DECK_CARD_VERTICAL_HEIGHT =
-    deckCardDimensions.verticalHeight;
-
-  const categoryIconDimensions =
-    useMemo(() => {
-      const verticalIconSize = isTablet
-        ? scale(200)
-        : scale(150);
-
-      const verticalIconLeft = isTablet
-        ? -verticalIconSize / 2
-        : scale(-75);
-
-      return {
-        verticalIconSize,
-        verticalIconLeft,
-      };
-    }, [isTablet]);
+    return {
+      verticalIconSize,
+      verticalIconLeft,
+    };
+  }, []);
 
   const responsiveSpacing = useMemo(
     () => ({
-      cardMargin: scale(6),
-      listPaddingHorizontal: scale(12),
-      listPaddingVertical: verticalScale(5),
+      cardMargin: 6,
+      listPaddingHorizontal: 12,
+      listPaddingVertical: 5,
     }),
-    []
+    [],
+  );
+
+  // The screens pass new handler functions on every render; the cards get
+  // stable ones that call the latest, so a typed letter or a parent update
+  // doesn't redraw every memoised card on screen.
+  const handlersRef = useRef({ onPressDeck, onToggleFavorite });
+  useLayoutEffect(() => {
+    handlersRef.current = { onPressDeck, onToggleFavorite };
+  });
+  const pressDeck = useCallback(
+    (deck) => handlersRef.current.onPressDeck?.(deck),
+    [],
+  );
+  const toggleFavorite = useCallback(
+    (deckId) => handlersRef.current.onToggleFavorite?.(deckId),
+    [],
+  );
+
+  // Fixed style objects (a new one per render breaks the card's memo)
+  const marginStyles = useMemo(
+    () => ({
+      first: { marginRight: responsiveSpacing.cardMargin },
+      second: { marginLeft: responsiveSpacing.cardMargin },
+    }),
+    [responsiveSpacing],
   );
 
   const isFavorite = useCallback(
     (deck) =>
       deck.is_favorite === true ||
-      (Array.isArray(favoriteDecks) &&
-        favoriteDecks.includes(deck.id)),
-    [favoriteDecks]
-  );
-
-  const getCategoryColors = useCallback(
-    (sortOrder) => {
-      if (
-        colors.categoryColors &&
-        colors.categoryColors[sortOrder]
-      ) {
-        return colors.categoryColors[
-          sortOrder
-        ];
-      }
-
-      return ['#6F8EAD', '#3F5E78'];
-    },
-    [colors]
-  );
-
-  const getCategoryIcon = useCallback(
-    (sortOrder) => {
-      const icons = {
-        1: 'hugeicons:language-skill',
-        2: 'clarity:atom-solid',
-        3: 'mdi:math-compass',
-        4: 'game-icons:tied-scroll',
-        5: 'arcticons:world-geography-alt',
-        6: 'map:museum',
-        7: 'ic:outline-self-improvement',
-        8: 'streamline-ultimate:module-puzzle-2-bold',
-      };
-
-      return (
-        icons[sortOrder] ||
-        'hugeicons:language-skill'
-      );
-    },
-    []
+      (Array.isArray(favoriteDecks) && favoriteDecks.includes(deck.id)),
+    [favoriteDecks],
   );
 
   const rows = useMemo(() => {
-    if (
-      !Array.isArray(decks) ||
-      decks.length === 0
-    ) {
+    if (!Array.isArray(decks)) {
+      return [];
+    }
+
+    if (decks.length === 0 && !renderLeadingItem) {
       return [];
     }
 
     const prepareDeck = (deck) => ({
       ...deck,
 
-      gradientColors:
-        getCategoryColors(
-          deck.categories?.sort_order
-        ),
+      gradientColors: getCategoryColors(colors, deck.categories?.sort_order),
 
-      categoryIcon:
-        getCategoryIcon(
-          deck.categories?.sort_order
-        ),
+      categoryIcon: getCategoryIcon(deck.categories?.sort_order),
     });
 
     const builtRows = [];
@@ -696,66 +531,29 @@ const DeckList = ({
     /*
      * 2 - 2 - 2 - 2...
      */
-    if (layoutMode === 'double') {
-      for (
-        let i = 0;
-        i < decks.length;
-        i += 2
-      ) {
+    if (layoutMode === "double") {
+      // Optional leading cell (e.g. "create deck" card) occupies the first slot.
+      const cells = renderLeadingItem
+        ? [{ __leading: true, id: "__leading" }, ...decks.map(prepareDeck)]
+        : decks.map(prepareDeck);
+
+      for (let i = 0; i < cells.length; i += 2) {
         builtRows.push({
-          type: 'double',
-          items: decks
-            .slice(i, i + 2)
-            .map(prepareDeck),
+          type: "double",
+          items: cells.slice(i, i + 2),
         });
       }
 
       return builtRows;
     }
 
-    /*
-     * 2 - 3 - 2 - 3...
-     */
-    const pattern = [2, 3];
-
-    let currentIndex = 0;
-    let patternIndex = 0;
-
-    while (
-      currentIndex < decks.length
-    ) {
-      const rowSize =
-        pattern[
-        patternIndex %
-        pattern.length
-        ];
-
-      const rowItems = decks
-        .slice(
-          currentIndex,
-          currentIndex + rowSize
-        )
-        .map(prepareDeck);
-
-      builtRows.push({
-        type:
-          rowSize === 2
-            ? 'double'
-            : 'triple',
-        items: rowItems,
-      });
-
-      currentIndex += rowSize;
-      patternIndex += 1;
-    }
+    // 'horizontal': one wide card per row (community decks)
+    decks.forEach((deck) =>
+      builtRows.push({ type: "horizontal", items: [prepareDeck(deck)] }),
+    );
 
     return builtRows;
-  }, [
-    decks,
-    layoutMode,
-    getCategoryColors,
-    getCategoryIcon,
-  ]);
+  }, [decks, renderLeadingItem, layoutMode, colors]);
 
   const renderDoubleRow = useCallback(
     (row) => (
@@ -764,254 +562,160 @@ const DeckList = ({
           styles.deckList,
           styles.deckRow,
           {
-            paddingHorizontal:
-              responsiveSpacing.listPaddingHorizontal,
+            paddingHorizontal: responsiveSpacing.listPaddingHorizontal,
 
-            paddingVertical:
-              responsiveSpacing.listPaddingVertical,
+            paddingVertical: responsiveSpacing.listPaddingVertical,
           },
         ]}
       >
-        {row.items.map(
-          (deck, idx) => (
+        {row.items.map((deck, idx) =>
+          deck.__leading ? (
+            <React.Fragment key="__leading">
+              {/* Same cardStyle / height / margin rules as DeckCard so the
+                  leading cell is pixel-identical in size to deck cards. */}
+              {renderLeadingItem({
+                height: DECK_CARD_VERTICAL_HEIGHT,
+                style: [
+                  styles.deckCardVertical,
+                  { height: DECK_CARD_VERTICAL_HEIGHT },
+                  row.items.length === 1
+                    ? undefined
+                    : idx === 0
+                      ? { marginRight: responsiveSpacing.cardMargin }
+                      : { marginLeft: responsiveSpacing.cardMargin },
+                ],
+              })}
+            </React.Fragment>
+          ) : (
             <DeckCard
               key={`${deck.id}_${idx}`}
               deck={deck}
-              onPress={() =>
-                onPressDeck(deck)
-              }
-              onToggleFavorite={
-                onToggleFavorite
-              }
-              isInitiallyFavorite={
-                isFavorite(deck)
-              }
+              onPress={pressDeck}
+              onToggleFavorite={toggleFavorite}
+              isInitiallyFavorite={isFavorite(deck)}
               colors={colors}
               variant={cardVariant}
-              gradientColors={
-                deck.gradientColors
-              }
-              categoryIcon={
-                deck.categoryIcon
-              }
-              cardStyle={
-                styles.deckCardVertical
-              }
-              height={
-                DECK_CARD_VERTICAL_HEIGHT
-              }
+              gradientColors={deck.gradientColors}
+              categoryIcon={deck.categoryIcon}
+              cardStyle={styles.deckCardVertical}
+              height={DECK_CARD_VERTICAL_HEIGHT}
               marginStyle={
                 row.items.length === 1
                   ? undefined
                   : idx === 0
-                    ? {
-                      marginRight:
-                        responsiveSpacing.cardMargin,
-                    }
-                    : {
-                      marginLeft:
-                        responsiveSpacing.cardMargin,
-                    }
+                    ? marginStyles.first
+                    : marginStyles.second
               }
-              iconDimensions={
-                categoryIconDimensions
-              }
-              showPopularityBadge={
-                showPopularityBadge
-              }
-              onDeleteDeck={
-                onDeleteDeck
-              }
+              iconDimensions={categoryIconDimensions}
+              showPopularityBadge={showPopularityBadge}
             />
-          )
+          ),
         )}
 
         {row.items.length === 1 && (
           <View
             style={{
               flex: 1,
-              marginLeft:
-                responsiveSpacing.cardMargin,
+              marginLeft: responsiveSpacing.cardMargin,
             }}
           />
         )}
       </View>
     ),
     [
+      renderLeadingItem,
       responsiveSpacing,
-      onPressDeck,
-      onToggleFavorite,
+      marginStyles,
+      pressDeck,
+      toggleFavorite,
       isFavorite,
       colors,
       cardVariant,
       DECK_CARD_VERTICAL_HEIGHT,
       categoryIconDimensions,
       showPopularityBadge,
-      onDeleteDeck,
-    ]
+    ],
   );
 
-  const renderTripleRow = useCallback(
+  const renderHorizontalRow = useCallback(
     (row) => (
-      <View
-        style={styles.communityList}
-      >
+      <View style={styles.horizontalRow}>
         {row.items.map((deck) => (
           <CommunityDeckCard
             key={deck.id}
             deck={deck}
             colors={colors}
             typography={typography}
-            onPress={onPressDeck}
-            onToggleFavorite={
-              onToggleFavorite
-            }
+            onPress={pressDeck}
+            onToggleFavorite={toggleFavorite}
             isFavorite={isFavorite(deck)}
           />
         ))}
       </View>
     ),
-    [
-      colors,
-      onPressDeck,
-      onToggleFavorite,
-      isFavorite,
-    ]
+    [colors, pressDeck, toggleFavorite, isFavorite],
   );
 
-  const renderListItem =
-    useCallback(
-      ({ item: row }) => {
-        if (row.type === 'double') {
-          return renderDoubleRow(
-            row
-          );
-        }
+  const renderListItem = useCallback(
+    ({ item: row }) => {
+      if (row.type === "double") {
+        return renderDoubleRow(row);
+      }
 
-        if (row.type === 'triple') {
-          return renderTripleRow(
-            row
-          );
-        }
+      if (row.type === "horizontal") {
+        return renderHorizontalRow(row);
+      }
 
-        return null;
-      },
-      [
-        renderDoubleRow,
-        renderTripleRow,
-      ]
-    );
+      return null;
+    },
+    [renderDoubleRow, renderHorizontalRow],
+  );
 
   return (
-    <FlatList
+    // Animated.FlatList behaves like FlatList; it also accepts a native
+    // Animated.event as onScroll.
+    <Animated.FlatList
       data={rows}
-      keyExtractor={(_, idx) =>
-        `row_${idx}`
+      onScroll={onScroll}
+      scrollEventThrottle={onScroll ? 16 : undefined}
+      contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
+      keyExtractor={(row, idx) =>
+        row?.items?.length
+          ? row.items.map((item) => item.id).join("_")
+          : `row_${idx}`
       }
       contentContainerStyle={{
-        paddingBottom:
-          contentPaddingBottom,
-        paddingTop:
-          contentPaddingTop,
+        paddingBottom: contentPaddingBottom,
+        paddingTop: contentPaddingTop,
       }}
-      ListHeaderComponent={
-        ListHeaderComponent
-      }
+      ListHeaderComponent={ListHeaderComponent}
       removeClippedSubviews={true}
       initialNumToRender={6}
       maxToRenderPerBatch={4}
       windowSize={5}
       renderItem={renderListItem}
       ListEmptyComponent={
-        <View
-          style={styles.noDecksEmpty}
-        >
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Image
-              source={require('../../assets/deckbg.webp')}
-              style={{
-                position: 'absolute',
-                alignSelf: 'center',
-                width: moderateScale(
-                  300,
-                  0.3
-                ),
-                height: moderateScale(
-                  300,
-                  0.3
-                ),
-                opacity: 0.2,
-              }}
-              resizeMode="contain"
-            />
-          </View>
-
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Text
-              style={[
-                typography.styles.body,
-                {
-                  color:
-                    colors.border,
-                  textAlign: 'center',
-                  fontSize:
-                    moderateScale(16),
-                  marginTop:
-                    verticalScale(20),
-                },
-              ]}
-            >
-              {t(
-                'discover.noDecks',
-                'Deste Bulunamadı'
-              )}
-            </Text>
-          </View>
+        <View style={styles.noDecksEmpty}>
+          <ListEmptyState
+            icon={ICONS.deck}
+            text={t("discover.noDecks", "Deste Bulunamadı")}
+          />
         </View>
       }
-      showsVerticalScrollIndicator={
-        false
-      }
-      onScrollBeginDrag={
-        onScrollBeginDrag
-      }
-      onEndReached={
-        onEndReached
-      }
-      onEndReachedThreshold={
-        onEndReached
-          ? 0.5
-          : undefined
-      }
+      showsVerticalScrollIndicator={false}
+      onScrollBeginDrag={onScrollBeginDrag}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={onEndReached ? 0.5 : undefined}
       ListFooterComponent={
         loadingMore ? (
           <View
             style={{
-              paddingVertical:
-                verticalScale(16),
-              alignItems: 'center',
-              justifyContent:
-                'center',
+              paddingVertical: 16,
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            <ActivityIndicator
-              size="small"
-              color={
-                colors.text
-              }
-            />
+            <ActivityIndicator size="small" color={colors.text} />
           </View>
         ) : null
       }
@@ -1020,12 +724,8 @@ const DeckList = ({
           refreshing={refreshing}
           onRefresh={onRefresh}
           progressViewOffset={progressViewOffset}
-          tintColor={
-            colors.text
-          }
-          colors={[
-            colors.buttonColor,
-          ]}
+          tintColor={colors.text}
+          colors={[colors.buttonColor]}
         />
       }
     />
@@ -1036,257 +736,229 @@ const styles = StyleSheet.create({
   deckList: {},
 
   deckRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
   },
 
   deckCardVertical: {
     flex: 1,
-    borderRadius:
-      moderateScale(18),
-    overflow: 'hidden',
+    borderRadius: 18,
+    overflow: "hidden",
   },
 
   deckGradient: {
     flex: 1,
-    borderRadius:
-      moderateScale(18),
-    padding: scale(16),
-    justifyContent: 'center',
+    borderRadius: 18,
+    padding: 16,
+    justifyContent: "center",
   },
 
   deckCountBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F98A21',
-    borderRadius: moderateScale(14),
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
-    marginRight: scale(2),
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F98A21",
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginRight: 2,
   },
   cardCountContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
-  myDecksBadge: {
-    width: scale(165),
-    height: verticalScale(36),
-    alignItems: 'center',
-    justifyContent: 'center',
+  // own decks: cards | chapters, fixed size, top centre
+  countsPill: {
+    width: 112,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    ...FROSTED,
+    flexDirection: "row",
+    alignItems: "center",
   },
-
-  myDecksBadgeContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
+  countsHalf: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
   },
-
-  myDecksBadgeText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: moderateScale(15),
+  countsText: {
+    color: "#fff",
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.footnote,
   },
-
-  myDecksDivider: {
+  countsDivider: {
     width: 1,
-    height: verticalScale(20),
-    backgroundColor: 'rgba(255,255,255,0.45)',
-    marginHorizontal: scale(9),
+    height: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
   },
-  chapterCountContainer: {
-    marginLeft: scale(7),
-    alignSelf: 'stretch',
-    paddingHorizontal: scale(7),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    borderRadius: scale(99),
-    gap: scale(2)
+
+  titleArea: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
   },
-  chapterCountText: {
-    color: '#fff',
-    fontSize: moderateScale(13),
-    fontWeight: '600',
+  titleHalfTop: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "flex-end",
   },
+  titleHalfBottom: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "flex-start",
+  },
+  titleDivider: { width: 60, height: 2, borderRadius: 1, marginVertical: 8 },
   progressContainer: {
-    position: 'absolute',
-    bottom:
-      verticalScale(16),
-    left: scale(16),
-    right: scale(60),
+    position: "absolute",
+    bottom: 16,
+    left: 16,
+    right: 60,
     zIndex: 10,
   },
 
   cardCountContainer: {
-    position: 'absolute',
+    position: "absolute",
     zIndex: 10,
-
   },
 
   cardCountTopLeft: {
-    top: verticalScale(0), left: 0, right: 0, alignItems: 'center',
+    top: 8,
+    left: 0,
+    right: 0,
+    alignItems: "center",
   },
 
   cardCountBottomLeft: {
-    bottom: verticalScale(12),
-    left: scale(12),
+    bottom: 12,
+    left: 12,
   },
 
   progressBottomBadge: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    borderRadius:
-      moderateScale(999),
-    paddingLeft: scale(24),
-    paddingRight: scale(6),
-    paddingVertical:
-      verticalScale(6),
-    overflow: 'visible',
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    borderRadius: 999,
+    paddingLeft: 24,
+    paddingRight: 6,
+    paddingVertical: 6,
+    overflow: "visible",
   },
 
   progressBarRow: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     minWidth: 0,
   },
 
   progressPercentChip: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius:
-      moderateScale(999),
-    backgroundColor: '#F98A21',
-    position: 'absolute',
-    left: scale(-8),
-    top: '50%',
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    backgroundColor: "#F98A21",
+    position: "absolute",
+    left: -8,
+    top: "50%",
     transform: [
       {
-        translateY:
-          -scale(20),
+        translateY: -20,
       },
     ],
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     zIndex: 2,
-    overflow: 'hidden',
-    borderWidth:
-      moderateScale(1.5),
-    borderColor:
-      'rgba(255, 255, 255, 0.38)',
-    shadowColor: '#000',
+    overflow: "hidden",
+    borderWidth: 1.5,
+    borderColor: "rgba(255, 255, 255, 0.38)",
+    shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: verticalScale(2),
+      height: 2,
     },
     shadowOpacity: 0.22,
-    shadowRadius:
-      moderateScale(4),
+    shadowRadius: 4,
     elevation: 3,
   },
 
   progressPercentChipGradient: {
-    position: 'absolute',
-    top: -scale(2),
-    left: -scale(2),
-    right: -scale(2),
-    bottom: -scale(2),
-    borderRadius:
-      moderateScale(999),
+    position: "absolute",
+    top: -2,
+    left: -2,
+    right: -2,
+    bottom: -2,
+    borderRadius: 999,
   },
 
   progressPercentChipInner: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
     zIndex: 1,
   },
 
   progressPercentChipNumber: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-    fontSize:
-      moderateScale(15.5),
-    letterSpacing:
-      moderateScale(-0.38),
+    color: "#FFFFFF",
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.body,
+    letterSpacing: -0.38,
   },
 
+  // a little smaller, so the number leads
   progressPercentSign: {
-    fontSize:
-      moderateScale(10.25),
-    fontWeight: '700',
-    color:
-      'rgba(255, 255, 255, 0.92)',
+    fontSize: fontSizes.micro - 2,
+    fontFamily: fonts.bold,
+    color: "rgba(255, 255, 255, 0.92)",
     marginLeft: 0,
-    marginBottom:
-      verticalScale(2),
+    marginBottom: 2,
   },
 
   progressBottomTrack: {
     flex: 1,
     minWidth: 0,
-    height:
-      verticalScale(4),
-    borderRadius:
-      moderateScale(999),
-    backgroundColor:
-      'rgba(255, 255, 255, 0.22)',
-    overflow: 'hidden',
-    marginRight: scale(2),
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.22)",
+    overflow: "hidden",
+    marginRight: 2,
   },
 
   progressBottomFill: {
-    height: '100%',
-    borderRadius:
-      moderateScale(999),
-    backgroundColor:
-      'rgba(255, 255, 255, 0.95)',
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.95)",
   },
 
   progressBottomFillCompleted: {
-    backgroundColor: '#FFFFFF',
-  },
-
-  progressPercentChipNearComplete: {
-    shadowColor: '#FB7B0B',
-    shadowOffset: {
-      width: 0,
-      height: 0,
-    },
-    shadowOpacity: 0.45,
-    shadowRadius:
-      moderateScale(7),
-    elevation: 4,
-    borderColor:
-      'rgba(255, 255, 255, 0.45)',
+    backgroundColor: "#FFFFFF",
   },
 
   progressPercentChipCompleted: {
-    shadowColor: '#FF7505',
+    shadowColor: "#FF7505",
     shadowOffset: {
       width: 0,
       height: 0,
     },
     shadowOpacity: 0.9,
-    shadowRadius:
-      moderateScale(12),
+    shadowRadius: 12,
     elevation: 7,
-    borderColor:
-      'rgba(255, 255, 255, 0.6)',
+    borderColor: "rgba(255, 255, 255, 0.6)",
   },
 
   backgroundCategoryIcon: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "flex-start",
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
 
   categoryIconStyle: {
@@ -1294,114 +966,77 @@ const styles = StyleSheet.create({
   },
 
   deckProfileRow: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
+    position: "absolute",
+    flexDirection: "row",
+    alignItems: "center",
     zIndex: 10,
-    top: verticalScale(8),
-    left: scale(10),
+    top: 8,
+    left: 8,
+    right: 8,
   },
 
   deckProfileAvatar: {
-    width: scale(32),
-    height: verticalScale(32),
-    borderRadius: 99,
-    marginRight: scale(6),
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.4)",
   },
 
   deckProfileUsername: {
-    fontSize:
-      moderateScale(15),
-    color: '#BDBDBD',
-    fontWeight: '700',
-    width: '95%',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    color: "rgba(255, 255, 255, 0.8)",
   },
 
   favoriteButton: {
-    position: 'absolute',
-    bottom:
-      verticalScale(8),
-    right: scale(10),
+    position: "absolute",
+    bottom: 8,
+    right: 8,
     zIndex: 10,
-    padding:
-      moderateScale(8),
-    borderRadius: 999,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  deckDeleteButton: {
-    position: 'absolute',
-    top:
-      verticalScale(10),
-    right: scale(10),
-    zIndex: 10,
-    padding:
-      moderateScale(8),
-    borderRadius: 999,
-  },
-
-  popularityContainer: {
-    position: 'absolute',
-    bottom:
-      verticalScale(12),
-    left: scale(12),
-    zIndex: 10,
-  },
-  popularityBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: scale(62),
-    height: verticalScale(28),
-    backgroundColor: '#FF6B35',
-    borderBottomLeftRadius: moderateScale(14),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  // 44 circle centred on the card's corner arc (radius 18): it spills out of
+  // the corner and the card cuts it with a concentric curve
+  cornerBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    ...FROSTED,
+    alignItems: "center",
+    justifyContent: "center",
     zIndex: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
   },
-
-  popularityBadgeText: {
-    color: '#fff',
-    fontSize: moderateScale(12),
-    fontWeight: '700',
-    marginLeft: scale(4),
-    textAlign: 'center',
+  cornerBadgeText: {
+    color: "#fff",
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
+    lineHeight: 14,
   },
   noDecksEmpty: {
-    height:
-      verticalScale(200),
-    borderRadius:
-      moderateScale(18),
-    justifyContent:
-      'center',
-    alignItems: 'center',
-    marginHorizontal:
-      scale(16),
-    backgroundColor:
-      'transparent',
-    flexDirection:
-      'column',
-    gap:
-      verticalScale(10),
-    marginTop:
-      verticalScale(150),
+    height: 200,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    marginHorizontal: 16,
+    backgroundColor: "transparent",
+    flexDirection: "column",
+    gap: 10,
+    marginTop: 150,
   },
 
-  communityList: {
-    marginTop:
-      verticalScale(16),
-    marginBottom:
-      verticalScale(8),
-    marginHorizontal:
-      scale(2),
+  horizontalRow: {
+    marginHorizontal: 4,
   },
 });
 

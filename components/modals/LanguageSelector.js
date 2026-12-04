@@ -1,23 +1,20 @@
-import React, { useMemo, useRef, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { useRef, useEffect, useCallback } from 'react';
+import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { Text } from '../ui/AppText';
 
-// GORHOM BİLEŞENLERİ
-import { 
-  BottomSheetModal, 
-  BottomSheetFlatList, 
-  BottomSheetBackdrop 
-} from '@gorhom/bottom-sheet';
+import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
 
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
 import { triggerHaptic } from '../../lib/hapticManager';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
+import { APP_LANGUAGES } from '../../lib/i18n';
 
-const SCREEN_HEIGHT = Dimensions.get('screen').height;
 
 export default function LanguageSelector({ isVisible, onClose, onLanguageChange }) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const { colors, isDarkMode } = useTheme();
   const { t, i18n } = useTranslation();
   const selectedLanguage = i18n.language;
@@ -28,14 +25,7 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
   // Marka Rengi Fallback
   const primaryColor = colors.buttonColor || colors.primary || '#F98A21';
 
-  const languages = useMemo(() => [
-    { code: 'tr', name: 'Türkçe', icon: 'twemoji:flag-for-flag-turkey' },
-    { code: 'en', name: 'English', icon: 'twemoji:flag-england' },
-    { code: 'es', name: 'Spanish', icon: 'twemoji:flag-spain' },
-    { code: 'fr', name: 'French', icon: 'twemoji:flag-france' },
-    { code: 'pt', name: 'Portuguese', icon: 'twemoji:flag-portugal' },
-    { code: 'de', name: 'German', icon: 'twemoji:flag-germany' },
-  ], []);
+  const languages = APP_LANGUAGES;
 
   // --- MODAL GÖRÜNÜRLÜK KONTROLÜ ---
   useEffect(() => {
@@ -58,20 +48,6 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
     }
   };
 
-  // Arka plan (Backdrop) ayarı
-  const renderBackdrop = useCallback(
-    (props) => (
-      <BottomSheetBackdrop 
-        {...props} 
-        disappearsOnIndex={-1} 
-        appearsOnIndex={0} 
-        pressBehavior="close" 
-        opacity={0.5} 
-      />
-    ),
-    []
-  );
-
   // FlatList için Satır Render Fonksiyonu
   const renderItem = useCallback(({ item: language }) => {
     const isSelected = selectedLanguage === language.code;
@@ -90,38 +66,37 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
         activeOpacity={0.8}
       >
         <View style={styles.iconWrapper}>
-          <Iconify icon={language.icon} size={moderateScale(28)} />
+          <Text style={[styles.languageCode, { color: isSelected ? primaryColor : colors.subtext }]}>
+            {language.code.toUpperCase()}
+          </Text>
         </View>
         <Text style={[
           styles.languageText,
           { 
             color: isSelected ? primaryColor : colors.text,
-            fontWeight: isSelected ? '700' : '500'
+            fontFamily: isSelected ? fonts.bold : fonts.medium
           }
         ]}>
           {language.name}
         </Text>
       </TouchableOpacity>
     );
-  }, [selectedLanguage, isDarkMode, primaryColor, colors.text]);
+  }, [selectedLanguage, isDarkMode, primaryColor, colors.text, colors.subtext]);
 
   return (
     <BottomSheetModal
       ref={bottomSheetModalRef}
       index={0}
       onChange={(index) => index === -1 && onClose()}
-      backdropComponent={renderBackdrop}
-      backgroundStyle={{ backgroundColor: colors.background, borderRadius: moderateScale(44) }}
-      handleIndicatorStyle={{ backgroundColor: isDarkMode ? '#555' : '#CCC' }}
-      enableDynamicSizing={true}
-      maxDynamicContentSize={SCREEN_HEIGHT * 0.85}
-      enableContentPanningGesture={false} // Jest çakışmasını önlemek için içerik sürüklemeyi kapatıyoruz
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+      enablePanDownToClose
     >
+      <View style={{ maxHeight: Math.round(SCREEN_HEIGHT * 0.75) }}>
       
       {/* --- SABİT HEADER BÖLÜMÜ --- */}
       <View style={styles.fixedHeader}>
         <View style={styles.headerRow}>
-          <Text style={[typography.styles.h2, { color: colors.text }]}>
+          <Text style={[typography.styles.title2, { color: colors.text }]}>
             {t('profile.language')}
           </Text>
           <TouchableOpacity 
@@ -129,7 +104,7 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
             hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
             style={styles.closeBtnWrapper}
           >
-            <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
+            <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
           </TouchableOpacity>
         </View>
       </View>
@@ -142,17 +117,18 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
         bounces={true}
-        style={{ flex: 1 }}
+        style={{ flexGrow: 0, flexShrink: 1 }}
       />
       
+      </View>
     </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
   fixedHeader: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(10),
+    paddingHorizontal: 20,
+    paddingTop: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(150, 150, 150, 0.2)',
     zIndex: 10,
@@ -161,36 +137,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: verticalScale(10),
+    marginBottom: 10,
   },
   closeBtnWrapper: {
     backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: moderateScale(6),
+    padding: 6,
     borderRadius: 99,
   },
   listContainer: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    paddingBottom: verticalScale(60),
-    gap: verticalScale(12),
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 12,
   },
   languageCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
-    borderRadius: moderateScale(16),
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
     borderWidth: 1.5,
   },
   iconWrapper: {
-    marginRight: scale(14),
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 1,
-    elevation: 2,
+    marginRight: 14,
+    width: 28,
+    alignItems: 'center',
+  },
+  languageCode: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.bold,
   },
   languageText: {
-    fontSize: moderateScale(16),
+    fontSize: fontSizes.body,
   },
 });

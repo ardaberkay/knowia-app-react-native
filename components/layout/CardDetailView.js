@@ -1,780 +1,834 @@
-import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, FlatList, Dimensions, TouchableOpacity, Animated, PixelRatio } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, Platform, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { Image } from '../ui/AppImage';
+import Reanimated, {
+  Easing,
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
+import { MenuView } from '@expo/ui/community/menu';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
-import Svg, { Path } from 'react-native-svg';
-import { scale, moderateScale, verticalScale, useWindowDimensions } from '../../lib/scaling';
-import MathText from '../ui/MathText';
+import { Text } from '../ui/AppText';
+import StackCarousel from '../ui/StackCarousel';
+import { formatFutureReview } from './SwipeCompletionView';
+import { ShimmerBox } from '../skeleton/DeckSkeleton';
+import { useTheme } from '../../theme/theme';
+import { getCategoryColors } from '../../theme/colors';
+import { getCategoryIcon, ICONS } from '../../theme/icons';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
+import { triggerHaptic } from '../../lib/hapticManager';
+import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
+import { useAuth } from '../../contexts/AuthContext';
+import { getCardProgress } from '../../services/CardService';
 
-export default function CardDetailView({ card, cards = [], onSelectCard, showCreatedAt = true, isDeckOwner = false }) {
+/**
+ * Card browsing and card detail, used by the cards pages (deck, chapter,
+ * favourite cards) and the Library:
+ *
+ *   CardStackSlider — the cards in a deck carousel at the top of a cards
+ *     list. Tap the front card to flip it; its ⓘ corner opens the detail.
+ *   CardDetailSheet (default) — the full-screen detail sheet: the card's
+ *     content in the card look (category gradient, pill headings, dividers;
+ *     same as the swipe screen's "see more" sheet) and its actions (close,
+ *     favourite, report, edit / delete).
+ */
+
+// --- CardStackSlider ---
+
+const SLIDER_CARD_MAX_WIDTH = 220;
+const SLIDER_CARD_WIDTH_RATIO = 0.56;
+const CARD_ASPECT_RATIO = 315 / 240;
+const CARD_RADIUS = 20;
+// Slow enough that the edge-on moment (90°, where the faces swap) spans
+// several frames instead of reading as a flash; the card dips a little in
+// the middle of the turn.
+const FLIP_TIMING = { duration: 420, easing: Easing.inOut(Easing.cubic) };
+const FLIP_MID_SCALE = 0.92;
+// Bottom-right corner of the front card that opens the detail (the ⓘ button
+// sits in it; a bit larger than the button so it is easy to hit).
+const DETAIL_HOT_SPOT = 56;
+
+export const CardStackSlider = memo(function CardStackSlider({ cards, deck, onOpenDetail, onEndReached }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { width: screenWidth } = useWindowDimensions();
-  const flatListRef = useRef(null);
-  const [flippedCards, setFlippedCards] = useState({});
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const flipAnimations = useRef({});
-  const dotAnimations = useRef({});
+  // Cards fetched for one deck don't carry it (card.deck): they take the
+  // colours of the deck the screen shows.
+  const deckSortOrder = deck?.categories?.sort_order;
 
-  // Kategoriye göre renkleri al (Supabase sort_order kullanarak)
-  const getCategoryColors = (sortOrder) => {
-    if (colors.categoryColors && colors.categoryColors[sortOrder]) {
-      return colors.categoryColors[sortOrder];
-    }
-    // Varsayılan renkler (Tarih kategorisi - sort_order: 4)
-    return ['#6F8EAD', '#3F5E78'];
-  };
-
-  // Kategori ikonunu sort_order değerine göre al
-  const getCategoryIcon = (sortOrder) => {
-    const icons = {
-      1: "hugeicons:language-skill", // Dil
-      2: "clarity:atom-solid", // Bilim
-      3: "mdi:math-compass", // Matematik
-      4: "game-icons:tied-scroll", // Tarih
-      5: "arcticons:world-geography-alt", // Coğrafya
-      6: "map:museum", // Sanat ve Kültür
-      7: "ic:outline-self-improvement", // Kişisel Gelişim
-      8: "streamline-ultimate:module-puzzle-2-bold" // Genel Kültür
+  // Each card registers its flip; a tap on the front card (reported by the
+  // carousel with the tap point) flips it, or opens the detail from the ⓘ
+  // corner.
+  const flipsRef = useRef(new Map());
+  const registerFlip = useCallback((id, flip) => {
+    flipsRef.current.set(id, flip);
+    return () => {
+      if (flipsRef.current.get(id) === flip) flipsRef.current.delete(id);
     };
-    return icons[sortOrder] || "hugeicons:language-skill";
-  };
-
-  const currentIndex = useMemo(() => {
-    if (!cards || cards.length === 0 || !card) return 0;
-    const idx = cards.findIndex(c => c?.id === card?.id);
-    return idx >= 0 ? idx : 0;
-  }, [cards, card]);
-
-  // Dot indikatör için görüntülenecek kartları hesapla
-  const getVisibleCards = useMemo(() => {
-    if (!cards || cards.length === 0) return [];
-
-    const totalCards = cards.length;
-    const currentIdx = currentIndex;
-
-    if (totalCards <= 3) {
-      // 3 veya daha az kart varsa hepsini göster
-      return cards.map((card, index) => ({ card, index }));
+  }, []);
+  // Callbacks are read through refs (see the memo comparison below).
+  const onOpenDetailRef = useRef(onOpenDetail);
+  onOpenDetailRef.current = onOpenDetail;
+  const onEndReachedRef = useRef(onEndReached);
+  onEndReachedRef.current = onEndReached;
+  const handleEndReached = useCallback(() => onEndReachedRef.current?.(), []);
+  const handleFrontPress = useCallback((item, index, point) => {
+    const inDetailSpot = point
+      && point.x >= point.width - DETAIL_HOT_SPOT
+      && point.y >= point.height - DETAIL_HOT_SPOT;
+    if (inDetailSpot) {
+      triggerHaptic('light');
+      onOpenDetailRef.current?.(item);
+      return;
     }
+    flipsRef.current.get(item?.id)?.();
+  }, []);
 
-    // Mevcut kartı ortada tutacak şekilde görüntülenecek kartları belirle
-    let startIndex = currentIdx - 1;
-    let endIndex = currentIdx + 1;
-
-    // Başlangıçta sınır kontrolü
-    if (startIndex < 0) {
-      startIndex = 0;
-      endIndex = 2;
-    }
-
-    // Sonda sınır kontrolü
-    if (endIndex >= totalCards) {
-      endIndex = totalCards - 1;
-      startIndex = endIndex - 2;
-    }
-
-    return cards.slice(startIndex, endIndex + 1).map((card, relativeIndex) => ({
-      card,
-      index: startIndex + relativeIndex
-    }));
-  }, [cards, currentIndex]);
-
-  // Dot animasyonlarını başlat
-  useEffect(() => {
-    getVisibleCards.forEach(({ card: dotCard, index: dotIndex }) => {
-      const cardId = dotCard?.id || `dot-${dotIndex}`;
-
-      if (!dotAnimations.current[cardId]) {
-        dotAnimations.current[cardId] = {
-          scale: new Animated.Value(dotIndex === currentIndex ? 1.5 : 1),
-          opacity: new Animated.Value(dotIndex === currentIndex ? 1 : 0.4),
-        };
-      }
-
-      // Animasyonu başlat
-      Animated.parallel([
-        Animated.spring(dotAnimations.current[cardId].scale, {
-          toValue: dotIndex === currentIndex ? 1.5 : 1,
-          useNativeDriver: true,
-          tension: 100,
-          friction: 8,
-        }),
-        Animated.timing(dotAnimations.current[cardId].opacity, {
-          toValue: dotIndex === currentIndex ? 1 : 0.4,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    });
-  }, [currentIndex, getVisibleCards]);
-
-  const flipCard = (cardId) => {
-    if (!flipAnimations.current[cardId]) {
-      flipAnimations.current[cardId] = new Animated.Value(0);
-    }
-
-    const toValue = flippedCards[cardId] ? 0 : 1;
-
-    Animated.timing(flipAnimations.current[cardId], {
-      toValue,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
-
-    setFlippedCards(prev => ({
-      ...prev,
-      [cardId]: !prev[cardId]
-    }));
-  };
-
-  const pixelRatio = useMemo(() => PixelRatio.get(), []);
-
-  useEffect(() => {
-    setImageLoaded(false);
-  }, [card?.id, card?.image]);
-
-  const getFlipInterpolation = (cardId) => {
-    if (!flipAnimations.current[cardId]) {
-      flipAnimations.current[cardId] = new Animated.Value(0);
-    }
-
-    const anim = flipAnimations.current[cardId];
-
-    const frontRotateY = anim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0deg', '180deg'],
-    });
-
-    const backRotateY = anim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['180deg', '360deg'],
-    });
-
-    const frontOpacity = anim.interpolate({
-      inputRange: [0, 0.5, 0.51, 1],
-      outputRange: [1, 1, 0, 0],
-    });
-
-    const backOpacity = anim.interpolate({
-      inputRange: [0, 0.49, 0.5, 1],
-      outputRange: [0, 0, 1, 1],
-    });
-
-    const frontZIndex = anim.interpolate({
-      inputRange: [0, 0.5, 0.51, 1],
-      outputRange: [10, 10, 0, 0],
-    });
-
-    const backZIndex = anim.interpolate({
-      inputRange: [0, 0.49, 0.5, 1],
-      outputRange: [0, 0, 10, 10],
-    });
-
-    return { frontRotateY, backRotateY, frontOpacity, backOpacity, frontZIndex, backZIndex };
-  };
-
-  const getCardItemLayout = useCallback((data, index) => ({
-    length: screenWidth, offset: screenWidth * index, index,
-  }), [screenWidth]);
-
-  const handleScrollEnd = useCallback((evt) => {
-    const offsetX = evt?.nativeEvent?.contentOffset?.x || 0;
-    const index = Math.round(offsetX / screenWidth);
-    const next = cards[index];
-    if (next && onSelectCard) onSelectCard(next);
-  }, [screenWidth, cards, onSelectCard]);
-
-  const renderCardSliderItem = useCallback(({ item }) => {
-    const cardId = item?.id || `card-${item?.name || 'unknown'}`;
-    const { frontRotateY, backRotateY, frontOpacity, backOpacity, frontZIndex, backZIndex } = getFlipInterpolation(cardId);
-    const categorySortOrder = item?.deck?.categories?.sort_order;
-    const gradientColors = getCategoryColors(categorySortOrder);
-    const categoryIcon = getCategoryIcon(categorySortOrder);
-
-    const questionText = item?.question || item?.name || item?.title || t('cardDetail.unnamed', 'İsimsiz Kart');
-    const answerText = item?.answer || t('cardDetail.noAnswer', 'Cevap yok');
-
-    return (
-      <View style={{ width: screenWidth, paddingHorizontal: scale(18), marginVertical: verticalScale(27), justifyContent: 'center', alignItems: 'center' }}>
-        <View style={styles.flipContainer}>
-
-          <Animated.View
-            shouldRasterizeIOS={true}
-            rasterizationScale={pixelRatio}
-            renderToHardwareTextureAndroid={true}
-            style={[
-              styles.sliderItem,
-              {
-                backfaceVisibility: 'hidden',
-                position: 'absolute',
-                opacity: frontOpacity,
-                zIndex: frontZIndex,
-                transform: [{ rotateY: frontRotateY }],
-              },
-            ]}
-          >
-            <LinearGradient
-              colors={gradientColors}
-              start={{ x: 0, y: 1 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.sliderItemGradient}
-            >
-              <View style={styles.backgroundCategoryIcon}>
-                <Iconify icon={categoryIcon} size={scale(200)} color="rgba(0, 0, 0, 0.1)" style={styles.categoryIconStyle} />
-              </View>
-              <TouchableOpacity activeOpacity={0.9} onPress={() => flipCard(cardId)} style={styles.cardTouchable}>
-                <View style={[styles.quarterCircle, styles.quarterCircleContainer, { backgroundColor: colors.buttonColor }]}>
-                  <Iconify icon="uil:comment-alt-question" size={moderateScale(26)} color="rgba(255, 255, 255, 0.9)" />
-                </View>
-                <View style={styles.flipIconContainer}>
-                  <Iconify icon="fluent:card-ui-portrait-flip-24-regular" size={24} color="rgba(255, 255, 255, 0.9)" />
-                </View>
-                <View style={styles.cardFaceContent}>
-                  <MathText value={questionText} style={[typography.styles.body, styles.sliderItemTitle, { color: colors.headText }]} numberOfLines={3} />
-                </View>
-              </TouchableOpacity>
-            </LinearGradient>
-          </Animated.View>
-
-          <Animated.View
-            shouldRasterizeIOS={true}
-            rasterizationScale={pixelRatio}
-            renderToHardwareTextureAndroid={true}
-            style={[
-              styles.sliderItem,
-              {
-                backfaceVisibility: 'hidden',
-                position: 'absolute',
-                opacity: backOpacity,
-                zIndex: backZIndex,
-                transform: [{ rotateY: backRotateY }],
-              },
-            ]}
-          >
-            <LinearGradient
-              colors={gradientColors}
-              start={{ x: 0, y: 1 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.sliderItemGradient}
-            >
-              <View style={styles.backgroundCategoryIcon}>
-                <Iconify icon={categoryIcon} size={scale(200)} color="rgba(0, 0, 0, 0.1)" style={styles.categoryIconStyle} />
-              </View>
-              <TouchableOpacity activeOpacity={0.9} onPress={() => flipCard(cardId)} style={styles.cardTouchable}>
-                <View style={[styles.quarterCircle, styles.quarterCircleContainer, { backgroundColor: colors.buttonColor }]}>
-                  <Iconify icon="uil:comment-alt-check" size={moderateScale(26)} color="rgba(255, 255, 255, 0.9)" />
-                </View>
-                <View style={styles.cardFaceContent}>
-                  <MathText value={answerText} style={[typography.styles.body, styles.sliderItemTitle, { color: colors.headText }]} numberOfLines={4} />
-                </View>
-              </TouchableOpacity>
-            </LinearGradient>
-          </Animated.View>
-
-        </View>
-      </View>
-    );
-  }, [screenWidth, colors, flippedCards, t, pixelRatio]);
-
-  if (!card) return null;
+  const renderCard = useCallback(({ item, index, width, height, progress }) => (
+    <FlipCard
+      card={item}
+      index={index}
+      width={width}
+      height={height}
+      progress={progress}
+      registerFlip={registerFlip}
+      sortOrder={item?.deck ? item.deck.categories?.sort_order : deckSortOrder}
+      colors={colors}
+      t={t}
+    />
+  ), [colors, deckSortOrder, registerFlip, t]);
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: verticalScale(32), flexGrow: 1 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Deck Slider */}
-      <View style={{
-        width: '100%',
-        position: 'relative',
-        paddingVertical: verticalScale(20),
-      }}>
-        {/* Kıvrımlı arka plan */}
-        <View style={styles.curvedBackgroundContainer}>
-          <Svg
-            height="100%"
-            width="100%"
-            style={StyleSheet.absoluteFillObject}
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-          >
-            <Path
-              d="M0,0 L100,0 L100,70 Q75,90 50,70 Q25,50 0,70 Z"
-              fill={colors.cardBackground}
-            />
-          </Svg>
-        </View>
-        {/* Sol Ok Butonu */}
-        {currentIndex > 0 && (
-          <TouchableOpacity
-            style={[styles.navButton, styles.leftNavButton, { backgroundColor: colors.buttonColor, borderColor: colors.cardBorder }]}
-            onPress={() => {
-              const prevIndex = currentIndex - 1;
-              if (prevIndex >= 0 && flatListRef.current) {
-                flatListRef.current.scrollToIndex({ index: prevIndex, animated: true });
-                if (onSelectCard) onSelectCard(cards[prevIndex]);
-              }
-            }}
-          >
-            <Iconify icon="material-symbols:arrow-back-ios-new-rounded" size={moderateScale(22)} color={'#FFFFFF'} />
-          </TouchableOpacity>
-        )}
+    <StackCarousel
+      items={cards}
+      keyExtractor={cardKey}
+      renderItem={renderCard}
+      variant="deck"
+      onFrontPress={handleFrontPress}
+      onEndReached={handleEndReached}
+      widthRatio={SLIDER_CARD_WIDTH_RATIO}
+      maxWidth={SLIDER_CARD_MAX_WIDTH}
+      aspectRatio={CARD_ASPECT_RATIO}
+      radius={CARD_RADIUS}
+      activeColor={colors.buttonColor}
+      inactiveColor={colors.muted}
+      paddingTop={16}
+      dotsGap={18}
+    />
+  );
+// Re-render only for a new card list (or deck colour): screens pass loadMore,
+// whose identity changes with their loading state (twice per page), and a
+// re-render of the carousel mid-swipe stalls it.
+}, (prev, next) => prev.cards === next.cards
+  && prev.deck?.categories?.sort_order === next.deck?.categories?.sort_order);
 
-        <FlatList
-          ref={flatListRef}
-          data={cards}
-          keyExtractor={(item, index) => (item?.id ? String(item.id) : `card-${index}`)}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
+const cardKey = (card, index) => (card?.id ? String(card.id) : `card-${index}`);
 
-          // GECİKME ÇÖZÜMÜ 1: İlk açılışta hemen çizilecek kartları hesapla
-          initialScrollIndex={currentIndex}
-          getItemLayout={getCardItemLayout}
+// A card in the slider. Flips on the UI thread; a flipped card turns back
+// once it leaves the front.
+//
+// Kept cheap to draw, because the whole slider is redrawn on every frame of
+// a sheet's open / close animation (iOS scales the page behind it):
+//   - the answer face mounts on the card's first flip only;
+//   - the 3D transform (perspective) is applied only while it turns, so a
+//     resting card is a flat layer;
+//   - each face is rasterized (shouldRasterizeIOS): its rounded gradient
+//     (clipped, an offscreen pass) is drawn once and reused while the card
+//     moves, scales or turns.
+const FlipCard = memo(({ card, index, width, height, progress, registerFlip, sortOrder, colors, t }) => {
+  const flip = useSharedValue(0); // 0 = question side, 1 = answer side
+  const [hasBack, setHasBack] = useState(false);
 
-          // GECİKME ÇÖZÜMÜ 2: Render motorunu hızlandıran proplar
-          removeClippedSubviews={false} // iOS'te true ise swipe sırasında titreme/kaybolma yapabilir! False yap.
-          initialNumToRender={5} // İlk açılışta daha fazla kart hazırda beklesin
-          maxToRenderPerBatch={5}
-          windowSize={5}
+  const toggle = useCallback(() => {
+    setHasBack(true);
+    flip.value = withTiming(flip.value > 0.5 ? 0 : 1, FLIP_TIMING);
+  }, [flip]);
+  useEffect(() => registerFlip(card?.id, toggle), [card?.id, registerFlip, toggle]);
 
-          renderItem={renderCardSliderItem}
-          onMomentumScrollEnd={handleScrollEnd}
+  useAnimatedReaction(
+    () => Math.abs(progress.value - index) > 0.5,
+    (away, wasAway) => {
+      if (away && !wasAway && flip.value > 0) flip.value = withTiming(0, FLIP_TIMING);
+    },
+    [index]
+  );
 
-          // GECİKME ÇÖZÜMÜ 3 (Opsiyonel ama etkili): Render hatasında çökmeyi engeller, sessizce o karta gider
-          onScrollToIndexFailed={(info) => {
-            const wait = new Promise(resolve => setTimeout(resolve, 50));
-            wait.then(() => {
-              flatListRef.current?.scrollToIndex({ index: info.index, animated: false });
-            });
-          }}
+  // At rest (0 or 1) a flat transform; 3D only mid-turn.
+  const frontStyle = useAnimatedStyle(() => {
+    const turning = flip.value > 0 && flip.value < 1;
+    return {
+      opacity: flip.value < 0.5 ? 1 : 0,
+      transform: turning
+        ? [
+          { perspective: 1000 },
+          { rotateY: `${flip.value * 180}deg` },
+          { scale: interpolate(flip.value, [0, 0.5, 1], [1, FLIP_MID_SCALE, 1]) },
+        ]
+        : [{ scale: 1 }],
+    };
+  });
+  const backStyle = useAnimatedStyle(() => {
+    const turning = flip.value > 0 && flip.value < 1;
+    return {
+      opacity: flip.value < 0.5 ? 0 : 1,
+      transform: turning
+        ? [
+          { perspective: 1000 },
+          { rotateY: `${flip.value * 180 - 180}deg` },
+          { scale: interpolate(flip.value, [0, 0.5, 1], [1, FLIP_MID_SCALE, 1]) },
+        ]
+        : [{ scale: 1 }],
+    };
+  });
+
+  const faceProps = {
+    gradientColors: getCategoryColors(colors, sortOrder),
+    colors,
+  };
+
+  return (
+    <View style={{ width, height }}>
+      <Reanimated.View style={[styles.face, frontStyle]}>
+        <CardFace
+          {...faceProps}
+          text={card?.question || card?.name || card?.title || t('cardDetail.unnamed', 'İsimsiz Kart')}
+          numberOfLines={4}
         />
-
-        {/* Sağ Ok Butonu */}
-        {currentIndex < cards.length - 1 && (
-          <TouchableOpacity
-            style={[styles.navButton, styles.rightNavButton, { backgroundColor: colors.buttonColor, borderColor: colors.cardBorder }]}
-            onPress={() => {
-              const nextIndex = currentIndex + 1;
-              if (nextIndex < cards.length && flatListRef.current) {
-                flatListRef.current.scrollToIndex({ index: nextIndex, animated: true });
-                if (onSelectCard) onSelectCard(cards[nextIndex]);
-              }
-            }}
-          >
-            <Iconify icon="material-symbols:arrow-forward-ios-rounded" size={moderateScale(22)} color={'#FFFFFF'} />
-          </TouchableOpacity>
-        )}
-
-        {/* Dot Indikatör */}
-        {cards && cards.length > 1 && (
-          <View style={styles.dotContainer}>
-            {getVisibleCards.map(({ card: dotCard, index: dotIndex }) => {
-              const cardId = dotCard?.id || `dot-${dotIndex}`;
-              const animation = dotAnimations.current[cardId];
-
-              return (
-                <Animated.View
-                  key={cardId}
-                  style={[
-                    {
-                      transform: [{ scale: animation?.scale || 1 }],
-                      opacity: animation?.opacity || 0.4,
-                    }
-                  ]}
-                >
-                  <TouchableOpacity
-                    style={[
-                      dotIndex === currentIndex ? styles.activeDot : styles.inactiveDot,
-                      {
-                        backgroundColor: dotIndex === currentIndex
-                          ? colors.buttonColor
-                          : colors.border,
-                      }
-                    ]}
-                    onPress={() => {
-                      if (flatListRef.current) {
-                        flatListRef.current.scrollToIndex({ index: dotIndex, animated: true });
-                        if (onSelectCard) onSelectCard(cards[dotIndex]);
-                      }
-                    }}
-                  />
-                </Animated.View>
-              );
-            })}
-          </View>
-        )}
-      </View>
-
-      {/* Kart Detayları - Ayrı Kartlar */}
-      <View style={styles.cardDetailsContainer}>
-
-        {/* Görsel Kartı */}
-        {card?.image ? (
-          <View style={[styles.detailCard, {
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={[styles.cardHeader, { borderBottomColor: colors.cardBorder }]}>
-              <View style={styles.labelRow}>
-                <Iconify icon="mage:image-fill" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, { color: colors.cardQuestionText }]}>
-                  {t("cardDetail.image", "Kart Görseli")}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.cardContent}>
-              <View style={styles.cardImageContainer}>
-                {!imageLoaded && (
-                  <View style={[styles.cardImagePlaceholder, { backgroundColor: colors.border }]} />
-                )}
-                <Image
-                  source={{ uri: card.image }}
-                  style={[styles.cardImage, !imageLoaded && { opacity: 0 }]}
-                  onLoadEnd={() => setImageLoaded(true)}
-                />
-              </View>
-            </View>
-          </View>
-        ) : null}
-
-        {/* Soru Kartı */}
-        <View style={[styles.detailCard, {
-          backgroundColor: colors.cardBackground,
-          borderColor: colors.cardBorder,
-          shadowColor: colors.shadowColor,
-          shadowOffset: colors.shadowOffset,
-          shadowOpacity: colors.shadowOpacity,
-          shadowRadius: colors.shadowRadius,
-          elevation: colors.elevation,
-        }]}>
-          <View style={[styles.cardHeader, { borderBottomColor: colors.cardBorder }]}>
-            <View style={styles.labelRow}>
-              <Iconify icon="uil:comment-alt-question" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-              <Text style={[styles.label, typography.styles.body, { color: colors.cardQuestionText }]}>
-                {t("cardDetail.question", "Soru")}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.cardContent}>
-            <MathText
-              value={card?.question}
-              style={[typography.styles.body, { fontSize: moderateScale(16), color: colors.cardAnswerText, marginLeft: scale(24) }]}
-            />
-          </View>
-        </View>
-
-        {/* Cevap Kartı */}
-        {card?.answer ? (
-          <View style={[styles.detailCard, {
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={[styles.cardHeader, { borderBottomColor: colors.cardBorder }]}>
-              <View style={styles.labelRow}>
-                <Iconify icon="uil:comment-alt-check" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, { color: colors.cardQuestionText }]}>
-                  {t("cardDetail.answer", "Cevap")}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.cardContent}>
-              <MathText
-                value={card.answer}
-                style={[typography.styles.body, { fontSize: moderateScale(16), color: colors.cardAnswerText, marginLeft: scale(24) }]}
-              />
-            </View>
-          </View>
-        ) : null}
-
-        {/* Örnek Kartı */}
-        {card?.example ? (
-          <View style={[styles.detailCard, {
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={[styles.cardHeader, { borderBottomColor: colors.cardBorder }]}>
-              <View style={styles.labelRow}>
-                <Iconify icon="lucide:lightbulb" size={24} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, { color: colors.cardQuestionText }]}>
-                  {t("cardDetail.example", "Örnek")}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.cardContent}>
-              <MathText
-                value={card.example}
-                style={[typography.styles.body, { fontSize: moderateScale(16), color: colors.cardAnswerText, marginLeft: scale(24) }]}
-              />
-            </View>
-          </View>
-        ) : null}
-
-        {/* Not Kartı */}
-        {card?.note ? (
-          <View style={[styles.detailCard, {
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={[styles.cardHeader, { borderBottomColor: colors.cardBorder }]}>
-              <View style={styles.labelRow}>
-                <Iconify icon="material-symbols-light:stylus-note" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, { color: colors.cardQuestionText }]}>
-                  {t("cardDetail.note", "Not")}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.cardContent}>
-              <MathText
-                value={card.note}
-                style={[typography.styles.body, { fontSize: moderateScale(16), color: colors.cardAnswerText, marginLeft: scale(24) }]}
-              />
-            </View>
-          </View>
-        ) : null}
-
-      </View>
-
-      {/* Oluşturulma tarihi */}
-      {showCreatedAt && isDeckOwner && card?.created_at ? (
-        <View style={{ paddingHorizontal: scale(18), marginTop: 'auto', marginBottom: verticalScale(56) }}>
-          <MathText
-            value={`${t("cardDetail.createdAt", "Oluşturulma Tarihi")} ${new Date(card.created_at).toLocaleString('tr-TR')}`}
-            style={[typography.styles.caption, { color: colors.muted, textAlign: 'center', fontSize: moderateScale(14) }]}
+      </Reanimated.View>
+      {hasBack ? (
+        <Reanimated.View style={[styles.face, backStyle]}>
+          <CardFace
+            {...faceProps}
+            text={card?.answer || t('cardDetail.noAnswer', 'Cevap yok')}
+            numberOfLines={5}
           />
+        </Reanimated.View>
+      ) : null}
+    </View>
+  );
+});
+
+// The category watermark is only used on deck cards, not on single cards.
+// Only the ⓘ icon: the slider renders many cards, keep each one light.
+function CardFace({ gradientColors, colors, text, numberOfLines }) {
+  return (
+    <View style={styles.faceRaster} shouldRasterizeIOS collapsable={false}>
+    <LinearGradient colors={gradientColors} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.faceGradient}>
+      <View style={styles.faceContent}>
+        <Text style={[styles.faceText, { color: colors.headText }]} numberOfLines={numberOfLines}>
+          {text}
+        </Text>
+      </View>
+      {/* Opens the detail; the tap itself is handled by the carousel. */}
+      <View style={styles.detailButton}>
+        <PhosphorIcon icon={ICONS.info} size={20} color="#FFFFFF" />
+      </View>
+    </LinearGradient>
+    </View>
+  );
+}
+
+// --- CardDetailSheet ---
+
+const FULL_SCREEN = ['100%'];
+const AFTER_DISMISS_MS = 350; // the sheet's close animation
+
+/**
+ * Full-screen detail sheet of one card. Opens when `visible` turns true;
+ * `onDismiss` is called once it has closed (button, swipe down or action).
+ *
+ * Actions are optional; each shows only when its handler is given:
+ *   onToggleFavorite(card) + isFavorite — in the ⋯ menu (add / remove,
+ *     with a filled heart when it is a favourite).
+ *   onReport(card) — in the ⋯ menu; runs after the sheet has closed (it
+ *     opens its own sheet).
+ *   onEdit(card) — in the ⋯ menu; runs after the sheet has closed (it opens
+ *     the edit page).
+ *   onDelete(card) — in the ⋯ menu; the screen confirms and deletes.
+ *
+ * With no action given there is no menu, and the ✕ sits on the right.
+ *
+ * deck ({ id, name, to_name, categories }) is the card's deck when the card
+ * itself doesn't carry it (cards fetched for one deck); card.deck wins.
+ * showLearningStatus / enableSpeech: the learning status section and the 🔊
+ * buttons (both on by default; the swipe screen's "see more" turns them off).
+ */
+export default function CardDetailSheet({
+  card,
+  deck,
+  visible,
+  onDismiss,
+  isFavorite = false,
+  onToggleFavorite,
+  onReport,
+  onEdit,
+  onDelete,
+  showCreatedAt = false,
+  showLearningStatus = true,
+  enableSpeech = true,
+}) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const sheetRef = useRef(null);
+  const cardDeck = card?.deck || deck || null;
+  // Content vs visible height: the content scrolls only when it is taller.
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  // No deck id = nothing loaded for speech.
+  const { speakingKey, speak, stop: stopSpeaking } = useSpeakText(
+    enableSpeech ? (cardDeck?.id ?? card?.deck_id ?? null) : null
+  );
+
+  useEffect(() => {
+    if (visible) sheetRef.current?.present();
+    else sheetRef.current?.dismiss();
+  }, [visible]);
+  // Reading ends with the sheet or when another card is shown.
+  useEffect(() => {
+    if (!visible) stopSpeaking();
+  }, [stopSpeaking, visible]);
+  useEffect(() => stopSpeaking, [card?.id, stopSpeaking]);
+
+  const closeThen = useCallback((action) => {
+    sheetRef.current?.dismiss();
+    setTimeout(action, AFTER_DISMISS_MS);
+  }, []);
+
+  // The native menu keeps its first handlers; read the current ones.
+  const menuActionsRef = useRef({});
+  menuActionsRef.current = {
+    favorite: () => {
+      if (!onToggleFavorite) return;
+      triggerHaptic('medium');
+      onToggleFavorite(card);
+    },
+    report: () => onReport && closeThen(() => onReport(card)),
+    edit: () => onEdit && closeThen(() => onEdit(card)),
+    delete: () => onDelete?.(card),
+  };
+  const menuActions = [
+    onToggleFavorite ? {
+      id: 'favorite',
+      title: isFavorite
+        ? t('cardDetail.removeFavorite', 'Favorilerden çıkar')
+        : t('cardDetail.addFavorite', 'Favorilere ekle'),
+      image: isFavorite ? 'heart.fill' : 'heart',
+    } : null,
+    onReport ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
+    onEdit ? { id: 'edit', title: t('cardDetail.edit', 'Kartı Düzenle'), image: 'pencil' } : null,
+    onDelete ? { id: 'delete', title: t('cardDetail.delete', 'Kartı Sil'), image: 'trash', attributes: { destructive: true } } : null,
+  ].filter(Boolean);
+
+  const headerButtonStyle = [styles.headerButton, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }];
+  const hasMenu = Boolean(card && menuActions.length > 0);
+
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      snapPoints={FULL_SCREEN}
+      enablePanDownToClose
+      index={0}
+      onChange={(index) => {
+        if (index === -1) {
+          stopSpeaking();
+          onDismiss?.();
+        }
+      }}
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+    >
+      {/* Top right, like every other sheet: the menu, then close at the edge. */}
+      <View style={styles.sheetHeader}>
+        {hasMenu ? (
+          <View style={styles.sheetHeaderActions}>
+            <MenuView
+              actions={menuActions}
+              onOpenMenu={() => triggerHaptic('light')}
+              onPressAction={({ nativeEvent }) => menuActionsRef.current[nativeEvent.event]?.()}
+              style={styles.headerMenuHost}
+            >
+              <View style={headerButtonStyle}>
+                <PhosphorIcon icon={ICONS.more} size={22} color={colors.text} />
+              </View>
+            </MenuView>
+          </View>
+        ) : null}
+        <TouchableOpacity
+          onPress={() => sheetRef.current?.dismiss()}
+          activeOpacity={0.7}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('cardDetail.close', 'Kapat')}
+          style={headerButtonStyle}
+        >
+          <PhosphorIcon icon={ICONS.close} size={22} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+
+      {/* A pull down on short content goes straight to the sheet: no bounce,
+          no automatic inset, no scrolling when the content fits. (The sheet's
+          stuttering close came from the slider behind it, see FlipCard.) */}
+      <BottomSheetScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.sheetContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        contentInsetAdjustmentBehavior="never"
+        scrollEnabled={contentHeight > viewportHeight + 1}
+        onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_w, h) => setContentHeight(h)}
+      >
+        {card ? (
+          <CardDetailContent
+            card={card}
+            deck={cardDeck}
+            colors={colors}
+            showCreatedAt={showCreatedAt}
+            speakingKey={speakingKey}
+            onSpeak={enableSpeech ? speak : null}
+            showLearningStatus={showLearningStatus}
+          />
+        ) : null}
+      </BottomSheetScrollView>
+    </BottomSheetModal>
+  );
+}
+
+// The card as a reading page: deck / category, question, image, answer on a
+// surface, example and note, the user's learning state, created date.
+// Sections without content don't show.
+function CardDetailContent({ card, deck, colors, showCreatedAt, speakingKey, onSpeak, showLearningStatus = true }) {
+  const { t, i18n } = useTranslation();
+  const { isDarkMode } = useTheme();
+  const { session } = useAuth();
+  const userId = session?.user?.id;
+  const [imageLoaded, setImageLoaded] = useState(false);
+  useEffect(() => {
+    setImageLoaded(false);
+  }, [card.id, card.image]);
+
+  // undefined while loading, null when never studied.
+  const [progress, setProgress] = useState(undefined);
+  useEffect(() => {
+    if (!showLearningStatus || !userId || !card.id) return undefined;
+    let cancelled = false;
+    setProgress(undefined);
+    getCardProgress(userId, card.id)
+      .then((row) => { if (!cancelled) setProgress(row); })
+      .catch(() => { if (!cancelled) setProgress(null); });
+    return () => { cancelled = true; };
+  }, [card.id, showLearningStatus, userId]);
+
+  const sortOrder = deck?.categories?.sort_order;
+  const categoryColors = getCategoryColors(colors, sortOrder);
+  const accent = categoryColors[0];
+  const categoryName = sortOrder != null
+    ? t(`categories.${sortOrder}`, deck?.categories?.name || '')
+    : deck?.categories?.name;
+  const deckTitle = deck?.name && deck?.to_name ? `${deck.name} → ${deck.to_name}` : deck?.name;
+  const label = (text) => text.toLocaleUpperCase(i18n.language);
+  const question = card.question || t('cardDetail.unnamed', 'İsimsiz Kart');
+  const answer = card.answer || t('cardDetail.noAnswer', 'Cevap yok');
+
+  return (
+    <>
+      {/* Category colour: the chip, the question block and the accent lines. */}
+      {categoryName || deckTitle ? (
+        <View style={styles.metaRow}>
+          {categoryName ? (
+            <View style={[styles.categoryChip, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+              <PhosphorIcon icon={getCategoryIcon(sortOrder)} size={14} color={accent} />
+              <Text style={[styles.categoryChipText, { color: colors.text }]} numberOfLines={1}>{categoryName}</Text>
+            </View>
+          ) : null}
+          {deckTitle ? (
+            <Text style={[typography.styles.footnote, styles.deckName, { color: colors.muted }]} numberOfLines={1}>
+              {deckTitle}
+            </Text>
+          ) : null}
         </View>
       ) : null}
-    </ScrollView>
+
+      {/* Question: the page's lead, on the category gradient. Rasterized: the
+          rounded gradient is clipped (an offscreen pass), so it is drawn once
+          instead of on every frame of the sheet's open / close slide. */}
+      <View shouldRasterizeIOS collapsable={false} style={styles.questionHeroRaster}>
+      <LinearGradient colors={categoryColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.questionHero}>
+        <SectionLabel
+          text={label(t('cardDetail.question', 'Soru'))}
+          colors={colors}
+          onColor
+          speaking={speakingKey === 'question'}
+          onSpeak={onSpeak && card.question ? () => onSpeak('question', card.question, 'front') : null}
+        />
+        <Text
+          style={[
+            question.length > LONG_QUESTION ? typography.styles.title2 : typography.styles.title1,
+            styles.questionText,
+            { lineHeight: question.length > LONG_QUESTION ? lineHeights.title2 : lineHeights.title1 },
+          ]}
+        >
+          {question}
+        </Text>
+        {card.image ? (
+          <View style={styles.imageBox}>
+            <Image
+              source={{ uri: card.image }}
+              style={[styles.image, !imageLoaded && { opacity: 0 }]}
+              onLoadEnd={() => setImageLoaded(true)}
+              fadeDuration={0}
+            />
+          </View>
+        ) : null}
+      </LinearGradient>
+      </View>
+
+      {/* Answer, on a neutral surface under the question. */}
+      <View style={[styles.answerSurface, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+        <SectionLabel
+          text={label(t('cardDetail.answer', 'Cevap'))}
+          colors={colors}
+          speaking={speakingKey === 'answer'}
+          onSpeak={onSpeak && card.answer ? () => onSpeak('answer', card.answer, 'back') : null}
+          flush
+        />
+        <Text style={[typography.styles.title3, styles.answerText, { color: colors.text }]}>{answer}</Text>
+      </View>
+
+      {card.example ? (
+        <AccentSection label={label(t('cardDetail.example', 'Örnek'))} accent={accent} colors={colors}>
+          <Text style={[typography.styles.bodyLarge, styles.accentText, { color: colors.text }]}>{card.example}</Text>
+        </AccentSection>
+      ) : null}
+      {card.note ? (
+        <AccentSection label={label(t('cardDetail.note', 'Not'))} accent={accent} colors={colors}>
+          <Text style={[typography.styles.bodyLarge, styles.accentText, styles.noteText, { color: colors.muted }]}>{card.note}</Text>
+        </AccentSection>
+      ) : null}
+
+      {showLearningStatus && userId ? (
+        <>
+          <View style={[styles.divider, { backgroundColor: colors.cardBorder }]} />
+          <SectionLabel text={label(t('cardDetail.learningTitle', 'Öğrenme durumu'))} colors={colors} />
+          <LearningStatus progress={progress} colors={colors} isDarkMode={isDarkMode} />
+        </>
+      ) : null}
+
+      {showCreatedAt && card.created_at ? (
+        <Text style={[typography.styles.footnote, styles.createdAt, { color: colors.muted }]}>
+          {`${t('cardDetail.createdAt', 'Oluşturulma Tarihi')}: ${new Date(card.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' })}`}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+// Questions longer than this use the smaller title size.
+const LONG_QUESTION = 60;
+
+// A small spaced caption over a section, with an optional speaker button.
+// onColor: white version for the gradient question block.
+function SectionLabel({ text, colors, speaking = false, onSpeak, flush = false, onColor = false }) {
+  const { t } = useTranslation();
+  const buttonLook = onColor
+    ? {
+      borderColor: speaking ? '#FFFFFF' : 'rgba(255, 255, 255, 0.35)',
+      backgroundColor: speaking ? 'rgba(255, 255, 255, 0.32)' : 'rgba(255, 255, 255, 0.16)',
+    }
+    : { borderColor: speaking ? colors.buttonColor : colors.cardBorder, backgroundColor: colors.background };
+  const iconColor = onColor ? '#FFFFFF' : (speaking ? colors.buttonColor : colors.text);
+  return (
+    <View style={[styles.sectionLabelRow, flush && styles.sectionLabelRowFlush]}>
+      <Text style={[styles.sectionLabel, { color: onColor ? 'rgba(255, 255, 255, 0.78)' : colors.muted }]}>{text}</Text>
+      {onSpeak && isSpeechAvailable ? (
+        <TouchableOpacity
+          onPress={() => {
+            triggerHaptic('light');
+            onSpeak();
+          }}
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('cardDetail.speak', 'Sesli oku')}
+          style={[styles.speakButton, buttonLook]}
+        >
+          <PhosphorIcon icon={ICONS.speak} size={16} color={iconColor} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
+// Example / note: a caption and text beside a thin line in the category colour.
+function AccentSection({ label, accent, colors, children }) {
+  return (
+    <View style={styles.accentSection}>
+      <View style={[styles.accentLine, { backgroundColor: accent }]} />
+      <View style={styles.accentBody}>
+        <Text style={[styles.sectionLabel, { color: colors.muted }]}>{label}</Text>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+// The user's progress on the card: undefined = loading, null = never studied.
+function LearningStatus({ progress, colors, isDarkMode }) {
+  const { t } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
+  if (progress === undefined) {
+    return (
+      <ShimmerBox
+        isDarkMode={isDarkMode}
+        screenWidth={windowWidth}
+        duration={2000}
+        borderRadius={16}
+        style={[styles.statusSurface, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}
+      >
+        <View style={styles.statusPlaceholder} />
+      </ShimmerBox>
+    );
+  }
+  let dot = colors.muted;
+  let title = t('cardDetail.statusNew', 'Henüz çalışılmadı');
+  let detail = null;
+  if (progress?.status === 'learned') {
+    dot = colors.success;
+    title = t('cardDetail.statusLearned', 'Öğrenildi');
+  } else if (progress) {
+    dot = colors.buttonColor;
+    const due = !progress.next_review || new Date(progress.next_review).getTime() <= Date.now();
+    if (due) {
+      title = t('cardDetail.statusDue', 'Tekrar zamanı geldi');
+    } else {
+      title = t('cardDetail.statusLearning', 'Öğreniliyor');
+      detail = t('cardDetail.nextReview', {
+        time: formatFutureReview(progress.next_review, t),
+        defaultValue: `Sonraki tekrar: ${formatFutureReview(progress.next_review, t)}`,
+      });
+    }
+  }
+  return (
+    <View style={[styles.statusSurface, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+      <View style={[styles.statusDot, { backgroundColor: dot }]} />
+      <View style={styles.statusTexts}>
+        <Text style={[typography.styles.headline, { color: colors.text }]}>{title}</Text>
+        {detail ? <Text style={[typography.styles.subhead, { color: colors.muted }]}>{detail}</Text> : null}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sliderItem: {
-    height: verticalScale(315),
-    width: scale(240),
-    borderRadius: moderateScale(20),
-    justifyContent: 'center',
-    alignItems: 'center',
+  // Slider card faces
+  face: {
+    ...StyleSheet.absoluteFill,
+    backfaceVisibility: 'hidden',
   },
-  sliderItemGradient: {
-    height: verticalScale(315),
-    width: scale(240),
-    borderRadius: moderateScale(20),
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
+  faceRaster: {
+    flex: 1,
+  },
+  faceGradient: {
+    flex: 1,
+    borderRadius: CARD_RADIUS,
     overflow: 'hidden',
   },
-  sliderItemTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: '700',
+  faceContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 44,
+  },
+  faceText: {
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+    lineHeight: lineHeights.bodyLarge,
     textAlign: 'center',
   },
-  labelRow: {
+  detailButton: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // Detail sheet
+  sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: verticalScale(2),
+    justifyContent: 'flex-end',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingTop: 16,
+    paddingBottom: 10,
   },
-  labelIcon: {
-    marginRight: scale(8),
-  },
-  label: {
-    fontSize: moderateScale(18),
-    fontWeight: '600',
-    letterSpacing: 0.3,
-  },
-  cardImage: {
-    width: '100%',
-    height: verticalScale(160),
-    resizeMode: 'contain',
-    backgroundColor: 'transparent',
-    alignSelf: 'center',
-  },
-  cardImageContainer: {
-    width: '100%',
-    height: verticalScale(160),
-    justifyContent: 'center',
+  // Only the ✕: on the right.
+  sheetHeaderActions: {
+    flexDirection: 'row',
     alignItems: 'center',
-    position: 'relative',
+    gap: 10,
   },
-  cardImagePlaceholder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: moderateScale(12),
-    opacity: 0.35,
-  },
-  flipContainer: {
-    width: scale(240),
-    height: verticalScale(315),
+  headerButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardFaceContent: {
+  headerMenuHost: {
+    width: 36,
+    height: 36,
+  },
+  sheetContent: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 40,
+  },
+
+  // Reading page
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  questionHeroRaster: {
+    marginBottom: 16,
+  },
+  questionHero: {
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 20,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexShrink: 0,
+  },
+  categoryChipText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
+  },
+  deckName: {
     flex: 1,
-    justifyContent: 'center',
+  },
+  sectionLabelRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: scale(16),
-    width: '100%',
-  },
-  quarterCircleContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    zIndex: 1,
-    width: scale(40),
-    height: scale(40),
-    overflow: 'hidden',
-  },
-  flipIconContainer: {
-    position: 'absolute',
-    top: verticalScale(7),
-    right: 0,
-    zIndex: 1,
-    width: scale(32),
-    height: scale(32),
-    overflow: 'hidden',
-  },
-  quarterCircle: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(8),
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-    borderWidth: moderateScale(2),
-    borderColor: '#F98A21',
-    shadowColor: '#000',
-    shadowOffset: { width: scale(2), height: verticalScale(4) },
-    shadowOpacity: 0.3,
-    shadowRadius: moderateScale(6),
-    elevation: 8,
-  },
-  cardTouchable: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cardDetailsContainer: {
-    width: '100%',
-    paddingHorizontal: scale(18),
-    paddingVertical: verticalScale(8),
-  },
-  detailCard: {
-    backgroundColor: '#fff',
-    borderRadius: moderateScale(30),
-    padding: scale(16),
-    marginVertical: verticalScale(8),
-    shadowColor: '#000',
-    shadowOffset: { width: scale(2), height: verticalScale(4) },
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(8),
-    elevation: 6,
-    borderWidth: moderateScale(1),
-    minHeight: verticalScale(140),
     justifyContent: 'space-between',
+    minHeight: 32,
+    marginBottom: 6,
   },
-  cardHeader: {
-    borderBottomWidth: moderateScale(1),
-    borderBottomColor: '#f0f0f0',
-    paddingBottom: verticalScale(8),
-    marginBottom: verticalScale(8),
+  sectionLabelRowFlush: {
+    marginBottom: 4,
   },
-  cardContent: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: scale(16),
+  sectionLabel: {
+    fontSize: fontSizes.micro,
+    fontFamily: fonts.semibold,
+    letterSpacing: 1.2,
   },
-  navButton: {
-    position: 'absolute',
-    top: '50%',
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(20),
-    borderWidth: moderateScale(1),
-    justifyContent: 'center',
+  speakButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
-    zIndex: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: verticalScale(2) },
-    shadowOpacity: 0.1,
-    shadowRadius: moderateScale(4),
-    elevation: 3,
+    justifyContent: 'center',
   },
-  leftNavButton: {
-    left: scale(15),
+  questionText: {
+    color: '#FFFFFF',
   },
-  rightNavButton: {
-    right: scale(15),
-
+  imageBox: {
+    width: '100%',
+    height: 200,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginTop: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.14)',
   },
-  backgroundCategoryIcon: {
-    position: 'absolute',
-    left: scale(-120), // İkonun yarısının taşması için
+  image: {
     width: '100%',
     height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 0, // En altta kalması için
-    overflow: 'hidden', // Taşan kısmı gizle
+    resizeMode: 'contain',
   },
-  categoryIconStyle: {
-    // Subtle background effect için
-    opacity: 0.8,
+  answerSurface: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
+    marginBottom: 24,
   },
-  dotContainer: {
+  answerText: {
+    lineHeight: lineHeights.title3,
+  },
+  accentSection: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  accentLine: {
+    width: 3,
+    borderRadius: 2,
+    marginRight: 12,
+  },
+  accentBody: {
+    flex: 1,
+    gap: 6,
+  },
+  accentText: {
+    lineHeight: lineHeights.bodyLarge,
+  },
+  noteText: {
+    fontStyle: 'italic',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  statusSurface: {
+    flexDirection: 'row',
     alignItems: 'center',
-
-    paddingHorizontal: scale(20),
+    gap: 12,
+    minHeight: 64,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  activeDot: {
-    width: scale(10),
-    height: scale(10),
-    borderRadius: moderateScale(8),
-    marginHorizontal: scale(6),
+  statusPlaceholder: {
+    height: 40,
   },
-  inactiveDot: {
-    width: scale(8),
-    height: scale(8),
-    borderRadius: moderateScale(5),
-    marginHorizontal: scale(4),
+  statusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
-  curvedBackgroundContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: -1,
+  statusTexts: {
+    flex: 1,
+    gap: 2,
+  },
+  createdAt: {
+    marginTop: 20,
   },
 });

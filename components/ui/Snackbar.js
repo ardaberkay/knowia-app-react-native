@@ -1,19 +1,20 @@
-import React, { useState, useCallback, createContext, useContext, useRef, useEffect } from 'react';
-import { Snackbar, Portal } from 'react-native-paper';
-import { StyleSheet, Animated, View, Text } from 'react-native';
-import { PanGestureHandler, State } from 'react-native-gesture-handler';
+import { useState, useCallback, createContext, useContext, useRef, useMemo } from 'react';
+import { StyleSheet, Animated, View } from 'react-native';
+import { Text } from './AppText';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { Iconify } from 'react-native-iconify';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
+import PhosphorIcon from './PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { fontSizes, fonts } from '../../theme/typography';
 
 const SnackbarContext = createContext(null);
 
 /**
- * Snackbar Provider - Native snackbar için context provider
- * iOS ve Android'de native görünüm sağlar (react-native-paper kullanır)
- * Üstten gelir ve kenarlardan boşluklu (yapışık değil)
+ * Snackbar Provider: top toast, inset from the edges, swipe up to dismiss.
+ * Drawn as the last child of the provider (absolute, top layer of the RN root);
+ * no third-party portal needed.
  */
 export const SnackbarProvider = ({ children }) => {
   const [visible, setVisible] = useState(false);
@@ -33,7 +34,7 @@ export const SnackbarProvider = ({ children }) => {
     
     // Önce yukarı doğru (ekran dışına) yumuşakça kaydır
     Animated.timing(translateY, {
-      toValue: verticalScale(-300),
+      toValue: -300,
       duration: 250,
       useNativeDriver: true,
     }).start(() => {
@@ -74,49 +75,18 @@ export const SnackbarProvider = ({ children }) => {
     }, 3000);
   }, [translateY, hideSnackbar]);
 
-  // Otomatik kapanma için useEffect
-  useEffect(() => {
-    if (visible) {
-      // 3 saniye sonra otomatik kapat (yukarı kaydırarak)
-      timeoutRef.current = setTimeout(() => {
-        // Yukarı kaydırma animasyonu ile kapat
-        Animated.timing(translateY, {
-          toValue: verticalScale(-300),
-          duration: 200,
-          useNativeDriver: true,
-        }).start(() => {
-          hideSnackbar();
-        });
-      }, 3000);
-      
-      // Cleanup function
-      return () => {
-        if (timeoutRef.current) {
-          clearTimeout(timeoutRef.current);
-          timeoutRef.current = null;
-        }
-      };
-    }
-  }, [visible, hideSnackbar, translateY]);
-
-  const handleGestureEvent = useCallback((event) => {
-    const { translationY } = event.nativeEvent;
-    // Sadece yukarı kaydırma (negatif değer)
-    if (translationY < 0) {
-      translateY.setValue(translationY);
-    }
-  }, [translateY]);
-
-  const handleGestureStateChange = useCallback((event) => {
-    const { translationY, velocityY, state } = event.nativeEvent;
-    
-    if (state === State.END) {
-      // Yukarı kaydırma eşiği
-      if (translationY < verticalScale(-50) || velocityY < -500) {
-        // SADECE BUNU ÇAĞIRMAN YETERLİ:
-        hideSnackbar(); 
+  // Swipe up to dismiss; below the threshold it springs back.
+  const panGesture = useMemo(() => Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY([-5, 5])
+    .failOffsetX([-20, 20])
+    .onUpdate((e) => {
+      if (e.translationY < 0) translateY.setValue(e.translationY);
+    })
+    .onEnd((e) => {
+      if (e.translationY < -50 || e.velocityY < -500) {
+        hideSnackbar();
       } else {
-        // Eşik altında kaldıysa geri sekme animasyonu
         Animated.spring(translateY, {
           toValue: 0,
           useNativeDriver: true,
@@ -124,13 +94,12 @@ export const SnackbarProvider = ({ children }) => {
           friction: 7,
         }).start();
       }
-    }
-  }, [translateY, hideSnackbar]);
+    }), [translateY, hideSnackbar]);
 
   const getIconName = () => {
-    if (type === 'success') return 'hugeicons:tick-01';
-    if (type === 'error') return 'bitcoin-icons:cross-filled';
-    return 'mdi:information-variant';
+    if (type === 'success') return ICONS.check;
+    if (type === 'error') return ICONS.close;
+    return ICONS.info;
   };
 
   const hexToRgba = (hex, alpha) => {
@@ -162,10 +131,10 @@ export const SnackbarProvider = ({ children }) => {
     
     return {
       backgroundColor: hexToRgba(baseColor, 0.96), // Düşük opacity arka plan (~15% opacity)
-      marginTop: insets.top + verticalScale(8),
-      marginHorizontal: scale(16),
-      borderRadius: moderateScale(15),
-      borderWidth: moderateScale(1),
+      marginTop: insets.top + 8,
+      marginHorizontal: 16,
+      borderRadius: 15,
+      borderWidth: 1,
       borderColor: borderColor,
     };
   };
@@ -182,15 +151,9 @@ export const SnackbarProvider = ({ children }) => {
   return (
     <SnackbarContext.Provider value={showSnackbar}>
       {children}
-      <Portal>
-        <View style={styles.wrapper} pointerEvents="box-none">
+      <View style={styles.wrapper} pointerEvents="box-none">
           {visible && (
-            <PanGestureHandler
-              onGestureEvent={handleGestureEvent}
-              onHandlerStateChange={handleGestureStateChange}
-              activeOffsetY={[-5, 5]}
-              failOffsetX={[-20, 20]}
-            >
+            <GestureDetector gesture={panGesture}>
               <Animated.View
                 style={[
                   styles.snackbarContainer,
@@ -204,7 +167,7 @@ export const SnackbarProvider = ({ children }) => {
                     borderColor: getIconBorderColor(),
                     backgroundColor: getIconBorderColor(),
                   }]}>
-                    <Iconify 
+                    <PhosphorIcon
                       icon={getIconName()} 
                       size={20}
                       color={
@@ -225,10 +188,9 @@ export const SnackbarProvider = ({ children }) => {
                   </Text>
                 </View>
               </Animated.View>
-            </PanGestureHandler>
+            </GestureDetector>
           )}
         </View>
-      </Portal>
     </SnackbarContext.Provider>
   );
 };
@@ -249,38 +211,29 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  snackbarPaperWrapper: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 'auto',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-  },
   snackbarContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(16),
-    minHeight: verticalScale(48),
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    minHeight: 48,
   },
   iconContainer: {
-    width: scale(32),
-    height: verticalScale(32),
-    borderRadius: moderateScale(16),
-    borderWidth: moderateScale(1),
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: scale(12),
+    marginRight: 12,
   },
   icon: {
     // Icon stilleri burada
   },
   message: {
     flex: 1,
-    fontSize: moderateScale(14),
-    fontWeight: '500',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
   },
 });
 
@@ -296,15 +249,16 @@ export const useSnackbar = () => {
 };
 
 /**
- * Helper fonksiyonlar (hook kullanarak)
+ * Helper fonksiyonlar (hook kullanarak). Stable across renders (showSnackbar
+ * itself is), so screens can list them as hook dependencies without
+ * re-creating their callbacks on every render.
  */
 export const useSnackbarHelpers = () => {
   const showSnackbar = useSnackbar();
-  
-  return {
+  return useMemo(() => ({
     showSuccess: (message) => showSnackbar(message, 'success'),
     showError: (message) => showSnackbar(message, 'error'),
     showInfo: (message) => showSnackbar(message, 'default'),
     showSnackbar,
-  };
+  }), [showSnackbar]);
 };

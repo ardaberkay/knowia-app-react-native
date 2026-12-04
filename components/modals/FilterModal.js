@@ -1,31 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  Text, 
-  TouchableOpacity, 
-  ScrollView, 
-  Dimensions, 
-  Modal, 
-  Pressable 
-} from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withTiming, 
-  runOnJS,
-  Easing
-} from 'react-native-reanimated';
-
+import { useRef, useState, useEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions, Platform } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
+import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Iconify } from 'react-native-iconify';
-import { typography } from '../../theme/typography';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { languageCode, languageNativeName, languageEnglishName } from '../../services/LanguageService';
 
-const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 export const FilterModalButton = ({ onPress, variant }) => {
   const { colors, isDarkMode } = useTheme();
@@ -58,28 +43,24 @@ export const FilterModalButton = ({ onPress, variant }) => {
           onPress();
         });
       }}
-      hitSlop={{ top: scale(15), bottom: scale(15), left: scale(15), right: scale(15) }}
+      hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
       activeOpacity={0.8}
     >
-      <Iconify
-        icon="mage:filter"
-        size={moderateScale(24)}
+      <PhosphorIcon
+        icon={ICONS.filterSheet}
+        size={24}
         color={iconColor}
       />
     </TouchableOpacity>
   );
 };
 
-const getCategoryOptions = (t) => [
-  { sortOrder: 1, label: t('categories.1', 'Dil'), icon: 'hugeicons:language-skill' },
-  { sortOrder: 2, label: t('categories.2', 'Bilim'), icon: 'clarity:atom-solid' },
-  { sortOrder: 3, label: t('categories.3', 'Matematik'), icon: 'mdi:math-compass' },
-  { sortOrder: 4, label: t('categories.4', 'Tarih'), icon: 'game-icons:tied-scroll' },
-  { sortOrder: 5, label: t('categories.5', 'Coğrafya'), icon: 'arcticons:world-geography-alt' },
-  { sortOrder: 6, label: t('categories.6', 'Sanat ve Kültür'), icon: 'map:museum' },
-  { sortOrder: 7, label: t('categories.7', 'Kişisel Gelişim'), icon: 'ic:outline-self-improvement' },
-  { sortOrder: 8, label: t('categories.8', 'Genel Kültür'), icon: 'garden:puzzle-piece-fill-16' },
-];
+const getCategoryOptions = (t) =>
+  [1, 2, 3, 4, 5, 6, 7, 8].map((sortOrder) => ({
+    sortOrder,
+    label: t(`categories.${sortOrder}`),
+    icon: getCategoryIcon(sortOrder),
+  }));
 
 const FilterModal = ({
   visible,
@@ -95,6 +76,8 @@ const FilterModal = ({
   hideFavorites = false,
   hideAz = false,
 }) => {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+  const SHEET_MAX_HEIGHT = Math.round(SCREEN_HEIGHT * 0.85);
   const { colors, isDarkMode } = useTheme();
   const { t } = useTranslation();
   
@@ -109,49 +92,26 @@ const FilterModal = ({
   const [tempCategories, setTempCategories] = useState(currentCategories || []);
   const [tempLanguages, setTempLanguages] = useState(currentLanguages || []);
 
-  // Animasyon bitmeden Modal'ı DOM'dan kaldırmamak için local state
-  const [renderModal, setRenderModal] = useState(visible);
   
-  // Reanimated Değerleri
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(SCREEN_HEIGHT); // Ekranın en altından başlar
 
+  // Native sheet: SwiftUI sheet on iOS, Material ModalBottomSheet on Android.
+  const sheetRef = useRef(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   useEffect(() => {
     if (visible) {
       setTempSort(currentSort || defaultSort);
       setTempCategories(currentCategories || []);
       setTempLanguages(currentLanguages || []);
-      
-      setRenderModal(true);
-      // Açılış Animasyonu (Yumuşak geliş)
-      opacity.value = withTiming(1, { duration: 250 });
-      translateY.value = withTiming(0, { 
-        duration: 350, 
-        easing: Easing.out(Easing.exp) 
-      });
+      sheetRef.current?.present();
     } else {
-      // Kapanış Animasyonu (Hızlı ve keskin)
-      opacity.value = withTiming(0, { duration: 150 });
-      translateY.value = withTiming(SCREEN_HEIGHT, { 
-        duration: 150,
-        easing: Easing.in(Easing.quad) 
-      }, (isFinished) => {
-        if (isFinished) {
-          runOnJS(setRenderModal)(false);
-        }
-      });
+      sheetRef.current?.dismiss();
     }
   }, [visible]);
-
-  // Animasyon Stilleri
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  const modalAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateY: translateY.value }],
-  }));
+  // Swipe/backdrop dismiss tells the parent; skipped when the parent closed it.
+  const handleSheetDismiss = () => {
+    if (visibleRef.current) onClose();
+  };
 
   // İç animasyonlar kaldırıldı, sadece state değişecek
   const toggleSort = () => setIsSortOpen(prev => !prev);
@@ -207,35 +167,24 @@ const FilterModal = ({
         backgroundColor: isSelected ? primaryColor : 'transparent'
       }
     ]}>
-      {isSelected && <Iconify icon="hugeicons:tick-01" size={moderateScale(16)} color="#FFF" />}
+      {isSelected && <PhosphorIcon icon={ICONS.check} size={16} color="#FFF" />}
     </View>
   );
 
-  if (!renderModal) return null;
-
   return (
-    <Modal
-      transparent={true}
-      visible={renderModal}
-      animationType="none" 
-      onRequestClose={onClose} 
-      statusBarTranslucent={true}
+    <BottomSheetModal
+      ref={sheetRef}
+      onDismiss={handleSheetDismiss}
+      enablePanDownToClose
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
     >
-      <View style={styles.overlay}>
-        
-        {/* Kararan Arka Plan */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
-          <Animated.View style={[styles.backdrop, backdropStyle, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]} />
-        </Pressable>
-
-        {/* Modal Kutusu */}
-        <Animated.View style={[styles.modalContainer, { backgroundColor: colors.background }, modalAnimatedStyle]}>
+      <BottomSheetView style={[styles.sheetContent, { maxHeight: SHEET_MAX_HEIGHT }]}>
           
           {/* Header */}
           <View style={styles.modalHeader}>
             <View style={styles.headerLeft}>
-              <Iconify icon="si:filter-list-alt-fill" size={moderateScale(28)} color={colors.text} />
-              <Text style={[typography.styles.h2, { color: colors.text, fontSize: moderateScale(22) }]}>
+              <PhosphorIcon icon={ICONS.filterSheet} size={28} color={colors.text} />
+              <Text style={[typography.styles.title2, { color: colors.text, fontSize: fontSizes.title2 }]}>
                 {t('common.filters', 'Filtreler')}
               </Text>
             </View>
@@ -244,7 +193,7 @@ const FilterModal = ({
               hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
               style={styles.closeBtnWrapper}
             >
-              <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
+              <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -255,7 +204,7 @@ const FilterModal = ({
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                  <Iconify icon="lucide:sort-asc" size={moderateScale(20)} color={colors.text} />
+                  <PhosphorIcon icon={ICONS.sort} size={20} color={colors.text} />
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>
                     {t('common.sortBy', 'Sıralama')}
                   </Text>
@@ -266,12 +215,12 @@ const FilterModal = ({
                   style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
                   activeOpacity={0.8}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
-                    <Text style={[styles.accordionHeaderText, { color: colors.text, fontWeight: '600' }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[styles.accordionHeaderText, { color: colors.text, fontFamily: fonts.semibold }]}>
                       {selectedSortLabel}
                     </Text>
                   </View>
-                  <Iconify icon={isSortOpen ? 'flowbite:caret-up-solid' : 'flowbite:caret-down-solid'} size={moderateScale(20)} color={colors.text} />
+                  <PhosphorIcon icon={isSortOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
                 </TouchableOpacity>
 
                 {isSortOpen && (
@@ -299,7 +248,7 @@ const FilterModal = ({
                               styles.optionCardText,
                               {
                                 color: isSelected ? primaryColor : colors.text,
-                                fontWeight: isSelected ? '700' : '500'
+                                fontFamily: isSelected ? fonts.bold : fonts.medium
                               }
                             ]}>
                               {option.label}
@@ -317,7 +266,7 @@ const FilterModal = ({
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                <Iconify icon="material-symbols:category-search-rounded" size={moderateScale(20)} color={colors.text} />
+                <PhosphorIcon icon={ICONS.category} size={20} color={colors.text} />
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
                   {t('common.categories', 'Kategoriler')}
                 </Text>
@@ -328,7 +277,7 @@ const FilterModal = ({
                 style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
                 activeOpacity={0.8}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={[styles.accordionHeaderText, { color: colors.text }]}>
                     {t('common.selectCategories', 'Kategorileri Seç')}
                   </Text>
@@ -338,7 +287,7 @@ const FilterModal = ({
                     </View>
                   )}
                 </View>
-                <Iconify icon={isCategoryOpen ? 'flowbite:caret-up-solid' : 'flowbite:caret-down-solid'} size={moderateScale(20)} color={colors.text} />
+                <PhosphorIcon icon={isCategoryOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
               </TouchableOpacity>
 
               {isCategoryOpen && (
@@ -364,13 +313,13 @@ const FilterModal = ({
                       >
                         <View style={styles.optionCardLeft}>
                           <View style={styles.optionIconWrapper}>
-                            <Iconify icon={option.icon} size={moderateScale(22)} color={isSelected ? primaryColor : colors.text} />
+                            <PhosphorIcon icon={option.icon} size={22} color={isSelected ? primaryColor : colors.text} />
                           </View>
                           <Text style={[
                             styles.optionCardText,
                             {
                               color: isSelected ? primaryColor : colors.text,
-                              fontWeight: isSelected ? '700' : '500'
+                              fontFamily: isSelected ? fonts.bold : fonts.medium
                             }
                           ]}>
                             {option.label}
@@ -386,10 +335,10 @@ const FilterModal = ({
             </View>
 
             {/* Dil Bölümü */}
-            <View style={[styles.section, { marginBottom: verticalScale(20) }]}>
+            <View style={[styles.section, { marginBottom: 20 }]}>
               <View style={styles.sectionHeader}>
                 <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                <Iconify icon="fa:language" size={moderateScale(20)} color={colors.text} />
+                <PhosphorIcon icon={ICONS.language} size={20} color={colors.text} />
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
                   {t('create.language', 'İçerik Dili')}
                 </Text>
@@ -400,7 +349,7 @@ const FilterModal = ({
                 style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
                 activeOpacity={0.8}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={[styles.accordionHeaderText, { color: colors.text }]}>
                     {t('common.selectLanguages', 'Dil Seç')}
                   </Text>
@@ -410,7 +359,7 @@ const FilterModal = ({
                     </View>
                   )}
                 </View>
-                <Iconify icon={isLanguageOpen ? 'flowbite:caret-up-solid' : 'flowbite:caret-down-solid'} size={moderateScale(20)} color={colors.text} />
+                <PhosphorIcon icon={isLanguageOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
               </TouchableOpacity>
 
               {isLanguageOpen && (
@@ -434,16 +383,28 @@ const FilterModal = ({
                         ]}
                         activeOpacity={1}
                       >
-                        <View style={styles.optionCardLeft}>
-                          <Text style={[
-                            styles.optionCardText,
-                            {
-                              color: isSelected ? primaryColor : colors.text,
-                              fontWeight: isSelected ? '700' : '500'
-                            }
-                          ]}>
-                            {t(`languages.${lang.sort_order}`, lang.name)}
-                          </Text>
+                        <View style={[styles.optionCardLeft, { gap: 10, flexShrink: 1 }]}>
+                          <View style={[styles.langCodeBadge, { backgroundColor: isSelected ? primaryColor : (isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)') }]}>
+                            <Text style={[styles.langCodeText, { color: isSelected ? '#FFFFFF' : colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                              {languageCode(lang)}
+                            </Text>
+                          </View>
+                          <View style={{ flexShrink: 1 }}>
+                            <Text style={[
+                              styles.optionCardText,
+                              {
+                                color: isSelected ? primaryColor : colors.text,
+                                fontFamily: isSelected ? fonts.bold : fonts.medium
+                              }
+                            ]} numberOfLines={1}>
+                              {languageNativeName(lang, t)}
+                            </Text>
+                            {languageEnglishName(lang) ? (
+                              <Text style={{ fontSize: fontSizes.caption, color: colors.muted }} numberOfLines={1}>
+                                {languageEnglishName(lang)}
+                              </Text>
+                            ) : null}
+                          </View>
                         </View>
                         
                         <CheckboxSquare isSelected={isSelected} />
@@ -489,120 +450,113 @@ const FilterModal = ({
               </LinearGradient>
             </TouchableOpacity>
           </View>
-        </Animated.View>
-      </View>
-    </Modal>
+      </BottomSheetView>
+    </BottomSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center', 
-    alignItems: 'center',     
+  langCodeBadge: {
+    minWidth: 36,
+    height: 24,
+    paddingHorizontal: 5,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  backdrop: {
-    flex: 1,
-    ...StyleSheet.absoluteFillObject,
+  langCodeText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
+    letterSpacing: 0.3,
   },
   filterIconButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
-    borderRadius: moderateScale(32),
-    paddingHorizontal: scale(12),
+    borderRadius: 32,
     borderWidth: 1,
-    height: verticalScale(46),
-    width: scale(46),
+    height: 46,
+    width: 46,
   },
-  modalContainer: {
-    width: '90%', 
-    maxHeight: '85%',
-    borderRadius: moderateScale(32),
-    padding: 0,
-    overflow: 'hidden',
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(150, 150, 150, 0.2)',
+  sheetContent: {
+    paddingHorizontal: 0,
+    paddingBottom: 16,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(18),
+    paddingHorizontal: 20,
+    paddingVertical: 18,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(10),
+    gap: 10,
   },
   closeBtnWrapper: {
     backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: moderateScale(6),
+    padding: 6,
     borderRadius: 99,
   },
   modalContent: {
-    paddingHorizontal: scale(20),
+    paddingHorizontal: 20,
+    flexShrink: 1,
   },
   section: {
-    marginBottom: verticalScale(28),
+    marginBottom: 28,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: verticalScale(14),
+    marginBottom: 14,
   },
   headerAccent: {
-    width: moderateScale(4),
-    height: verticalScale(18),
-    borderRadius: moderateScale(2),
-    marginRight: scale(8),
+    width: 4,
+    height: 18,
+    borderRadius: 2,
+    marginRight: 8,
   },
   sectionTitle: {
-    fontSize: moderateScale(17),
-    fontWeight: '700',
-    marginLeft: scale(6),
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+    marginLeft: 6,
   },
   accordionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     borderWidth: 1,
   },
   accordionHeaderText: {
-    fontSize: moderateScale(15),
-    fontWeight: '600',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
   },
   badgePill: {
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderRadius: 99,
   },
   badgePillText: {
     color: '#FFF',
-    fontSize: moderateScale(12),
-    fontWeight: '800',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
   },
   optionsList: {
-    marginTop: verticalScale(12),
-    gap: verticalScale(10),
+    marginTop: 12,
+    gap: 10,
   },
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     borderWidth: 1,
   },
   optionCardLeft: {
@@ -611,60 +565,61 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   optionIconWrapper: {
-    marginRight: scale(12),
+    marginRight: 12,
   },
   optionCardText: {
-    fontSize: moderateScale(15),
+    fontSize: fontSizes.body,
   },
   checkboxSquare: {
-    width: moderateScale(22),
-    height: moderateScale(22),
-    borderRadius: moderateScale(6), 
+    width: 22,
+    height: 22,
+    borderRadius: 6, 
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalFooter: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    paddingBottom: verticalScale(16),
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(12),
-    borderTopWidth: moderateScale(1),
+    gap: 12,
+    borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.05)',
   },
   resetButton: {
     flex: 1,
     borderRadius: 99,
-    borderWidth: moderateScale(1.5),
+    borderWidth: 1.5,
     backgroundColor: 'transparent',
-    paddingVertical: verticalScale(14),
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resetButtonText: {
-    fontSize: moderateScale(15),
-    fontWeight: '600',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
   },
   applyButton: {
     flex: 2,
     borderRadius: 99,
     overflow: 'hidden',
+    backgroundColor: '#F98A21', // solid base under the gradient: cheap iOS shadow
     shadowColor: '#FF6B35',
-    shadowOffset: { width: 0, height: verticalScale(4) },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: moderateScale(8),
+    shadowRadius: 8,
     elevation: 4,
   },
   gradientButton: {
-    paddingVertical: verticalScale(15),
+    paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   applyButtonText: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
     color: '#FFFFFF',
   },
 });

@@ -1,19 +1,28 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert } from 'react-native';
+import { useEffect, useState, useCallback } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
+import { Image } from '../../components/ui/AppImage';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
-import { scale, moderateScale, verticalScale } from 'react-native-size-matters';
 import { triggerHaptic } from '../../lib/hapticManager';
 import * as BlockService from '../../services/BlockService';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
+import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { getCategoryIcon, ICONS } from '../../theme/icons';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
 
 export default function BlockedScreen() {
   const { colors } = useTheme();
+  // iOS: the header is see-through (SCROLL_EDGE_HEADER) and the tab switcher sits
+  // outside the lists, so it needs the header's height itself.
+  const headerHeight = useHeaderHeight();
+  const topInset = Platform.OS === 'ios' ? headerHeight : 0;
+  const listBottomInset = useListBottomInset(0, { automaticInsets: true });
   const { session } = useAuth();
   const authUserId = session?.user?.id;
   const { t } = useTranslation();
@@ -70,7 +79,7 @@ export default function BlockedScreen() {
               setBlockedUsers((prev) => prev.filter((u) => u.id !== blockedId));
               showSuccess(t('profile.unblockSuccess', 'Engel kaldırıldı'));
               triggerHaptic('light');
-            } catch (e) {
+            } catch {
               showError(t('profile.unblockError', 'İşlem başarısız'));
             }
           },
@@ -94,7 +103,7 @@ export default function BlockedScreen() {
               setHiddenDecks((prev) => prev.filter((d) => d.id !== deckId));
               showSuccess(t('profile.unhideSuccess', 'Deste tekrar gösterilecek'));
               triggerHaptic('light');
-            } catch (e) {
+            } catch {
               showError(t('profile.unhideError', 'İşlem başarısız'));
             }
           },
@@ -103,22 +112,8 @@ export default function BlockedScreen() {
     );
   }, [authUserId, t, showSuccess, showError]);
 
-  const getCategoryIcon = (sortOrder) => {
-    const icons = {
-      1: 'hugeicons:language-skill',
-      2: 'clarity:atom-solid',
-      3: 'mdi:math-compass',
-      4: 'game-icons:tied-scroll',
-      5: 'arcticons:world-geography-alt',
-      6: 'map:museum',
-      7: 'ic:outline-self-improvement',
-      8: 'streamline-ultimate:module-puzzle-2-bold',
-    };
-    return icons[sortOrder] || 'material-symbols:category';
-  };
-
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset + 16 }]}>
       <View style={[styles.tabs, { backgroundColor: colors.border + '40' }]}>
         <TouchableOpacity
           style={[styles.tab, blockedTab === 'users' && { backgroundColor: colors.buttonColor }]}
@@ -141,24 +136,16 @@ export default function BlockedScreen() {
       </View>
 
       {loadingBlocked ? (
-        <View style={styles.loadingContainer}>
-          <LottieView source={require('../../assets/flexloader.json')} speed={1.15} autoPlay loop style={{ width: moderateScale(160, 0.3), height: moderateScale(160, 0.3) }} />
-          <LottieView source={require('../../assets/loaders.json')} speed={1.1} autoPlay loop style={{ width: moderateScale(100, 0.3), height: moderateScale(100, 0.3), marginTop: verticalScale(-65) }} />
-        </View>
+        <DelayedSpinner style={styles.loadingContainer} />
       ) : blockedTab === 'users' ? (
         blockedUsers.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Iconify icon="gridicons:block" size={scale(72)} color={colors.subtext || '#999'} style={styles.emptyStateIcon} />
-            <Text style={[typography.styles.body, { color: colors.subtext }, styles.emptyStateText]}>
-              {t('profile.noBlockedUsers', 'Engellenen kullanıcı yok')}
-            </Text>
-          </View>
+          <ListEmptyState icon={ICONS.block} text={t('profile.noBlockedUsers', 'Engellenen kullanıcı yok')} style={styles.emptyState} />
         ) : (
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: listBottomInset }} showsVerticalScrollIndicator={false}>
             {blockedUsers.map((user) => (
               <View key={user.id} style={[styles.row, { borderBottomColor: colors.border + '99' }]}>
                 <Image
-                  source={user.image_url ? { uri: user.image_url } : require('../../assets/avatar_default.webp')}
+                  source={user.image_url ? { uri: user.image_url } : require('../../assets/images/avatar_default.webp')}
                   style={styles.avatar}
                 />
                 <Text style={[typography.styles.body, { color: colors.text }, styles.label]} numberOfLines={1}>
@@ -169,25 +156,20 @@ export default function BlockedScreen() {
                   onPress={() => handleUnblockUser(user.id, user.username)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <Iconify icon="gridicons:block" size={moderateScale(32)} color={colors.error || '#ff5252'} />
+                  <PhosphorIcon icon={ICONS.block} size={32} color={colors.error || '#ff5252'} />
                 </TouchableOpacity>
               </View>
             ))}
           </ScrollView>
         )
       ) : hiddenDecks.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Iconify icon="mdi:cards" size={scale(72)} color={colors.subtext || '#999'} style={styles.emptyStateIcon} />
-          <Text style={[typography.styles.body, { color: colors.subtext }, styles.emptyStateText]}>
-            {t('profile.noHiddenDecks', 'Gizlenen deste yok')}
-          </Text>
-        </View>
+        <ListEmptyState icon={ICONS.deck} text={t('profile.noHiddenDecks', 'Gizlenen deste yok')} style={styles.emptyState} />
       ) : (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.hiddenDecksScrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: listBottomInset }} showsVerticalScrollIndicator={false}>
           {hiddenDecks.map((deck) => (
             <View key={deck.id} style={[styles.deckCard, { backgroundColor: colors.border + '18', borderColor: colors.border + '40' }]}>
               <View style={[styles.deckCardThumb, { backgroundColor: colors.buttonColor + '20' }]}>
-                <Iconify icon={getCategoryIcon(deck.categories?.sort_order)} size={moderateScale(28)} color={colors.buttonColor} />
+                <PhosphorIcon icon={getCategoryIcon(deck.categories?.sort_order)} size={28} color={colors.buttonColor} />
               </View>
               <View style={styles.deckCardBody}>
                 <Text style={[styles.deckCardTitle, { color: colors.text }]} numberOfLines={1}>{deck.name}</Text>
@@ -201,7 +183,7 @@ export default function BlockedScreen() {
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
-                <Iconify icon="oi:eye" size={moderateScale(20)} color={colors.buttonColor} />
+                <PhosphorIcon icon={ICONS.visible} size={20} color={colors.buttonColor} />
                 <Text style={[styles.deckCardActionLabel, { color: colors.buttonColor }]}>{t('profile.unhideConfirmButton', 'Göster')}</Text>
               </TouchableOpacity>
             </View>
@@ -215,83 +197,59 @@ export default function BlockedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: scale(24),
-    paddingTop: verticalScale(16),
-    paddingBottom: '15%',
+    paddingHorizontal: 24,
+    paddingTop: 16,
   },
   tabs: {
     flexDirection: 'row',
-    borderRadius: moderateScale(24),
-    padding: moderateScale(4),
-    marginBottom: verticalScale(16),
+    borderRadius: 24,
+    padding: 4,
+    marginBottom: 16,
   },
   tab: {
     flex: 1,
-    paddingVertical: verticalScale(10),
-    borderRadius: moderateScale(24),
+    paddingVertical: 10,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabText: {
-    fontSize: moderateScale(13),
-    fontWeight: '600',
-  },
-  loading: {
-    paddingVertical: verticalScale(24),
-    alignItems: 'center',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.semibold,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: verticalScale(200),
+    minHeight: 200,
     flexDirection: 'column',
-    marginTop: verticalScale(-120),
-  },
-  empty: {
-    paddingVertical: verticalScale(24),
-    paddingHorizontal: scale(4),
+    marginTop: -120,
   },
   emptyState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: verticalScale(48),
-  },
-  emptyStateIcon: {
-    marginBottom: verticalScale(16),
-    opacity: 0.6,
-  },
-  emptyStateText: {
-    textAlign: 'center',
-    paddingHorizontal: scale(24),
-    opacity: 0.6,
+    paddingVertical: 48,
   },
   scroll: {
     flex: 1,
   },
-  scrollContent: {
-    paddingBottom: verticalScale(32),
-  },
-  hiddenDecksScrollContent: {
-    paddingBottom: verticalScale(32),
-  },
   deckCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: moderateScale(20),
-    borderWidth: moderateScale(1),
-    padding: moderateScale(12),
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 12,
     overflow: 'hidden',
-    marginBottom: verticalScale(12),
+    marginBottom: 12,
   },
   deckCardThumb: {
-    width: scale(52),
-    height: scale(52),
-    borderRadius: moderateScale(20),
+    width: 52,
+    height: 52,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: scale(14),
+    marginRight: 14,
   },
   deckCardBody: {
     flex: 1,
@@ -299,55 +257,41 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   deckCardTitle: {
-    fontSize: moderateScale(14),
-    fontWeight: '500',
-    marginBottom: verticalScale(2),
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+    marginBottom: 2,
   },
   deckCardAction: {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: scale(12),
-    borderRadius: moderateScale(16),
-    minWidth: scale(64),
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    minWidth: 64,
   },
   deckCardActionLabel: {
-    fontSize: moderateScale(11),
-    fontWeight: '600',
-    marginTop: verticalScale(4),
+    fontSize: fontSizes.micro,
+    fontFamily: fonts.semibold,
+    marginTop: 4,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: verticalScale(12),
-    borderBottomWidth: moderateScale(1),
+    paddingVertical: 12,
+    borderBottomWidth: 1,
   },
   avatar: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(20),
-    marginRight: scale(12),
-  },
-  deckImage: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(8),
-    marginRight: scale(12),
-  },
-  deckImagePlaceholder: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(8),
-    marginRight: scale(12),
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginRight: 12,
   },
   label: {
     flex: 1,
-    marginRight: scale(8),
+    marginRight: 8,
   },
   actionBtn: {
-    padding: moderateScale(6),
+    padding: 6,
   },
 });

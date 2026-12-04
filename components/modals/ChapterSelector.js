@@ -1,289 +1,340 @@
-import React, { useRef, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-
-// GORHOM BİLEŞENLERİ
-import { 
-  BottomSheetModal, 
-  BottomSheetFlatList, 
-  BottomSheetBackdrop 
-} from '@gorhom/bottom-sheet';
-
+import { useRef, useEffect, useCallback, memo } from 'react';
+import { View, TouchableOpacity, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
+import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
-import { Iconify } from 'react-native-iconify';
+import { STATUS_GRADIENTS } from '../../theme/colors';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import CircularProgress from '../ui/CircularProgress';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
 import { triggerHaptic } from '../../lib/hapticManager';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
-const SCREEN_HEIGHT = Dimensions.get('screen').height;
+const ORANGE = ['#F98A21', '#FF6B35'];
+const ROW_RADIUS = 26;
+// Square + gap: the divider starts where the text starts.
+const ROW_TEXT_INSET = 16 + 36 + 12;
 
+/**
+ * One chapter (or "Tüm kartlar" / unassigned) as a row of a grouped card:
+ * a square with the chapter number (or an icon), the name, a small
+ * learned / learning / new bar with the card count, the learned % on the
+ * right. Rows of one list touch; `first` / `last` round the group's corners.
+ * Used by the study chapter sheet (DeckDetail), the Chapters page and the
+ * move-cards sheet below.
+ *
+ *  - badge: chapter number (text) or icon (an ICONS entry); accent = orange square
+ *  - stats: { total, learned, learning, new } or null while loading
+ *  - selected: orange tint + check; disabled: dimmed, with `note` on the right
+ *  - right: replaces the right side (e.g. a delete button)
+ *  - showPercent: false hides the learned % (the Chapters page's unassigned row)
+ */
+export const ChapterRow = memo(function ChapterRow({
+  title, badge, icon, accent = false, stats, selected = false, disabled = false, note,
+  onPress, right, chevron = false, first = false, last = false, showPercent = true, colors, t,
+}) {
+  const total = stats?.total || 0;
+  const pct = total > 0 ? Math.round((stats.learned / total) * 100) : 0;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || !onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: selected ? 'rgba(249,138,33,0.16)' : colors.cardBackground },
+        first && styles.rowFirst,
+        last && styles.rowLast,
+        pressed && { backgroundColor: 'rgba(150,150,150,0.18)' },
+      ]}
+    >
+      {!first ? <View pointerEvents="none" style={[styles.rowDivider, { backgroundColor: colors.border }]} /> : null}
+      <View style={[styles.rowContent, disabled && { opacity: 0.45 }]}>
+        {accent ? (
+          <LinearGradient colors={ORANGE} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.square}>
+            {icon ? <PhosphorIcon icon={icon} size={18} color="#fff" /> : <Text style={styles.squareTextLight}>{badge}</Text>}
+          </LinearGradient>
+        ) : (
+          <View style={[styles.square, { backgroundColor: 'rgba(150,150,150,0.16)' }]}>
+            {icon ? <PhosphorIcon icon={icon} size={18} color={colors.text} /> : <Text style={[styles.squareText, { color: colors.text }]}>{badge}</Text>}
+          </View>
+        )}
+
+        <View style={styles.rowText}>
+          <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
+          <View style={styles.rowMeta}>
+            <View style={[styles.miniTrack, { backgroundColor: colors.progressBar }]}>
+              {total > 0
+                ? ['learned', 'learning', 'new'].filter((k) => stats[k] > 0).map((k) => (
+                  <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.miniSegment, { flex: stats[k] }]} />
+                ))
+                : null}
+            </View>
+            <Text style={[styles.rowCount, { color: colors.muted }]} numberOfLines={1}>
+              {stats ? `${total} ${t('chapters.cardsShort', 'kart')}` : '–'}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {right ?? (
+        <View style={styles.rowRight}>
+          {disabled && note ? (
+            <Text style={[styles.rowNote, { color: colors.muted }]} numberOfLines={2}>{note}</Text>
+          ) : (
+            <Text style={[styles.rowPct, { color: colors.muted }]}>
+              {showPercent && stats && total > 0 ? t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' }) : ''}
+            </Text>
+          )}
+          {selected ? <PhosphorIcon icon={ICONS.check} size={16} color={ORANGE[0]} /> : null}
+          {chevron && !selected ? <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} /> : null}
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
+/** Sheet header like the app's other sheets: title (+ subtitle) and a round close button. */
+export function ChapterSheetHeader({ title, subtitle, onClose, colors, t }) {
+  return (
+    <View style={styles.sheetHeader}>
+      <View style={styles.sheetTitleWrap}>
+        <Text style={[styles.sheetTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
+        {subtitle ? <Text style={[styles.sheetSubtitle, { color: colors.muted }]} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
+      <TouchableOpacity
+        onPress={onClose}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('cardDetail.close', 'Kapat')}
+        style={[styles.sheetClose, { backgroundColor: colors.cardBackground }]}
+      >
+        <PhosphorIcon icon={ICONS.close} size={20} color={colors.text} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+/**
+ * Move-cards sheet (Bölüm Kartları, edit mode): the deck's chapters, plus
+ * "Atanmamışa taşı" when the cards are in a chapter. The chapter the cards
+ * are already in shows dimmed ("Bu bölüm").
+ * onSelectChapter(chapterId | null): null = unassigned.
+ */
 export default function ChapterSelector({
   isVisible,
   onClose,
   chapters = [],
-  selectedChapterId,
+  currentChapterId = null, // where the cards are now (null = unassigned)
   onSelectChapter,
-  progressMap = null // Optional: Map with chapter progress data
+  progressMap = null,
 }) {
-  const { colors, isDarkMode } = useTheme();
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+  const { colors } = useTheme();
   const { t } = useTranslation();
-  
-  // Bottom Sheet Referansı
-  const bottomSheetModalRef = useRef(null);
+  const sheetRef = useRef(null);
 
-  // --- MODAL GÖRÜNÜRLÜK KONTROLÜ ---
   useEffect(() => {
-    if (isVisible) {
-      bottomSheetModalRef.current?.present();
-    } else {
-      bottomSheetModalRef.current?.dismiss();
-    }
+    if (isVisible) sheetRef.current?.present();
+    else sheetRef.current?.dismiss();
   }, [isVisible]);
 
-  // Arka plan (Backdrop) ayarı
-  const renderBackdrop = useCallback(
-    (props) => (
-      <BottomSheetBackdrop 
-        {...props} 
-        disappearsOnIndex={-1} 
-        appearsOnIndex={0} 
-        pressBehavior="close" 
-        opacity={0.5} 
-      />
-    ),
-    []
-  );
+  const handleSelect = useCallback((chapterId) => {
+    if (chapterId === currentChapterId) return;
+    triggerHaptic('selection');
+    // Lets the sheet start closing before the list re-renders.
+    setTimeout(() => onSelectChapter?.(chapterId), 50);
+  }, [currentChapterId, onSelectChapter]);
 
-  // --- PERFORMANS ODAKLI SEÇİM YÖNETİMİ ---
-  const handleSelectChapter = (chapterId) => {
-    if (selectedChapterId !== chapterId) {
-      triggerHaptic('selection');
-      
-      // BottomSheet kapanırken ana sayfanın render takılmasını önlemek için 50ms avans
-      setTimeout(() => {
-        if (onSelectChapter) onSelectChapter(chapterId);
-      }, 50);
-    }
-  };
+  const rows = [
+    ...(currentChapterId ? [{ id: null, unassigned: true }] : []),
+    ...chapters,
+  ];
 
-  // --- LİSTE ELEMANI RENDER FONKSİYONU ---
-  const renderItem = useCallback(({ item: chapter, index }) => {
-    const isSelected = selectedChapterId === chapter.id;
-    const chapterProgress = progressMap?.get(chapter.id) || { total: 0, learned: 0, learning: 0, progress: 0 };
-    const learningCount = chapterProgress.learning || 0;
-
+  const renderItem = useCallback(({ item, index }) => {
+    const isHere = item.id === currentChapterId;
     return (
-      <TouchableOpacity
-        style={[
-          styles.chapterItem,
-          {
-            backgroundColor: colors.cardBackground,
-            borderColor: isSelected ? colors.buttonColor : colors.cardBorder,
-            borderWidth: isSelected ? moderateScale(2) : moderateScale(1),
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }
-        ]}
-        onPress={() => handleSelectChapter(chapter.id)}
-        activeOpacity={0.8}
-        disabled={isSelected} // Zaten seçili olan bölümü tekrar seçmeyi engeller
-      >
-        
-        {/* Chapter Header */}
-        <View style={styles.chapterHeader}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Iconify
-              icon="streamline-freehand:plugin-jigsaw-puzzle"
-              size={moderateScale(22)}
-              color={colors.buttonColor}
-              style={{ marginRight: scale(8) }}
-            />
-            <Text style={[typography.styles.body, styles.chapterTitle, { color: colors.text }]}>
-              {t('chapters.chapter', 'Bölüm')} {index + 1}
-            </Text>
-          </View>
-        </View>
-
-        {/* Divider */}
-        <View style={[styles.chapterDivider, { backgroundColor: colors.border }]} />
-
-        {/* Progress and Stats Section */}
-        <View style={styles.chapterContent}>
-          <View style={styles.progressContainer}>
-            <CircularProgress
-              progress={chapterProgress?.progress || 0}
-              size={scale(78)}
-              strokeWidth={moderateScale(9)}
-              showText={true}
-              shouldAnimate={true}
-              fullCircle={true}
-              textStyle={{ fontSize: moderateScale(16), fontWeight: '900', color: colors.text }}
-            />
-          </View>
-
-          <View style={styles.statsContainer}>
-            {/* Learning */}
-            <View style={styles.statRow}>
-              <Iconify icon="mdi:fire" size={moderateScale(18)} color={colors.buttonColor} style={{ marginRight: scale(8) }} />
-              <Text style={[typography.styles.body, styles.statText, { color: colors.text }]}>
-                {t('chapters.learning', 'Learning')}: {learningCount}
-              </Text>
-            </View>
-
-            {/* Learned */}
-            <View style={styles.statRow}>
-              <Iconify icon="dashicons:welcome-learn-more" size={moderateScale(18)} color={colors.buttonColor} style={{ marginRight: scale(8) }} />
-              <Text style={[typography.styles.body, styles.statText, { color: colors.text }]}>
-                {t('chapters.learned', 'Learned')}: {chapterProgress.learned}
-              </Text>
-            </View>
-
-            {/* Total */}
-            <View style={styles.statRow}>
-              <Iconify icon="ri:stack-fill" size={moderateScale(18)} color={colors.buttonColor} style={{ marginRight: scale(8) }} />
-              <Text style={[typography.styles.body, styles.statText, { color: colors.text }]}>
-                {t('chapters.total', 'Total')}: {chapterProgress.total}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </TouchableOpacity>
+      <ChapterRow
+        title={item.unassigned ? t('chapterCards.moveToUnassigned', 'Atanmamışa taşı') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal ?? index + 1}`}
+        badge={item.unassigned ? null : item.ordinal ?? index + 1}
+        icon={item.unassigned ? ICONS.unassigned : null}
+        stats={progressMap?.get(item.unassigned ? 'unassigned' : item.id) || null}
+        disabled={isHere}
+        note={isHere ? t('chapterCards.thisChapter', 'Bu bölüm') : null}
+        onPress={() => handleSelect(item.id)}
+        first={index === 0}
+        last={index === rows.length - 1}
+        colors={colors}
+        t={t}
+      />
     );
-  }, [selectedChapterId, progressMap, colors, t]);
-
-  // --- BOŞ LİSTE GÖRÜNÜMÜ ---
-  const renderEmptyComponent = useCallback(() => (
-    <View style={styles.emptyChapters}>
-      <Text style={[styles.emptyChaptersText, { color: colors.subtext || colors.muted }]}>
-        {t('chapterCards.noChapters', 'Henüz bölüm yok')}
-      </Text>
-    </View>
-  ), [colors, t]);
+  }, [currentChapterId, progressMap, colors, t, handleSelect, rows.length]);
 
   return (
     <BottomSheetModal
-      ref={bottomSheetModalRef}
+      ref={sheetRef}
       index={0}
       onChange={(index) => index === -1 && onClose()}
-      backdropComponent={renderBackdrop}
-      backgroundStyle={{ backgroundColor: colors.background, borderRadius: moderateScale(44) }}
-      handleIndicatorStyle={{ backgroundColor: isDarkMode ? '#555' : '#CCC' }}
-      enableDynamicSizing={true}
-      maxDynamicContentSize={SCREEN_HEIGHT * 0.85}
-      enableContentPanningGesture={false}
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+      enablePanDownToClose
     >
-      {/* --- SABİT HEADER BÖLÜMÜ --- */}
-      <View style={styles.fixedHeader}>
-        <View style={styles.headerRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Iconify icon="streamline-freehand:plugin-jigsaw-puzzle" size={moderateScale(24)} color={colors.buttonColor} style={{ marginRight: scale(8) }} />
-            <Text style={[typography.styles.h2, { color: colors.text }]}>
-              {t('chapterCards.selectChapter', 'Bölüm Seç')}
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => bottomSheetModalRef.current?.dismiss()}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            style={styles.closeBtnWrapper}
-          >
-            <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
-          </TouchableOpacity>
-        </View>
+      <View style={{ maxHeight: Math.round(SCREEN_HEIGHT * 0.75) }}>
+        <ChapterSheetHeader
+          title={t('chapterCards.moveTitle', 'Kartları taşı')}
+          subtitle={t('chapterCards.selectChapter', 'Bölüm seç')}
+          onClose={() => sheetRef.current?.dismiss()}
+          colors={colors}
+          t={t}
+        />
+        <BottomSheetFlatList
+          data={rows}
+          keyExtractor={(item) => String(item.id ?? 'unassigned')}
+          renderItem={renderItem}
+          ListEmptyComponent={(
+            <View style={styles.empty}>
+              <Text style={[styles.emptyText, { color: colors.muted }]}>{t('chapterCards.noChapters', 'Henüz bölüm yok')}</Text>
+            </View>
+          )}
+          contentContainerStyle={styles.sheetList}
+          showsVerticalScrollIndicator={false}
+          style={{ flexGrow: 0, flexShrink: 1 }}
+        />
       </View>
-
-      {/* --- KAYDIRILABİLİR PERFORMANSLI LİSTE --- */}
-      {/* Bölümler (Chapters) çok fazla olabileceği ve içerik (CircularProgress vb.) ağır olduğu için FlatList kullandık */}
-      <BottomSheetFlatList
-        data={chapters}
-        keyExtractor={(item, index) => item.id?.toString() || index.toString()}
-        renderItem={renderItem}
-        ListEmptyComponent={renderEmptyComponent}
-        contentContainerStyle={styles.listContainer}
-        showsVerticalScrollIndicator={false}
-        bounces={true}
-        style={{ flex: 1 }}
-      />
     </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  fixedHeader: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(10),
-    paddingBottom: verticalScale(5),
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(150, 150, 150, 0.2)',
-    zIndex: 10,
-  },
-  headerRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: verticalScale(10),
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 12,
   },
-  closeBtnWrapper: {
-    backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: moderateScale(6),
-    borderRadius: 99,
+  rowFirst: {
+    borderTopLeftRadius: ROW_RADIUS,
+    borderTopRightRadius: ROW_RADIUS,
+    borderCurve: 'continuous',
   },
-  listContainer: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    paddingBottom: verticalScale(60), 
+  rowLast: {
+    borderBottomLeftRadius: ROW_RADIUS,
+    borderBottomRightRadius: ROW_RADIUS,
+    borderCurve: 'continuous',
   },
-  chapterItem: {
-    flexDirection: 'column',
-    padding: scale(20),
-    borderRadius: moderateScale(28), // 40'tan biraz küçülttüm, daha modern durması için
-    marginBottom: verticalScale(16),
+  rowDivider: {
+    position: 'absolute',
+    top: 0,
+    left: ROW_TEXT_INSET,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
   },
-  chapterHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: verticalScale(12),
-  },
-  chapterTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: '600',
-  },
-  chapterDivider: {
-    height: moderateScale(1),
-    width: '100%',
-    marginBottom: verticalScale(16),
-    opacity: 0.3,
-  },
-  chapterContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(16),
-  },
-  progressContainer: {
-    marginRight: scale(8),
-  },
-  statsContainer: {
+  rowContent: {
     flex: 1,
-    gap: verticalScale(8),
-  },
-  statRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
   },
-  statText: {
-    fontSize: moderateScale(15),
-  },
-  emptyChapters: {
-    minHeight: verticalScale(160),
+  square: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: verticalScale(60),
   },
-  emptyChaptersText: {
-    fontSize: moderateScale(16),
+  squareText: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+  },
+  squareTextLight: {
+    color: '#fff',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+  },
+  rowText: {
+    flex: 1,
+    gap: 6,
+  },
+  rowTitle: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
+  },
+  rowMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  miniTrack: {
+    flexDirection: 'row',
+    width: 96,
+    height: 6,
+    borderRadius: 3,
+    gap: 2,
+    overflow: 'hidden',
+  },
+  miniSegment: {
+    borderRadius: 3,
+  },
+  rowCount: {
+    flexShrink: 1,
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+  rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  rowPct: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+  },
+  rowNote: {
+    maxWidth: 96,
+    textAlign: 'right',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  sheetTitleWrap: {
+    flex: 1,
+  },
+  sheetTitle: {
+    ...typography.styles.title3,
+  },
+  sheetSubtitle: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+    marginTop: 1,
+  },
+  sheetClose: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetList: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  empty: {
+    minHeight: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.medium,
   },
 });

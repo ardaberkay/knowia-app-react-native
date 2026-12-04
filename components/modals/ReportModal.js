@@ -1,28 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  ScrollView, 
-  ActivityIndicator, 
-  StyleSheet, 
-  Dimensions,
-  Modal,
-  Pressable
-} from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withTiming, 
-  runOnJS,
-  Easing
-} from 'react-native-reanimated';
-
+import { useRef, useState, useEffect } from 'react';
+import { View, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
-import { Iconify } from 'react-native-iconify';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
 export const REPORT_REASON_OPTIONS = {
   user: ['harassment', 'spam', 'hate_speech', 'inappropriate', 'impersonation', 'other'],
@@ -30,7 +14,6 @@ export const REPORT_REASON_OPTIONS = {
   card: ['spam', 'inappropriate', 'hate_speech', 'copyright', 'misleading', 'other'],
 };
 
-const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 export default function ReportModal({
   visible,
@@ -39,18 +22,15 @@ export default function ReportModal({
   alreadyReportedCodes = [],
   onSubmit,
 }) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+  const SHEET_MAX_HEIGHT = Math.round(SCREEN_HEIGHT * 0.85);
   const { colors, isDarkMode } = useTheme();
   const { t } = useTranslation();
   
   const [selectedCode, setSelectedCode] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Animasyon bitmeden Modal'ı DOM'dan kaldırmamak için local state
-  const [renderModal, setRenderModal] = useState(visible);
   
-  // Reanimated Değerleri
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(SCREEN_HEIGHT);
 
   // Marka ikincil rengi (Uyarı/Şikayet hissiyatı için)
   const secondaryColor = colors.secondary || '#FF3B30';
@@ -58,39 +38,22 @@ export default function ReportModal({
   const options = REPORT_REASON_OPTIONS[reportType] || REPORT_REASON_OPTIONS.deck;
   const alreadySet = new Set(alreadyReportedCodes || []);
 
+  // Native sheet: SwiftUI sheet on iOS, Material ModalBottomSheet on Android.
+  const sheetRef = useRef(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   useEffect(() => {
     if (visible) {
       setSelectedCode(null);
-      setRenderModal(true);
-      // Açılış Animasyonu (Yumuşak geliş)
-      opacity.value = withTiming(1, { duration: 250 });
-      translateY.value = withTiming(0, { 
-        duration: 350, 
-        easing: Easing.out(Easing.exp) 
-      });
+      sheetRef.current?.present();
     } else {
-      // Kapanış Animasyonu (Hızlı ve keskin)
-      opacity.value = withTiming(0, { duration: 150 });
-      translateY.value = withTiming(SCREEN_HEIGHT, { 
-        duration: 150,
-        easing: Easing.in(Easing.quad) 
-      }, (isFinished) => {
-        if (isFinished) {
-          runOnJS(setRenderModal)(false);
-        }
-      });
+      sheetRef.current?.dismiss();
     }
   }, [visible]);
-
-  // Animasyon Stilleri
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  const modalAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateY: translateY.value }],
-  }));
+  // Swipe/backdrop dismiss tells the parent; skipped when the parent closed it.
+  const handleSheetDismiss = () => {
+    if (visibleRef.current) onClose();
+  };
 
   const handleSubmit = async () => {
     if (!selectedCode) return;
@@ -106,36 +69,25 @@ export default function ReportModal({
   const titleKey = reportType === 'user' ? 'moderation.reportUser' : reportType === 'deck' ? 'moderation.reportDeck' : 'moderation.reportCard';
   const canSubmit = !!selectedCode;
 
-  if (!renderModal) return null;
-
   return (
-    <Modal
-      transparent={true}
-      visible={renderModal}
-      animationType="none" 
-      onRequestClose={onClose} 
-      statusBarTranslucent={true}
+    <BottomSheetModal
+      ref={sheetRef}
+      onDismiss={handleSheetDismiss}
+      enablePanDownToClose
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
     >
-      <View style={styles.overlay}>
-        
-        {/* Kararan Arka Plan */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose}>
-          <Animated.View style={[styles.backdrop, backdropStyle, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]} />
-        </Pressable>
-
-        {/* Modal Kutusu */}
-        <Animated.View style={[styles.modalContainer, { backgroundColor: colors.background }, modalAnimatedStyle]}>
+      <BottomSheetView style={[styles.sheetContent, { maxHeight: SHEET_MAX_HEIGHT }]}>
           
           {/* Header Row */}
           <View style={styles.headerRow}>
-            <Text style={[typography.styles.h2, { color: colors.text }]}>{t(titleKey)}</Text>
+            <Text style={[typography.styles.title2, { color: colors.text }]}>{t(titleKey)}</Text>
             <TouchableOpacity 
               onClose={onClose} // HitSlop sorunu olmaması için onPress yerine propu doğrudan kullan
               onPress={onClose}
               hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
               style={styles.closeBtnWrapper}
             >
-              <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
+              <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
 
@@ -173,7 +125,7 @@ export default function ReportModal({
                     styles.optionText,
                     { 
                       color: disabled ? colors.muted : (isSelected ? secondaryColor : colors.text),
-                      fontWeight: isSelected ? '700' : '500',
+                      fontFamily: isSelected ? fonts.bold : fonts.medium,
                       textDecorationLine: disabled ? 'line-through' : 'none' 
                     }
                   ]}>
@@ -191,7 +143,7 @@ export default function ReportModal({
                       {isSelected && <View style={[styles.radioInner, { backgroundColor: secondaryColor }]} />}
                     </View>
                   ) : (
-                    <Iconify icon="fontisto:locked" size={moderateScale(16)} color={colors.muted} />
+                    <PhosphorIcon icon={ICONS.locked} size={16} color={colors.muted} />
                   )}
                 </TouchableOpacity>
               );
@@ -217,100 +169,80 @@ export default function ReportModal({
             )}
           </TouchableOpacity>
 
-        </Animated.View>
-      </View>
-    </Modal>
+      </BottomSheetView>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'center', 
-    alignItems: 'center',     
-  },
-  backdrop: {
-    flex: 1,
-    ...StyleSheet.absoluteFillObject,
-  },
-  modalContainer: {
-    width: '90%', 
-    maxHeight: '85%',
-    borderRadius: moderateScale(32),
-    padding: scale(20),
-    paddingBottom: verticalScale(24), // Butonun altından biraz boşluk
-    overflow: 'hidden',
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(150, 150, 150, 0.2)',
+  sheetContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: verticalScale(12),
+    marginBottom: 12,
   },
   closeBtnWrapper: {
     backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: moderateScale(6),
+    padding: 6,
     borderRadius: 99,
   },
   hintText: {
-    fontSize: moderateScale(14),
-    marginBottom: verticalScale(20),
+    fontSize: fontSizes.subhead,
+    marginBottom: 20,
     fontFamily: typography.primary?.regular || undefined,
-    lineHeight: verticalScale(20),
+    lineHeight: 20,
   },
   scrollView: {
-    maxHeight: verticalScale(420),
+    flexShrink: 1,
+    maxHeight: 420,
   },
   scrollContent: {
-    gap: verticalScale(12),
-    paddingBottom: verticalScale(16),
+    gap: 12,
+    paddingBottom: 16,
   },
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
-    borderRadius: moderateScale(16),
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
     borderWidth: 1.5,
   },
   optionDisabled: {
     opacity: 0.6,
   },
   optionText: {
-    fontSize: moderateScale(16),
+    fontSize: fontSizes.body,
     flex: 1,
   },
   radioOuter: {
-    width: moderateScale(24),
-    height: moderateScale(24),
-    borderRadius: moderateScale(12),
-    borderWidth: moderateScale(2),
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioInner: {
-    width: moderateScale(12),
-    height: moderateScale(12),
-    borderRadius: moderateScale(6),
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
   submitBtn: {
-    paddingVertical: verticalScale(16),
-    borderRadius: moderateScale(16),
+    paddingVertical: 16,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: verticalScale(54),
-    marginTop: verticalScale(12),
+    minHeight: 54,
+    marginTop: 12,
   },
   submitBtnText: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
   }
 });

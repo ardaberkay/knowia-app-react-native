@@ -1,13 +1,14 @@
-import { useState, useMemo, useCallback } from 'react';
-import { StyleSheet, View, Text, TextInput, TouchableOpacity, Alert, ImageBackground } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { useState, useMemo, useCallback, useRef } from 'react';
+import { StyleSheet, View, TouchableOpacity, Alert, ImageBackground, useWindowDimensions, Platform } from 'react-native';
+import { Text, TextInput } from '../../components/ui/AppText';
+import FormScrollView from '../../components/layout/FormScrollView';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
-import { scale, moderateScale, verticalScale, useWindowDimensions, getIsTablet } from '../../lib/scaling';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
 const REGISTER_LINKS = {
   privacy: 'https://www.knowia.online/policy',
@@ -21,18 +22,18 @@ export default function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const passwordInputRef = useRef(null);
+  const confirmInputRef = useRef(null);
   const { register } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation();
   
   // useWindowDimensions hook'u - ekran döndürme desteği
-  const { width, height } = useWindowDimensions();
-  const isTablet = getIsTablet();
+  const { height } = useWindowDimensions();
   
   const containerPaddingTop = useMemo(() => {
-    if (isTablet) return height * 0.15;
     return height * 0.27;
-  }, [height, isTablet]);
+  }, [height]);
 
   const openLink = useCallback(async (url) => {
     try {
@@ -40,7 +41,7 @@ export default function RegisterScreen({ navigation }) {
         toolbarColor: colors.buttonColor,
         enableBarCollapsing: true,
       });
-    } catch (err) {
+    } catch {
       Alert.alert(t('register.error', 'Hata'), t('register.linkError', 'Link açılamadı'));
     }
   }, [colors.buttonColor, t]);
@@ -63,7 +64,15 @@ export default function RegisterScreen({ navigation }) {
         [{ text: t('register.ok', 'Tamam'), onPress: () => navigation.navigate('Login') }]
       );
     } catch (error) {
-      Alert.alert('Hata', error.message);
+      console.error('Register error:', error?.message || error);
+      // "already registered" is worth saying; other server texts are technical
+      const exists = /already registered|already exists/i.test(error?.message || '');
+      Alert.alert(
+        t('register.error', 'Hata'),
+        exists
+          ? t('register.emailExists', 'Bu e-posta ile zaten bir hesap var.')
+          : t('register.errorMessageRegister', 'Kayıt yapılırken bir hata oluştu'),
+      );
     } finally {
       setLoading(false);
     }
@@ -71,113 +80,122 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <ImageBackground
-      source={require('../../assets/bgtwo.png')}
+      source={require('../../assets/images/bgtwo.png')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
-      <KeyboardAwareScrollView
+      <FormScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]}
         keyboardShouldPersistTaps="handled"
+        // a drag on the form closes the keyboard
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
-        enableOnAndroid={true}
-        enableAutomaticScroll={true}
-        extraScrollHeight={verticalScale(50)}
-        enableResetScrollToCoords={false}
+        extraScrollHeight={50}
       >
         <View style={styles.form}>
           <View style={styles.inputContainer}>
-            <View style={{justifyContent: 'center', alignItems: 'center', width: scale(25), height: verticalScale(22)}}>
-              <Iconify icon="tabler:mail-filled" size={moderateScale(22)} color={colors.muted} />
+            <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
+              <PhosphorIcon icon={ICONS.email} size={22} color={colors.muted} />
             </View>
             <TextInput
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('register.emailPlaceholder', 'Email')}
               placeholderTextColor={colors.muted}
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
-            <View style={{justifyContent: 'center', alignItems: 'center', width: scale(25), height: verticalScale(22)}}>
-              <Iconify icon="carbon:password" size={moderateScale(22)} color={colors.muted} />
+            <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
+              <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} />
             </View>
             <TextInput
-              style={[styles.input, typography.styles.body]}
+              ref={passwordInputRef}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('register.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => confirmInputRef.current?.focus()}
             />
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
-              style={{justifyContent: 'center', alignItems: 'center', width: scale(28), height: verticalScale(22)}}
+              style={{justifyContent: 'center', alignItems: 'center', width: 28, height: 22}}
               disabled={loading}
             >
-              <Iconify icon={showPassword ? 'oi:eye' : 'system-uicons:eye-no'} size={moderateScale(22)} color={colors.muted} />
+              <PhosphorIcon icon={showPassword ? ICONS.visible : ICONS.hidden} size={22} color={colors.muted} />
             </TouchableOpacity>
           </View>
           <View style={styles.inputContainer}>
-            <View style={{justifyContent: 'center', alignItems: 'center', width: scale(25), height: verticalScale(22)}}>
-              <Iconify icon="carbon:password" size={moderateScale(22)} color={colors.muted} />
+            <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
+              <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} />
             </View>
             <TextInput
+              ref={confirmInputRef}
               style={[styles.input, typography.styles.body]}
               placeholder={t('register.confirmPasswordPlaceholder', 'Şifre Tekrar')}
               placeholderTextColor={colors.muted}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry={!showConfirmPassword}
+              returnKeyType="go"
+              onSubmitEditing={handleRegister}
             />
             <TouchableOpacity
               onPress={() => setShowConfirmPassword(prev => !prev)}
-              style={{justifyContent: 'center', alignItems: 'center', width: scale(28), height: verticalScale(22)}}
+              style={{justifyContent: 'center', alignItems: 'center', width: 28, height: 22}}
               disabled={loading}
             >
-              <Iconify icon={showConfirmPassword ? 'oi:eye' : 'system-uicons:eye-no'} size={moderateScale(22)} color={colors.muted} />
+              <PhosphorIcon icon={showConfirmPassword ? ICONS.visible : ICONS.hidden} size={22} color={colors.muted} />
             </TouchableOpacity>
           </View>
           <View style={styles.policyLinksRow}>
             <TouchableOpacity onPress={() => openLink(REGISTER_LINKS.privacy)} activeOpacity={0.7}>
-              <Text style={[typography.styles.caption, styles.policyLink, { color: colors.secondary }]}>
+              <Text style={[typography.styles.subhead, styles.policyLink, { color: '#FFFFFF' }]}>
                 {t('profile.privacy', 'Gizlilik Politikası')}
               </Text>
             </TouchableOpacity>
-            <Text style={[typography.styles.caption, styles.policyText, { color: colors.text }]}>
+            <Text style={[typography.styles.subhead, styles.policyText, { color: colors.text }]}>
               {t('register.and', ' ve ')}
             </Text>
             <TouchableOpacity onPress={() => openLink(REGISTER_LINKS.terms)} activeOpacity={0.7}>
-              <Text style={[typography.styles.caption, styles.policyLink, { color: colors.secondary }]}>
+              <Text style={[typography.styles.subhead, styles.policyLink, { color: '#FFFFFF' }]}>
                 {t('profile.terms', 'Kullanım Koşulları')}
               </Text>
             </TouchableOpacity>
           </View>
-          <Text style={[typography.styles.caption, styles.policyAgreeText, { color: colors.text }]}>
+          <Text style={[typography.styles.subhead, styles.policyAgreeText, { color: colors.text }]}>
             {t('register.agreeByRegistering', 'Kayıt olarak kabul etmiş olursunuz.')}
           </Text>
           <TouchableOpacity 
-            style={[styles.button, { backgroundColor: colors.buttonColor, borderWidth: moderateScale(1), borderColor: 'rgba(0, 0, 0, 0.1)' }, loading && styles.buttonDisabled]}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleRegister}
             disabled={loading}
           >
-            <Text style={[styles.buttonText, typography.styles.button, { color: colors.buttonText }]}>
+            <Text style={[styles.buttonText, typography.styles.headline, { color: '#FFFFFF' }]}>
               {loading ? t('register.registering', 'Kayıt yapılıyor...') : t('register.register', 'Kayıt Ol')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: moderateScale(8), paddingHorizontal: scale(12), paddingVertical: verticalScale(8) }]}
+            style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }]}
             onPress={() => navigation.navigate('Login')}
           >
-            <Text style={[styles.linkText, typography.styles.link, { color: colors.secondary }]}>
+            <Text style={[styles.linkText, typography.styles.body, { color: '#FFFFFF' }]}>
               {t('register.didUAcc', 'Zaten hesabınız var mı?')} {' '}
-              <Text style={typography.styles.linkBold}>{t('register.login', 'Giriş yapın')}</Text>
+              <Text style={typography.styles.headline}>{t('register.login', 'Giriş yapın')}</Text>
             </Text>
           </TouchableOpacity>
         </View>
-      </KeyboardAwareScrollView>
+      </FormScrollView>
     </ImageBackground>
   );
 }
@@ -188,20 +206,12 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    padding: scale(20),
+    padding: 20,
     justifyContent: 'center',
     // paddingTop dinamik olarak uygulanacak
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: verticalScale(10),
-  },
-  subtitle: {
-    textAlign: 'center',
-    marginBottom: verticalScale(30),
-  },
   form: {
-    gap: verticalScale(15),
+    gap: 15,
   },
   policyLinksRow: {
     flexDirection: 'row',
@@ -209,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 0,
-    paddingHorizontal: scale(8),
+    paddingHorizontal: 8,
   },
   policyText: {
     marginRight: 0,
@@ -219,34 +229,38 @@ const styles = StyleSheet.create({
   },
   policyAgreeText: {
     textAlign: 'center',
-    paddingHorizontal: scale(12),
-    marginTop: verticalScale(-6),
+    paddingHorizontal: 12,
+    marginTop: -6,
   },
   input: {
     flex: 1,
-    paddingVertical: verticalScale(12),
+    paddingVertical: 12,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: moderateScale(1),
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.5)',
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
-    borderRadius: moderateScale(10),
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    gap: scale(8),
+    gap: 8,
   },
   button: {
-    padding: moderateScale(15),
-    borderRadius: moderateScale(10),
+    padding: 15,
+    borderRadius: 10,
     alignItems: 'center',
+    // frosted glass on the orange background: translucent white, thin white edge
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    // fontSize ve fontFamily artık typography'den geliyor
+    fontFamily: fonts.bold,
   },
   linkButton: {
 

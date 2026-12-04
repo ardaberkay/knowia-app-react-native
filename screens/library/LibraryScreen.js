@@ -1,74 +1,49 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Dimensions, Alert, Animated, ScrollView, Image, Keyboard, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, Animated } from 'react-native';
+import { Text } from '../../components/ui/AppText';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
-import { typography } from '../../theme/typography';
-import { getDecksByCategory, deleteDeck } from '../../services/DeckService';
-import { deleteCard, getUserCardProgressForCards } from '../../services/CardService';
-import { Iconify } from 'react-native-iconify';
-import { getFavoriteDecks, getFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
-import {
-  BottomSheetModal,
-  BottomSheetBackdrop,
-  BottomSheetScrollView
-} from '@gorhom/bottom-sheet';
-import { LinearGradient } from 'expo-linear-gradient';
+import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
+import { spacing } from '../../theme/layout';
+import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { getDecksByCategory, getLibrarySummary, withKnowiaAuthor, withKnowiaAuthors } from '../../services/DeckService';
+import { qk, STALE } from '../../lib/queryClient';
+import { deleteCard } from '../../services/CardService';
+import { getFavoriteDecks, getFavoriteCards, peekFavoriteDecks, peekFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { useTranslation } from 'react-i18next';
 import PagerView from 'react-native-pager-view';
+import LibraryHeader, { LIBRARY_HEADER_ESTIMATED_HEIGHT, LIBRARY_TABS_BLOCK_HEIGHT } from '../../components/layout/LibraryHeader';
+
+// Native-driven page scroll events → smooth segmented control / header.
+const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 import SearchBar from '../../components/tools/SearchBar';
-import FilterIcon from '../../components/modals/CardFilterIcon';
 import CardListItem from '../../components/lists/CardList';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import DeckList from '../../components/lists/DeckList';
+import { DeckStackCarousel } from '../../components/ui/DeckUi';
 import MyDecksSkeleton from '../../components/skeleton/MyDecksSkeleton';
-import CardDetailView from '../../components/layout/CardDetailView';
+import CardDetailSheet from '../../components/layout/CardDetailView';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ProfileAvatarButton from '../../components/layout/ProfileAvatarButton';
-import { scale, moderateScale, verticalScale, useWindowDimensions, getIsTablet } from '../../lib/scaling';
-import { getLanguages } from '../../services/LanguageService';
+import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { useListBottomInset } from '../../components/ui/TabBarInset';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
-// Fade efekti - karakter bazlı opacity (MaskedView sorunlarından kaçınır)
-const FadeText = ({ text, style, maxChars = 15 }) => {
-  if (!text) return null;
-
-  const shouldFade = text.length > maxChars;
-
-  if (!shouldFade) {
-    return <Text style={style} numberOfLines={1}>{text}</Text>;
-  }
-
-  // Son 4 karaktere fade uygula
-  const fadeLength = 4;
-  const visibleLength = maxChars - fadeLength;
-  const visibleText = text.substring(0, visibleLength);
-  const fadeText = text.substring(visibleLength, maxChars);
-
-  // Her fade karakteri için azalan opacity
-  const opacities = [0.7, 0.5, 0.3, 0.1];
-
-  // Style'dan textAlign kontrolü
-  const flatStyle = Array.isArray(style) ? Object.assign({}, ...style.filter(Boolean)) : (style || {});
-  const isCentered = flatStyle.textAlign === 'center';
-
-  return (
-    <View style={{ flexDirection: 'row', overflow: 'hidden', justifyContent: isCentered ? 'center' : 'flex-start', alignSelf: isCentered ? 'center' : 'flex-start' }}>
-      <Text style={style} numberOfLines={1}>{visibleText}</Text>
-      {fadeText.split('').map((char, index) => (
-        <Text
-          key={index}
-          style={[style, { opacity: opacities[index] || 0.1 }]}
-        >
-          {char}
-        </Text>
-      ))}
-    </View>
-  );
-};
+const MY_DECKS_SEARCH_THRESHOLD = 10;
+// Favorilerim overview: newest decks in the carousel, newest cards in the list.
+const FAVORITE_DECKS_PREVIEW_COUNT = 10;
+const FAVORITE_CARDS_PREVIEW_COUNT = 5;
+// First pages the Favorilerim tab loads (and finds in the cache next time).
+const FAVORITE_DECKS_PAGE_SIZE = 50;
+const FAVORITE_CARDS_PAGE_SIZE = 20;
+const withStatus = (cards) => (cards || []).map((card) => ({ ...card, status: card.status || 'new' }));
+const favoritedAt = (item) => new Date(item.favorited_at || item.created_at || 0).getTime();
+const sortByFavoritedAt = (items) => items.slice().sort((a, b) => favoritedAt(b) - favoritedAt(a));
 
 /** Aynı ekranda inline fonksiyon kullanılırsa her render'da yeni component tipi oluşur; liste yenilenince header (Image) yeniden mount olur. */
 const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
@@ -82,29 +57,10 @@ const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
   onOpenFilter,
 }) {
   const { t } = useTranslation();
+  // Intro text + illustration now live in the LibraryHeader hero; the list
+  // header only carries search + filter.
   return (
-    <View style={[myDecksListHeaderStyles.myDecksCardContainer, { backgroundColor: cardBackground, borderColor: cardBorder, borderWidth: 1 }]}>
-      <View style={myDecksListHeaderStyles.myDecksContent}>
-        <View style={myDecksListHeaderStyles.myDecksTextContainer}>
-          <View style={myDecksListHeaderStyles.myDecksTitleContainer}>
-            <Iconify icon="ph:cards-fill" size={moderateScale(26)} color="#F98A21" style={{ marginRight: scale(6) }} />
-            <Text style={[typography.styles.h2, { color: textColor }]}>
-              {t('library.myDecksHeading', 'Destelerim')}
-            </Text>
-          </View>
-          <Text style={[typography.styles.caption, { color: mutedColor, lineHeight: moderateScale(22), marginRight: scale(3) }]}>
-            {t('library.myDecksSubtitle', ' Oluşturduğun destelerle kendi öğrenme yolculuğunu tasarla; keşfet, pekiştir ve hedeflerine doğru ilerle')}
-          </Text>
-        </View>
-        <View style={myDecksListHeaderStyles.myDecksImageContainer}>
-          <Image
-            source={require('../../assets/mydecks_item.webp')}
-            style={myDecksListHeaderStyles.myDecksImage}
-            resizeMode="contain"
-            fadeDuration={0}
-          />
-        </View>
-      </View>
+    <View style={myDecksListHeaderStyles.myDecksCardContainer}>
       <View style={[myDecksListHeaderStyles.myDecksSearchContainer, { marginTop: searchTopMargin }]}>
         <SearchBar
           value={query}
@@ -121,30 +77,74 @@ const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
 
 
 export default function LibraryScreen() {
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
   const navigation = useNavigation();
   const { showSuccess, showError } = useSnackbarHelpers();
-  const insets = useSafeAreaInsets();
+  const listBottomInset = useListBottomInset();
   const [activeTab, setActiveTab] = useState('myDecks');
-  const [myDecks, setMyDecks] = useState([]);
-  const [favoriteDecks, setFavoriteDecks] = useState([]);
-  const [favoritesLoading, setFavoritesLoading] = useState(true);
-  const [loading, setLoading] = useState(true);
+  // Last seen favourites (cache, no request): the tab shows them at once and
+  // refreshes behind them, without a loader.
+  const [peekedFavorites] = useState(() => {
+    const decks = peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE);
+    const cards = peekFavoriteCards(userId, FAVORITE_CARDS_PAGE_SIZE);
+    return decks && cards ? { decks: withKnowiaAuthors(decks), cards: withStatus(cards) } : null;
+  });
+  const [favoriteDecks, setFavoriteDecks] = useState(() => peekedFavorites?.decks || []);
+  const [favoritesLoading, setFavoritesLoading] = useState(() => !peekedFavorites);
   const [myDecksRefreshing, setMyDecksRefreshing] = useState(false);
   const [favoritesFetched, setFavoritesFetched] = useState(false);
-  const [activeDeckMenuId, setActiveDeckMenuId] = useState(null);
   const { t } = useTranslation();
   const pagerRef = useRef(null);
-  const tabScroll = useRef(new Animated.Value(0)).current; // 0 -> MyDecks, 1 -> Favorites
-  const [pillWidth, setPillWidth] = useState(() => Dimensions.get('window').width * 0.59);
-  const [headerOverlayHeight, setHeaderOverlayHeight] = useState(0);
-  const [favSlideIndex, setFavSlideIndex] = useState(0);
-  const [favCardsQuery, setFavCardsQuery] = useState('');
-  const [favCardsSort, setFavCardsSort] = useState('original');
-  const [favoriteCards, setFavoriteCards] = useState([]);
-  const [favoriteCardIds, setFavoriteCardIds] = useState([]);
+  // Pager scroll position (native driver): progress = position + offset,
+  // 0 -> MyDecks, 1 -> Favorites. Drives the header + segmented control.
+  const pagePosition = useRef(new Animated.Value(0)).current;
+  const pageOffset = useRef(new Animated.Value(0)).current;
+  const pagerProgress = useMemo(() => Animated.add(pagePosition, pageOffset), [pagePosition, pageOffset]);
+  const onPageScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { position: pagePosition, offset: pageOffset } }],
+    { useNativeDriver: true }
+  ), [pagePosition, pageOffset]);
+
+  // Collapsing header (like Discover's): it floats over the pages and each
+  // page's list scrolls it away; the tabs stay pinned. Each page keeps its own
+  // scroll position; while swiping between pages the header blends between
+  // the two, so it shows the state of the page in front. All native-driven.
+  const insets = useSafeAreaInsets();
+  const [headerHeight, setHeaderHeight] = useState(() => insets.top + LIBRARY_HEADER_ESTIMATED_HEIGHT);
+  const handleHeaderHeight = useCallback((height) => {
+    if (height > 0) setHeaderHeight((prev) => (Math.abs(prev - height) < 0.5 ? prev : height));
+  }, []);
+  const collapseDistance = Math.max(1, headerHeight - insets.top - LIBRARY_TABS_BLOCK_HEIGHT);
+  const myDecksScrollY = useRef(new Animated.Value(0)).current;
+  const favoritesScrollY = useRef(new Animated.Value(0)).current;
+  const onMyDecksScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: myDecksScrollY } } }],
+    { useNativeDriver: true }
+  ), [myDecksScrollY]);
+  const onFavoritesScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: favoritesScrollY } } }],
+    { useNativeDriver: true }
+  ), [favoritesScrollY]);
+  const headerCollapsed = useMemo(() => {
+    const clampScroll = (value) => value.interpolate({
+      inputRange: [0, collapseDistance],
+      outputRange: [0, collapseDistance],
+      extrapolate: 'clamp',
+    });
+    const favoritesShare = pagerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+    const myDecksShare = pagerProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' });
+    return Animated.add(
+      Animated.multiply(clampScroll(myDecksScrollY), myDecksShare),
+      Animated.multiply(clampScroll(favoritesScrollY), favoritesShare)
+    );
+  }, [collapseDistance, favoritesScrollY, myDecksScrollY, pagerProgress]);
+  const [favoriteCards, setFavoriteCards] = useState(() => peekedFavorites?.cards || []);
+  const [favoriteCardIds, setFavoriteCardIds] = useState(() => (peekedFavorites?.cards || []).map((card) => card.id));
+  // Hero summary ("12 deste · 32 kart"): real counts from the server, refreshed
+  // when the loaded lists change size (create/delete/favourite) and on focus.
+  const [librarySummary, setLibrarySummary] = useState(null);
   const [myDecksQuery, setMyDecksQuery] = useState('');
   const [myDecksSort, setMyDecksSort] = useState('default');
   const [myDecksSelectedCategories, setMyDecksSelectedCategories] = useState([]);
@@ -153,242 +153,130 @@ export default function LibraryScreen() {
   const [selectedCard, setSelectedCard] = useState(null);
   const [allLanguages, setAllLanguages] = useState([]);
   const [selectedLanguages, setSelectedLanguages] = useState([]);
-
-  // MyDecks sayfalama durumu
-  const [myDecksPage, setMyDecksPage] = useState(0);
-  const [myDecksHasMore, setMyDecksHasMore] = useState(true);
-  const [myDecksLoadingMore, setMyDecksLoadingMore] = useState(false);
+  // "Destelerim" search / filters / sort run on the server over all decks
+  // (list_decks), not only over the pages loaded so far.
+  const [myDecksDebouncedQuery, setMyDecksDebouncedQuery] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setMyDecksDebouncedQuery(myDecksQuery.trim()), 350);
+    return () => clearTimeout(id);
+  }, [myDecksQuery]);
+  const myDecksServerOptions = useMemo(() => ({
+    searchQuery: myDecksDebouncedQuery,
+    sortBy: myDecksSort === 'az' ? 'az' : 'default',
+    categorySortOrders: myDecksSelectedCategories,
+    languageIds: selectedLanguages,
+    favoritesOnly: myDecksSort === 'favorites',
+  }), [myDecksDebouncedQuery, myDecksSort, myDecksSelectedCategories, selectedLanguages]);
 
   useEffect(() => {
-    getLanguages().then(setAllLanguages);
+    getLanguages().then(setAllLanguages).catch((e) => console.error('Error loading languages:', e));
   }, []);
 
-  // useWindowDimensions hook'u - ekran döndürme desteği
-  const { width, height } = useWindowDimensions();
-  const isTablet = getIsTablet();
 
-  const horizontalPadding = scale(16) * 2;
-  const cardSpacing = scale(12);
-  const numColumns = 2;
-  const cardWidth = (width - horizontalPadding - cardSpacing) / numColumns;
-  const cardAspectRatio = 120 / 168;
-  const cardHeight = cardWidth / cardAspectRatio;
 
-  // Responsive favorites sekmesi ScrollView paddingTop - useMemo ile optimize edilmiş
-  const favoritesScrollViewPaddingTop = useMemo(() => {
-    const isTablet = getIsTablet();
-    return isTablet ? '25%' : '48%'; // Tablet: %5, diğerleri: %48
-  }, [width, height]);
+  // The header floats over the pages: the lists start below it.
+  const favoritesScrollViewPaddingTop = headerHeight + 4; // same top as Destelerim
+  const myDecksListPaddingTop = headerHeight + 4;
 
-  const myDecksListPaddingTop = useMemo(() => {
-    const overlayFallback = isTablet ? height * 0.12 : height * 0.18;
-    const overlayHeight = headerOverlayHeight > 0 ? headerOverlayHeight : overlayFallback;
-    return overlayHeight + verticalScale(8);
-  }, [headerOverlayHeight, height, isTablet]);
-
-  const onHeaderOverlayLayout = useCallback((e) => {
-    const nextHeight = e.nativeEvent.layout.height;
-    setHeaderOverlayHeight((prev) => (prev === nextHeight ? prev : nextHeight));
-  }, []);
-
-  const myDecksSearchContainerTopMargin = useMemo(() => {
-    if (isTablet) return verticalScale(12);
-    return verticalScale(8);
-  }, [isTablet]);
-
-  const favoriteSliderDimensions = useMemo(() => {
-    const sliderHeight = isTablet ? height * 0.31 : height * 0.27;
-    const basePadding = isTablet ? scale(20) : scale(16);
-
-    return {
-      sliderHeight,
-      fontSize: isTablet ? moderateScale(22) : moderateScale(20),
-      dividerMargin: isTablet ? verticalScale(8) : verticalScale(5),
-      padding: basePadding,
-      profileBottomPadding: basePadding * 0.7,
-      profileLeftPadding: basePadding * 0.7,
-      favoriteButtonTopPadding: basePadding * 0.7,
-      favoriteButtonRightPadding: basePadding * 0.7,
-      badgeBottomPadding: basePadding * 0.7,
-      badgeRightPadding: basePadding * 0.5,
-      profileAvatarSize: isTablet ? scale(40) : scale(36),
-      profileUsernameSize: isTablet ? moderateScale(17) : moderateScale(16),
-      badgeIconSize: isTablet ? moderateScale(22) : moderateScale(20),
-      badgeTextSize: isTablet ? moderateScale(20) : moderateScale(18),
-      favoriteButtonSize: isTablet ? moderateScale(28) : moderateScale(26),
-      favoriteButtonPadding: moderateScale(8),
-      categoryIconSize: isTablet ? moderateScale(160, 0.3) : moderateScale(150, 0.3),
-      categoryIconLeft: isTablet ? moderateScale(-75, 0.3) : moderateScale(-70, 0.3),
-    };
-  }, [height, isTablet]);
-
-  // Gorhom Bottom Sheet Referansı
-  const cardDetailSheetRef = useRef(null);
-
-  // Ekranda kaplayacağı alan: %90 (Üstten %10 boşluk bırakır, diğer 3 tarafa yapışır)
-  const snapPoints = useMemo(() => ['90%'], []);
-
-  // Modal görünürlük kontrolü
-  useEffect(() => {
-    if (cardDetailModalVisible) {
-      cardDetailSheetRef.current?.present();
-    } else {
-      cardDetailSheetRef.current?.dismiss();
-    }
-  }, [cardDetailModalVisible]);
-
-  // Arka plan karartma ayarı
-  const renderBackdrop = useCallback(
-    (props) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        pressBehavior="close" // Boşluğa tıklayınca kapatır
-        opacity={0.5}
-      />
-    ),
-    []
-  );
-
-  // Kategoriye göre renkleri al (Supabase sort_order kullanarak)
-  const getCategoryColors = (sortOrder) => {
-    if (colors.categoryColors && colors.categoryColors[sortOrder]) {
-      return colors.categoryColors[sortOrder];
-    }
-    // Varsayılan renkler (Tarih kategorisi - sort_order: 4)
-    return ['#6F8EAD', '#3F5E78'];
-  };
-
-  // Kategori ikonunu sort_order değerine göre al
-  const getCategoryIcon = (sortOrder) => {
-    const icons = {
-      1: "hugeicons:language-skill", // Dil
-      2: "clarity:atom-solid", // Bilim
-      3: "mdi:math-compass", // Matematik
-      4: "game-icons:tied-scroll", // Tarih
-      5: "arcticons:world-geography-alt", // Coğrafya
-      6: "map:museum", // Sanat ve Kültür
-      7: "ic:outline-self-improvement", // Kişisel Gelişim
-      8: "streamline-ultimate:module-puzzle-2-bold" // Genel Kültür
-    };
-    return icons[sortOrder] || "material-symbols:category";
-  };
+  const myDecksSearchContainerTopMargin = 8;
 
   // Search and filter removed
 
   const MY_DECKS_PAGE_SIZE = 50;
-  const FAVORITE_DECKS_PAGE_SIZE = 50;
 
   const handleSetPage = (pageIndex) => {
     if (pagerRef.current && typeof pagerRef.current.setPage === 'function') {
       pagerRef.current.setPage(pageIndex);
     }
-    // When switching to favorites, set loading immediately to avoid UI flash
-    if (pageIndex === 1 && !favoritesFetched) {
-      setFavoritesLoading(true);
-    }
-    setActiveTab(pageIndex === 0 ? 'myDecks' : 'favorites');
+    // activeTab is updated in onPageSelected (after the page settles) so the
+    // whole screen doesn't re-render while the pager is animating.
   };
 
-  const fetchMyDecks = useCallback(
-    async (forceRefresh = false) => {
-      if (!userId) {
-        setMyDecks([]);
-        setLoading(false);
-        setMyDecksRefreshing(false);
-        setMyDecksPage(0);
-        setMyDecksHasMore(false);
-        return;
-      }
-
-      if (forceRefresh) {
-        setMyDecksRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      try {
-        const decks = await getDecksByCategory(userId, 'myDecks', {
-          page: 0,
-          limit: MY_DECKS_PAGE_SIZE,
-          forceRefresh,
-        });
-        const safeDecks = decks || [];
-        setMyDecks(safeDecks);
-        setMyDecksPage(0);
-        setMyDecksHasMore(safeDecks.length >= MY_DECKS_PAGE_SIZE);
-      } catch (e) {
-        setMyDecks([]);
-        setMyDecksHasMore(false);
-      } finally {
-        if (forceRefresh) {
-          setMyDecksRefreshing(false);
-        } else {
-          setLoading(false);
-        }
-      }
-    },
-    [userId]
-  );
-
-  useEffect(() => {
-    fetchMyDecks(false);
-  }, [fetchMyDecks]);
+  // "Destelerim" (TanStack Query): pages live in RAM; the plain first page
+  // (no search / filter / sort) is also kept on disk for a cold start. Our own
+  // changes (new / edited / deleted deck, cards, chapters, favourites)
+  // invalidate it; otherwise it is re-checked after STALE.OWN.
+  const queryClient = useQueryClient();
+  const myDecksIsPlain = !myDecksServerOptions.searchQuery && myDecksServerOptions.sortBy !== 'az'
+    && !myDecksServerOptions.categorySortOrders.length && !myDecksServerOptions.languageIds.length
+    && !myDecksServerOptions.favoritesOnly;
+  const myDecksQueryKey = qk.myDecks(userId, myDecksServerOptions);
+  const myDecksQ = useInfiniteQuery({
+    queryKey: myDecksQueryKey,
+    queryFn: ({ pageParam }) => getDecksByCategory(userId, 'myDecks', {
+      page: pageParam,
+      limit: MY_DECKS_PAGE_SIZE,
+      ...myDecksServerOptions,
+    }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) =>
+      (lastPage?.length || 0) >= MY_DECKS_PAGE_SIZE ? allPages.length : undefined,
+    enabled: !!userId,
+    staleTime: STALE.OWN,
+    gcTime: myDecksIsPlain ? STALE.STATIC : undefined,
+    // a new search / filter keeps the current list on screen until it answers
+    placeholderData: keepPreviousData,
+    meta: { persist: myDecksIsPlain },
+  });
+  const myDecks = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    (myDecksQ.data?.pages || []).forEach((page) => (page || []).forEach((deck) => {
+      if (deck?.id && !seen.has(deck.id)) { seen.add(deck.id); out.push(deck); }
+    }));
+    return out;
+  }, [myDecksQ.data]);
+  const loading = !!userId && myDecksQ.isPending;
+  const myDecksHasMore = !!myDecksQ.hasNextPage;
+  const myDecksLoadingMore = myDecksQ.isFetchingNextPage;
+  const fetchMyDecks = useCallback(async () => {
+    setMyDecksRefreshing(true);
+    try {
+      await myDecksQ.refetch();
+    } finally {
+      setMyDecksRefreshing(false);
+    }
+  }, [myDecksQ.refetch]);
+  // Optimistic change of one deck in every cached "Destelerim" list.
+  const patchMyDeck = useCallback((deckId, patch) => {
+    queryClient.setQueriesData({ queryKey: ['myDecks', userId] }, (data) => (data?.pages ? {
+      ...data,
+      pages: data.pages.map((page) => (page || []).map((d) => (d.id === deckId ? { ...d, ...patch } : d))),
+    } : data));
+  }, [queryClient, userId]);
 
   // Favorilerim sekmesine geçildiğinde veri yoksa (veya henüz gelmediyse) yükle
   useEffect(() => {
     if (activeTab === 'favorites' && !favoritesFetched && userId) {
-      fetchFavorites();
+      // cached favourites already on screen: refresh quietly
+      fetchFavorites(Boolean(peekedFavorites));
     }
   }, [activeTab, favoritesFetched, userId]);
 
-  const FAVORITE_CARDS_PAGE_SIZE = 20;
-  const fetchFavorites = async (silent = false, forceRefresh = false, sortOverride = null) => {
+  const fetchFavorites = async (silent = false, forceRefresh = false) => {
     if (!userId) return;
-    const currentSort = sortOverride ?? favCardsSort;
     if (!silent) setFavoritesLoading(true);
     try {
-      const decks = await getFavoriteDecks(userId, {
-        page: 0,
-        limit: FAVORITE_DECKS_PAGE_SIZE,
-        forceRefresh,
-      });
-      // is_admin_created kontrolü - tüm kategoriler için geçerli
-      const modifiedDecks = (decks || []).map((deck) => {
-        if (deck.is_admin_created) {
-          return {
-            ...deck,
-            profiles: {
-              ...deck.profiles,
-              username: 'Knowia',
-              image_url: null, // app_icon.png kullanılacak
-            },
-          };
-        }
-        return deck;
-      });
-      setFavoriteDecks(modifiedDecks);
-
-      const sortBy = ['original', 'az'].includes(currentSort) ? currentSort : 'original';
-      const filter = ['learned', 'unlearned'].includes(currentSort) ? currentSort : null;
-      const cards = await getFavoriteCards(userId, 0, FAVORITE_CARDS_PAGE_SIZE, forceRefresh, sortBy, filter);
-      const cardIds = (cards || []).map(c => c.id);
-      const statusMap = await getUserCardProgressForCards(userId, cardIds);
-
-      const cardsWithProgress = (cards || []).map(card => ({
-        ...card,
-        status: statusMap[card.id] || 'new'
-      }));
+      // Both at once (they were one after the other: twice the wait).
+      // Newest favourites first; search and filters live on the "Tümü" screens.
+      const [decks, cards] = await Promise.all([
+        getFavoriteDecks(userId, { page: 0, limit: FAVORITE_DECKS_PAGE_SIZE, forceRefresh }),
+        getFavoriteCards(userId, 0, FAVORITE_CARDS_PAGE_SIZE, forceRefresh, 'original', null),
+      ]);
+      setFavoriteDecks(withKnowiaAuthors(decks));
+      // status comes with the rows (list_favorite_cards RPC)
+      const cardsWithProgress = withStatus(cards);
 
       setFavoriteCards(cardsWithProgress);
       setFavoriteCardIds(cardsWithProgress.map(card => card.id));
       setFavoritesFetched(true);
-    } catch (e) {
+    } catch {
       setFavoriteDecks([]);
       setFavoriteCards([]);
       setFavoriteCardIds([]);
     } finally {
-      if (!silent) setFavoritesLoading(false);
+      // Always: a loader turned on elsewhere must not outlive the fetch.
+      setFavoritesLoading(false);
     }
   };
 
@@ -400,6 +288,15 @@ export default function LibraryScreen() {
     }, [favoritesFetched])
   );
 
+  // Back on this screen: refetch "Destelerim" only if it is stale. Our own
+  // changes (e.g. a deck created on the CreateDeck screen) already invalidated it.
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      queryClient.refetchQueries({ queryKey: ['myDecks', userId], stale: true, type: 'active' });
+    }, [queryClient, userId])
+  );
+
   // Favoriler sekmesindeki birleşik liste kaldırıldı
 
   // Favorilerim sekmesindeki birleşik render kaldırıldı
@@ -407,35 +304,37 @@ export default function LibraryScreen() {
   // Favori deste ekleme/çıkarma fonksiyonları
   const handleAddFavoriteDeck = useCallback(async (deckId) => {
     if (!userId) return;
-    setMyDecks(prev => prev.map(d => d.id === deckId ? { ...d, is_favorite: true } : d));
+    patchMyDeck(deckId, { is_favorite: true });
     const deckToAdd = myDecks.find(d => d.id === deckId);
     if (deckToAdd) {
-      const modified = deckToAdd.is_admin_created
-        ? { ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString(), profiles: { ...deckToAdd.profiles, username: 'Knowia', image_url: null } }
-        : { ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString() };
+      const modified = withKnowiaAuthor({ ...deckToAdd, is_favorite: true, favorited_at: new Date().toISOString() });
       setFavoriteDecks(prev => [modified, ...prev]);
     }
     try {
       await addFavoriteDeck(userId, deckId);
-    } catch (e) {
-      setMyDecks(prev => prev.map(d => d.id === deckId ? { ...d, is_favorite: false } : d));
+    } catch {
+      patchMyDeck(deckId, { is_favorite: false });
       if (deckToAdd) setFavoriteDecks(prev => prev.filter(d => d.id !== deckId));
     }
-  }, [userId, myDecks]);
+  }, [userId, myDecks, patchMyDeck]);
 
   const handleRemoveFavoriteDeck = useCallback(async (deckId) => {
     if (!userId) return;
-    setMyDecks(prev => prev.map(d => d.id === deckId ? { ...d, is_favorite: false } : d));
+    patchMyDeck(deckId, { is_favorite: false });
     const removedDeck = favoriteDecks.find(d => d.id === deckId);
     setFavoriteDecks(prev => prev.filter(d => d.id !== deckId));
     try {
       await removeFavoriteDeck(userId, deckId);
-    } catch (e) {
-      setMyDecks(prev => prev.map(d => d.id === deckId ? { ...d, is_favorite: true } : d));
+    } catch {
+      patchMyDeck(deckId, { is_favorite: true });
       if (removedDeck) setFavoriteDecks(prev => [removedDeck, ...prev]);
     }
-  }, [userId, favoriteDecks]);
+  }, [userId, favoriteDecks, patchMyDeck]);
 
+
+  // Read-aloud of a favourite card's question (its own deck's language).
+  const { speakingKey, speak: speakText, stop: stopSpeaking } = useSpeakText(null);
+  useFocusEffect(useCallback(() => () => stopSpeaking(), [stopSpeaking]));
 
   // Kart silme fonksiyonu (favorite cards için)
   const handleDeleteCard = async (cardId) => {
@@ -459,22 +358,7 @@ export default function LibraryScreen() {
 
               // Eğer seçili kart silindiyse, modal'ı kapat veya sonraki karta geç
               if (selectedCard && selectedCard.id === cardId) {
-                // Güncellenmiş kart listesini filtrele (silinen kart olmadan)
-                let remainingCards = updatedCards.slice();
-                if (favCardsQuery && favCardsQuery.trim()) {
-                  const q = favCardsQuery.toLowerCase();
-                  remainingCards = remainingCards.filter(c => (c.question || '').toLowerCase().includes(q) || (c.answer || '').toLowerCase().includes(q));
-                }
-                const favAt = (c) => new Date(c.favorited_at || c.created_at || 0).getTime();
-                if (favCardsSort === 'az') {
-                  remainingCards.sort((a, b) => (a.question || '').localeCompare(b.question || '') || favAt(b) - favAt(a));
-                } else if (favCardsSort === 'unlearned') {
-                  remainingCards = remainingCards.filter(c => c.status !== 'learned');
-                  remainingCards.sort((a, b) => favAt(b) - favAt(a));
-                } else if (favCardsSort !== 'fav') {
-                  remainingCards.sort((a, b) => favAt(b) - favAt(a));
-                }
-
+                const remainingCards = sortByFavoritedAt(updatedCards);
                 if (remainingCards.length > 0) {
                   setSelectedCard(remainingCards[0]);
                 } else {
@@ -484,7 +368,7 @@ export default function LibraryScreen() {
               }
 
               showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
-            } catch (e) {
+            } catch {
               showError(t('cardDetail.deleteError', 'Kart silinemedi'));
             }
           }
@@ -503,22 +387,8 @@ export default function LibraryScreen() {
     setFavoriteCardIds(updatedIds);
 
     if (selectedCard && selectedCard.id === cardId && cardDetailModalVisible) {
-      const currentIndex = filteredFavoriteCards.findIndex(c => c.id === cardId);
-      let remainingCards = updatedCards.slice();
-      if (favCardsQuery && favCardsQuery.trim()) {
-        const q = favCardsQuery.toLowerCase();
-        remainingCards = remainingCards.filter(c => (c.question || '').toLowerCase().includes(q) || (c.answer || '').toLowerCase().includes(q));
-      }
-      const favAt = (c) => new Date(c.favorited_at || c.created_at || 0).getTime();
-      if (favCardsSort === 'az') {
-        remainingCards.sort((a, b) => (a.question || '').localeCompare(b.question || '') || favAt(b) - favAt(a));
-      } else if (favCardsSort === 'unlearned') {
-        remainingCards = remainingCards.filter(c => c.status !== 'learned');
-        remainingCards.sort((a, b) => favAt(b) - favAt(a));
-      } else if (favCardsSort !== 'fav') {
-        remainingCards.sort((a, b) => favAt(b) - favAt(a));
-      }
-
+      const currentIndex = favoriteCards.findIndex(c => c.id === cardId);
+      const remainingCards = sortByFavoritedAt(updatedCards);
       if (remainingCards.length > 0) {
         let nextCard;
         if (currentIndex >= 0 && currentIndex < remainingCards.length) nextCard = remainingCards[currentIndex];
@@ -533,13 +403,13 @@ export default function LibraryScreen() {
 
     try {
       await removeFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       if (removedCard) {
         setFavoriteCards(prev => [...prev, removedCard]);
         setFavoriteCardIds(prev => [...prev, cardId]);
       }
     }
-  }, [userId, favoriteCards, favoriteCardIds, selectedCard, cardDetailModalVisible, filteredFavoriteCards, favCardsQuery, favCardsSort]);
+  }, [userId, favoriteCards, favoriteCardIds, selectedCard, cardDetailModalVisible]);
 
 
 
@@ -554,22 +424,8 @@ export default function LibraryScreen() {
       setFavoriteCards(updatedCards);
 
       if (selectedCard && selectedCard.id === cardId) {
-        const currentIndex = filteredFavoriteCards.findIndex(c => c.id === cardId);
-        let remainingCards = updatedCards.slice();
-        if (favCardsQuery && favCardsQuery.trim()) {
-          const q = favCardsQuery.toLowerCase();
-          remainingCards = remainingCards.filter(c => (c.question || '').toLowerCase().includes(q) || (c.answer || '').toLowerCase().includes(q));
-        }
-        const favAt = (c) => new Date(c.favorited_at || c.created_at || 0).getTime();
-        if (favCardsSort === 'az') {
-          remainingCards.sort((a, b) => (a.question || '').localeCompare(b.question || '') || favAt(b) - favAt(a));
-        } else if (favCardsSort === 'unlearned') {
-          remainingCards = remainingCards.filter(c => c.status !== 'learned');
-          remainingCards.sort((a, b) => favAt(b) - favAt(a));
-        } else if (favCardsSort !== 'fav') {
-          remainingCards.sort((a, b) => favAt(b) - favAt(a));
-        }
-
+        const currentIndex = favoriteCards.findIndex(c => c.id === cardId);
+        const remainingCards = sortByFavoritedAt(updatedCards);
         if (remainingCards.length > 0) {
           let nextCard;
           if (currentIndex >= 0 && currentIndex < remainingCards.length) nextCard = remainingCards[currentIndex];
@@ -583,13 +439,13 @@ export default function LibraryScreen() {
       }
     } else {
       setFavoriteCardIds(prev => [...prev, cardId]);
-      const card = filteredFavoriteCards.find(c => c.id === cardId);
+      const card = favoriteCards.find(c => c.id === cardId);
       if (card) setFavoriteCards(prev => [...prev, card]);
     }
 
     try {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       if (wasFavorite) {
         fetchFavorites(true);
       } else {
@@ -597,93 +453,96 @@ export default function LibraryScreen() {
         setFavoriteCards(prev => prev.filter(c => c.id !== cardId));
       }
     }
-  }, [userId, favoriteCardIds, favoriteCards, selectedCard, filteredFavoriteCards, favCardsQuery, favCardsSort]);
+  }, [userId, favoriteCardIds, favoriteCards, selectedCard]);
 
-  const filteredFavoriteCards = useMemo(() => {
-    let list = favoriteCards.slice();
+  // Overview: the newest favourite cards. The full list (search, filters) is
+  // on the "Tümü" screen.
+  const favoriteCardsPreview = useMemo(
+    () => favoriteCards.slice(0, FAVORITE_CARDS_PREVIEW_COUNT),
+    [favoriteCards]
+  );
+  const favoriteDecksPreview = useMemo(
+    () => favoriteDecks
+      .slice()
+      .sort((a, b) => new Date(b.favorited_at || b.created_at) - new Date(a.favorited_at || a.created_at))
+      .slice(0, FAVORITE_DECKS_PREVIEW_COUNT),
+    [favoriteDecks]
+  );
 
-    if (favCardsQuery && favCardsQuery.trim()) {
-      const q = favCardsQuery.toLowerCase();
-      list = list.filter(c => (c.question || '').toLowerCase().includes(q) || (c.answer || '').toLowerCase().includes(q));
-    }
+  // Search, category, language, favourites and A–Z are applied by the server.
+  const filteredMyDecks = myDecks;
 
-    return list;
-  }, [favoriteCards, favCardsQuery]);
-
-  const filteredMyDecks = useMemo(() => {
-    // Orijinal diziyi bozmamak için kopyalıyoruz
-    let list = myDecks.slice();
-
-    // 1. Search filter
-    if (myDecksQuery && myDecksQuery.trim()) {
-      const q = myDecksQuery.toLowerCase();
-      list = list.filter(d =>
-        (d.name || '').toLowerCase().includes(q) ||
-        (d.to_name || '').toLowerCase().includes(q)
-      );
-    }
-
-    // 2. Category filter
-    if (myDecksSelectedCategories.length > 0) {
-      list = list.filter(d => {
-        const deckSortOrder = d.categories?.sort_order;
-        return deckSortOrder != null && myDecksSelectedCategories.includes(deckSortOrder);
-      });
-    }
-
-    // 3. Language filter (İkinci koddan gelen yeni özellik)
-    if (typeof selectedLanguages !== 'undefined' && selectedLanguages.length > 0) {
-      list = list.filter(d => {
-        const deckLanguageIds = d.decks_languages?.map(dl => dl.language_id) || [];
-        return deckLanguageIds.some(id => selectedLanguages.includes(id));
-      });
-    }
-
-    // 4. Favorites filter (Eğer sort 'favorites' ise sadece favorileri gösterir)
-    if (myDecksSort === 'favorites') {
-      list = list.filter(d => d.is_favorite === true);
-    }
-
-    // 5. Apply sorting: updated_at'e göre (yeni oluşturulanda created_at atanıyor; güncellenince yine en üste çıkar). updated_at yoksa eski kayıt için created_at kullanılır.
-    const sortDate = (d) => new Date(d.updated_at != null ? d.updated_at : d.created_at || 0).getTime();
-    switch (myDecksSort) {
-      case 'az':
-        list.sort((a, b) => {
-          const cmp = (a.name || '').localeCompare(b.name || '');
-          return cmp !== 0 ? cmp : sortDate(b) - sortDate(a);
-        });
-        break;
-      case 'favorites':
-        list.sort((a, b) => {
-          const aIsFavorite = a.is_favorite === true;
-          const bIsFavorite = b.is_favorite === true;
-          if (aIsFavorite && !bIsFavorite) return -1;
-          if (!aIsFavorite && bIsFavorite) return 1;
-          return sortDate(b) - sortDate(a);
-        });
-        break;
-      case 'popularity':
-        list.sort((a, b) => {
-          const scoreA = a.popularity_score || 0;
-          const scoreB = b.popularity_score || 0;
-          if (scoreA !== scoreB) return scoreB - scoreA;
-          return sortDate(b) - sortDate(a);
-        });
-        break;
-      case 'default':
-      default:
-        list.sort((a, b) => sortDate(b) - sortDate(a));
-        break;
-    }
-
-    return list;
-    // Bağımlılık listesi: favoriteDecks artık sadece Favorilerim sekmesi için; Destelerim filtresi deck.is_favorite kullanır
-  }, [myDecks, myDecksQuery, myDecksSelectedCategories, myDecksSort, selectedLanguages]);
+  const refreshLibrarySummary = useCallback(() => {
+    getLibrarySummary(userId).then((s) => { if (s) setLibrarySummary(s); }).catch(() => {});
+  }, [userId]);
+  useEffect(() => {
+    refreshLibrarySummary();
+  }, [refreshLibrarySummary, myDecks.length, favoriteDecks.length, favoriteCardIds.length]);
+  useFocusEffect(useCallback(() => {
+    refreshLibrarySummary();
+  }, [refreshLibrarySummary]));
 
   const openMyDecksFilterModal = useCallback(() => setMyDecksFilterModalVisible(true), []);
 
+  // First cell of "Destelerim" grid: always-visible "create deck" card
+  // (deck creation moved here from the tab bar). Hidden while searching.
+  const renderCreateDeckCard = useCallback(({ style }) => (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={() => {
+        triggerHaptic('selection');
+        navigation.navigate('CreateDeck');
+      }}
+      style={style}
+      accessibilityRole="button"
+      accessibilityLabel={t('tabs.createDeck', 'Deste Oluştur')}
+    >
+      {/* Card surface (same as the form / card rows) with a soft shadow, a
+          glowing ⊕ in the middle and the title + hint under it. The whole card
+          is the button. */}
+      <View
+        style={[
+          createCardStyles.surface,
+          { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder },
+        ]}
+      >
+        <View style={[createCardStyles.plusHalo, { backgroundColor: `${colors.buttonColor}1F` }]}>
+          <View style={[createCardStyles.plusRing, { borderColor: `${colors.buttonColor}66` }]}>
+            <View style={[createCardStyles.plusCore, { backgroundColor: colors.buttonColor, shadowColor: colors.buttonColor }]}>
+              <PhosphorIcon icon={ICONS.add} size={28} color="#FFFFFF" />
+            </View>
+          </View>
+        </View>
+        <Text
+          style={[createCardStyles.title, { color: colors.text }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {t('library.newDeck', 'Yeni Deste')}
+        </Text>
+        <Text
+          style={[createCardStyles.subtitle, { color: colors.muted }]}
+          numberOfLines={2}
+        >
+          {t('library.newDeckSubtitle', 'Kendi desteni oluştur')}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  ), [colors.buttonColor, colors.text, colors.muted, colors.cardBackground, colors.cardBorder, navigation, t]);
+
+  // Search + filter only earn their space once the library is big enough to
+  // need them. Keep them visible while any query/filter is active so the user
+  // can always clear it, even if the result count drops below the threshold.
+  const showMyDecksSearch =
+    myDecks.length >= MY_DECKS_SEARCH_THRESHOLD ||
+    !!myDecksQuery?.trim() ||
+    myDecksSelectedCategories.length > 0 ||
+    selectedLanguages.length > 0 ||
+    myDecksSort !== 'default';
+
   const myDecksListHeader = useMemo(
-    () => (
+    () => showMyDecksSearch ? (
       <MyDecksListHeaderCard
         cardBackground={colors.cardBackground}
         cardBorder={colors.cardBorder}
@@ -694,8 +553,11 @@ export default function LibraryScreen() {
         onQueryChange={setMyDecksQuery}
         onOpenFilter={openMyDecksFilterModal}
       />
+    ) : (
+      <View style={{ height: 10 }} />
     ),
     [
+      showMyDecksSearch,
       colors.cardBackground,
       colors.cardBorder,
       colors.text,
@@ -708,87 +570,50 @@ export default function LibraryScreen() {
 
   // Yükleniyor ekranı (sadece Favorites için)
   const renderLoading = () => (
-    <View style={styles.loadingContainer}>
-      <LottieView source={require('../../assets/flexloader.json')} speed={1.1} autoPlay loop style={{ width: moderateScale(160, 0.3), height: moderateScale(160, 0.3) }} />
-      <LottieView source={require('../../assets/loaders.json')} speed={1.1} autoPlay loop style={{ width: moderateScale(100, 0.3), height: moderateScale(100, 0.3), marginTop: verticalScale(-65) }} />
+    <DelayedSpinner style={styles.loadingContainer} />
+  );
+
+  // Favorilerim section header, same look as Home's: plain icon, title,
+  // "Tümü ›" link.
+  const renderFavoriteSectionHeader = ({ icon, title, onSeeAll }) => (
+    <View style={styles.favoriteSectionHeader}>
+      <PhosphorIcon icon={icon} size={22} color="#F98A21" />
+      <Text style={[typography.styles.title3, styles.favoriteSectionTitle, { color: colors.text }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <TouchableOpacity
+        onPress={onSeeAll}
+        activeOpacity={0.7}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        style={styles.seeAllLink}
+      >
+        <Text style={[typography.styles.subhead, styles.seeAllText, { color: colors.linkMuted }]}>
+          {t('library.all', 'Tümü')}
+        </Text>
+        <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.linkMuted} />
+      </TouchableOpacity>
     </View>
   );
 
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.container]}>
-      {/* Header + Pill Tabs - Hafif saydam arka plan (BlurView kaldırıldı, geçişte dim sorununu önlemek için) */}
-      <View style={[styles.segmentedControlContainer, { top: 0 }]} pointerEvents="box-none">
-        <View
-          style={[styles.segmentedControlInner, { paddingTop: Platform.OS === 'android' ? insets.top + verticalScale(8) : insets.top, backgroundColor: colors.cardBackgroundTransparent || colors.cardBackground, borderColor: colors.cardBorder, borderWidth: 1, shadowColor: colors.shadowColor, shadowOpacity: colors.shadowOpacity, shadowRadius: colors.shadowRadius, shadowOffset: colors.shadowOffset, elevation: colors.elevation }]}
-          pointerEvents="box-none"
-          onLayout={onHeaderOverlayLayout}
-        >
-          {/* Header Content */}
-          <View style={styles.headerContent}>
-  
-          </View>
-          <View
-            style={[styles.pillContainer, { borderColor: colors.pillBorder || '#444444', backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.3)' }]}
-            onLayout={(e) => setPillWidth(e.nativeEvent.layout.width)}
-          >
-            <View style={styles.pillIndicatorWrapper}>
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.pillIndicator,
-                  {
-                    width: (pillWidth > 0 ? (pillWidth - 4) / 2 : 0),
-                    transform: [
-                      {
-                        translateX: tabScroll.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [0, (pillWidth > 0 ? (pillWidth - 4) / 2 : 0)],
-                          extrapolate: 'clamp',
-                        })
-                      }
-                    ],
-                    backgroundColor: colors.buttonColor || '#F98A21',
-                  }
-                ]}
-              />
-            </View>
-            <TouchableOpacity style={[styles.pillTab, { width: '50%' }]} activeOpacity={0.8} onPress={() => {
-              triggerHaptic('selection');
-              handleSetPage(0);
-            }}>
-              <Text style={[styles.pillLabel, { color: activeTab === 'myDecks' ? '#FFFFFF' : (colors.border || '#666') }]}>
-                {t('library.myDecks', 'Destelerim')}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.pillTab, { width: '50%' }]} activeOpacity={0.8} onPress={() => {
-              triggerHaptic('selection');
-              handleSetPage(1);
-            }}>
-              <Text style={[styles.pillLabel, { color: activeTab === 'favorites' ? '#FFFFFF' : (colors.border || '#666') }]}>
-                {t('library.favorites', 'Favorilerim')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+    <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       {/* PagerView: 0 - MyDecks, 1 - Favorites */}
-      <PagerView
+      <AnimatedPagerView
         ref={pagerRef}
         style={{ flex: 1, backgroundColor: colors.background }}
         initialPage={activeTab === 'myDecks' ? 0 : 1}
         onPageSelected={(e) => {
           const index = e.nativeEvent.position;
-          // Ensure loading is shown immediately when navigating to favorites
-          if (index === 1 && !favoritesFetched) {
+          // Loader at once when going to favourites with nothing to show yet
+          // (cached favourites are shown instead and refreshed quietly).
+          if (index === 1 && !favoritesFetched && !peekedFavorites) {
             setFavoritesLoading(true);
           }
           setActiveTab(index === 0 ? 'myDecks' : 'favorites');
         }}
-        onPageScroll={(e) => {
-          const { position, offset } = e.nativeEvent;
-          tabScroll.setValue(position + offset);
-        }}
+        onPageScroll={onPageScroll}
       >
         {/* Page 0: My Decks */}
         <View key="myDecks" style={{ flex: 1 }}>
@@ -813,57 +638,13 @@ export default function LibraryScreen() {
                 navigation.navigate('DeckDetail', { deck })
               }
               ListHeaderComponent={myDecksListHeader}
+              renderLeadingItem={myDecksQuery?.trim() ? null : renderCreateDeckCard}
               refreshing={myDecksRefreshing}
-              onRefresh={() => fetchMyDecks(true)}
+              onRefresh={fetchMyDecks}
               onEndReached={
                 myDecksHasMore
-                  ? async () => {
-                    if (
-                      !userId ||
-                      myDecksLoadingMore ||
-                      !myDecksHasMore
-                    ) {
-                      return;
-                    }
-
-                    setMyDecksLoadingMore(true);
-
-                    try {
-                      const nextPage = myDecksPage + 1;
-
-                      const decks = await getDecksByCategory(
-                        userId,
-                        'myDecks',
-                        {
-                          page: nextPage,
-                          limit: MY_DECKS_PAGE_SIZE,
-                        }
-                      );
-
-                      const safeDecks = decks || [];
-
-                      if (safeDecks.length === 0) {
-                        setMyDecksHasMore(false);
-                      } else {
-                        setMyDecks((prev) => [
-                          ...prev,
-                          ...safeDecks,
-                        ]);
-
-                        setMyDecksPage(nextPage);
-
-                        if (
-                          safeDecks.length <
-                          MY_DECKS_PAGE_SIZE
-                        ) {
-                          setMyDecksHasMore(false);
-                        }
-                      }
-                    } catch {
-                      setMyDecksHasMore(false);
-                    } finally {
-                      setMyDecksLoadingMore(false);
-                    }
+                  ? () => {
+                    if (!myDecksQ.isFetchingNextPage) myDecksQ.fetchNextPage();
                   }
                   : undefined}
               cardVariant="myDecks"
@@ -871,341 +652,106 @@ export default function LibraryScreen() {
               showPopularityBadge={false}
               loadingMore={myDecksLoadingMore}
               contentPaddingTop={myDecksListPaddingTop}
-              progressViewOffset={headerOverlayHeight}
-              contentPaddingBottom={
-                Platform.OS === 'android'
-                  ? insets.bottom + verticalScale(120)
-                  : '35%'
-              }
+              progressViewOffset={headerHeight}
+              contentPaddingBottom={listBottomInset}
+              onScroll={onMyDecksScroll}
             />
           )}
         </View>
-        {/* Page 1: Favorites */}
-        <View key="favorites" style={{ flex: 1, marginHorizontal: scale(10) }}>
+        {/* Page 1: Favorites — overview: newest decks (carousel) and cards.
+            "Tümü" opens the full lists with search and filters. */}
+        <View key="favorites" style={{ flex: 1 }}>
           {favoritesLoading ? (
-            renderLoading()
+            <View style={{ flex: 1, paddingTop: headerHeight }}>{renderLoading()}</View>
           ) : (
-            <ScrollView
+            <Animated.ScrollView
               style={{ flex: 1, backgroundColor: colors.background }}
-              contentContainerStyle={{ paddingBottom: '12%', paddingTop: favoritesScrollViewPaddingTop, flexGrow: 1, paddingHorizontal: scale(4) }}
+              contentContainerStyle={{ paddingTop: favoritesScrollViewPaddingTop + spacing.sm, paddingBottom: listBottomInset, flexGrow: 1 }}
               showsVerticalScrollIndicator={false}
-              keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
-              onScrollBeginDrag={() => Keyboard.dismiss()}
+              onScroll={onFavoritesScroll}
+              scrollEventThrottle={16}
             >
-              <View style={styles.favoriteSliderWrapper}>
-                <View style={[styles.favoriteHeaderRow, (favoriteDecks?.length === 0 && { zIndex: 10, elevation: 10 })]}>
-                  <View style={{ flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
-                    <View style={[styles.iconBackground, { backgroundColor: colors.iconBackground }]}>
-                      <Iconify icon="ph:cards-fill" size={moderateScale(26)} color="#F98A21" />
-                    </View>
-                    <Text style={[styles.favoriteHeaderTitle, { color: colors.text }]} numberOfLines={1}>
-                      {t('library.favoriteDecksTitle', 'Favori Destelerim')}
-                    </Text>
-                  </View>
-                  <TouchableOpacity activeOpacity={0.8} style={[styles.seeAllButton, { borderColor: colors.secondary, backgroundColor: colors.secondary + '30', flexShrink: 0 }]} onPress={() => navigation.navigate('FavoriteDecks')}>
-                    <Text style={[styles.seeAllText, { color: colors.secondary }]}>
-                      {t('library.all', 'Tümü')}
-                    </Text>
-                    <Iconify icon="material-symbols:arrow-forward-ios-rounded" size={moderateScale(15)} color={colors.secondary} />
-                  </TouchableOpacity>
+              {renderFavoriteSectionHeader({
+                icon: ICONS.deck,
+                title: t('library.decksSection', 'Desteler'),
+                onSeeAll: () => navigation.navigate('FavoriteDecks'),
+              })}
+              {favoriteDecksPreview.length > 0 ? (
+                <DeckStackCarousel
+                  decks={favoriteDecksPreview}
+                  colors={colors}
+                  typography={typography}
+                  onPress={(deck) => navigation.navigate('DeckDetail', { deck })}
+                />
+              ) : (
+                <View style={styles.favoriteEmptyRow}>
+                  <PhosphorIcon icon={ICONS.favoriteOff} size={16} color={colors.muted} style={styles.favoriteEmptyIcon} />
+                  <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
+                    {t('library.favoriteDecksEmptyHint', 'Beğendiğin desteleri kalple kaydet, burada görünsün.')}
+                  </Text>
                 </View>
+              )}
 
-                {favoriteDecks && favoriteDecks.length > 0 ? (
-                  <>
-                    <PagerView
-                      style={[styles.favoriteSlider, { height: favoriteSliderDimensions.sliderHeight }]}
-                      initialPage={0}
-                      onPageSelected={(e) => setFavSlideIndex(e.nativeEvent.position)}
-                      orientation="horizontal"
-                    >
-                      {favoriteDecks
-                        .slice()
-                        .sort((a, b) => new Date(b.favorited_at || b.created_at) - new Date(a.favorited_at || a.created_at))
-                        .slice(0, 10)
-                        .map(deck => (
-                          <View key={'fav_slide_' + deck.id} style={styles.favoriteSlideItem}>
-                            <TouchableOpacity
-                              activeOpacity={0.93}
-                              onPress={() => navigation.navigate('DeckDetail', { deck })}
-                              style={{ flex: 1 }}
-                            >
-                              <LinearGradient
-                                colors={getCategoryColors(deck.categories?.sort_order)}
-                                start={{ x: 0, y: 1 }}
-                                end={{ x: 1, y: 0 }}
-                                style={[styles.favoriteSlideGradient, { padding: favoriteSliderDimensions.padding }]}
-                              >
-                                {/* Background Category Icon */}
-                                <View style={[styles.backgroundCategoryIcon, { left: favoriteSliderDimensions.categoryIconLeft }]}>
-                                  <Iconify
-                                    icon={getCategoryIcon(deck.categories?.sort_order)}
-                                    size={favoriteSliderDimensions.categoryIconSize}
-                                    color="rgba(0, 0, 0, 0.1)"
-                                    style={styles.categoryIconStyle}
-                                  />
-                                </View>
-                                {/* Profile Section */}
-                                <View style={[styles.deckProfileRow, { position: 'absolute', top: 'auto', bottom: favoriteSliderDimensions.profileBottomPadding, left: favoriteSliderDimensions.profileLeftPadding, zIndex: 10 }]}>
-                                  <Image
-                                    source={
-                                      deck.is_admin_created
-                                        ? require('../../assets/app_icon.png')
-                                        : deck.profiles?.image_url
-                                          ? { uri: deck.profiles.image_url }
-                                          : require('../../assets/avatar_default.webp')
-                                    }
-                                    style={[styles.deckProfileAvatar, { width: favoriteSliderDimensions.profileAvatarSize, height: favoriteSliderDimensions.profileAvatarSize }]}
-                                  />
-                                  <FadeText
-                                    text={deck.profiles?.username || 'Kullanıcı'}
-                                    style={[typography.styles.body, styles.deckProfileUsername, { fontSize: favoriteSliderDimensions.profileUsernameSize }]}
-                                    maxChars={16}
-                                  />
-                                </View>
-                                <TouchableOpacity
-                                  style={{ position: 'absolute', top: favoriteSliderDimensions.favoriteButtonTopPadding, right: favoriteSliderDimensions.favoriteButtonRightPadding, zIndex: 10, backgroundColor: colors.iconBackground, padding: favoriteSliderDimensions.favoriteButtonPadding, borderRadius: moderateScale(999) }}
-                                  onPress={async () => {
-                                    if (favoriteDecks.some(d => d.id === deck.id)) {
-                                      await handleRemoveFavoriteDeck(deck.id);
-                                    } else {
-                                      await handleAddFavoriteDeck(deck.id);
-                                    }
-                                  }}
-                                  activeOpacity={0.7}
-                                >
-                                  <Iconify
-                                    icon={favoriteDecks.some(d => d.id === deck.id) ? 'solar:heart-bold' : 'solar:heart-broken'}
-                                    size={favoriteSliderDimensions.favoriteButtonSize}
-                                    color={favoriteDecks.some(d => d.id === deck.id) ? '#F98A21' : colors.text}
-                                  />
-                                </TouchableOpacity>
-                                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                                  <View style={[styles.deckHeaderModern, { flexDirection: 'column' }]}>
-                                    {deck.to_name ? (
-                                      <>
-                                        <FadeText
-                                          text={deck.name}
-                                          style={[typography.styles.body, { color: colors.headText, fontSize: favoriteSliderDimensions.fontSize, fontWeight: '800', textAlign: 'center' }]}
-                                          maxChars={20}
-                                        />
-                                        <View style={{ width: scale(70), height: moderateScale(2), backgroundColor: colors.divider, borderRadius: moderateScale(1), marginVertical: favoriteSliderDimensions.dividerMargin, alignSelf: 'center' }} />
-                                        <FadeText
-                                          text={deck.to_name}
-                                          style={[typography.styles.body, { color: colors.headText, fontSize: favoriteSliderDimensions.fontSize, fontWeight: '800', textAlign: 'center' }]}
-                                          maxChars={20}
-                                        />
-                                      </>
-                                    ) : (
-                                      <FadeText
-                                        text={deck.name}
-                                        style={[typography.styles.body, { color: colors.headText, fontSize: favoriteSliderDimensions.fontSize, fontWeight: '800', textAlign: 'center' }]}
-                                        maxChars={20}
-                                      />
-                                    )}
-                                  </View>
-                                </View>
-                                <View style={{ position: 'absolute', bottom: favoriteSliderDimensions.badgeBottomPadding, right: favoriteSliderDimensions.badgeRightPadding }}>
-                                  <View style={styles.deckCountBadge}>
-                                    <Iconify icon="ri:stack-fill" size={favoriteSliderDimensions.badgeIconSize} color="#fff" style={{ marginRight: scale(4) }} />
-                                    <Text style={[typography.styles.body, { color: '#fff', fontWeight: 'bold', fontSize: favoriteSliderDimensions.badgeTextSize }]}>{deck.card_count || 0}</Text>
-                                  </View>
-                                </View>
-                              </LinearGradient>
-                            </TouchableOpacity>
-                          </View>
-                        ))}
-                    </PagerView>
-                    <View style={styles.favoriteSliderDots}>
-                      {favoriteDecks
-                        .slice()
-                        .sort((a, b) => new Date(b.favorited_at || b.created_at) - new Date(a.favorited_at || a.created_at))
-                        .slice(0, 10)
-                        .map((_, i) => (
-                          <View
-                            key={'fav_dot_' + i}
-                            style={[styles.favoriteDot, { opacity: favSlideIndex === i ? 1 : 0.35, backgroundColor: '#F98A21' }]}
-                          />
-                        ))}
+              <View style={styles.favoriteSectionGap} />
+              {renderFavoriteSectionHeader({
+                icon: ICONS.stack,
+                title: t('library.cardsSection', 'Kartlar'),
+                onSeeAll: () => navigation.navigate('FavoriteCards'),
+              })}
+              {favoriteCardsPreview.length > 0 ? (
+                <View style={styles.favoriteCardsList}>
+                  {favoriteCardsPreview.map((card) => (
+                    <View key={card.id} style={styles.favoriteCardRow}>
+                      <CardListItem
+                        question={card.question}
+                        answer={card.answer}
+                        status={card.status}
+                        isFavorite={true}
+                        isSpeaking={speakingKey === `list_${card.id}`}
+                        onPress={() => {
+                          setSelectedCard(card);
+                          setCardDetailModalVisible(true);
+                        }}
+                        onToggleFavorite={() => handleRemoveFavoriteCard(card.id)}
+                        onSpeak={isSpeechAvailable
+                          ? () => speakText(`list_${card.id}`, card.question, 'front', card.deck?.id ?? card.deck_id ?? null)
+                          : undefined}
+                      />
                     </View>
-                  </>
-                ) : (
-                  <View style={[styles.favoriteSliderEmpty, { pointerEvents: 'box-none' }]}>
-                    <Image
-                      source={require('../../assets/deckbg.webp')}
-                      style={{ position: 'absolute', alignSelf: 'center', width: moderateScale(300, 0.3), height: moderateScale(300, 0.3), opacity: 0.2 }}
-                      resizeMode="contain"
-                      fadeDuration={0}
-                    />
-                  </View>
-                )}
-
-                {/* Favorite Cards Section Header + Controls */}
-                <View style={[styles.favoriteHeaderRow, { marginTop: verticalScale(40) }]}>
-                  <View style={{ flex: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
-                    <View style={[styles.iconBackground, { backgroundColor: colors.iconBackground }]}>
-                      <Iconify icon="mdi:cards" size={moderateScale(26)} color="#F98A21" />
-                    </View>
-                    <Text style={[styles.favoriteHeaderTitle, { color: colors.text }]} numberOfLines={1}>
-                      {t('library.favoriteCardsTitle', 'Favori Kartlarım')}
-                    </Text>
-                  </View>
-                  <TouchableOpacity activeOpacity={0.8} style={[styles.seeAllButton, { borderColor: colors.secondary, backgroundColor: colors.secondary + '30', flexShrink: 0 }]} onPress={() => navigation.navigate('FavoriteCards')}>
-                    <Text style={[styles.seeAllText, { color: colors.secondary }]}>
-                      {t('library.all', 'Tümü')}
-                    </Text>
-                    <Iconify icon="material-symbols:arrow-forward-ios-rounded" size={moderateScale(15)} color={colors.secondary} />
-                  </TouchableOpacity>
+                  ))}
                 </View>
-                <View style={{ marginVertical: verticalScale(5) }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10), width: '98%', alignSelf: 'center' }}>
-                    <SearchBar
-                      value={favCardsQuery}
-                      onChangeText={setFavCardsQuery}
-                      placeholder={t('common.searchPlaceholder', 'Kartlarda ara...')}
-                      style={{ flex: 1 }}
-                    />
-                    <FilterIcon
-                      value={favCardsSort}
-                      onChange={(newSort) => {
-                        setFavCardsSort(newSort);
-                        fetchFavorites(false, true, newSort);
-                      }}
-                      hideFavorites={true}
-                      hideAz={true}
-                    />
-                  </View>
-                  {/* Favorite Cards List */}
-                  <View style={{ marginTop: verticalScale(14), paddingHorizontal: scale(4), pointerEvents: filteredFavoriteCards.length > 0 ? 'auto' : 'none' }}>
-                    <FlatList
-                      data={filteredFavoriteCards}
-                      keyExtractor={item => String(item.id)}
-                      scrollEnabled={false}
-                      removeClippedSubviews={true}
-                      initialNumToRender={10}
-                      maxToRenderPerBatch={8}
-                      windowSize={5}
-                      renderItem={({ item: card }) => {
-                        const isOwner = userId && card.deck?.user_id && card.deck.user_id === userId;
-                        return (
-                          <CardListItem
-                            question={card.question}
-                            answer={card.answer}
-                            isFavorite={true}
-                            onPress={() => {
-                              setSelectedCard(card);
-                              setCardDetailModalVisible(true);
-                            }}
-                            onToggleFavorite={() => handleRemoveFavoriteCard(card.id)}
-                            canDelete={true}
-                            onDelete={() => handleDeleteCard(card.id)}
-                            isOwner={isOwner}
-                          />
-                        );
-                      }}
-                      ListEmptyComponent={
-                        <View style={styles.favoriteCardsEmpty}>
-                          <Image
-                            source={require('../../assets/cardbg.webp')}
-                            style={{ width: moderateScale(400, 0.3), height: moderateScale(400, 0.3), opacity: 0.2 }}
-                            resizeMode="contain"
-                            fadeDuration={0}
-                          />
-                        </View>
-                      }
-                    />
-                  </View>
+              ) : (
+                <View style={styles.favoriteEmptyRow}>
+                  <PhosphorIcon icon={ICONS.favoriteOff} size={16} color={colors.muted} style={styles.favoriteEmptyIcon} />
+                  <Text style={[typography.styles.subhead, styles.favoriteEmptyText, { color: colors.muted }]}>
+                    {t('library.favoriteCardsEmptyHint', 'Çalışırken karttaki kalbe dokun, burada görünsün.')}
+                  </Text>
                 </View>
-              </View>
-            </ScrollView>
+              )}
+            </Animated.ScrollView>
           )}
         </View>
-      </PagerView>
+      </AnimatedPagerView>
 
-      {/* Card Detail Modal */}
-      {/* Card Detail Modal */}
-      {/* Gorhom Bottom Sheet Modal */}
-      {/* --- GORHOM CARD DETAIL BOTTOM SHEET --- */}
-      <BottomSheetModal
-        ref={cardDetailSheetRef}
-        index={0}
-        snapPoints={snapPoints}
-        onChange={(index) => {
-          // Kullanıcı paneli aşağı sürükleyerek kapatırsa state'i güncelle
-          if (index === -1) setCardDetailModalVisible(false);
-        }}
-        backdropComponent={renderBackdrop}
-        backgroundStyle={{
-          backgroundColor: colors.background,
-          borderRadius: moderateScale(44)
-        }}
-        handleComponent={() => null}
-        enableContentPanningGesture={false} // İçeriği (ScrollView'u) kaydırırken panelin sürüklenmesini tamamen kapatır. Sadece içerik kayar.
-        enableDynamicSizing={false} // İçerik azaldığında veya arttığında panelin kendi kendine boyut değiştirmesini engeller. Kesinlikle %90'da kalır.
-        enableOverDrag={false} // Paneli en yukarı kaydırdığında lastik gibi esnemesini durdurur.
-      >
+      {/* Over the pages: scrolls away with the lists, tabs stay pinned. */}
+      <LibraryHeader
+        progress={pagerProgress}
+        onTabPress={handleSetPage}
+        summary={librarySummary}
+        collapsed={headerCollapsed}
+        collapseDistance={collapseDistance}
+        onHeightChange={handleHeaderHeight}
+      />
 
-        {/* --- SABİT HEADER BÖLÜMÜ (Aşağı kaymaz, hep üstte durur) --- */}
-        <View style={[styles.modalHeader, {
-          backgroundColor: colors.background,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.cardBorder || '#E0E0E0',
-          paddingBottom: verticalScale(12),
-          paddingTop: verticalScale(24),
-          paddingHorizontal: scale(16),
-          borderRadius: moderateScale(44),
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }]}>
-          <TouchableOpacity
-            onPress={() => setCardDetailModalVisible(false)}
-            style={styles.modalCloseButton}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-          >
-            <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
-          </TouchableOpacity>
-
-          <Text style={[styles.modalTitle, { color: colors.text, flex: 1, textAlign: 'center', fontWeight: '600' }]}>
-            {t('cardDetail.cardDetail', 'Kart Detayı')}
-          </Text>
-
-          {selectedCard ? (
-            <TouchableOpacity
-              onPress={() => handleToggleFavoriteCard(selectedCard.id)}
-              activeOpacity={0.7}
-              style={styles.modalFavoriteButton}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <Iconify
-                icon={favoriteCardIds.includes(selectedCard.id) ? 'solar:heart-bold' : 'solar:heart-broken'}
-                size={moderateScale(24)}
-                color={favoriteCardIds.includes(selectedCard.id) ? '#F98A21' : colors.text}
-              />
-            </TouchableOpacity>
-          ) : (
-            <View style={{ width: moderateScale(24) }} />
-          )}
-        </View>
-
-        {/* --- KAYDIRILABİLİR İÇERİK (Sihirli Kısım Burası) --- */}
-        <BottomSheetScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: verticalScale(30) }}
-          showsVerticalScrollIndicator={false}
-          bounces={true}
-        >
-          {selectedCard && (
-            <CardDetailView
-              card={selectedCard}
-              cards={filteredFavoriteCards}
-              onSelectCard={(card) => setSelectedCard(card)}
-              showCreatedAt={true}
-            />
-          )}
-        </BottomSheetScrollView>
-
-      </BottomSheetModal>
+      {/* Card detail: full-screen native sheet */}
+      <CardDetailSheet
+        card={selectedCard}
+        visible={cardDetailModalVisible}
+        onDismiss={() => setCardDetailModalVisible(false)}
+        isFavorite={Boolean(selectedCard && favoriteCardIds.includes(selectedCard.id))}
+        onToggleFavorite={(card) => handleToggleFavoriteCard(card.id)}
+        onDelete={userId && selectedCard?.deck?.user_id === userId ? (card) => handleDeleteCard(card.id) : undefined}
+      />
 
       {/* MyDecks Filter Modal */}
       <FilterModal
@@ -1220,7 +766,7 @@ export default function LibraryScreen() {
           setSelectedLanguages(newLanguages || []);
         }}
         showSortOptions={true}
-        languages={allLanguages}
+        languages={languagesInUse(allLanguages, myDecks, selectedLanguages)}
         currentLanguages={selectedLanguages}
       />
     </SafeAreaView>
@@ -1231,272 +777,122 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  segmentedControlContainer: {
-    width: '100%',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
+  // Favorilerim: section header (Home style), carousel, card list.
+  favoriteSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
   },
-  segmentedControlInner: {
-    paddingHorizontal: scale(24),
-    paddingBottom: '16%',
-    borderBottomEndRadius: moderateScale(70),
-    borderBottomStartRadius: moderateScale(70),
-    overflow: 'hidden',
-
-  },
-  headerContent: {
-    height: '100%',
-  },
-  headerTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: '700',
+  favoriteSectionTitle: {
     flex: 1,
-    textAlign: 'center',
-    marginTop: scale(20),
   },
-
-  pillContainer: {
-    borderWidth: 1,
-    borderColor: '#444444',
-    height: '100%',
-    marginHorizontal: '17%',
-    borderRadius: moderateScale(25),
-    overflow: 'hidden',
+  favoriteSectionGap: {
+    height: spacing.xl,
+  },
+  seeAllLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    position: 'relative',
-  },
-  pillIndicatorWrapper: {
-    position: 'absolute',
-    left: moderateScale(2),
-    top: moderateScale(2),
-    bottom: moderateScale(2),
-    right: moderateScale(2),
-    overflow: 'hidden',
-    borderRadius: moderateScale(23),
-
-  },
-  pillIndicator: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: moderateScale(23),
-
-  },
-  pillTab: {
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillLabel: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
-  },
-  favoriteSliderWrapper: {
-    marginBottom: verticalScale(12),
-    paddingBottom: '25%',
-  },
-  favoriteHeaderRow: {
-    paddingHorizontal: scale(4),
-    marginBottom: verticalScale(14),
-    marginTop: verticalScale(8),
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  favoriteHeaderTitle: {
-    fontSize: moderateScale(21),
-    fontWeight: '800',
-  },
-  seeAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: scale(4),
-    paddingVertical: verticalScale(4),
-    paddingHorizontal: scale(12),
-    borderWidth: 1,
-    borderRadius: moderateScale(30),
-  },
-  favoriteSlider: {
-    // height dinamik olarak uygulanacak
-    borderRadius: moderateScale(18),
-    overflow: 'hidden',
-  },
-  favoriteSliderEmpty: {
-    height: verticalScale(200),
-    borderRadius: moderateScale(18),
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: scale(16),
-    backgroundColor: 'transparent',
-  },
-  favoriteCardsEmpty: {
-    height: verticalScale(200),
-    borderRadius: moderateScale(18),
-    justifyContent: 'center',
-    alignItems: 'center',
-
-    backgroundColor: 'transparent',
-  },
-  favoriteSlideItem: {
-    paddingHorizontal: scale(16),
-    paddingTop: verticalScale(4),
-    paddingBottom: verticalScale(8),
-  },
-  favoriteSlideGradient: {
-    flex: 1,
-    borderRadius: moderateScale(18),
-    // padding dinamik olarak uygulanacak
-    justifyContent: 'center',
-    overflow: 'hidden', // İkonun taşan kısmını gizlemek için
-  },
-  favoriteSliderDots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: verticalScale(8),
-    gap: scale(6),
-  },
-  favoriteDot: {
-    width: moderateScale(8),
-    height: moderateScale(8),
-    borderRadius: moderateScale(4),
-    backgroundColor: '#F98A21',
-  },
-  // Count badge used in Favorites slider
-  deckCountBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F98A21',
-    borderRadius: moderateScale(14),
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
-    marginRight: scale(8),
+    gap: spacing.xxs,
   },
   seeAllText: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
+    fontFamily: fonts.semibold,
   },
-  deckProfileRow: {
+  favoriteCardsList: {
+    paddingHorizontal: spacing.lg,
+  },
+  favoriteCardRow: {
+    marginBottom: 10,
+  },
+  favoriteEmptyRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: scale(120),
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
-  deckProfileAvatar: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: moderateScale(99),
-    marginRight: scale(6),
+  // centred on the first line of the hint
+  favoriteEmptyIcon: {
+    marginTop: (lineHeights.subhead - 16) / 2,
   },
-  deckProfileUsername: {
-    fontSize: moderateScale(15),
-    color: '#BDBDBD',
-    fontWeight: '700',
+  favoriteEmptyText: {
+    flex: 1,
+    lineHeight: lineHeights.subhead,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: verticalScale(200),
+    minHeight: 200,
     flexDirection: 'column',
-    gap: verticalScale(-65),
   },
-  loadingText: {
-    fontSize: moderateScale(18),
-    fontWeight: '600',
+});
+
+const createCardStyles = StyleSheet.create({
+  surface: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  // Soft halo > thin ring > solid orange core: the ⊕ glows without an image.
+  plusHalo: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  plusRing: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  plusCore: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.55,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  title: {
+    ...typography.styles.headline,
+    fontSize: fontSizes.body,
     textAlign: 'center',
   },
-  backgroundCategoryIcon: {
-    position: 'absolute',
-    // left dinamik olarak uygulanacak (favoriteSliderDimensions.categoryIconLeft)
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'flex-start', // Sola hizala
-    zIndex: 0, // En altta kalması için
-    overflow: 'hidden', // Taşan kısmı gizle
-    top: 0
-  },
-  categoryIconStyle: {
-    // Subtle background effect için
-    opacity: 0.8,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: scale(16),
-    paddingVertical: verticalScale(12),
-  },
-  modalCloseButton: {
-    width: scale(28),
-    height: scale(28),
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: moderateScale(4),
-  },
-  modalFavoriteButton: {
-    width: scale(28),
-    height: scale(28),
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: scale(6),
-  },
-  modalTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: '700',
-  },
-  iconBackground: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: moderateScale(14),
-    justifyContent: 'center',
-    alignItems: 'center',
+  subtitle: {
+    ...typography.styles.subhead,
+    textAlign: 'center',
+    marginTop: 2,
   },
 });
 
 const myDecksListHeaderStyles = StyleSheet.create({
+  // Aligned with DeckList's grid padding (listPaddingHorizontal = 12).
   myDecksCardContainer: {
-    borderRadius: moderateScale(36),
-    overflow: 'hidden',
-    marginHorizontal: scale(10),
-    marginVertical: verticalScale(8),
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(8),
-    minHeight: verticalScale(180),
-    paddingBottom: verticalScale(16),
-  },
-  myDecksContent: {
-    flexDirection: 'row',
-  },
-  myDecksTextContainer: {
-    flex: 1,
-    marginRight: scale(15),
-    gap: verticalScale(5),
-  },
-  myDecksTitleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: '5%',
-  },
-  myDecksImageContainer: {
-    width: moderateScale(150, 0.3),
-    height: moderateScale(150, 0.3),
-    marginTop: verticalScale(20),
-  },
-  myDecksImage: {
-    width: moderateScale(160, 0.3),
-    height: moderateScale(160, 0.3),
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 14,
   },
   myDecksSearchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(10),
-    paddingTop: verticalScale(12),
+    gap: 10,
   },
 });

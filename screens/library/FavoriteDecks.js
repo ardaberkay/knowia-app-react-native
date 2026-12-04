@@ -1,20 +1,22 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Image, Text, Platform } from 'react-native';
+import { useEffect, useState, useRef, useMemo } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { getFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import { getFavoriteDecks, peekFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import SearchBar from '../../components/tools/SearchBar';
 import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
 import DeckList from '../../components/lists/DeckList';
-import LottieView from 'lottie-react-native';
-import { typography } from '../../theme/typography';
-import { StyleSheet } from 'react-native';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
-import { getLanguages } from '../../services/LanguageService';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
+import { ICONS } from '../../theme/icons';
+import { getLanguages, languagesInUse } from '../../services/LanguageService';
+import { withKnowiaAuthors } from '../../services/DeckService';
+import { useListBottomInset } from '../../components/ui/TabBarInset';
+
+// First page size of this list (also its cache key).
+const FAVORITE_DECKS_PAGE_SIZE = 50;
 
 export default function FavoriteDecks() {
   const navigation = useNavigation();
@@ -22,38 +24,26 @@ export default function FavoriteDecks() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const insets = useSafeAreaInsets();
+  const listBottomInset = useListBottomInset(0, { automaticInsets: true });
 
-  const [favoriteDecks, setFavoriteDecks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Last seen first page (cache, no request): shown at once, refreshed behind.
+  const peekedRef = useRef(peekFavoriteDecks(userId, FAVORITE_DECKS_PAGE_SIZE));
+  const [favoriteDecks, setFavoriteDecks] = useState(() => withKnowiaAuthors(peekedRef.current));
+  const [loading, setLoading] = useState(() => !peekedRef.current);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sort, setSort] = useState('default');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [selectedLanguages, setSelectedLanguages] = useState([]);
+  const seenLanguageIdsRef = useRef(new Set());
   const [allLanguages, setAllLanguages] = useState([]);
 
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const PAGE_SIZE = 50;
+  const PAGE_SIZE = FAVORITE_DECKS_PAGE_SIZE;
   const fetchGenRef = useRef(0);
-
-  const mapAdminDecks = (decks) =>
-    (decks || []).map((deck) => {
-      if (deck.is_admin_created) {
-        return {
-          ...deck,
-          profiles: {
-            ...deck.profiles,
-            username: 'Knowia',
-            image_url: null, // app_icon.png kullanılacak
-          },
-        };
-      }
-      return deck;
-    });
 
   const fetchFavorites = async (opts = {}) => {
     const {
@@ -64,9 +54,10 @@ export default function FavoriteDecks() {
       categorySortOrdersOverride = selectedCategories,
       languageIdsOverride = selectedLanguages,
       searchOverride = debouncedQuery,
+      silent = false,
     } = opts;
     const requestGen = ++fetchGenRef.current;
-    if (!append) setLoading(true);
+    if (!append && !silent) setLoading(true);
     try {
       if (!userId) {
         setFavoriteDecks([]);
@@ -84,7 +75,7 @@ export default function FavoriteDecks() {
         languageIds: languageIdsOverride,
       });
       if (requestGen !== fetchGenRef.current) return;
-      const modifiedDecks = mapAdminDecks(decks);
+      const modifiedDecks = withKnowiaAuthors(decks);
       setFavoriteDecks((prev) => {
         if (!append) return modifiedDecks;
         const seen = new Set(prev.map((d) => d.id));
@@ -116,11 +107,12 @@ export default function FavoriteDecks() {
   };
 
   useEffect(() => {
-    getLanguages().then(setAllLanguages);
+    getLanguages().then(setAllLanguages).catch((e) => console.error('Error loading languages:', e));
   }, []);
 
   useEffect(() => {
-    fetchFavorites({ forceRefresh: false, pageOverride: 0, append: false });
+    // With the cached first page on screen, refresh it quietly (no loader).
+    fetchFavorites({ forceRefresh: false, pageOverride: 0, append: false, silent: Boolean(peekedRef.current) });
   }, [userId]);
 
   useEffect(() => {
@@ -128,7 +120,11 @@ export default function FavoriteDecks() {
     return () => clearTimeout(id);
   }, [query]);
 
+  // Search / filter changes only: the first load is the effect above (this
+  // also ran on mount, so the list was requested twice and the loader came back).
+  const filtersBootRef = useRef(true);
   useEffect(() => {
+    if (filtersBootRef.current) { filtersBootRef.current = false; return; }
     if (!userId) return;
     fetchFavorites({
       forceRefresh: false,
@@ -153,7 +149,7 @@ export default function FavoriteDecks() {
       categorySortOrders: selectedCategories,
       languageIds: selectedLanguages,
     });
-    const modifiedDecks = mapAdminDecks(decks);
+    const modifiedDecks = withKnowiaAuthors(decks);
     setFavoriteDecks(modifiedDecks);
     setPage(0);
     setHasMore(modifiedDecks.length >= PAGE_SIZE);
@@ -171,7 +167,7 @@ export default function FavoriteDecks() {
       categorySortOrders: selectedCategories,
       languageIds: selectedLanguages,
     });
-    const modifiedDecks = mapAdminDecks(decks);
+    const modifiedDecks = withKnowiaAuthors(decks);
     setFavoriteDecks(modifiedDecks);
     setPage(0);
     setHasMore(modifiedDecks.length >= PAGE_SIZE);
@@ -184,25 +180,23 @@ export default function FavoriteDecks() {
     setSelectedLanguages(newLanguages || []);
   };
 
+  const filterLanguageOptions = useMemo(() => {
+    for (const deck of favoriteDecks || []) {
+      for (const dl of deck?.decks_languages || []) seenLanguageIdsRef.current.add(dl.language_id);
+    }
+    return languagesInUse(allLanguages, [], [...seenLanguageIdsRef.current, ...selectedLanguages]);
+  }, [allLanguages, favoriteDecks, selectedLanguages]);
+
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background, marginVertical: verticalScale(10) }}>
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background, marginVertical: 10 }}>
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <LottieView source={require('../../assets/flexloader.json')} speed={1.1} autoPlay loop style={{ width: scale(160, 0.3), height: verticalScale(160, 0.3) }} />
-          <LottieView source={require('../../assets/loaders.json')} speed={1.1} autoPlay loop style={{ width: scale(100, 0.3), height: verticalScale(100, 0.3), marginTop: verticalScale(-65) }} />
-        </View>
+        <DelayedSpinner style={styles.loadingContainer} />
       ) : favoriteDecks.length === 0 ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: verticalScale(-150) }}>
-          <Image
-            source={require('../../assets/deckbg.webp')}
-            style={{ width: scale(300), height: verticalScale(300), opacity: 0.2 }}
-            resizeMode="contain"
-            fadeDuration={0}
-          />
-          <Text style={[typography.styles.body, { color: colors.text, opacity: 0.6, textAlign: 'center', fontSize: moderateScale(16), marginTop: verticalScale(-20) }]}>
-            {t('library.addFavoriteDeckEmpty', 'Bir deste favorilere ekle')}
-          </Text>
-        </View>
+        <ListEmptyState
+          icon={ICONS.favorite}
+          text={t('library.addFavoriteDeckEmpty', 'Bir deste favorilere ekle')}
+          style={{ flex: 1, marginTop: -150 }}
+        />
       ) : (
         <DeckList
           decks={favoriteDecks}
@@ -225,14 +219,14 @@ export default function FavoriteDecks() {
             <View
               style={{
                 backgroundColor: colors.background,
-                marginVertical: verticalScale(8),
+                marginVertical: 8,
               }}
             >
               <View
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: scale(10),
+                  gap: 10,
                   width: '95%',
                   alignSelf: 'center',
                 }}
@@ -270,11 +264,8 @@ export default function FavoriteDecks() {
           layoutMode="double"
           cardVariant="favorite"
           showPopularityBadge={false}
-          contentPaddingBottom={
-            Platform.OS === 'android'
-              ? insets.bottom + verticalScale(72)
-              : '10%'
-          }
+          contentPaddingBottom={listBottomInset}
+          contentInsetAdjustmentBehavior="automatic"
         />
       )}
 
@@ -287,7 +278,7 @@ export default function FavoriteDecks() {
         showSortOptions={true}
         hideFavorites={true}
         hideAz={true}
-        languages={allLanguages}
+        languages={filterLanguageOptions}
         currentLanguages={selectedLanguages}
       />
     </SafeAreaView>
@@ -299,8 +290,8 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: verticalScale(200),
+    minHeight: 200,
     flexDirection: 'column',
-    marginTop: verticalScale(-120),
+    marginTop: -120,
   },
 });

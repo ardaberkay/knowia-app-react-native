@@ -1,13 +1,29 @@
 import { useState, useRef, useMemo } from 'react';
-import { StyleSheet, View, Text, TextInput, TouchableOpacity, Alert, ImageBackground, Platform } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { StyleSheet, View, TouchableOpacity, Alert, ImageBackground, Platform, useWindowDimensions } from 'react-native';
+import { Text, TextInput } from '../../components/ui/AppText';
+import FormScrollView from '../../components/layout/FormScrollView';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
+import Svg, { Path } from 'react-native-svg';
 import LanguageSelector from '../../components/modals/LanguageSelector';
-import { scale, moderateScale, verticalScale, useWindowDimensions, getIsTablet } from '../../lib/scaling';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
+import { appLanguageName } from '../../lib/i18n';
+
+// Google's multicolour "G" (Google sign-in branding asks for the full-colour
+// mark). Same artwork the button used before (Iconify logos:google-icon).
+function GoogleLogo({ size = 24 }) {
+  return (
+    <Svg width={size} height={size * 262 / 256} viewBox="0 0 256 262">
+      <Path fill="#4285F4" d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622l38.755 30.023l2.685.268c24.659-22.774 38.875-56.282 38.875-96.027" />
+      <Path fill="#34A853" d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055c-34.523 0-63.824-22.773-74.269-54.25l-1.531.13l-40.298 31.187l-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1" />
+      <Path fill="#FBBC05" d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82c0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602z" />
+      <Path fill="#EB4335" d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0C79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251" />
+    </Svg>
+  );
+}
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -17,18 +33,17 @@ export default function LoginScreen({ navigation }) {
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState(false);
   const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
   const { login, signInWithGoogle, signInWithApple, resetPasswordForEmail } = useAuth();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   
   // useWindowDimensions hook'u - ekran döndürme desteği
-  const { width, height } = useWindowDimensions();
-  const isTablet = getIsTablet();
+  const { height } = useWindowDimensions();
   
   const containerPaddingTop = useMemo(() => {
-    if (isTablet) return height * 0.30;
     return height * 0.35;
-  }, [height, isTablet]);
+  }, [height]);
 
 
   const handleLogin = async () => {
@@ -39,12 +54,13 @@ export default function LoginScreen({ navigation }) {
       const { error } = await login(email, password);
       if (error) throw error;
     } catch (error) {
-      // Hata mesajını veya kodunu kontrol ediyoruz
+      // Hata mesajını veya kodunu kontrol ediyoruz (a network failure may come without a message)
       let errorMessage = t('login.error_generic', 'Bir hata oluştu');
+      const message = String(error?.message || '');
 
-      if (error.message === 'Invalid login credentials' || error.status === 400) {
+      if (message === 'Invalid login credentials' || error?.status === 400) {
         errorMessage = t('login.invalid_credentials', 'E-posta veya şifre hatalı.');
-      } else if (error.message.includes('network')) {
+      } else if (message.toLowerCase().includes('network')) {
         errorMessage = t('login.network_error', 'İnternet bağlantınızı kontrol edin.');
       }
 
@@ -58,17 +74,12 @@ export default function LoginScreen({ navigation }) {
     if (loading) return;
 
     try {
-      console.log('Google girişi başlatılıyor...');
       setLoading(true);
       const { error } = await signInWithGoogle();
-      console.log('Google girişi yanıtı:', error ? 'Hata var' : 'Başarılı');
-      if (error) {
-        console.log('Google giriş hatası:', error.message);
-        throw error;
-      }
+      if (error) throw error;
     } catch (error) {
-      console.log('Google giriş catch bloğu:', error);
-      Alert.alert(t('login.error', 'Hata'), error.message);
+      console.error('Google sign-in failed:', error?.message || error);
+      Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
     } finally {
       setLoading(false);
     }
@@ -76,27 +87,16 @@ export default function LoginScreen({ navigation }) {
 
   const handleAppleLogin = async () => {
     if (loading) return;
-  
+
     try {
-      console.log('Apple girişi başlatılıyor...');
       setLoading(true);
-      
       const { error } = await signInWithApple();
-      
-      if (error) {
-        console.log('Apple giriş hatası:', error.message);
-        throw error;
-      }
-      
-      console.log('Apple girişi başarılı, yönlendirme bekleniyor...');
-  
+      if (error) throw error;
     } catch (error) {
-      console.log('Apple giriş catch bloğu:', error);
-      
-      // 🔥 Sadece kullanıcı gerçekten bir hata yaşarsa Alert göster, 
-      // kendi isteğiyle pencereyi kapattıysa sessizce işlemi bitir.
-      if (error.code !== 'ERR_REQUEST_CANCELED') {
-        Alert.alert(t('login.error', 'Hata'), error.message || 'Giriş yapılamadı.');
+      // Closing Apple's sheet is not an error: no alert.
+      if (error?.code !== 'ERR_REQUEST_CANCELED') {
+        console.error('Apple sign-in failed:', error?.message || error);
+        Alert.alert(t('login.error', 'Hata'), t('login.signInFailed', 'Giriş yapılamadı.'));
       }
     } finally {
       setLoading(false);
@@ -110,19 +110,18 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <ImageBackground
-      source={require('../../assets/bg.png')}
+      source={require('../../assets/images/bg.png')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
-      <KeyboardAwareScrollView
+      <FormScrollView
         style={styles.scrollView}
         contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]}
         keyboardShouldPersistTaps="handled"
+        // a drag on the form closes the keyboard
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
-        enableOnAndroid={true}
-        enableAutomaticScroll={true}
-        extraScrollHeight={verticalScale(50)}
-        enableResetScrollToCoords={false}
+        extraScrollHeight={50}
       >
         <View style={styles.form}>
           {/* Dil seçimi butonu */}
@@ -130,17 +129,17 @@ export default function LoginScreen({ navigation }) {
             style={styles.languageButton}
             onPress={() => setLanguageModalVisible(true)}
           >
-            <Iconify icon="material-symbols:translate-rounded" size={moderateScale(20)} color="#fff" />
+            <PhosphorIcon icon={ICONS.language} size={20} color="#fff" />
             <Text style={[styles.languageButtonText, { color: '#fff' }]}>
-              {i18n.language === 'tr' ? 'Türkçe' : i18n.language === 'en' ? 'English' : i18n.language === 'es' ? 'Spanish' : i18n.language === 'fr' ? 'French' : i18n.language === 'pt' ? 'Portuguese' : i18n.language === 'de' ? 'German' : ''}
+              {appLanguageName(i18n.language)}
             </Text>
           </TouchableOpacity>
-          <View style={[styles.inputContainer, emailError && { borderColor: colors.error || '#FF3B30', borderWidth: moderateScale(2) }]}>
-            <View style={{justifyContent: 'center', alignItems: 'center', width: scale(25), height: verticalScale(22)}}>
-              <Iconify icon="tabler:mail-filled" size={moderateScale(22)} color={emailError ? (colors.error || '#FF3B30') : colors.muted} /></View>
+          <View style={[styles.inputContainer, emailError && { borderColor: colors.error || '#FF3B30', borderWidth: 2 }]}>
+            <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
+              <PhosphorIcon icon={ICONS.email} size={22} color={emailError ? (colors.error || '#FF3B30') : colors.muted} /></View>
             <TextInput
               ref={emailInputRef}
-              style={[styles.input, typography.styles.body]}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('login.emailPlaceholder', 'E-posta')}
               placeholderTextColor={colors.muted}
               value={email}
@@ -150,25 +149,31 @@ export default function LoginScreen({ navigation }) {
               }}
               autoCapitalize="none"
               keyboardType="email-address"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
           </View>
           <View style={styles.inputContainer}>
-            <View style={{justifyContent: 'center', alignItems: 'center', width: scale(25), height: verticalScale(22)}}>
-              <Iconify icon="carbon:password" size={moderateScale(22)} color={colors.muted} /></View>
+            <View style={{justifyContent: 'center', alignItems: 'center', width: 25, height: 22}}>
+              <PhosphorIcon icon={ICONS.password} size={22} color={colors.muted} /></View>
             <TextInput
-              style={[styles.input, typography.styles.body]}
+              ref={passwordInputRef}
+              style={[styles.input, typography.styles.body, { color: '#1C1C1C' }]}
               placeholder={t('login.passwordPlaceholder', 'Şifre')}
               placeholderTextColor={colors.muted}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
+              returnKeyType="go"
+              onSubmitEditing={handleLogin}
             />
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
-              style={{justifyContent: 'center', alignItems: 'center', width: scale(28), height: verticalScale(22)}}
+              style={{justifyContent: 'center', alignItems: 'center', width: 28, height: 22}}
               disabled={loading}
             >
-              <Iconify icon={showPassword ? 'oi:eye' : 'system-uicons:eye-no'} size={moderateScale(22)} color={colors.muted} />
+              <PhosphorIcon icon={showPassword ? ICONS.visible : ICONS.hidden} size={22} color={colors.muted} />
             </TouchableOpacity>
           </View>
 
@@ -196,28 +201,29 @@ export default function LoginScreen({ navigation }) {
                   [{ text: t('login.ok', 'Tamam') }]
                 );
               } catch (error) {
-                Alert.alert(t('login.error', 'Hata'), error.message);
+                console.error('Reset password email error:', error?.message || error);
+                Alert.alert(t('login.error', 'Hata'), t('login.resetPasswordError', 'Şifre sıfırlama e-postası gönderilemedi.'));
               } finally {
                 setLoading(false);
               }
             }}
             disabled={loading}
           >
-            <Text style={[typography.styles.link, { color: colors.secondary, fontWeight: 'semibold', right: scale(6), marginBottom: verticalScale(-10)}]}>{t('login.forgotPassword', 'Şifremi Unuttum')}</Text>
+            <Text style={[typography.styles.body, { color: '#FFFFFF', fontFamily: fonts.semibold, right: 6, marginBottom: -10}]}>{t('login.forgotPassword', 'Şifremi Unuttum')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.button, { backgroundColor: colors.buttonColor }, loading && styles.buttonDisabled]}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleLogin}
             disabled={loading}
           >
-            <Text style={[styles.buttonText, typography.styles.button, { color: colors.buttonText }]}>
+            <Text style={[styles.buttonText, typography.styles.headline, { color: '#FFFFFF' }]}>
               {loading ? t('login.loading', 'Giriş yapılıyor...') : t('login.login', 'Giriş Yap')}
             </Text>
           </TouchableOpacity>
 
           <View style={styles.divider}>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={[styles.dividerText, typography.styles.caption, { color: colors.text }]}>{t('login.or', 'YA DA')}</Text>
+            <Text style={[styles.dividerText, typography.styles.subhead, { color: colors.text }]}>{t('login.or', 'YA DA')}</Text>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
           </View>
 
@@ -226,8 +232,8 @@ export default function LoginScreen({ navigation }) {
             onPress={handleGoogleLogin}
             disabled={loading}
           >
-            <Iconify icon="logos:google-icon" size={moderateScale(24)} color="#DB4437" />
-            <Text style={[styles.googleButtonText, typography.styles.button, { color: '#000' }]}>
+            <GoogleLogo size={24} />
+            <Text style={[styles.googleButtonText, typography.styles.headline, { color: '#000' }]}>
               {t('login.loginWithGoogle', 'Google ile devam et')}
             </Text>
           </TouchableOpacity>
@@ -239,24 +245,24 @@ export default function LoginScreen({ navigation }) {
               onPress={handleAppleLogin}
               disabled={loading}
             >
-              <Iconify icon="grommet-icons:apple" size={moderateScale(24)} color="#000" />
-              <Text style={[styles.appleButtonText, typography.styles.button, { color: '#000' }]}>
+              <PhosphorIcon icon={ICONS.apple} size={24} color="#000" />
+              <Text style={[styles.appleButtonText, typography.styles.headline, { color: '#000' }]}>
                 {t('login.loginWithApple', 'Apple ile Giriş Yap')}
               </Text>
             </TouchableOpacity>
           )}
 
           <TouchableOpacity
-            style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: moderateScale(8), paddingHorizontal: scale(12), paddingVertical: verticalScale(8) }]}
+            style={[styles.linkButton, { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }]}
             onPress={() => navigation.navigate('Register')}
           >
-            <Text style={[styles.linkText, typography.styles.link, { color: colors.secondary }]}>
+            <Text style={[styles.linkText, typography.styles.body, { color: '#FFFFFF' }]}>
               {t('login.didUAcc', 'Hesabın yok mu?')} {' '}
-              <Text style={typography.styles.linkBold}>{t('login.register', 'Kayıt ol')}</Text>
+              <Text style={typography.styles.headline}>{t('login.register', 'Kayıt ol')}</Text>
             </Text>
           </TouchableOpacity>
         </View>
-      </KeyboardAwareScrollView>
+      </FormScrollView>
 
       {/* Dil seçici component */}
       <LanguageSelector
@@ -278,46 +284,43 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    padding: scale(20),
+    padding: 20,
     // paddingTop dinamik olarak uygulanacak
     justifyContent: 'center',
   },
-  title: {
-    textAlign: 'center',
-    marginBottom: verticalScale(10),
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: scale(1), height: verticalScale(1) },
-    textShadowRadius: moderateScale(3),
-  },
 
   form: {
-    gap: verticalScale(15),
+    gap: 15,
   },
   input: {
     flex: 1,
-    paddingVertical: verticalScale(12),
+    paddingVertical: 12,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: moderateScale(1),
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.5)',
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
-    borderRadius: moderateScale(10),
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    gap: scale(8),
+    gap: 8,
   },
   button: {
-    padding: moderateScale(15),
-    borderRadius: moderateScale(10),
+    padding: 15,
+    borderRadius: 10,
     alignItems: 'center',
+    // frosted glass on the orange background: translucent white, thin white edge
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   buttonText: {
-    // fontSize ve fontFamily artık typography'den geliyor
+    fontFamily: fonts.bold,
   },
   linkButton: {
 
@@ -333,61 +336,55 @@ const styles = StyleSheet.create({
   },
   dividerLine: {
     flex: 1,
-    height: moderateScale(1),
+    height: 1,
   },
   dividerText: {
-    marginHorizontal: scale(10),
+    marginHorizontal: 10,
   },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: moderateScale(15),
-    borderRadius: moderateScale(10),
-    gap: scale(10),
+    padding: 13,
+    borderRadius: 10,
+    gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
   },
   googleButtonText: {
-    marginLeft: scale(10),
+    marginLeft: 10,
   },
   appleButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: moderateScale(15),
-    borderRadius: moderateScale(10),
-    gap: scale(10),
+    padding: 13,
+    borderRadius: 10,
+    gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
   },
   appleButtonText: {
-    marginLeft: scale(10),
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: scale(4),
-    marginBottom: verticalScale(10),
-  },
-  forgotButton: {
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    borderWidth: moderateScale(1),
-    borderColor: '#FF992B',
+    marginLeft: 10,
   },
   forgotTextButton: {
     alignSelf: 'flex-end',
-    marginBottom: verticalScale(6),
+    marginBottom: 6,
   },
   languageButton: {
     position: 'absolute',
     right: 0,
-    top: verticalScale(-50),
+    top: -50,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.05)',
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(8),
-    borderRadius: moderateScale(20),
-    gap: scale(6),
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 6,
   },
   languageButtonText: {
-    fontSize: moderateScale(14),
-    fontWeight: '500',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
   },
 }); 

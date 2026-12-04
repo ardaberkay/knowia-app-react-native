@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia nimmt keinen Ton auf. Diese Berechtigung wird nie angefragt."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { View } from 'react-native';
+import { Text } from './AppText';
 import * as SvgLib from 'react-native-svg';
 import Animated, { 
   useSharedValue, 
@@ -8,8 +9,7 @@ import Animated, {
   Easing 
 } from 'react-native-reanimated';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
-import { moderateScale } from '../../lib/scaling';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 
 const { Svg, Circle, Defs, LinearGradient, Stop } = SvgLib;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -23,8 +23,8 @@ const ProgressText = ({ progress, colors, textStyle }) => {
       style={[
         typography.styles.body,
         {
-          fontSize: moderateScale(32),
-          fontWeight: 'bold',
+          fontSize: fontSizes.largeTitle,
+          fontFamily: fonts.bold,
           color: colors.cardQuestionText || '#333',
           textAlign: 'center',
         },
@@ -45,6 +45,7 @@ const CircularProgress = ({
   containerStyle = {},
   shouldAnimate = true,
   fullCircle = false,
+  label = null, // small caption under the percentage
 }) => {
   const { colors } = useTheme();
   const normalizedProgress = useMemo(() => Math.max(0, Math.min(1, progress)), [progress]);
@@ -133,6 +134,15 @@ const CircularProgress = ({
             colors={colors}
             textStyle={textStyle}
           />
+          {label ? (
+            <Text
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              style={{ fontSize: fontSizes.caption, fontFamily: fonts.medium, color: colors.muted, marginTop: -2 }}
+            >
+              {label}
+            </Text>
+          ) : null}
         </View>
       )}
     </View>

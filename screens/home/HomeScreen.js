@@ -1,35 +1,46 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Alert, ScrollView, Image, RefreshControl, Pressable, Animated } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from 'react';
+import { StyleSheet, View, TouchableOpacity, ScrollView, Image, RefreshControl, Pressable, Animated } from 'react-native';
+import { Text } from '../../components/ui/AppText';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDecksByCategory } from '../../services/DeckService';
+import { useProfile } from '../../contexts/ProfileContext';
+import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { qk, STALE } from '../../lib/queryClient';
 import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
-import { Iconify } from 'react-native-iconify';
-import { typography } from '../../theme/typography';
-import { scale, moderateScale, verticalScale, useWindowDimensions, getIsTablet } from '../../lib/scaling';
-import { RESPONSIVE_CONSTANTS } from '../../lib/responsiveConstants';
-import { getFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
-import { updateLastActiveAt, updateNotificationPreference } from '../../services/ProfileService';
+import { typography, fontSizes, fonts } from '../../theme/typography';
+import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import {
+  updateLastActiveAt,
+  getActivitySummary,
+  peekActivitySummary,
+  syncActivityTimeZone,
+  syncProfileLanguage,
+  applyPendingDailyGoal,
+  DEFAULT_DAILY_GOAL,
+} from '../../services/ProfileService';
 import { registerForPushNotificationsAsync } from '../../services/NotificationService';
-import * as Notifications from 'expo-notifications';
 import DeckSkeleton from '../../components/skeleton/DeckSkeleton';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
 import { useTranslation } from 'react-i18next';
-import DeckCard from '../../components/ui/DeckUi';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import DeckCard, { useDeckCardSize } from '../../components/ui/DeckUi';
 import StandardCustomAppBar from '../../components/layout/StandardCustomAppBar';
+import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
+import { useListBottomInset } from '../../components/ui/TabBarInset';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
 
 // Kategoriye göre ikon seçen yardımcı fonksiyon
 function getCategoryIcon(category) {
   switch (category) {
-    case 'inProgressDecks': return 'dashicons:welcome-learn-more';
-    case 'defaultDecks': return 'mdi:resource-description-framework';
-    case 'communityDecks': return 'fluent:people-community-20-filled';
-    default: return 'solar:user-bold';
+    case 'inProgressDecks': return ICONS.inProgressDecks;
+    case 'defaultDecks': return ICONS.readyDecks;
+    case 'communityDecks': return ICONS.community;
+    default: return ICONS.deck;
   }
 }
 
@@ -68,32 +79,42 @@ const AnimatedPressable = ({ onPress, children, style }) => {
   );
 };
 
+// Hero gradient (evenly spaced stops) and its direction in unit coordinates.
+const HERO_GRADIENT_COLORS = ['#ffa726', '#ff6b35', '#ff6b35', '#ffa726'];
+const HERO_GRADIENT_START = { x: 1, y: 0.1 };
+const HERO_GRADIENT_END = { x: 0, y: 1 };
+
+
+// Heart state on Home only needs the favourite deck ids (cached), not the
+// favourite decks themselves; rows keep the { id } shape the lists read.
+const COMMUNITY_HOME_COUNT = 3;
+const favoriteIdsToRows = (ids) => (ids || []).map((id) => ({ id }));
+
 export default function HomeScreen() {
   const { session } = useAuth();
   const userId = session?.user?.id;
+  const { profile, loading: profileLoading } = useProfile();
   const navigation = useNavigation();
   const { colors, isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
-  // useWindowDimensions hook'u - ekran döndürme desteği
-  const { width, height } = useWindowDimensions();
-  const isTablet = getIsTablet();
+  const listBottomInset = useListBottomInset();
+  const emptyDeckCardDimensions = useDeckCardSize();
 
-  const emptyDeckCardDimensions = useMemo(() => {
-    const { DECK_CARD } = RESPONSIVE_CONSTANTS;
-    const scaledWidth = scale(DECK_CARD.REFERENCE_WIDTH);
-    const maxWidth = isTablet ? width * 0.20 : width * 0.36;
-    const cardWidth = Math.min(scaledWidth, maxWidth);
-    const cardHeight = cardWidth * DECK_CARD.ASPECT_RATIO;
-
-    return { width: cardWidth, height: cardHeight };
-  }, [width, isTablet]);
-
-  const [decks, setDecks] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [currentUserId, setCurrentUserId] = useState(null);
+  // Measured hero size: the pull-to-refresh backdrop continues the hero's top
+  // row, whose colours depend on the hero's aspect ratio.
+  const [heroSize, setHeroSize] = useState(null);
+  const onHeroLayout = useCallback((e) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setHeroSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
+  }, []);
+  // Drives HeroPullBackdrop natively from the ScrollView's offset.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY]
+  );
   const [favoriteDecks, setFavoriteDecks] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
-  const decksLoadedRef = useRef(false);
   const notificationSetupDoneRef = useRef(false);
   const processingDecksRef = useRef(new Set());
   const { t } = useTranslation();
@@ -108,92 +129,146 @@ export default function HomeScreen() {
   useScrollToTop(scrollViewRef);
 
   useEffect(() => {
-    loadDecks();
-    setCurrentUserId(userId);
     if (userId) {
-      getFavoriteDecks(userId).then(decks => setFavoriteDecks(decks || []));
+      getFavoriteDeckIds(userId)
+        .then(ids => setFavoriteDecks(favoriteIdsToRows(ids)))
+        .catch((e) => console.error('Favorite decks could not be loaded:', e));
     }
   }, []);
 
-  const loadDecks = async () => {
-    try {
-      setLoading(true);
-      const decksData = {};
-
-      // Tüm kategorilerdeki desteleri paralel olarak yükle
-      await Promise.all(
-        Object.keys(DECK_CATEGORIES).map(async (category) => {
-          try {
-            // Anasayfada 10 deste göster, 11. kayıt varsa devam işareti göster.
-            const limit = category === 'communityDecks' ? 3 : 10;
-            const community = category === 'communityDecks';
-            const result = await getDecksByCategory(userId, category, { limit, includeHasMore: !community });
-            decksData[category] = result || { decks: [], hasMore: false };
-          } catch (err) {
-            console.error(`Error loading ${category}:`, err);
-            decksData[category] = { decks: [], hasMore: false };
-          }
-        })
-      );
-
-      setDecks(decksData);
-      decksLoadedRef.current = true;
-    } catch (err) {
-      Alert.alert(t('home.errorMessage', 'Hata'), t('home.errorMessageDeck', 'Desteler yüklenirken bir hata oluştu'));
-    } finally {
-      setLoading(false);
-    }
+  // Home lists (TanStack Query, kept on disk for a cold start). Official and
+  // community decks change by others → STALE.SHARED; "Çalıştığım Desteler"
+  // changes only by our own study sessions, which invalidate it → STALE.OWN.
+  // Home shows 10 decks per list (+ "more" if an 11th exists); community shows
+  // 3 of its 10, the rest is there at once when "Tümü" opens.
+  const queryClient = useQueryClient();
+  const HOME_LIST_OPTIONS = {
+    inProgressDecks: { limit: 10, includeHasMore: true },
+    defaultDecks: { limit: 10, includeHasMore: true },
+    communityDecks: { limit: 10, includeHasMore: true },
   };
+  const homeCategories = Object.keys(DECK_CATEGORIES);
+  const homeQueries = useQueries({
+    queries: homeCategories.map((category) => ({
+      queryKey: qk.homeDecks(userId, category),
+      queryFn: async () => (await getDecksByCategory(userId, category, HOME_LIST_OPTIONS[category]))
+        || { decks: [], hasMore: false },
+      enabled: !!userId,
+      staleTime: category === 'inProgressDecks' ? STALE.OWN : STALE.SHARED,
+      gcTime: STALE.STATIC,
+      meta: { persist: true },
+    })),
+  });
+  const decks = {};
+  homeCategories.forEach((category, i) => {
+    const q = homeQueries[i];
+    // a failed list shows as empty instead of spinning forever
+    decks[category] = q.data ?? (q.isError ? { decks: [], hasMore: false } : undefined);
+  });
+  const loading = !!userId && homeQueries.some((q) => q.isPending && !q.isError);
 
-  const loadInProgressDecks = useCallback(async () => {
-    try {
-      // Çalıştığım Desteler için de anasayfada yalnızca son 10 kayıt yeterli
-      const data = await getDecksByCategory(userId, 'inProgressDecks', { limit: 10, includeHasMore: true });
-      setDecks(prev => ({ ...prev, inProgressDecks: data || { decks: [], hasMore: false } }));
-    } catch (err) {
-      console.error('Error loading inProgressDecks:', err);
-      setDecks(prev => ({ ...prev, inProgressDecks: { decks: [], hasMore: false } }));
-    }
+  // Daily goal + streak shown in the hero. Cached on the device; refetched
+  // only when a study session ends (SwipeDeck invalidates it) or a new day starts.
+  const [activity, setActivity] = useState(() => peekActivitySummary(userId, 1));
+  const loadActivity = useCallback(async () => {
+    if (!userId) return;
+    const summary = await getActivitySummary(userId, { days: 1 });
+    if (summary) setActivity(summary);
   }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
-      if (decksLoadedRef.current) {
-        loadInProgressDecks();
-      }
-
       if (!userId) return;
 
+      // only stale lists refetch (a finished study session invalidates
+      // "Çalıştığım Desteler"), so switching tabs sends no request
+      queryClient.refetchQueries({ queryKey: ['homeDecks', userId], stale: true, type: 'active' });
+
+      loadActivity();
+
       (async () => {
+        await syncActivityTimeZone(userId);
+        await applyPendingDailyGoal(userId); // goal picked in onboarding
+        await syncProfileLanguage(userId);
         await updateLastActiveAt(userId);
-
-        if (notificationSetupDoneRef.current) return;
-        notificationSetupDoneRef.current = true;
-
-        const token = await registerForPushNotificationsAsync(userId);
-
-        if (token) {
-          await updateNotificationPreference(userId, true);
-        }
       })();
-    }, [loadInProgressDecks, userId])
+    }, [loadActivity, queryClient, userId])
   );
 
+
+  // Push token setup, once per mount. Never writes the preference: a user who
+  // turned notifications off in Settings stays off; only an enabled profile
+  // (the default for new users) registers or refreshes its token.
+  useEffect(() => {
+    if (!userId || profileLoading || !profile) return;
+    if (notificationSetupDoneRef.current) return;
+    notificationSetupDoneRef.current = true;
+    if (profile.notifications_enabled) {
+      registerForPushNotificationsAsync(userId).catch(() => { });
+    }
+  }, [userId, profile, profileLoading]);
 
   const onRefresh = async () => {
     try {
       setRefreshing(true);
       await Promise.all([
-        loadDecks(),
-        userId ? getFavoriteDecks(userId).then(decks => setFavoriteDecks(decks || [])) : Promise.resolve(),
+        queryClient.refetchQueries({ queryKey: ['homeDecks', userId] }),
+        userId ? getFavoriteDeckIds(userId).then(ids => setFavoriteDecks(favoriteIdsToRows(ids))) : Promise.resolve(),
+        userId
+          ? getActivitySummary(userId, { days: 1, force: true }).then((summary) => { if (summary) setActivity(summary); })
+          : Promise.resolve(),
       ]);
+    } catch (e) {
+      console.error('Home refresh error:', e);
     } finally {
       setRefreshing(false);
     }
   };
 
-  const handleDeckPress = (deck) => {
+  const handleDeckPress = useCallback((deck) => {
     navigation.navigate('DeckDetail', { deck });
+  }, [navigation]);
+
+  // The hero button continues the most recently studied deck (Discover when
+  // there is none), so its label follows that, not today's count. The list
+  // comes from the disk cache on the first frame, so the label doesn't flip.
+  const recentDeck = decks.inProgressDecks?.decks?.[0];
+  const hasRecentDeck = !!recentDeck;
+
+  // Hero content for today, sized for the hero's narrow text column (the
+  // illustration and the hero layout itself stay as they are):
+  // a big "done/goal" count, a thin bar, one short note and a short button.
+  // The streak is shown in the app bar, next to the avatar.
+  const hero = useMemo(() => {
+    const goal = activity?.daily_goal ?? DEFAULT_DAILY_GOAL;
+    const done = activity?.today_swipes ?? 0;
+    const streak = activity?.current_streak ?? 0;
+    const best = activity?.best_streak ?? 0;
+    const left = Math.max(goal - done, 0);
+
+    let note;
+    if (activity?.today_goal_met) {
+      note = t('home.activity.noteDone', 'Bugünkü hedef tamam!');
+    } else if (done > 0 || streak > 0) {
+      note = t('home.activity.noteLeft', { count: left, defaultValue: `Hedefe ${left} kart kaldı` });
+    } else if (best > 0) {
+      note = t('home.activity.noteBest', { count: best, defaultValue: `En uzun serin ${best} gün` });
+    } else {
+      note = t('home.activity.noteStart', 'Serini bugün başlat');
+    }
+
+    return {
+      done,
+      goal,
+      progress: Math.min(1, done / Math.max(1, goal)),
+      note,
+      button: hasRecentDeck ? t('home.activity.continue', 'Devam et') : t('home.activity.start', 'Başla'),
+    };
+  }, [activity, hasRecentDeck, t]);
+
+  const handleHeroPress = () => {
+    if (recentDeck) handleDeckPress(recentDeck);
+    else navigation.navigate('DiscoverTab');
   };
 
   const handleToggleFavorite = async (deckId) => {
@@ -222,7 +297,7 @@ export default function HomeScreen() {
       }
 
       // 4. Güncel listeyi çekip state'e yaz
-      const decks = await getFavoriteDecks(userId);
+      const decks = favoriteIdsToRows(await getFavoriteDeckIds(userId));
       setFavoriteDecks(decks || []);
     } catch (error) {
       console.error('Favori işlemi sırasında hata oluştu:', error);
@@ -232,71 +307,65 @@ export default function HomeScreen() {
     }
   };
 
-  const renderHeroHeader = () => {
-    const config = {
-      gradient: ['#ffa726', '#ff6b35'],
-    };
+  // Stable for the memoised cards; always runs the latest handleToggleFavorite.
+  const toggleFavoriteRef = useRef(handleToggleFavorite);
+  useLayoutEffect(() => {
+    toggleFavoriteRef.current = handleToggleFavorite;
+  });
+  const onToggleFavorite = useCallback((deckId) => toggleFavoriteRef.current(deckId), []);
 
+  const renderHeroHeader = () => {
     return (
       <View style={styles.heroHeaderContainer}>
         <LinearGradient
-          colors={[
-            ...config.gradient,
-            ...config.gradient.slice().reverse(),
-          ]}
+          colors={HERO_GRADIENT_COLORS}
           style={styles.heroHeader}
-          start={{ x: 1, y: 0.1 }}
-          end={{ x: 0, y: 1 }}
+          start={HERO_GRADIENT_START}
+          end={HERO_GRADIENT_END}
+          onLayout={onHeroLayout}
         >
           <StandardCustomAppBar
             showLogo
             isHeroBackground
+            streak={activity?.current_streak ?? 0}
+            onStreakPress={() => navigation.navigate('Profile')}
+            showAvatar={false}
           />
 
           <View style={styles.heroContent}>
             <View style={styles.heroTextContent}>
-              <View style={styles.heroTitleRow}>
-                <Iconify
-                  icon="fluent:arrow-trending-sparkle-24-filled"
-                  size={24}
-                  color="#FFFFFF"
-                />
-
-                <Text style={styles.heroTitle}>
-                  {t(
-                    'home.popularDecksTitle',
-                    'Keşfet ve öğren'
-                  )}
+              {/* Today's count against the goal (the streak lives in the app bar). */}
+              <View style={styles.heroCountRow}>
+                <Text style={styles.heroCount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {hero.done}
+                  <Text style={styles.heroCountGoal}>{`/${hero.goal}`}</Text>
+                </Text>
+                <Text style={styles.heroCountUnit}>
+                  {t('home.activity.cards', 'kart')}
                 </Text>
               </View>
 
-              <Text style={styles.heroSubtitle}>
-                {t(
-                  'home.popularDecksSubtitle',
-                  'En popüler ve trend destelerle bilginizi pekiştirin'
-                )}
+              <View style={styles.heroProgressTrack}>
+                <View style={[styles.heroProgressFill, { width: `${hero.progress * 100}%` }]} />
+              </View>
+
+              <Text style={styles.heroNote} numberOfLines={1}>
+                {hero.note}
               </Text>
 
               <TouchableOpacity
                 style={styles.heroButton}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('Discover')}
+                onPress={handleHeroPress}
               >
-                <Iconify
-                  icon="streamline:trending-content-remix"
-                  size={17}
+                <PhosphorIcon
+                  icon={ICONS.play}
+                  size={13}
                   color="#ff6b35"
                 />
-
-                <Text style={styles.heroButtonText}>
-                  {t('home.exploreButton', 'Keşfet')}
+                <Text style={styles.heroButtonText} numberOfLines={1}>
+                  {hero.button}
                 </Text>
-
-                <Iconify
-                  icon="material-symbols:arrow-forward-ios-rounded"
-                  size={16}
-                  color="#ff6b35"
-                />
               </TouchableOpacity>
             </View>
           </View>
@@ -304,7 +373,7 @@ export default function HomeScreen() {
 
         {/* Görsel artık LinearGradient'in dışında */}
         <Image
-          source={require('../../assets/item.webp')}
+          source={require('../../assets/images/item.webp')}
           style={styles.heroIllustration}
           fadeDuration={0}
         />
@@ -317,10 +386,11 @@ export default function HomeScreen() {
     const categoryDecks = Array.isArray(categoryData) ? categoryData : categoryData?.decks;
     const hasMoreDecks = Array.isArray(categoryData) ? false : Boolean(categoryData?.hasMore);
     const totalActiveDeckCount = Array.isArray(categoryData) ? undefined : categoryData?.totalCount;
-    const limitedDecks = categoryDecks || []; // Tüm desteler gösterilecek
+    const limitedDecks = category === 'communityDecks'
+      ? (categoryDecks || []).slice(0, COMMUNITY_HOME_COUNT)
+      : (categoryDecks || []);
     const isCategoryLoading = loading || categoryDecks === undefined;
     const isInProgressSection = category === 'inProgressDecks';
-    const isDefaultDecksSection = category === 'defaultDecks';
     const isCommunityDecksSection = category === 'communityDecks';
     const activeDeckCount = isInProgressSection
       ? (totalActiveDeckCount ?? categoryDecks?.length ?? 0)
@@ -375,16 +445,16 @@ export default function HomeScreen() {
           marginHorizontal: isInProgressSection ? 0 : 8,
         }]}>
           <View style={styles.sectionHeaderLeft}>
-            <Iconify
+            <PhosphorIcon
               icon={getCategoryIcon(category)}
-              size={moderateScale(26)}
+              size={22}
               color="#F98A21"
-              style={{ marginRight: scale(8) }}
+              style={{ marginRight: 8 }}
             />
             <View style={styles.sectionTitleBlock}>
-              <Text style={[typography.styles.h2, { color: colors.text }]}>{DECK_CATEGORIES[category]}</Text>
+              <Text style={[typography.styles.title3, { color: colors.text }]}>{DECK_CATEGORIES[category]}</Text>
               {isInProgressSection ? (
-                <Text style={[typography.styles.caption, styles.inProgressMetaText, { color: colors.muted }]}>
+                <Text style={[typography.styles.subhead, styles.inProgressMetaText, { color: colors.muted }]}>
                   {isCategoryLoading
                     ? t('common.loading', 'Yükleniyor...')
                     : activeDeckCount > 0
@@ -395,13 +465,13 @@ export default function HomeScreen() {
             </View>
           </View>
           <View>
-            <Iconify icon="material-symbols:arrow-forward-ios-rounded" size={moderateScale(20)} color="#007AFF" />
+            <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
           </View>
         </HeaderWrapper>
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View style={styles.verticalCommunitySkeletonContainer}>
+            <View>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -413,7 +483,7 @@ export default function HomeScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10 }]}
               decelerationRate="fast"
-              snapToInterval={emptyDeckCardDimensions.width + scale(10)}
+              snapToInterval={emptyDeckCardDimensions.width + 10}
               snapToAlignment="start"
             >
               {[...Array(4)].map((_, i) => (
@@ -427,7 +497,7 @@ export default function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.decksContainer}
             decelerationRate="fast"
-            snapToInterval={emptyDeckCardDimensions.width + scale(10)}
+            snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
           >
             <View style={styles.emptyDeckPromptRow}>
@@ -459,9 +529,9 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    <Iconify
-                      icon="ic:round-plus"
-                      size={moderateScale(40)}
+                    <PhosphorIcon
+                      icon={ICONS.add}
+                      size={40}
                       color={
                         isDarkMode
                           ? 'rgba(200, 200, 200, 0.8)'
@@ -474,10 +544,7 @@ export default function HomeScreen() {
 
               <View style={styles.emptyDeckPromptText}>
                 <Text style={styles.emptyDeckPromptTitle}>
-                  {t(
-                    'home.emptyHeadTitle',
-                    'Hemen başla!'
-                  )} 🚀
+                  {t('home.emptyHeadTitle', 'Hemen başla!')}
                 </Text>
 
                 <Text style={styles.emptyDeckPromptDescription}>
@@ -495,21 +562,11 @@ export default function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: isInProgressSection ? 0 : 0 }]}
             decelerationRate="fast"
-            snapToInterval={emptyDeckCardDimensions.width + scale(10)}
+            snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
           >
             {limitedDecks.map((deck) => {
-              // is_admin_created kontrolü - tüm kategoriler için geçerli
-              const modifiedDeck = deck.is_admin_created
-                ? {
-                  ...deck,
-                  profiles: {
-                    ...deck.profiles,
-                    username: 'Knowia',
-                    image_url: null, // logoasil.png kullanılacak
-                  },
-                }
-                : deck;
+              const modifiedDeck = withKnowiaAuthor(deck);
 
               const isFav = favoriteDecks.some(
                 (fav) => (fav.id || fav.deck_id || fav) === deck.id
@@ -523,7 +580,7 @@ export default function HomeScreen() {
                   typography={typography}
                   onPress={handleDeckPress}
                   isFavorite={isFav}
-                  onToggleFavorite={() => handleToggleFavorite(deck.id)}
+                  onToggleFavorite={onToggleFavorite}
                 />
               ) : (
                 <DeckCard
@@ -534,24 +591,26 @@ export default function HomeScreen() {
                   variant={category === 'inProgressDecks' ? 'inProgress' : 'default'}
                   onPress={handleDeckPress}
                   isFavorite={isFav}
-                  onToggleFavorite={() => handleToggleFavorite(deck.id)}
+                  onToggleFavorite={onToggleFavorite}
                 />
               );
             })}
             {showEndIcon && (
-              <View style={[styles.endIconContainer, { height: emptyDeckCardDimensions.height }]}>
-                <View
-                  style={[
-                    styles.endIconPill,
-                    {
-                      borderColor: isDarkMode ? 'rgba(249, 138, 33, 0.5)' : 'rgba(249, 138, 33, 0.35)',
-                      backgroundColor: isDarkMode ? 'rgba(249, 138, 33, 0.08)' : 'rgba(249, 138, 33, 0.05)',
-                    },
-                  ]}
-                >
-                  <Iconify icon="material-symbols:arrow-forward-ios-rounded" size={moderateScale(30)} color="#F98A21" style={{ marginLeft: scale(2), marginTop: moderateScale(1) }} />
+              // After the first 10 decks: a quiet 'see all' (no card, no orange); opens the list.
+              <TouchableOpacity
+                onPress={handleSeeAll}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+                accessibilityLabel={t('library.all', 'Tümü')}
+                style={[styles.endIconContainer, { height: emptyDeckCardDimensions.height }]}
+              >
+                <View style={[styles.endIconCircle, { borderColor: colors.linkMuted + '66' }]}>
+                  <PhosphorIcon icon={ICONS.arrowRight} size={18} color={colors.linkMuted} />
                 </View>
-              </View>
+                <Text style={[styles.endIconLabel, { color: colors.linkMuted }]} numberOfLines={1}>
+                  {t('library.all', 'Tümü')}
+                </Text>
+              </TouchableOpacity>
             )}
           </ScrollView>
         )}
@@ -561,18 +620,29 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
+      <HeroPullBackdrop
+        scrollY={scrollY}
+        heroSize={heroSize}
+        colors={HERO_GRADIENT_COLORS}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+      />
 
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollViewRef}
-        style={[styles.content, { backgroundColor: colors.background }]}
-        contentContainerStyle={{ paddingBottom: insets.bottom + verticalScale(120) }}
+        style={styles.content}
+        contentContainerStyle={{ paddingBottom: listBottomInset }}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={colors.text}
+            tintColor="#FFFFFF"
             colors={[colors.buttonColor]}
+            // The hero starts under the status bar; keep the spinner below it.
+            progressViewOffset={insets.top}
           />
         }
       >
@@ -582,7 +652,7 @@ export default function HomeScreen() {
             {renderDeckSection(category)}
           </React.Fragment>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -595,16 +665,13 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  scrollContentContainer: {
-    paddingBottom: '35%',
-  },
   sectionHeaderGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: verticalScale(12),
-    borderRadius: moderateScale(12),
-    paddingVertical: verticalScale(8),
+    marginBottom: 12,
+    borderRadius: 12,
+    paddingVertical: 8,
   },
   hairlineBorder: {
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -621,53 +688,49 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
-  sectionTitle: {
-    fontSize: moderateScale(20),
-    fontWeight: '700',
-  },
   decksContainer: {
-    paddingBottom: verticalScale(8),
+    paddingBottom: 8,
   },
   inProgressMetaText: {
-    marginTop: verticalScale(2),
-    fontSize: moderateScale(12),
-    lineHeight: moderateScale(16),
+    marginTop: 2,
+    fontSize: fontSizes.caption,
+    lineHeight: 16,
     opacity: 0.9,
-  },
-  emptyText: {
-    fontSize: moderateScale(14),
-    textAlign: 'center',
-    marginTop: verticalScale(20),
   },
   endIconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-    width: scale(44),
-    marginLeft: scale(4),
-    marginRight: scale(8),
+    gap: 6,
+    width: 56,
+    marginLeft: 4,
+    marginRight: 8,
   },
-  endIconPill: {
+  endIconCircle: {
     justifyContent: 'center',
     alignItems: 'center',
-    width: scale(42),
-    height: scale(42),
-    borderRadius: moderateScale(21),
-    borderWidth: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+  },
+  endIconLabel: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
   },
   glassCard: {
-    borderRadius: moderateScale(40),
-    marginHorizontal: scale(10),
-    marginVertical: verticalScale(8),
-    paddingHorizontal: scale(10),
-    paddingVertical: verticalScale(10),
-    minHeight: verticalScale(180),
+    borderRadius: 40,
+    marginHorizontal: 10,
+    marginVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    minHeight: 180,
     overflow: 'hidden',
   },
   emptyDeckCard: {
-    borderRadius: moderateScale(18),
-    marginRight: scale(10),
-    marginBottom: verticalScale(8),
-    borderWidth: moderateScale(2),
+    borderRadius: 18,
+    marginRight: 10,
+    marginBottom: 8,
+    borderWidth: 2,
   },
   emptyDeckCardContent: {
     flex: 1,
@@ -677,37 +740,37 @@ const styles = StyleSheet.create({
   emptyDeckPlusContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-    width: scale(64),
-    height: scale(64),
-    borderRadius: moderateScale(32),
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     // Kenarlık (borderWidth) yok, sadece arka plan rengi ile ayrışacak
   },
   emptyDeckPromptRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: scale(20),
+    paddingRight: 20,
   },
 
   emptyDeckPromptText: {
-    width: scale(190),
-    marginLeft: scale(16),
+    width: 190,
+    marginLeft: 16,
     textAlign: 'center',
     justifyContent: 'center',
     alignItems: 'center'
   },
 
   emptyDeckPromptTitle: {
-    fontSize: moderateScale(17),
-    fontWeight: '700',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
     color: '#FFFFFF',
-    marginBottom: verticalScale(6),
+    marginBottom: 6,
 
   },
 
   emptyDeckPromptDescription: {
-    fontSize: moderateScale(13),
-    lineHeight: moderateScale(19),
-    fontWeight: '400',
+    fontSize: fontSizes.footnote,
+    lineHeight: 19,
+    fontFamily: fonts.regular,
     color:
       'rgba(255, 255, 255, 0.65)',
     textAlign: 'center',
@@ -717,11 +780,11 @@ const styles = StyleSheet.create({
   heroHeaderContainer: {
     width: '100%',
     position: 'relative',
-    marginBottom: verticalScale(24),
+    marginBottom: 24,
   },
   heroHeader: {
     width: '100%',
-    minHeight: verticalScale(215),
+    minHeight: 215,
     borderBottomRightRadius: 36,
     borderBottomLeftRadius: 36,
   },
@@ -729,8 +792,10 @@ const styles = StyleSheet.create({
   heroContent: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(24),
+    // 6px moved from top to bottom: content sits closer to the app bar,
+    // hero height unchanged.
+    paddingTop: 2,
+    paddingBottom: 30,
     justifyContent: 'center',
   },
 
@@ -739,26 +804,48 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
 
-  heroTitleRow: {
+  // Hero content: big count, thin bar, one-line note, short button.
+  heroCountRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: verticalScale(8),
+    alignItems: 'baseline',
+    gap: 6,
   },
-
-  heroTitle: {
+  heroCount: {
     flexShrink: 1,
-    marginLeft: 8,
-    fontSize: moderateScale(23),
-    fontWeight: '700',
+    fontSize: fontSizes.largeTitle,
+    fontFamily: fonts.bold,
     color: '#FFFFFF',
+    letterSpacing: -0.8,
+  },
+  heroCountGoal: {
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+    color: 'rgba(255, 255, 255, 0.75)',
     letterSpacing: -0.3,
   },
-
-  heroSubtitle: {
-    fontSize: moderateScale(14),
-    lineHeight: moderateScale(20),
-    fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.9)',
+  heroCountUnit: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  heroProgressTrack: {
+    width: '85%',
+    marginTop: 8,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    overflow: 'hidden',
+  },
+  heroProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: '#FFFFFF',
+  },
+  heroNote: {
+    marginTop: 6,
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
+    color: 'rgba(255, 255, 255, 0.92)',
   },
 
   heroButton: {
@@ -766,27 +853,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: verticalScale(16),
-    marginLeft: verticalScale(8),
+    marginTop: 14,
     paddingHorizontal: 16,
-    height: verticalScale(40),
+    height: 38,
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
   },
 
   heroButtonText: {
-    marginHorizontal: 7,
-    fontSize: moderateScale(14),
-    fontWeight: '600',
+    marginLeft: 7,
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.bold,
     color: '#ff6b35',
   },
 
   heroIllustration: {
     position: 'absolute',
     right: 8,
-    bottom: -verticalScale(40),
-    width: moderateScale(180),
-    height: moderateScale(180),
+    bottom: -40,
+    width: 180,
+    height: 180,
     resizeMode: 'contain',
   },
   deckSection: {

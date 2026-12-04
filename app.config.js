@@ -1,22 +1,18 @@
+const APP_LANGUAGES = ["en", "tr", "de", "es", "fr", "pt"];
 export default {
   expo: {
     name: "Knowia",
     slug: "knowia",
     backgroundColor: "#FF8D1A",
-    version: "1.2.0",
+    version: "1.3.1",
     owner: "imati",
     orientation: "portrait",
-    icon: "./assets/app_icon.png",
+    icon: "./assets/images/app_icon.png",
     userInterfaceStyle: "automatic",
     newArchEnabled: true,
     scheme: "knowia",
     updates: {
-      url: "https://u.expo.dev/35370cb0-28f6-4273-86d2-f920b86c8acb"
-    },
-    splash: {
-      image: "./assets/splash.png",
-      resizeMode: "cover",
-      backgroundColor: "#FF8D1A"
+      url: "https://u.expo.dev/35370cb0-28f6-4273-86d2-f920b86c8acb",
     },
     ios: {
       backgroundColor: "#FF8D1A",
@@ -25,66 +21,135 @@ export default {
       usesAppleSignIn: true,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        CFBundleDevelopmentRegion: "en",
+        CFBundleAllowMixedLocalizations: true,
+        CFBundleLocalizations: APP_LANGUAGES,
         CFBundleURLTypes: [
           {
             CFBundleURLSchemes: [
-              "knowia" // Senin scheme adın
-            ]
-          }
-        ]
+              "knowia", // Senin scheme adın
+            ],
+          },
+        ],
       },
       runtimeVersion: {
-        policy: "appVersion"
-      }
+        policy: "appVersion",
+      },
+    },
+    locales: {
+      en: "./locales/native/en.json",
+      tr: "./locales/native/tr.json",
+      de: "./locales/native/de.json",
+      es: "./locales/native/es.json",
+      fr: "./locales/native/fr.json",
+      pt: "./locales/native/pt.json",
     },
     android: {
       backgroundColor: "#FF8D1A",
-      splash: {
-        image: "./assets/app_icon_splash.png",
-        resizeMode: "contain",
-        backgroundColor: "#FF8D1A"
-      },
       adaptiveIcon: {
-        foregroundImage: "./assets/android_logo.png",
-        backgroundColor: "#FF8D1A"
+        foregroundImage: "./assets/images/android_logo.png",
+        backgroundColor: "#FF8D1A",
       },
       package: "com.arda.knowia",
-      googleServicesFile: process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
-      permissions: [
-        "android.permission.DETECT_SCREEN_CAPTURE"
-      ],
+      runtimeVersion: {
+        policy: "appVersion",
+      },
+      googleServicesFile:
+        process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
+      permissions: ["android.permission.DETECT_SCREEN_CAPTURE"],
+      // expo-audio is only used for read-aloud playback; never ask for the mic.
+      blockedPermissions: ["android.permission.RECORD_AUDIO"],
       intentFilters: [
         {
           action: "VIEW",
           autoVerify: true,
           data: [
             {
-              scheme: "knowia"
-            }
+              scheme: "knowia",
+            },
           ],
-          category: [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
-        }
-      ]
+          category: ["BROWSABLE", "DEFAULT"],
+        },
+      ],
     },
     web: {
-      favicon: "./assets/app_icon.png"
+      favicon: "./assets/images/app_icon.png",
     },
     plugins: [
-      "expo-font",
+      "expo-asset",
+      // Since SDK 56 the root `splash` key is no longer read. These props keep the
+      // old look: full-screen image on iOS, 200dp logo on orange on Android.
+      [
+        "expo-splash-screen",
+        {
+          backgroundColor: "#FF8D1A",
+          ios: {
+            image: "./assets/images/splash.png",
+            resizeMode: "cover",
+            enableFullScreenImage_legacy: true,
+          },
+          android: {
+            image: "./assets/images/app_icon_splash.png",
+            resizeMode: "contain",
+            imageWidth: 200,
+          },
+        },
+      ],
+      "expo-status-bar",
+      [
+        "expo-font",
+        {
+          // Embedded fonts. The file names are the fontFamily names used in
+          // code (theme/typography.js, components/ui/PhosphorIcon.js): Android
+          // uses the file name, iOS the name inside the font, and they match.
+          fonts: [
+            "./assets/fonts/Inter.ttf",
+            "./assets/fonts/Inter-Medium.ttf",
+            "./assets/fonts/Inter-SemiBold.ttf",
+            "./assets/fonts/Inter-Bold.ttf",
+            "./assets/fonts/Phosphor.ttf",
+            "./assets/fonts/Phosphor-Fill.ttf",
+            "./assets/fonts/Phosphor-Bold.ttf",
+          ],
+        },
+      ],
       "expo-localization",
       "expo-dev-client",
       "expo-notifications",
       "expo-sharing",
       "expo-web-browser",
-      "./plugins/withAndroidKeyboardMode"
+      // Only used to let card read-aloud (expo-speech) play in silent mode.
+      // No background audio and no recording. The microphone string is only
+      // there because the library binary contains recording APIs, which App
+      // Store Connect flags when the key is missing. It is never requested.
+      [
+        "expo-audio",
+        {
+          microphonePermission:
+            "Knowia does not record audio. This permission is never requested.",
+          enableBackgroundPlayback: false,
+          recordAudioAndroid: false,
+        },
+      ],
+      "./plugins/withAndroidKeyboardMode",
+      "./plugins/withAndroidShortCmakePaths",
+      // Crash reports. Org and project slugs come from .env. Source maps are
+      // uploaded at build time only when SENTRY_AUTH_TOKEN is set (EAS secret);
+      // without it the build still succeeds, traces just stay minified.
+      [
+        "@sentry/react-native",
+        {
+          url: "https://sentry.io/",
+          organization: process.env.SENTRY_ORG,
+          project: process.env.SENTRY_PROJECT,
+          disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+        },
+      ],
     ],
     extra: {
       eas: {
-        projectId: "35370cb0-28f6-4273-86d2-f920b86c8acb"
-      }
-    }
-  }
+        projectId: "35370cb0-28f6-4273-86d2-f920b86c8acb",
+      },
+    },
+  },
 };

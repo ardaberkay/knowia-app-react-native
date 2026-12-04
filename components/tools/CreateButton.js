@@ -1,13 +1,12 @@
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '../ui/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
-import { Iconify } from 'react-native-iconify';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { fontSizes, fonts } from '../../theme/typography';
 
-export default function CreateButton({ onPress, disabled = false, text, loading = false, style, textStyle, colors, showIcon = false, iconName }) {
-  const { colors: themeColors } = useTheme();
+// icon: an ICONS entry from theme/icons.js, shown before the text when showIcon.
+export default function CreateButton({ onPress, disabled = false, text, loading = false, style, textStyle, colors, showIcon = false, icon }) {
   const { t } = useTranslation();
 
   const gradientColors = colors || ['#F98A21', '#FF6B35'];
@@ -16,6 +15,7 @@ export default function CreateButton({ onPress, disabled = false, text, loading 
     <TouchableOpacity
       style={[
         styles.createButton,
+        { backgroundColor: gradientColors[0] },
         style
       ]}
       onPress={onPress}
@@ -28,13 +28,8 @@ export default function CreateButton({ onPress, disabled = false, text, loading 
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
       >
-        {showIcon && iconName && (
-          <Iconify 
-            icon={iconName} 
-            size={moderateScale(20)} 
-            color="#fff" 
-            style={{ marginRight: scale(6) }} 
-          />
+        {showIcon && icon && (
+          <PhosphorIcon icon={icon} size={20} color="#fff" style={{ marginRight: 6 }} />
         )}
         <Text style={[
           styles.createButtonText,
@@ -53,19 +48,19 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: verticalScale(1) },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
-    shadowRadius: moderateScale(2),
+    shadowRadius: 2,
     elevation: 1,
   },
   createButtonText: {
-    fontSize: moderateScale(17),
-    fontWeight: '500',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.medium,
     color: '#FFFFFF',
   },
   gradientButton: {
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(18),
+    paddingVertical: 16,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

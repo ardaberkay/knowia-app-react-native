@@ -6,23 +6,44 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Provider as PaperProvider } from 'react-native-paper';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProfileProvider } from './contexts/ProfileContext';
 import { ThemeProvider, useTheme } from './theme/theme';
 import { SnackbarProvider } from './components/ui/Snackbar';
 import AppNavigator from './navigation/AppNavigator';
-import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold, Inter_300Light } from '@expo-google-fonts/inter';
-import { useEffect, useCallback } from 'react';
-import { View, StyleSheet, Platform, Text, TextInput } from 'react-native';
+import { useEffect, useCallback, useRef, useState } from 'react';
+import { View, StyleSheet, Alert, AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import Constants from 'expo-constants';
+import i18n from './lib/i18n';
 import { supabase } from './lib/supabase';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import './lib/i18n';
-import { cleanupStaleCache } from './services/CacheService';
-import * as NavigationBar from 'expo-navigation-bar';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { removeLegacyCache } from './services/CacheService';
+import * as Notifications from 'expo-notifications';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { queryClient, persistOptions } from './lib/queryClient';
+import { getDeckById } from './services/DeckService';
+import * as Sentry from '@sentry/react-native';
+import { captureConsoleIntegration } from '@sentry/core';
+
+// Crash and error reports. Errors logged with console.error in catch blocks
+// are sent too. Nothing that identifies the user: no user id, no IP
+// (sendDefaultPii off), and request breadcrumbs lose their query string
+// because Supabase filters carry user ids. Without a DSN in .env it stays off.
+Sentry.init({
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  environment: __DEV__ ? 'development' : 'production',
+  sendDefaultPii: false,
+  integrations: [captureConsoleIntegration({ levels: ['error'] })],
+  beforeBreadcrumb(breadcrumb) {
+    const url = breadcrumb.data?.url;
+    if ((breadcrumb.category === 'fetch' || breadcrumb.category === 'xhr') && typeof url === 'string') {
+      const queryStart = url.indexOf('?');
+      if (queryStart !== -1) breadcrumb.data.url = url.slice(0, queryStart);
+    }
+    return breadcrumb;
+  },
+});
 
 // Splash ayarlarını sabitliyoruz (fade efekti ile yumuşak geçiş)
 SplashScreen.setOptions({
@@ -30,31 +51,147 @@ SplashScreen.setOptions({
   duration: 250,
 });
 
-// Tüm Text bileşenleri için maksimum büyüme oranını sınırla
-if (Text.defaultProps == null) {
-  Text.defaultProps = {};
-}
-Text.defaultProps.maxFontSizeMultiplier = 1.1; 
-// veya tamamen kapatmak için: Text.defaultProps.allowFontScaling = false;
+// Since SDK 58 a push received while the app is open is shown by default.
+// The only push we send is the "come back and study" nudge, which is pointless
+// while the user is already in the app, so keep foreground pushes silent.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: false,
+    shouldShowList: false,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
-// Input alanları için de aynı sorunu yaşamamak adına
-if (TextInput.defaultProps == null) {
-  TextInput.defaultProps = {};
-}
-TextInput.defaultProps.maxFontSizeMultiplier = 1.1;
-// veya TextInput.defaultProps.allowFontScaling = false;
+// The OS font-size cap lives in components/ui/AppText (Text.defaultProps is
+// ignored for function components under React 19).
 
 export const navigationRef = createNavigationContainerRef();
 
-function MainAppRunner({ fontsLoaded, colors, isDarkMode, linking, navigationTheme }) {
-  const { loading: isAuthLoading } = useAuth();
-  
-  // Fontlar ve Auth hazır mı kontrolü
-  const isReady = fontsLoaded && !isAuthLoading;
+// Tapped study reminder (K19): a "cards due" / "deck half done" reminder
+// opens that deck, the others (streak, goal, come back) open Home.
+async function openStudyReminder(data) {
+  if (!navigationRef.isReady()) return;
+  if (data?.deckId) {
+    try {
+      const deck = await getDeckById(data.deckId);
+      if (deck) {
+        navigationRef.navigate('DeckDetail', { deck });
+        return;
+      }
+    } catch {
+      // deck deleted or no longer visible: fall back to Home
+    }
+  }
+  navigationRef.navigate('MainTabs', { screen: 'Home' });
+}
+
+// Forced update. The lowest version allowed to run is one row in Supabase
+// (app_settings, readable without signing in). An older app gets an alert it
+// can't dismiss: its only button opens the store, and it comes back whenever
+// the app returns to the foreground. Offline, or no row yet → no check.
+const STORE_URL = Platform.OS === 'ios'
+  ? 'https://apps.apple.com/app/id6761316889'
+  : 'market://details?id=com.arda.knowia';
+const PLAY_WEB_URL = 'https://play.google.com/store/apps/details?id=com.arda.knowia';
+const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+
+function isOlderVersion(current, minimum) {
+  const a = String(current).split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(minimum).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const diff = (a[i] || 0) - (b[i] || 0);
+    if (diff !== 0) return diff < 0;
+  }
+  return false;
+}
+
+async function fetchUpdateRequired() {
+  const current = Constants.expoConfig?.version;
+  if (!current) return false;
+  const column = Platform.OS === 'ios' ? 'ios_min_version' : 'android_min_version';
+  const { data, error } = await supabase.from('app_settings').select(column).maybeSingle();
+  if (error || !data?.[column]) return false;
+  return isOlderVersion(current, data[column]);
+}
+
+let updateAlertOpen = false;
+function showUpdateAlert() {
+  if (updateAlertOpen) return;
+  updateAlertOpen = true;
+  Alert.alert(
+    i18n.t('forceUpdate.title'),
+    i18n.t('forceUpdate.message'),
+    [{
+      text: i18n.t('forceUpdate.button'),
+      onPress: () => {
+        updateAlertOpen = false;
+        Linking.openURL(STORE_URL).catch(() => {
+          if (Platform.OS === 'android') Linking.openURL(PLAY_WEB_URL).catch(() => {});
+        });
+        // Ask again: it is waiting when the user comes back from the store,
+        // and it stays up if the store didn't open at all.
+        setTimeout(showUpdateAlert, 600);
+      },
+    }],
+    { cancelable: false },
+  );
+}
+
+function useForcedUpdateCheck(enabled) {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let required = false;
+    let lastCheckAt = 0;
+    const check = async () => {
+      if (required) {
+        showUpdateAlert();
+        return;
+      }
+      if (Date.now() - lastCheckAt < UPDATE_CHECK_INTERVAL_MS) return;
+      lastCheckAt = Date.now();
+      try {
+        required = await fetchUpdateRequired();
+      } catch {
+        return;
+      }
+      if (required) showUpdateAlert();
+    };
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => subscription.remove();
+  }, [enabled]);
+}
+
+function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
+  const { loading: isAuthLoading, session, isRecoveryMode } = useAuth();
+  const [navReady, setNavReady] = useState(false);
+  useForcedUpdateCheck(navReady);
+
+  // The reminder that opened (or was tapped in) the app, once the navigator
+  // is ready and the user is signed in. Cleared after use, so a reload
+  // doesn't open it again.
+  const lastResponse = Notifications.useLastNotificationResponse();
+  const handledResponseRef = useRef(null);
+  useEffect(() => {
+    if (!navReady || !session || isRecoveryMode || !lastResponse) return;
+    const request = lastResponse.notification?.request;
+    if (!request || handledResponseRef.current === request.identifier) return;
+    handledResponseRef.current = request.identifier;
+    const data = request.content?.data;
+    if (data?.kind === 'study_reminder') openStudyReminder(data);
+    Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
+  }, [navReady, session, isRecoveryMode, lastResponse]);
+  // All fonts (Inter, Phosphor regular / fill / bold) are embedded at build
+  // time (expo-font plugin, app.config.js): nothing to load at runtime.
+  const isReady = !isAuthLoading;
 
   // 🔥 2. ADIM: Asıl sihir burada. 
   // Uygulama navigasyonu hazır olduğunda tetiklenir.
   const onNavReady = useCallback(() => {
+    setNavReady(true);
     if (isReady) {
 
       setTimeout(async () => {
@@ -83,77 +220,16 @@ function MainAppRunner({ fontsLoaded, colors, isDarkMode, linking, navigationThe
 function AppContent() {
   const { colors, isDarkMode } = useTheme();
 
-  const [fontsLoaded] = useFonts({
-    'Inter': Inter_400Regular,
-    'Inter-Light': Inter_300Light,
-    'Inter-SemiBold': Inter_600SemiBold,
-    'Inter-Bold': Inter_700Bold,
-  });
+  // Inter and Phosphor are embedded at build time (expo-font plugin in
+  // app.config.js, files in assets/), so there is nothing to load at runtime.
 
   useEffect(() => {
     WebBrowser.maybeCompleteAuthSession();
-    cleanupStaleCache();
+    removeLegacyCache();
   }, []);
 
-  useEffect(() => {
-    const handleUrl = async ({ url }) => {
-      // ... (Senin Linking/Supabase mantığın aynı kalıyor, dokunmadım)
-      const parsed = Linking.parse(url);
-      let params = {};
-      if (parsed.fragment) {
-        try {
-          params = Object.fromEntries(
-            parsed.fragment.split('&').map(p => {
-              const [key, value] = p.split('=');
-              return [key, decodeURIComponent(value || '')];
-            })
-          );
-        } catch {}
-      }
-      if (parsed.queryParams) {
-        params = { ...params, ...parsed.queryParams };
-      }
-      if (!params.access_token && url.includes('access_token')) {
-        const tokenMatch = url.match(/access_token=([^&]+)/);
-        const refreshMatch = url.match(/refresh_token=([^&]+)/);
-        if (tokenMatch) params.access_token = decodeURIComponent(tokenMatch[1]);
-        if (refreshMatch) params.refresh_token = decodeURIComponent(refreshMatch[1]);
-      }
-      if (params.access_token && params.refresh_token) {
-        // Şifre sıfırlama e-postası: oturum açmadan ResetPassword ekranına yönlendir
-        const isRecovery = params.type === 'recovery' || (url && url.includes('type=recovery'));
-        if (isRecovery) {
-          await supabase.auth.signOut();
-          await AsyncStorage.multiSet([
-            ['recovery_access_token', params.access_token],
-            ['recovery_refresh_token', params.refresh_token],
-          ]);
-          setTimeout(() => {
-            if (navigationRef.isReady()) {
-              navigationRef.navigate('ResetPassword');
-            }
-          }, 300);
-          return;
-        }
-        const { data, error } = await supabase.auth.setSession({
-          access_token: params.access_token,
-          refresh_token: params.refresh_token,
-        });
-        if (!error && data?.user) {
-          setTimeout(() => {
-            if (navigationRef.isReady()) {
-              navigationRef.navigate('MainTabs', { screen: 'Home' });
-            }
-          }, 300);
-        }
-      }
-    };
-    const sub = Linking.addEventListener('url', handleUrl);
-    Linking.getInitialURL().then(url => {
-      if (url) handleUrl({ url });
-    });
-    return () => sub.remove();
-  }, []);
+  // Auth deep links (PKCE code exchange, password reset) are handled in
+  // contexts/AuthContext.js; links carrying raw tokens are no longer accepted.
 
   // Theme renklerini zorla değiştirmedik, kendi temanın renklerini paslıyoruz.
   const navigationTheme = {
@@ -191,7 +267,6 @@ function AppContent() {
         <ProfileProvider>
           <SnackbarProvider>
             <MainAppRunner
-              fontsLoaded={fontsLoaded}
               colors={colors}
               isDarkMode={isDarkMode}
               linking={linking}
@@ -204,21 +279,21 @@ function AppContent() {
   );
 }
 
-export default function App() {
+function App() {
   return (
     <GestureHandlerRootView style={styles.gestureRoot}>
-      <SafeAreaProvider initialWindowMetrics={initialWindowMetrics}>
-        <ThemeProvider>
-          <PaperProvider>
-            <BottomSheetModalProvider>
-              <AppContent />
-            </BottomSheetModalProvider>
-          </PaperProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+        <SafeAreaProvider initialWindowMetrics={initialWindowMetrics}>
+          <ThemeProvider>
+            <AppContent />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }
+
+export default Sentry.wrap(App);
 
 const styles = StyleSheet.create({
   gestureRoot: {

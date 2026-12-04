@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Appearance } from 'react-native';
 import { lightColors, darkColors } from './colors';
 import { typography } from './typography';
 
@@ -11,15 +12,20 @@ export const ThemeProvider = ({ children }) => {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [loading, setLoading] = useState(true);
 
+  // Dark mode only for now: the light palette needs a redesign, so the
+  // setting is hidden and a saved 'light' preference is ignored. To bring
+  // light mode back, read 'theme_preference' here again and restore the
+  // switch in SettingsScreen.
+  const LIGHT_MODE_ENABLED = false;
+
   useEffect(() => {
-    // İlk açılışta sadece localden oku
     const fetchTheme = async () => {
       try {
-        const localPref = await AsyncStorage.getItem('theme_preference');
+        const localPref = LIGHT_MODE_ENABLED ? await AsyncStorage.getItem('theme_preference') : null;
         const pref = localPref === 'light' ? 'light' : 'dark'; // default dark
         setThemePreference(pref);
         setIsDarkMode(pref === 'dark');
-      } catch (e) {
+      } catch {
         // Hata olursa da dark kalsın
         setThemePreference('dark');
         setIsDarkMode(true);
@@ -29,6 +35,12 @@ export const ThemeProvider = ({ children }) => {
     };
     fetchTheme();
   }, []);
+
+  // Native UI (menus, sheets, alerts, keyboard) follows the app theme, not the
+  // OS setting, so a light-mode phone doesn't get light menus in the dark app.
+  useEffect(() => {
+    Appearance.setColorScheme(isDarkMode ? 'dark' : 'light');
+  }, [isDarkMode]);
 
   const toggleTheme = async () => {
     const newPref = themePreference === 'dark' ? 'light' : 'dark';

@@ -1,372 +1,236 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, memo, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, TouchableHighlight, ActivityIndicator, Platform, Modal, Image, Pressable, RefreshControl, BackHandler } from 'react-native';
-import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, memo, useMemo } from 'react';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Pressable, RefreshControl, Alert, Animated, Keyboard } from 'react-native';
+import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
-import { updateCardsChapter } from '../../services/CardService';
-import { Iconify } from 'react-native-iconify';
+import { updateCardsChapter, deleteCard, getCardsByChapter, peekCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { useTranslation } from 'react-i18next';
+import FilterIcon from '../../components/modals/CardFilterIcon';
 import SearchBar from '../../components/tools/SearchBar';
-import CardDetailView from '../../components/layout/CardDetailView';
-import AddEditCardInlineForm from '../../components/layout/EditCardForm';
-import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { deleteCard, getCardsByChapter, getUserCardProgressForCards, getChapterProgressCounts, getCardDetail } from '../../services/CardService';
-import { addFavoriteCard, removeFavoriteCard, getFavoriteCardIdsForCards } from '../../services/FavoriteService';
+import CardDetailSheet from '../../components/layout/CardDetailView';
+import { listChapters, distributeUnassignedEvenly, getDeckChaptersProgressRpc, peekDeckChaptersProgress } from '../../services/ChapterService';
+import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import { LinearGradient } from 'expo-linear-gradient';
-import LottieView from 'lottie-react-native';
+import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
 import ChapterSelector from '../../components/modals/ChapterSelector';
-import MathText from '../../components/ui/MathText';
-import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, withSpring } from 'react-native-reanimated';
+import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
+import { getCategoryColors, STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
+import CardListItem from '../../components/lists/CardList';
+import { useFocusEffect } from '@react-navigation/native';
+import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
+// One row: the shared card row. Default shallow memo; the screen passes
+// stable callbacks, so a row re-renders only when its own state changes.
 const MemoizedCardItem = memo(({
   card,
   status,
+  isFavorite,
+  isSpeaking,
   isSelected,
   editMode,
-  colors,
   onToggle,
-  onPress
-}) => {
-  let statusIcon = 'streamline-freehand:view-eye-off'; // default: new
+  onPress,
+  onToggleFavorite,
+  onSpeak,
+}) => (
+  <View style={styles.cardRow}>
+    <CardListItem
+      question={card.question}
+      answer={card.answer}
+      status={status}
+      isFavorite={isFavorite}
+      isSpeaking={isSpeaking}
+      onPress={() => onPress(card)}
+      onToggleFavorite={() => onToggleFavorite(card.id)}
+      onSpeak={onSpeak ? () => onSpeak(card) : undefined}
+      selectionMode={editMode}
+      isSelected={isSelected}
+      onToggleSelect={() => onToggle(card.id)}
+    />
+  </View>
+));
 
-  if (status === 'learning') {
-    statusIcon = 'mdi:fire';
-  } else if (status === 'learned') {
-    statusIcon = 'dashicons:welcome-learn-more';
-  }
+const cardKeyExtractor = (item) => item.id.toString();
+const PAGE_SIZE = 50;
+const NO_CARDS = [];
 
-  return (
-    <TouchableHighlight
-      style={[
-        styles.cardItem,
-        {
-          backgroundColor: colors.cardBackground,
-          borderColor: editMode && isSelected ? colors.buttonColor : colors.cardBorder,
-          borderWidth: editMode && isSelected ? 2 : 1,
-          shadowColor: colors.shadowColor,
-          shadowOffset: colors.shadowOffset,
-          shadowOpacity: colors.shadowOpacity,
-          shadowRadius: colors.shadowRadius,
-          elevation: colors.elevation,
-        },
-      ]}
-      onPress={() => {
-        if (editMode) {
-          onToggle(card.id);
-        } else {
-          onPress(card);
-        }
-      }}
-      underlayColor={colors.cardBackground === '#F4F1EA' ? '#EBE7DD' : '#383838'}
-    >
-      <View style={styles.cardContent}>
-        {editMode && (
-          <View style={styles.checkboxContainer}>
-            <TouchableOpacity
-              onPress={() => onToggle(card.id)}
-              style={[
-                styles.checkbox,
-                {
-                  backgroundColor: isSelected ? colors.buttonColor : 'transparent',
-                  borderColor: colors.buttonColor,
-                }
-              ]}
-            >
-              {isSelected && (
-                <Iconify icon="hugeicons:tick-01" size={18} color="#FFFFFF" />
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <View style={[
-          styles.leftSection,
-          {
-            borderRightColor: colors.cardBorder,
-            flex: editMode ? 2 : 3,
-          }
-        ]}>
-          <MathText
-            value={card.question}
-            style={[styles.question, typography.styles.body, { color: colors.cardQuestionText }]}
-            numberOfLines={1}
-          />
-          <View style={[styles.divider, { backgroundColor: colors.cardDivider }]} />
-          <MathText
-            value={card.answer}
-            style={[styles.question, typography.styles.body, { color: colors.cardQuestionText }]}
-            numberOfLines={1}
-          />
-        </View>
-
-        <View style={[
-          styles.rightSection,
-          {
-            backgroundColor: colors.cardBackground ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.1)',
-          }
-        ]}>
-          <Iconify
-            icon={statusIcon}
-            size={scale(50)}
-            color={'#444444'}
-          />
-        </View>
-      </View>
-    </TouchableHighlight>
-  );
-}, (prevProps, nextProps) => {
-  return (
-    prevProps.status === nextProps.status &&
-    prevProps.isSelected === nextProps.isSelected &&
-    prevProps.editMode === nextProps.editMode &&
-    prevProps.card.id === nextProps.card.id &&
-    prevProps.colors === nextProps.colors
-  );
-});
+// Side padding of the cards list (in the list content, see the FlatList).
+const LIST_SIDE_PADDING = 18;
+// Hero in the deck's category colours, like the deck lists' hero: it floats
+// over the list and collapses until the search row is pinned under the header.
+const HERO_RADIUS = 36;
+const HERO_GRADIENT_START = { x: 0, y: 0 };
+const HERO_GRADIENT_END = { x: 1, y: 1 };
+const HERO_ESTIMATED_HEIGHT = 340; // until measured
+const PINNED_SEARCH_GAP = 8;
+const MAX_PULL = 1000;
 
 export default function ChapterCardsScreen({ route, navigation }) {
   const { chapter, deck } = route.params;
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [favoriteCards, setFavoriteCards] = useState([]);
+  // Last seen first page and counts of this chapter (cache, no request): the
+  // list shows at once; the current page from the server replaces it.
+  const [peeked] = useState(() => ({
+    cards: peekCardsByChapter(deck?.id, chapter?.id || null, userId),
+    stats: peekDeckChaptersProgress(deck?.id, userId)?.get(chapter?.id || 'unassigned') || null,
+  }));
+  const [cards, setCards] = useState(() => peeked.cards || []);
+  const [loading, setLoading] = useState(() => !peeked.cards);
+  const [favoriteCards, setFavoriteCards] = useState(() => (peeked.cards || []).filter((c) => c.is_favorite).map((c) => c.id));
   const [search, setSearch] = useState('');
-  const [cardStatusMap, setCardStatusMap] = useState(new Map());
-  const [chapterStats, setChapterStats] = useState({ total: 0, learning: 0, learned: 0, new: 0 });
+  // filter / sort menu next to the search bar: 'original' | 'az' | 'fav' | 'learned' | 'unlearned'
+  const [cardSort, setCardSort] = useState('original');
+  const listOptionsFor = (value) => ({
+    filter: ['fav', 'learned', 'unlearned'].includes(value) ? value : null,
+    sortBy: value === 'az' ? 'az' : 'original',
+  });
+  // the search the cards on screen were loaded for (see filterCardsWhileSearching)
+  const [cardsSearch, setCardsSearch] = useState('');
+  // Search runs on the server over the whole chapter (not just loaded pages).
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(id);
+  }, [search]);
+  const [cardStatusMap, setCardStatusMap] = useState(() => new Map((peeked.cards || []).map((c) => [c.id, c.status || 'new'])));
+  const [chapterStats, setChapterStats] = useState(() => peeked.stats || { total: 0, learning: 0, learned: 0, new: 0 });
   const [selectedCard, setSelectedCard] = useState(null);
-  const [editCardMode, setEditCardMode] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
+  // Detail sheet: selectedCard is its content, detailVisible opens / closes it.
+  const [detailVisible, setDetailVisible] = useState(false);
   const [distLoading, setDistLoading] = useState(false);
   const [chapters, setChapters] = useState([]);
-  const [currentUserId, setCurrentUserId] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [selectedCards, setSelectedCards] = useState(new Set());
   const selectedCardsRef = useRef(new Set());
   const [showChapterModal, setShowChapterModal] = useState(false);
   const [moveLoading, setMoveLoading] = useState(false);
-  const [moreMenuVisible, setMoreMenuVisible] = useState(false);
   const { showSuccess, showError } = useSnackbarHelpers();
-  const [moreMenuPos, setMoreMenuPos] = useState({ x: 0, y: 0, width: 0, height: 0 });
-  const moreMenuRef = useRef(null);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const listBottomInset = useListBottomInset();
+  // Right on the first frame (the real height, remembered from DeckDetail).
+  const headerHeight = useStableHeaderHeight();
+  const heroTopSpace = headerHeight + 8;
+  const isOwnerUser = Boolean(userId) && deck?.user_id === userId && !deck?.is_shared;
+
+  const heroGradientColors = getCategoryColors(colors, deck?.categories?.sort_order);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY]
+  );
+  const [heroSize, setHeroSize] = useState(null);
+  const handleHeroLayout = useCallback((e) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setHeroSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
+  }, []);
+  const [searchRowY, setSearchRowY] = useState(null);
+  const handleSearchRowLayout = useCallback((e) => {
+    const { y } = e.nativeEvent.layout;
+    setSearchRowY((prev) => (prev === y ? prev : y));
+  }, []);
+  const heroHeight = heroSize?.h ?? HERO_ESTIMATED_HEIGHT;
+  const collapseDistance = searchRowY == null ? 1 : Math.max(1, searchRowY - (headerHeight + PINNED_SEARCH_GAP));
+  // Follows a pull-to-refresh down, slides up while scrolling, then stays pinned.
+  const heroTranslateY = useMemo(() => scrollY.interpolate({
+    inputRange: [-MAX_PULL, 0, collapseDistance],
+    outputRange: [MAX_PULL, 0, -collapseDistance],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
+  const heroContentOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [0, collapseDistance * 0.6],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
+  // The title moves into the header as the hero's own title fades out.
+  const headerTitleOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [collapseDistance * 0.6, collapseDistance],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseDistance]);
   const latestDetailFetchRef = useRef(null);
-  const selectedCardRef = useRef(null);
-  const editCardModeRef = useRef(false);
   const [progressMap, setProgressMap] = useState(new Map());
   const [pageNum, setPageNum] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [hasMoreCards, setHasMoreCards] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const PAGE_SIZE = 50;
+  const loadingMoreRef = useRef(false); // two end-reached events in one frame load one page
   const shufflePressed = useSharedValue(0);
 
   const shuffleAnimatedStyle = useAnimatedStyle(() => {
     const springConfig = { mass: 0.6, damping: 12, stiffness: 300 };
     return {
-      transform: [
-        { scale: withSpring(shufflePressed.value ? 0.9 : 1, springConfig) },
-        { rotate: withSpring(shufflePressed.value ? '-15deg' : '0deg', springConfig) }
-      ],
+      transform: [{ scale: withSpring(shufflePressed.value ? 0.92 : 1, springConfig) }],
       opacity: withSpring(shufflePressed.value ? 0.9 : 1, springConfig),
     };
   });
 
-  const BAR_HEIGHT = verticalScale(50);
-  const MARGIN_TOP = verticalScale(12);
-
-  const animatedBarStyle = useAnimatedStyle(() => {
-    return {
-      height: withTiming(editMode ? BAR_HEIGHT : 0, { duration: 300 }),
-      opacity: withTiming(editMode ? 1 : 0, { duration: 300 }),
-      marginTop: withTiming(editMode ? MARGIN_TOP : 0, { duration: 300 }),
-      overflow: 'hidden',
-    };
-  }, [editMode, BAR_HEIGHT, MARGIN_TOP]);
-
-  const selectedCount = selectedCards.size;
-
-  const moveButtonAnimatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: withTiming(selectedCount > 0 ? 1 : 0.4, { duration: 200 }),
-    };
-  }, [selectedCount]);
 
   useEffect(() => {
-    fetchChapterCards();
+    // With a cached page on screen, refresh it quietly (no spinner).
+    fetchChapterCards({ silent: Boolean(peeked.cards) });
     checkOwnerAndLoadChapters();
   }, [chapter.id, deck?.id, userId]);
 
+  // New search → first page again (skip the initial empty value; the effect
+  // above already loaded it).
+  const searchBootRef = useRef(true);
   useEffect(() => {
-    selectedCardRef.current = selectedCard;
-  }, [selectedCard]);
+    if (searchBootRef.current) { searchBootRef.current = false; return; }
+    // no full-screen loading: the list and the search bar (with the keyboard) stay
+    fetchChapterCards({ silent: true });
+  }, [debouncedSearch]);
 
+  const sortBootRef = useRef(true);
   useEffect(() => {
-    editCardModeRef.current = editCardMode;
-  }, [editCardMode]);
+    if (sortBootRef.current) { sortBootRef.current = false; return; }
+    fetchChapterCards({ silent: true });
+  }, [cardSort]);
 
-  useEffect(() => {
-    const onBackPress = () => {
-      if (editCardModeRef.current) {
-        setEditCardMode(false);
-        return true;
-      }
-      if (selectedCardRef.current) {
-        setSelectedCard(null);
-        return true;
-      }
-      return false;
-    };
-
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, []);
-
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (editCardModeRef.current) {
-        e.preventDefault();
-        setEditCardMode(false);
-        return;
-      }
-      if (selectedCardRef.current) {
-        e.preventDefault();
-        setSelectedCard(null);
-      }
-    });
-
-    return unsubscribe;
-  }, [navigation]);
-
+  // Chapters (for the hero number and the move sheet) and their counts.
   const checkOwnerAndLoadChapters = async () => {
+    if (!userId || !deck) return;
     try {
-      if (userId && deck) {
-        setCurrentUserId(userId);
-        setIsOwner(userId === deck.user_id && !deck.is_shared);
-
-        const data = await listChapters(deck.id);
-        setChapters(data);
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId);
-        setProgressMap(progress);
-      }
-    } catch (e) {
+      const [data, progress] = await Promise.all([
+        listChapters(deck.id),
+        getDeckChaptersProgressRpc(deck.id, userId),
+      ]);
+      setChapters(data);
+      setProgressMap(progress);
+    } catch {
       // noop
     }
   };
 
   useLayoutEffect(() => {
-    const isOwnerUser = currentUserId && deck?.user_id === currentUserId && !deck?.is_shared;
-
-    if (!selectedCard && loading) {
-      navigation.setOptions({
-        headerShown: true,
-        headerTransparent: true,
-        headerStyle: { backgroundColor: 'transparent' },
-        headerTintColor: colors.text,
-        headerTitle: '',
-        headerRight: () => null,
-      });
-      return;
-    }
-
-    if (selectedCard) {
-      if (editCardMode) {
-        navigation.setOptions({
-          headerShown: true,
-          headerTransparent: false,
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
-          headerTitle: '',
-          headerLeft: () => (
-            <TouchableOpacity
-              onPress={() => setEditCardMode(false)}
-              activeOpacity={0.6}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            >
-              <Iconify
-                icon={Platform.OS === 'ios' ? 'ci:chevron-left' : 'mdi:arrow-back'}
-                size={Platform.OS === 'ios' ? moderateScale(29) : moderateScale(24)}
-                color={colors.text}
-              />
-            </TouchableOpacity>
-          ),
-          headerRight: () => null,
-        });
-        return;
-      }
-
-      navigation.setOptions({
-        headerShown: true,
-        headerTransparent: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        headerTitle: '',
-        headerLeft: () => (
-          <TouchableOpacity
-            onPress={() => setSelectedCard(null)}
-            activeOpacity={0.6}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-          >
-            <Iconify
-              icon={Platform.OS === 'ios' ? 'ci:chevron-left' : 'mdi:arrow-back'}
-              size={Platform.OS === 'ios' ? moderateScale(29) : moderateScale(24)}
-              color={colors.text}
-            />
-          </TouchableOpacity>
-        ),
-        headerRight: () => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(16), paddingHorizontal: scale(8) }}>
-            <TouchableOpacity
-              onPress={() => {
-                triggerHaptic('medium');
-                requestAnimationFrame(() => {
-                  handleToggleFavoriteCard(selectedCard.id);
-                });
-              }}
-              activeOpacity={0.7}
-              hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
-            >
-              <Iconify
-                icon={favoriteCards.includes(selectedCard.id) ? 'solar:heart-bold' : 'solar:heart-broken'}
-                size={moderateScale(24)}
-                color={favoriteCards.includes(selectedCard.id) ? '#F98A21' : colors.text}
-              />
-            </TouchableOpacity>
-            {isOwnerUser && (
-              <TouchableOpacity
-                ref={moreMenuRef}
-                onPress={() => {
-                  triggerHaptic('light');
-                  requestAnimationFrame(() => {
-                    openCardMenu();
-                  });
-                }}
-                activeOpacity={0.7}
-                hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
-              >
-                <Iconify icon="iconamoon:menu-kebab-horizontal-bold" size={moderateScale(24)} color={colors.text} />
-              </TouchableOpacity>
-            )}
-          </View>
-        ),
-      });
-      return;
-    }
-
+    // Ownership is known on the first render (session + deck params).
     navigation.setOptions({
       headerShown: true,
       headerTransparent: true,
       headerStyle: { backgroundColor: 'transparent' },
-      headerTintColor: colors.text,
-      headerTitle: '',
+      headerShadowVisible: false,
+      headerTintColor: '#FFFFFF',
+      headerTitle: () => (
+        <Animated.Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          style={[styles.headerTitle, { opacity: headerTitleOpacity }]}
+        >
+          {chapter?.name || t('chapterCards.noChapter', 'Atanmamış Kartlar')}
+        </Animated.Text>
+      ),
       headerLeft: undefined,
       headerRight: isOwnerUser ? () => (
         <TouchableOpacity
@@ -378,161 +242,218 @@ export default function ChapterCardsScreen({ route, navigation }) {
             }
           }}
           activeOpacity={0.7}
-          hitSlop={{ top: scale(15), bottom: scale(15), left: scale(15), right: scale(15) }}
+          hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
         >
-          <Iconify
-            icon={editMode ? "mingcute:close-fill" : "lucide:edit"}
-            size={moderateScale(22)}
-            color={colors.text}
+          <PhosphorIcon
+            icon={editMode ? ICONS.close : ICONS.edit}
+            size={22}
+            color="#FFFFFF"
           />
         </TouchableOpacity>
       ) : () => null,
     });
-  }, [loading, navigation, chapter?.id, currentUserId, deck?.user_id, deck?.is_shared, editMode, selectedCard, editCardMode, favoriteCards, colors.text, colors.background, openCardMenu]);
+  }, [navigation, chapter?.id, chapter?.name, isOwnerUser, editMode, headerTitleOpacity, t]);
 
-  const filteredCards = useMemo(() => {
-    if (!search.trim()) return cards;
-    const s = search.trim().toLowerCase();
-    return cards.filter(c =>
-      (c.question && c.question.toLowerCase().includes(s)) ||
-      (c.answer && c.answer.toLowerCase().includes(s))
-    );
-  }, [cards, search]);
+  // The server applies the search; until its answer comes, the cards on
+  // screen are filtered locally so typing shows a result at once.
+  const filteredCards = useMemo(() => filterCardsWhileSearching(cards, search, cardsSearch), [cards, search, cardsSearch]);
 
-  const fetchChapterCards = async () => {
+  // Each first-page load gets an id; a response (or a load-more) that belongs
+  // to an older load is ignored, so pages of two loads never mix.
+  const listRequestIdRef = useRef(0);
+  const firstPageInFlightRef = useRef(false);
+
+  const fetchChapterCards = async ({ silent = false } = {}) => {
+    const requestId = ++listRequestIdRef.current;
+    firstPageInFlightRef.current = true;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const chapterId = chapter?.id || null;
+      const searchForRequest = debouncedSearch;
+      const emptyStats = { total: 0, learning: 0, learned: 0, new: 0 };
 
+      // Header counts come from the same RPC as Chapters / DeckDetail, so every
+      // screen shows the same numbers.
       const [cardsData, stats] = await Promise.all([
-        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null),
-        userId ? getChapterProgressCounts(userId, deck.id, chapterId) : Promise.resolve({ total: 0, learning: 0, learned: 0, new: 0 }),
+        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null, searchForRequest || null, { ...listOptionsFor(cardSort), force: true }),
+        userId
+          ? getDeckChaptersProgressRpc(deck.id, userId, true).then((map) => map.get(chapterId || 'unassigned') || emptyStats)
+          : Promise.resolve(emptyStats),
       ]);
+      if (requestId !== listRequestIdRef.current) return;
 
       setChapterStats(stats);
       setCards(cardsData);
+      setCardsSearch(searchForRequest);
       setPageNum(0);
       setHasMoreCards(cardsData.length >= PAGE_SIZE);
 
-      if (cardsData.length > 0 && userId) {
-        const cardIds = cardsData.map(c => c.id);
-        const [progressMap, favSet] = await Promise.all([
-          getUserCardProgressForCards(userId, cardIds),
-          getFavoriteCardIdsForCards(userId, cardIds),
-        ]);
-        const statusMap = new Map();
-        cardIds.forEach(id => { statusMap.set(id, progressMap[id] || 'new'); });
-        setCardStatusMap(statusMap);
-        setFavoriteCards(Array.from(favSet));
-      } else {
-        const statusMap = new Map();
-        cardsData.forEach(c => statusMap.set(c.id, 'new'));
-        setCardStatusMap(statusMap);
-        setFavoriteCards([]);
-      }
+      // status and is_favorite come with the rows (list_cards RPC)
+      setCardStatusMap(new Map(cardsData.map(c => [c.id, c.status || 'new'])));
+      setFavoriteCards(cardsData.filter(c => c.is_favorite).map(c => c.id));
     } catch (error) {
+      if (requestId !== listRequestIdRef.current) return;
       console.error('Error fetching chapter cards:', error);
       setCards([]);
       setCardStatusMap(new Map());
       setChapterStats({ total: 0, learning: 0, learned: 0, new: 0 });
     } finally {
+      if (requestId === listRequestIdRef.current) firstPageInFlightRef.current = false;
       setLoading(false);
     }
   };
+
+  // Callbacks made in an earlier render (refresh, delete, the list's end)
+  // call the current loaders through these refs: a stale one would reload
+  // with the search / filter of that render.
+  const fetchChapterCardsRef = useRef(fetchChapterCards);
+  fetchChapterCardsRef.current = fetchChapterCards;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       if (userId && deck?.id) {
-        const data = await listChapters(deck.id, true);
+        const [data, progress] = await Promise.all([
+          listChapters(deck.id, true),
+          getDeckChaptersProgressRpc(deck.id, userId, true),
+        ]);
         setChapters(data);
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
         setProgressMap(progress);
       }
-      await fetchChapterCards();
+      await fetchChapterCardsRef.current();
+    } catch {
+      // the list keeps what it had
     } finally {
       setRefreshing(false);
     }
   }, [deck?.id, userId]);
 
   const loadMoreChapterCards = async () => {
-    if (!hasMoreCards || loadingMore || loading) return;
+    if (!hasMoreCards || loadingMore || loading || loadingMoreRef.current) return;
+    // a first page (often a silent search) is still loading: no next page yet
+    if (firstPageInFlightRef.current) return;
+    // A new search is on its way: don't load the next page of the old one
+    // (that was the loader under the instantly filtered results).
+    if (normSearchText(search) !== normSearchText(cardsSearch)) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
+    const requestId = listRequestIdRef.current;
     try {
       const nextPage = pageNum + 1;
       const chapterId = chapter?.id || null;
-      const cardsData = await getCardsByChapter(deck.id, chapterId, nextPage, PAGE_SIZE, userId || null);
+      const cardsData = await getCardsByChapter(deck.id, chapterId, nextPage, PAGE_SIZE, userId || null, debouncedSearch || null, listOptionsFor(cardSort));
+      if (requestId !== listRequestIdRef.current) return;
       if (cardsData.length === 0) {
         setHasMoreCards(false);
         return;
       }
 
-      if (userId && cardsData.length > 0) {
-        const cardIds = cardsData.map(c => c.id);
-        const [progressMap, favSet] = await Promise.all([
-          getUserCardProgressForCards(userId, cardIds),
-          getFavoriteCardIdsForCards(userId, cardIds),
-        ]);
-        const newStatusMap = new Map(cardStatusMap);
-        cardIds.forEach(id => { newStatusMap.set(id, progressMap[id] || 'new'); });
-        setCardStatusMap(newStatusMap);
-        setFavoriteCards(prev => [...new Set([...prev, ...Array.from(favSet)])]);
-      } else {
-        const newStatusMap = new Map(cardStatusMap);
-        cardsData.forEach(c => newStatusMap.set(c.id, 'new'));
-        setCardStatusMap(newStatusMap);
-      }
+      setCardStatusMap(prev => {
+        const next = new Map(prev);
+        cardsData.forEach(c => next.set(c.id, c.status || 'new'));
+        return next;
+      });
+      const pageFavIds = cardsData.filter(c => c.is_favorite).map(c => c.id);
+      setFavoriteCards(prev => [...new Set([...prev, ...pageFavIds])]);
 
-      setCards(prev => [...prev, ...cardsData]);
+      setCards(prev => {
+        const have = new Set(prev.map(c => c.id));
+        return [...prev, ...cardsData.filter(c => !have.has(c.id))];
+      });
       setPageNum(nextPage);
       setHasMoreCards(cardsData.length >= PAGE_SIZE);
     } catch (e) {
       console.error('Error loading more chapter cards:', e);
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
   };
+  const loadMoreRef = useRef(loadMoreChapterCards);
+  loadMoreRef.current = loadMoreChapterCards;
+  const handleEndReached = useCallback(() => loadMoreRef.current(), []);
 
+  // ref: the toggle stays the same function, so rows don't all re-render
+  const favoriteCardsRef = useRef(favoriteCards);
+  favoriteCardsRef.current = favoriteCards;
+  const favoriteIdSet = useMemo(() => new Set(favoriteCards), [favoriteCards]);
   const handleToggleFavoriteCard = useCallback(async (cardId) => {
     if (!userId) return;
-    const wasFavorite = favoriteCards.includes(cardId);
+    const wasFavorite = favoriteCardsRef.current.includes(cardId);
     setFavoriteCards(prev => wasFavorite ? prev.filter(id => id !== cardId) : [...prev, cardId]);
     try {
       wasFavorite ? await removeFavoriteCard(userId, cardId) : await addFavoriteCard(userId, cardId);
-    } catch (e) {
+    } catch {
       setFavoriteCards(prev => wasFavorite ? [...prev, cardId] : prev.filter(id => id !== cardId));
     }
-  }, [userId, favoriteCards]);
+  }, [userId]);
 
-  const handleEditSelectedCard = () => {
-    if (!selectedCard) return;
-    setMoreMenuVisible(false);
-    setEditCardMode(true);
-  };
+  // Read-aloud of the question: one state for the whole list.
+  const { speakingKey, speak: speakText, stop: stopSpeaking } = useSpeakText(deck?.id ?? null);
+  const handleSpeakCard = useCallback((card) => {
+    speakText(`list_${card.id}`, card.question, 'front');
+  }, [speakText]);
+  useFocusEffect(useCallback(() => () => stopSpeaking(), [stopSpeaking]));
 
-  const handleDeleteSelectedCard = async () => {
-    if (!selectedCard) return;
-    try {
-      await deleteCard(selectedCard.id);
-      setSelectedCard(null);
-      setEditCardMode(false);
-      await fetchChapterCards();
-    } catch (e) {
-      showError(t('cardDetail.deleteError', 'Kart silinirken bir hata oluştu.'));
-    }
-  };
+  // --- Detail sheet ---
+  const openDetail = useCallback((card) => {
+    fetchAndSetCardDetailRef.current(card);
+    setDetailVisible(true);
+  }, []);
 
-  const openCardMenu = () => {
-    if (!selectedCard) return;
-    if (moreMenuRef.current && moreMenuRef.current.measureInWindow) {
-      moreMenuRef.current.measureInWindow((x, y, width, height) => {
-        setMoreMenuPos({ x, y, width, height });
-        setMoreMenuVisible(true);
-      });
-    } else {
-      setMoreMenuVisible(true);
-    }
-  };
+  const handleSheetEdit = useCallback((card) => {
+    navigation.navigate('EditCard', { card, deck, returnKey: route.key });
+  }, [deck, navigation, route.key]);
+
+  const handleSheetDelete = useCallback((card) => {
+    Alert.alert(
+      t('cardDetail.warningTitle', 'Uyarı'),
+      t('cardDetail.deleteConfirm', 'Kartı silmek istediğinize emin misiniz?'),
+      [
+        { text: t('common.cancel', 'İptal'), style: 'cancel' },
+        {
+          text: t('common.delete', 'Sil'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteCard(card.id);
+            } catch {
+              showError(t('cardDetail.deleteError', 'Kart silinirken bir hata oluştu.'));
+              return;
+            }
+            // The row leaves the list in place (no reload back to the first
+            // page); only the counts are fetched again.
+            setDetailVisible(false);
+            setCards((prev) => prev.filter((c) => c.id !== card.id));
+            if (!userId || !deck?.id) return;
+            try {
+              const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
+              setProgressMap(progress);
+              setChapterStats(progress.get(chapter?.id || 'unassigned') || { total: 0, learning: 0, learned: 0, new: 0 });
+            } catch {
+              // the old counts stay until the next refresh
+            }
+          },
+        },
+      ]
+    );
+  }, [chapter?.id, deck?.id, showError, t, userId]);
+
+  // Back from the edit page with the saved card.
+  const editedCard = route.params?.editedCard;
+  useEffect(() => {
+    if (!editedCard) return;
+    navigation.setParams({ editedCard: undefined });
+    cardDetailsRef.current.set(editedCard.id, editedCard);
+    setCards((prev) => prev.map((c) => (c.id === editedCard.id ? { ...c, ...editedCard } : c)));
+    setSelectedCard((prev) => ({ ...(prev || {}), ...editedCard, isFullDataLoaded: true }));
+    setDetailVisible(true);
+  }, [editedCard, navigation]);
+
+  // Full card details (image, example, note) fetched for the detail view, by
+  // id. Kept out of `cards` on purpose: writing them into the list re-rendered
+  // the whole screen on every card change while swiping the detail carousel.
+  const cardDetailsRef = useRef(new Map());
 
   const fetchAndSetCardDetail = useCallback(async (card) => {
     if (!card) {
@@ -541,19 +462,23 @@ export default function ChapterCardsScreen({ route, navigation }) {
     }
     const cardId = card.id;
     latestDetailFetchRef.current = cardId;
+    const cached = cardDetailsRef.current.get(cardId);
+    if (cached) {
+      setSelectedCard({ ...card, ...cached, isFullDataLoaded: true });
+      return;
+    }
+    // Show the light data (question / answer) right away, details when loaded.
     setSelectedCard(card);
-
-    if (!card.isFullDataLoaded) {
-      try {
-        const detail = await getCardDetail(cardId);
-        if (latestDetailFetchRef.current === cardId && detail) {
-          const updatedCard = { ...card, ...detail, isFullDataLoaded: true };
-          setSelectedCard(prev => prev?.id === cardId ? updatedCard : prev);
-          setCards(prevCards => prevCards.map(c => c.id === cardId ? updatedCard : c));
-        }
-      } catch (e) {
-        // keep lightweight data
+    if (card.isFullDataLoaded) return;
+    try {
+      const detail = await getCardDetail(cardId);
+      if (!detail) return;
+      cardDetailsRef.current.set(cardId, detail);
+      if (latestDetailFetchRef.current === cardId) {
+        setSelectedCard((prev) => (prev?.id === cardId ? { ...prev, ...detail, isFullDataLoaded: true } : prev));
       }
+    } catch {
+      // keep lightweight data
     }
   }, []);
 
@@ -565,11 +490,12 @@ export default function ChapterCardsScreen({ route, navigation }) {
     }
     setDistLoading(true);
     try {
-      await distributeUnassignedEvenly(deck.id, chapters.map(c => c.id), currentUserId);
+      await distributeUnassignedEvenly(deck.id, chapters.map(c => c.id), userId);
       showSuccess(t('chapters.distributed', 'Atanmamış kartlar bölümlere dağıtıldı.'));
       await fetchChapterCards();
     } catch (e) {
-      showError(e.message || t('chapters.distributeError', 'Dağıtım yapılamadı.'));
+      console.error('Distribute error:', e?.message || e);
+      showError(t('chapters.distributeError', 'Dağıtım yapılamadı.'));
     } finally {
       setDistLoading(false);
     }
@@ -628,15 +554,13 @@ export default function ChapterCardsScreen({ route, navigation }) {
         cardIds,
         targetChapterId,
         deck.id,
-        currentUserId
+        userId
       );
 
       showSuccess(
-        t(
-          'chapterCards.cardsMoved',
-          '{{count}} kart bölüme taşındı.',
-          { count: cardIds.length }
-        )
+        targetChapterId
+          ? t('chapterCards.cardsMoved', '{{count}} kart bölüme taşındı.', { count: cardIds.length })
+          : t('chapterCards.cardsMovedUnassigned', '{{count}} kart atanmamış kartlara taşındı.', { count: cardIds.length })
       );
 
       // Başarılı taşıma sonrası temizle
@@ -648,360 +572,254 @@ export default function ChapterCardsScreen({ route, navigation }) {
 
       await fetchChapterCards();
     } catch (e) {
-      showError(
-        e.message ||
-        t(
-          'chapterCards.moveError',
-          'Kartlar taşınamadı.'
-        )
-      );
+      console.error('Move cards error:', e?.message || e);
+      showError(t('chapterCards.moveError', 'Kartlar taşınamadı.'));
     } finally {
       setMoveLoading(false);
     }
   };
 
-  const CARD_ITEM_HEIGHT = verticalScale(110) + verticalScale(12);
-  const getItemLayout = useCallback((data, index) => ({
-    length: CARD_ITEM_HEIGHT,
-    offset: CARD_ITEM_HEIGHT * index,
-    index,
-  }), [CARD_ITEM_HEIGHT]);
 
-  const handleCardPress = useCallback((card) => {
-    fetchAndSetCardDetail(card);
-  }, [fetchAndSetCardDetail]);
+  const fetchAndSetCardDetailRef = useRef(fetchAndSetCardDetail);
+  fetchAndSetCardDetailRef.current = fetchAndSetCardDetail;
+  const handleCardPress = openDetail;
 
   const renderCardItem = useCallback(({ item: card }) => {
     return (
       <MemoizedCardItem
         card={card}
         status={cardStatusMap.get(card.id) || 'new'}
+        isFavorite={favoriteIdSet.has(card.id)}
+        isSpeaking={speakingKey === `list_${card.id}`}
         isSelected={selectedCards.has(card.id)}
         editMode={editMode}
-        colors={colors}
         onToggle={handleToggleCardSelection}
         onPress={handleCardPress}
+        onToggleFavorite={handleToggleFavoriteCard}
+        onSpeak={isSpeechAvailable ? handleSpeakCard : undefined}
       />
     );
-  }, [cardStatusMap, selectedCards, editMode, colors, handleToggleCardSelection, handleCardPress]);
+  }, [cardStatusMap, favoriteIdSet, speakingKey, selectedCards, editMode, handleToggleCardSelection, handleCardPress, handleToggleFavoriteCard, handleSpeakCard]);
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <LottieView source={require('../../assets/flexloader.json')} speed={1.1} autoPlay loop style={{ width: scale(160, 0.3), height: scale(160, 0.3) }} />
-        <LottieView source={require('../../assets/loaders.json')} speed={1.1} autoPlay loop style={{ width: scale(100, 0.3), height: scale(100, 0.3), marginTop: verticalScale(-65) }} />
-      </View>
+  const handleConfirmDistribute = () => {
+    if (!chapters?.length) {
+      showError(t('chapters.needChapters', 'Dağıtım için en az bir bölüm oluşturmalısın.'));
+      return;
+    }
+    Alert.alert(
+      t('chapters.distributeTitle', 'Bölümlere dağıt'),
+      t('chapters.distributeConfirm', { count: chapters.length, defaultValue: 'Atanmamış kartlar {{count}} bölüme eşit olarak dağıtılacak. Devam edilsin mi?' }),
+      [
+        { text: t('common.cancel', 'İptal'), style: 'cancel' },
+        { text: t('chapters.distributeAction', 'Dağıt'), onPress: handleDistribute },
+      ],
+      { cancelable: true }
     );
-  }
+  };
 
-  // Kart detay görünümü gösteriliyorsa
-  if (selectedCard) {
-    return (
-      <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-        {editCardMode ? (
-          <AddEditCardInlineForm
-            card={selectedCard}
-            deck={deck}
-            onSave={async (updatedCard) => {
-              setCards(cards.map(c => c.id === updatedCard.id ? updatedCard : c));
-              setSelectedCard(updatedCard);
-              setEditCardMode(false);
-              await fetchChapterCards();
-            }}
-            onCancel={() => {
-              setEditCardMode(false);
-            }}
-          />
-        ) : (
-          <>
-            <CardDetailView
-              card={selectedCard}
-              cards={cards}
-              onSelectCard={card => {
-                fetchAndSetCardDetail(card);
-                setEditCardMode(false);
-              }}
-              showCreatedAt={true}
-              isDeckOwner={isOwner}
-            />
-            <Modal
-              visible={moreMenuVisible}
-              transparent
-              animationType="fade"
-              onRequestClose={() => setMoreMenuVisible(false)}
-            >
-              <TouchableOpacity
-                style={{ flex: 1 }}
-                activeOpacity={1}
-                onPress={() => setMoreMenuVisible(false)}
-              >
-                <View
-                  style={{
-                    position: 'absolute',
-                    right: scale(20),
-                    top: Platform.OS === 'android' ? moreMenuPos.y + moreMenuPos.height + verticalScale(4) : moreMenuPos.y + moreMenuPos.height + verticalScale(8),
-                    minWidth: scale(160),
-                    backgroundColor: colors.cardBackground,
-                    borderRadius: moderateScale(14),
-                    paddingVertical: verticalScale(8),
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: verticalScale(2) },
-                    shadowOpacity: 0.15,
-                    shadowRadius: moderateScale(8),
-                    elevation: 8,
-                    borderWidth: moderateScale(1),
-                    borderColor: colors.cardBorder,
-                  }}
-                >
-                  <TouchableOpacity
-                    onPress={handleEditSelectedCard}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      paddingVertical: verticalScale(12),
-                      paddingHorizontal: scale(16),
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Iconify icon="lucide:edit" size={moderateScale(20)} color={colors.text} style={{ marginRight: scale(12) }} />
-                    <Text style={[typography.styles.body, { color: colors.text, fontSize: moderateScale(16) }]}>
-                      {t('cardDetail.edit', 'Kartı Düzenle')}
-                    </Text>
-                  </TouchableOpacity>
-                  <View style={{ height: moderateScale(1), backgroundColor: colors.border, marginVertical: verticalScale(4) }} />
-                  <TouchableOpacity
-                    onPress={handleDeleteSelectedCard}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      paddingVertical: verticalScale(12),
-                      paddingHorizontal: scale(16),
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Iconify icon="mdi:garbage" size={moderateScale(20)} color="#E74C3C" style={{ marginRight: scale(12) }} />
-                    <Text style={[typography.styles.body, { color: '#E74C3C', fontSize: moderateScale(16) }]}>
-                      {t('cardDetail.delete', 'Kartı Sil')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </TouchableOpacity>
-            </Modal>
-          </>
-        )}
-      </SafeAreaView>
-    );
-  }
-
-  // Header yüksekliği: status bar + header (yaklaşık 44-56px) + safe area top + ekstra boşluk
-  const headerHeight = Platform.OS === 'ios' ? insets.top + 44 : 56;
-  const chapterIcon = chapter?.id ? 'streamline-freehand:plugin-jigsaw-puzzle' : 'mage:inbox-star';
+  const isUnassigned = !chapter?.id;
   const chapterName = chapter?.name || t('chapterCards.noChapter', 'Atanmamış Kartlar');
+  const chapterNumber = chapter?.id ? (chapters.find((c) => c.id === chapter.id)?.ordinal ?? null) : null;
+  const pct = chapterStats.total > 0 ? Math.round((chapterStats.learned / chapterStats.total) * 100) : 0;
+  const allSelected = filteredCards.length > 0 && selectedCards.size === filteredCards.length;
+  const showDistribute = isUnassigned && !editMode && isOwnerUser && cards.length > 0;
+  const bottomBarSpace = editMode || showDistribute ? 76 : 0;
+
+  // Floats over the list (see the collapse values above); only the search
+  // row and the filter take touches.
+  const heroHeader = (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[styles.heroContainer, { transform: [{ translateY: heroTranslateY }] }]}
+      onLayout={handleHeroLayout}
+    >
+      <LinearGradient
+        pointerEvents="box-none"
+        colors={heroGradientColors}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+        style={[styles.heroGradient, { paddingTop: heroTopSpace }]}
+      >
+        {/* Watermark: the chapter (or unassigned) icon, in the top-right corner */}
+        <Animated.View pointerEvents="none" style={[styles.heroWatermark, { top: headerHeight - 36, opacity: heroContentOpacity }]}>
+          <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={170} color="rgba(255,255,255,0.09)" />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={{ opacity: heroContentOpacity }}>
+          <View style={styles.heroTitleRow}>
+            <View style={styles.heroSquare}>
+              {chapterNumber != null ? (
+                <Text style={styles.heroSquareText}>{chapterNumber}</Text>
+              ) : (
+                <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={20} color="#fff" />
+              )}
+            </View>
+            <View style={styles.heroTitleText}>
+              <Text style={styles.heroTitle} numberOfLines={1}>{chapterName}</Text>
+              {deck?.name ? <Text style={styles.heroSubtitle} numberOfLines={1}>{deck.name}</Text> : null}
+            </View>
+          </View>
+
+          {/* Same bar + numbers as DeckDetail, on the hero */}
+          <View style={styles.heroProgressRow}>
+            <Text style={styles.heroPercent}>{t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' })}</Text>
+            <Text style={styles.heroPercentLabel}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
+          </View>
+          <View style={styles.heroTrack}>
+            {chapterStats.total > 0
+              ? ['learned', 'learning', 'new'].filter((k) => chapterStats[k] > 0).map((k) => (
+                <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroSegment, { flex: chapterStats[k] }]} />
+              ))
+              : null}
+          </View>
+          <View style={styles.heroStats}>
+            {[
+              // Label icons = the status icons on the card rows below, in the bar's colours.
+              { key: 'total', label: t('deckDetail.cards', 'Kart'), icon: ICONS.stack, color: 'rgba(255,255,255,0.9)' },
+              { key: 'learned', label: t('deckDetail.learned', 'Öğrenildi'), icon: ICONS.learned, color: STATUS_COLORS.learned },
+              { key: 'learning', label: t('deckDetail.learning', 'Öğreniliyor'), icon: ICONS.fire, color: STATUS_COLORS.learning },
+              { key: 'new', label: t('deckDetail.new', 'Yeni'), icon: ICONS.statusNew, color: STATUS_COLORS.new },
+            ].map((s, i) => (
+              <View key={s.key} style={[styles.heroStat, i > 0 && styles.heroStatDivider]}>
+                <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{chapterStats[s.key] || 0}</Text>
+                <View style={styles.heroStatLabelRow}>
+                  <PhosphorIcon icon={s.icon} size={12} color={s.color} />
+                  <Text style={styles.heroStatLabel} numberOfLines={1}>{s.label}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Animated.View>
+
+        <View pointerEvents="box-none" style={styles.searchRow} onLayout={handleSearchRowLayout}>
+          <SearchBar
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t('chapterCards.searchPlaceholder', 'Kartlarda ara...')}
+            style={styles.searchBar}
+            variant="light"
+          />
+          <FilterIcon value={cardSort} onChange={setCardSort} variant="light" />
+        </View>
+      </LinearGradient>
+    </Animated.View>
+  );
+
+  // The list's props are kept stable, so the list (a pure component) skips
+  // the screen's renders that don't touch it (detail sheet, edit bar, move sheet).
+  const listData = loading ? NO_CARDS : filteredCards;
+  const contentContainerStyle = useMemo(() => ({
+    paddingHorizontal: LIST_SIDE_PADDING,
+    paddingTop: heroHeight + 16,
+    paddingBottom: listBottomInset + bottomBarSpace,
+    flexGrow: 1,
+  }), [bottomBarSpace, heroHeight, listBottomInset]);
+  const refreshControl = useMemo(() => (
+    // The hero starts under the status bar; keep the spinner below it.
+    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFFFFF" progressViewOffset={insets.top} />
+  ), [insets.top, onRefresh, refreshing]);
+  const hasSearch = search.trim().length > 0;
+  const listEmpty = useMemo(() => (loading ? (
+    <DelayedSpinner style={styles.listSpinner} />
+  ) : (
+    <ListEmptyState
+      icon={ICONS.stack}
+      style={styles.emptyState}
+      text={hasSearch
+        ? t('chapterCards.noResults', 'Aramana uyan kart yok.')
+        : t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
+    />
+  )), [hasSearch, loading, t]);
+  const listFooter = useMemo(() => (loadingMore ? (
+    <View style={styles.listFooterLoading}>
+      <ActivityIndicator size="small" color={colors.text} />
+    </View>
+  ) : null), [colors.text, loadingMore]);
 
   return (
     <View style={[styles.bgGradient, { backgroundColor: colors.background }]}>
-      {/* Fixed Header Section */}
-      <View style={styles.fixedHeaderContainer}>
-        <LinearGradient
-          colors={[colors.cardBackground, colors.cardBackground]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.fixedHeaderGradient, { paddingTop: headerHeight + verticalScale(32) }]}
-        >
-          <View style={styles.headerContent}>
-            {/* Icon and Title Section */}
-            <View style={styles.heroContent}>
-              <View style={styles.heroIconContainer}>
-                <View style={[styles.iconCircle, { backgroundColor: colors.buttonColor + '20' }]}>
-                  <Iconify icon={chapterIcon} size={moderateScale(28)} color={colors.buttonColor} />
-                </View>
-              </View>
-              <View style={styles.heroTextContainer}>
-                <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={1}>
-                  {chapterName}
-                </Text>
-              </View>
+      {/* Behind the list: stretches the hero's top row when pulling to refresh. */}
+      <HeroPullBackdrop
+        scrollY={scrollY}
+        heroSize={heroSize}
+        colors={heroGradientColors}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+      />
+
+      <Animated.FlatList
+        data={listData}
+        renderItem={renderCardItem}
+        keyExtractor={cardKeyExtractor}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={Keyboard.dismiss}
+        contentContainerStyle={contentContainerStyle}
+        refreshControl={refreshControl}
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.5}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
+        removeClippedSubviews={true}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={11}
+      />
+
+      {heroHeader}
+
+      {/* Edit mode: select all · n selected · Taşı, near the thumb */}
+      {editMode ? (
+        <View style={[styles.editBar, { backgroundColor: colors.cardBackground, bottom: insets.bottom + 16 }]}>
+          <TouchableOpacity onPress={handleSelectAll} style={styles.editSelectAll} activeOpacity={0.7}>
+            <View
+              style={[
+                styles.selectAllBox,
+                { borderColor: colors.buttonColor, backgroundColor: allSelected ? colors.buttonColor : 'transparent' },
+              ]}
+            >
+              {allSelected ? <PhosphorIcon icon={ICONS.check} size={13} color="#FFFFFF" /> : null}
             </View>
-
-            {/* İstatistikler Kartı */}
-            <View style={styles.statsCard}>
-
-              {/* Total */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <Iconify icon="ri:stack-fill" size={moderateScale(18)} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.total}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* New */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <Iconify icon="basil:eye-closed-outline" size={moderateScale(22)} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.new}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Learning */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <Iconify icon="mdi:fire" size={moderateScale(20)} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.learning}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Learned */}
-              <View style={styles.statItem}>
-                <View style={styles.iconBox}>
-                  <Iconify icon="dashicons:welcome-learn-more" size={moderateScale(18)} color={colors.buttonColor} />
-                </View>
-                <Text style={[styles.statText, { color: colors.text }]}>
-                  {chapterStats.learned}
-                </Text>
-              </View>
-
-            </View>
-
-            {/* Search Row */}
-            <View style={styles.searchRow}>
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder={t('chapterCards.searchPlaceholder', 'Kartlarda ara...')}
-                style={styles.searchBar}
-              />
-            </View>
-
-            {/* Edit mode'da seçim butonları */}
-            <Reanimated.View style={[styles.editModeBar, animatedBarStyle]}>
-              {/* İçeriğin ezilmemesi için sabit bir kapsayıcı (container) */}
-              <View style={styles.editModeContent}>
-
-                {/* Sol Kısım: Tümünü Seç */}
-                <TouchableOpacity
-                  onPress={handleSelectAll}
-                  style={styles.actionPillButton}
-                  activeOpacity={0.7}
-                >
-                  <Iconify
-                    icon={selectedCards.size === filteredCards.length ? "material-symbols:all-out-rounded" : "material-symbols:all-out-outline-rounded"}
-                    size={moderateScale(18)}
-                    color={colors.text}
-                  />
-                  <Text style={[styles.actionPillText, { color: colors.text }]}>
-                    {selectedCards.size === filteredCards.length
-                      ? t('chapterCards.deselectAll', 'Tümünü Kaldır')
-                      : t('chapterCards.selectAll', 'Tümünü Seç')}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Orta Kısım: Seçili Sayısı */}
-                <View style={styles.badgeContainer}>
-                  <Text style={[styles.badgeText, { color: colors.text }]}>
-                    {selectedCards.size} {t('chapterCards.selected', 'seçili')}
-                  </Text>
-                </View>
-
-                {/* Sağ Kısım: Taşı Butonu */}
-                <Reanimated.View style={moveButtonAnimatedStyle}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      triggerHaptic('light');
-                      requestAnimationFrame(() => {
-                        setShowChapterModal(true);
-                      });
-                    }}
-                    style={[styles.actionPillButton, styles.moveButtonVariant]}
-                    activeOpacity={0.7}
-                    disabled={selectedCards.size === 0}
-                  >
-                    <Text style={[styles.moveButtonText, { color: colors.buttonColor }]}>
-                      {t('chapterCards.move', 'Taşı')}
-                    </Text>
-                    <Iconify
-                      icon="ion:chevron-forward"
-                      size={moderateScale(16)}
-                      color={colors.buttonColor}
-                      style={{ marginLeft: scale(4) }}
-                    />
-                  </TouchableOpacity>
-                </Reanimated.View>
-
-              </View>
-            </Reanimated.View>
-          </View>
-        </LinearGradient>
-      </View>
-
-      {/* List Content */}
-      <View style={[styles.listContainer, { backgroundColor: colors.background }]}>
-        {cards.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Image
-              source={require('../../assets/cardbg.webp')}
-              style={{ width: scale(500), height: scale(500), opacity: 0.2 }}
-              resizeMode="contain"
-            />
-            <Text style={[typography.styles.body, { color: colors.text, opacity: 0.6, textAlign: 'center', fontSize: moderateScale(16), marginTop: verticalScale(-150) }]}>
-              {t('chapterCards.noCardsDesc', 'Bu bölümde henüz kart oluşturulmamış.')}
+            <Text style={[styles.editSelectAllText, { color: colors.text }]} numberOfLines={1}>
+              {allSelected ? t('chapterCards.deselectAll', 'Tümünü Kaldır') : t('chapterCards.selectAll', 'Tümünü Seç')}
             </Text>
-          </View>
-        ) : (
-          <View style={{ paddingHorizontal: scale(18) }}>
-            <FlatList
-              data={filteredCards}
-              renderItem={renderCardItem}
-              keyExtractor={(item) => item.id.toString()}
-              getItemLayout={getItemLayout}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={[styles.cardsList, { paddingBottom: verticalScale(100), paddingTop: verticalScale(20) }]}
-              refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-              }
-              onEndReached={loadMoreChapterCards}
-              onEndReachedThreshold={0.5}
-              ListFooterComponent={loadingMore ? (
-                <View style={{ paddingVertical: verticalScale(16), alignItems: 'center' }}>
-                  <ActivityIndicator size="small" color={colors.text} />
-                </View>
-              ) : null}
-              removeClippedSubviews={true}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={11}
-            />
-          </View>
-        )}
-      </View>
+          </TouchableOpacity>
+          <Text style={[styles.editCount, { color: colors.muted }]} numberOfLines={1}>
+            {selectedCards.size} {t('chapterCards.selected', 'seçili')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              triggerHaptic('light');
+              requestAnimationFrame(() => setShowChapterModal(true));
+            }}
+            disabled={selectedCards.size === 0 || moveLoading}
+            activeOpacity={0.8}
+            style={[styles.editMove, selectedCards.size === 0 && { opacity: 0.4 }]}
+          >
+            <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editMoveGradient}>
+              {moveLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+              <Text style={styles.editMoveText}>{t('chapterCards.move', 'Taşı')}</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
-      {/* Floating Action Button - Atanmamış kartlar için dağıtım butonu */}
-      {!chapter?.id && !editMode && currentUserId && deck?.user_id === currentUserId && !deck?.is_shared && (
+      {/* Unassigned cards: spread over the chapters (asks first) */}
+      {showDistribute ? (
         <AnimatedPressable
-          style={[styles.fab, shuffleAnimatedStyle, { bottom: insets.bottom + verticalScale(24) }]} // Dönüş ve küçülme stilini verdik
-          disabled={distLoading} // Yüklenirken tıklamayı kapat
+          style={[styles.fab, shuffleAnimatedStyle, { bottom: insets.bottom + 24 }]}
+          disabled={distLoading}
+          accessibilityRole="button"
+          accessibilityLabel={t('chapters.distributeTitle', 'Bölümlere dağıt')}
           onPressIn={() => {
-            if (!distLoading) shufflePressed.value = 1; // Yüklenmiyorsa animasyonu başlat
+            if (!distLoading) shufflePressed.value = 1;
           }}
           onPressOut={() => {
-            shufflePressed.value = 0; // Parmağı çekince eski haline döndür
+            shufflePressed.value = 0;
           }}
           onPress={() => {
             triggerHaptic('light');
-            requestAnimationFrame(() => {
-              handleDistribute();
-            });
+            requestAnimationFrame(handleConfirmDistribute);
           }}
         >
           <LinearGradient
@@ -1012,27 +830,39 @@ export default function ChapterCardsScreen({ route, navigation }) {
             end={{ x: 1, y: 0 }}
           >
             {distLoading ? (
-              <ActivityIndicator size="large" color="#FFFFFF" />
+              <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Iconify icon="fluent:arrow-shuffle-24-filled" size={moderateScale(28)} color="#FFFFFF" />
+              <PhosphorIcon icon={ICONS.shuffle} size={20} color="#FFFFFF" />
             )}
+            <Text style={styles.fabLabel} numberOfLines={1}>{t('chapters.distributeTitle', 'Bölümlere dağıt')}</Text>
           </LinearGradient>
         </AnimatedPressable>
-      )}
+      ) : null}
 
-      {/* Bölüm Seçim Modal */}
       <ChapterSelector
         isVisible={showChapterModal}
         onClose={() => {
-          // Modal kapanırken seçimi SAKIN temizleme.
-          // Seçim sadece taşıma başarıyla bittikten sonra temizlenecek.
+          // Keep the selection: it is cleared only after a successful move.
           setShowChapterModal(false);
         }}
         chapters={chapters}
+        currentChapterId={chapter?.id ?? null}
         progressMap={progressMap}
         onSelectChapter={(chapterId) => {
           handleMoveToChapter(chapterId);
         }}
+      />
+
+      <CardDetailSheet
+        card={selectedCard}
+        deck={deck}
+        visible={detailVisible}
+        onDismiss={() => setDetailVisible(false)}
+        isFavorite={Boolean(selectedCard && favoriteCards.includes(selectedCard.id))}
+        onToggleFavorite={(card) => handleToggleFavoriteCard(card.id)}
+        onEdit={isOwnerUser ? handleSheetEdit : undefined}
+        onDelete={isOwnerUser ? handleSheetDelete : undefined}
+        showCreatedAt={isOwnerUser}
       />
     </View>
   );
@@ -1042,260 +872,243 @@ const styles = StyleSheet.create({
   bgGradient: {
     flex: 1,
   },
-  container: {
+  listSpinner: {
     flex: 1,
+    minHeight: 200,
   },
-  loadingContainer: {
+  emptyState: {
     flex: 1,
+    minHeight: 240,
     justifyContent: 'center',
     alignItems: 'center',
-    minHeight: verticalScale(200),
-    flexDirection: 'column',
-    marginTop: verticalScale(-120),
+    paddingHorizontal: 24,
   },
-  header: {
+  cardRow: {
+    marginBottom: 10,
+  },
+  listFooterLoading: {
+    paddingVertical: 16,
     alignItems: 'center',
-    paddingHorizontal: scale(18),
-    paddingVertical: verticalScale(16),
   },
-  headerTitle: {
-    textAlign: 'center',
+
+  // Hero (floats over the list, collapses to the pinned search row)
+  heroContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
   },
-  fixedHeaderContainer: {
-    zIndex: 1,
+  heroGradient: {
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  fixedHeaderGradient: {
-    paddingBottom: verticalScale(12),
-    paddingHorizontal: 0,
+  // About half past the right edge, like DeckDetail's category watermark.
+  heroWatermark: {
+    position: 'absolute',
+    right: -80,
   },
-  headerContent: {
-    paddingHorizontal: scale(12),
-    paddingTop: verticalScale(20),
-    paddingBottom: verticalScale(20),
-  },
-  heroContent: {
+  heroTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: verticalScale(20),
+    gap: 12,
+    marginTop: 8,
   },
-  heroIconContainer: {
-    marginRight: scale(12),
-  },
-  iconCircle: {
-    width: scale(64),
-    height: scale(64),
-    borderRadius: moderateScale(32),
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: moderateScale(2),
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  heroTextContainer: {
+  heroSquare: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroSquareText: {
+    color: '#fff',
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+  },
+  heroTitleText: {
+    flex: 1,
   },
   heroTitle: {
-    ...typography.styles.h2,
-    fontSize: moderateScale(28),
-    fontWeight: '900',
-    marginBottom: verticalScale(6),
-    letterSpacing: -0.5,
+    ...typography.styles.title2,
+    color: '#fff',
+    fontFamily: fonts.bold,
   },
   heroSubtitle: {
-    ...typography.styles.caption,
-    fontSize: moderateScale(15),
-    fontWeight: '500',
-    lineHeight: verticalScale(20),
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+    marginTop: 2,
   },
-  statsCard: {
+  heroProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  heroPercent: {
+    color: '#fff',
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+  },
+  heroPercentLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+  },
+  heroTrack: {
+    flexDirection: 'row',
+    height: 10,
+    borderRadius: 5,
+    gap: 3,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  heroSegment: {
+    borderRadius: 5,
+  },
+  heroStats: {
+    flexDirection: 'row',
+    marginTop: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    backgroundColor: 'rgba(0,0,0,0.14)',
+  },
+  heroStat: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  heroStatDivider: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: 'rgba(255,255,255,0.3)',
+  },
+  heroStatValue: {
+    color: '#fff',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+  },
+  heroStatLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(150, 150, 150, 0.08)', // Hem dark hem light modda çalışan çok şık, zarif bir arka plan
-    borderRadius: moderateScale(16),
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(8),
-    marginBottom: verticalScale(4),
+    gap: 4,
+    marginTop: 1,
   },
-  statItem: {
-    flex: 1, // Tüm öğelerin genişliğini kusursuz bir şekilde eşitler
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBox: {
-    width: moderateScale(32),
-    height: moderateScale(32),
-    borderRadius: moderateScale(10), // Hafif kavisli kare (squircle) görünümü
-    backgroundColor: 'rgba(150, 150, 150, 0.12)', // İkonun arkasındaki premium vurgu
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(6),
-  },
-  statText: {
-    fontSize: moderateScale(15),
-    fontWeight: '700', // Sayıların daha okunaklı ve vurgulu olması için kalınlık artırıldı
-    letterSpacing: 0.5,
-  },
-  divider: {
-    width: StyleSheet.hairlineWidth, // Cihazın çizebileceği en ince çizgiyi çizer (Çok profesyonel durur)
-    height: '60%',
-    backgroundColor: 'rgba(150, 150, 150, 0.3)',
+  heroStatLabel: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(12),
-    marginTop: verticalScale(8),
+    gap: 12,
+    marginTop: 16,
   },
   searchBar: {
     flex: 1,
   },
-  listContainer: {
-    flex: 1,
-    marginTop: verticalScale(-20),
-    zIndex: 2,
-    borderTopLeftRadius: moderateScale(28),
-    borderTopRightRadius: moderateScale(28),
-    overflow: 'hidden',
+  headerTitle: {
+    color: '#fff',
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.bodyLarge,
   },
-  cardsList: {
-    paddingBottom: verticalScale(20),
-  },
-  cardItem: {
-    width: '100%',
-    minHeight: verticalScale(110),
-    borderRadius: moderateScale(30),
-    marginBottom: verticalScale(12),
-    padding: 0,
-    borderWidth: moderateScale(1),
-    overflow: 'hidden',
-  },
-  cardContent: {
+
+  // Edit bar (bottom)
+  editBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
     flexDirection: 'row',
-    width: '100%',
-    minHeight: verticalScale(110),
-    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 60,
+    paddingLeft: 14,
+    paddingRight: 8,
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
+    zIndex: 3,
   },
-  leftSection: {
-    flex: 3,
-    padding: moderateScale(20),
-    justifyContent: 'center',
-    borderRightWidth: moderateScale(5),
-    minHeight: verticalScale(110),
+  editSelectAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
   },
-  rightSection: {
-    width: '25%',
+  selectAllBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: verticalScale(20),
-    minHeight: verticalScale(110),
   },
-  question: {
-    fontWeight: '600',
-    fontSize: moderateScale(17),
-    marginBottom: verticalScale(8),
-    letterSpacing: 0.3,
-    marginTop: verticalScale(4),
+  editSelectAllText: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    flexShrink: 1,
   },
-  divider: {
-    height: verticalScale(2),
-    alignSelf: 'stretch',
-    marginVertical: verticalScale(8),
-    borderRadius: moderateScale(2),
-  },
-  answer: {
-    fontSize: moderateScale(15),
-    marginTop: verticalScale(4),
-    fontWeight: '400',
-    letterSpacing: 0.2,
-  },
-  iconBtn: {
-    padding: moderateScale(8),
-    borderRadius: moderateScale(12),
-    marginBottom: verticalScale(4),
-  },
-  emptyState: {
+  editCount: {
     flex: 1,
-    justifyContent: 'center',
+    textAlign: 'center',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
+  },
+  editMove: {
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  editMoveGradient: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: verticalScale(-250),
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 20,
   },
-  loadingText: {
-    fontSize: moderateScale(16),
+  editMoveText: {
+    color: '#fff',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
   },
+
+  // "Bölümlere dağıt" pill, like DeckDetail's "Kart Ekle"
   fab: {
     position: 'absolute',
-    right: scale(20),
-    bottom: verticalScale(24),
-    width: scale(70),
-    height: scale(70),
-    borderRadius: moderateScale(35),
+    right: 20,
+    borderRadius: 28,
     overflow: 'hidden',
-    zIndex: 1000,
+    backgroundColor: '#F98A21',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+    zIndex: 3,
   },
   fabGradient: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: moderateScale(35),
-  },
-  checkboxContainer: {
-    padding: moderateScale(15),
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: scale(24),
-    height: scale(24),
-    borderRadius: moderateScale(6),
-    borderWidth: moderateScale(2),
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  editModeBar: {
-    width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.15)', // Şık bir yarı saydam arka plan (Glassmorphism etkisi)
-    borderRadius: moderateScale(16),
-  },
-  editModeContent: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: scale(12),
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
   },
-  actionPillButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: verticalScale(6),
-    paddingHorizontal: scale(10),
-    borderRadius: moderateScale(20), // Tam yuvarlak (hap) görünüm
-    backgroundColor: 'rgba(255, 255, 255, 0.2)', // Butonlar için hafif bir vurgu
+  fabLabel: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+    color: '#FFFFFF',
   },
-  actionPillText: {
-    fontSize: moderateScale(13),
-    fontWeight: '600',
-    marginLeft: scale(4),
-  },
-  moveButtonVariant: {
-    backgroundColor: '#fff', // Taşı butonu ana eylem olduğu için tam beyaz
-  },
-  moveButtonText: {
-    color: '#ffffff', // Projenin ana rengi (örneğin mavi/mor)
-    fontSize: moderateScale(13),
-    fontWeight: '700',
-  },
-  badgeContainer: {
-    paddingVertical: verticalScale(4),
-    paddingHorizontal: scale(8),
-  },
-  badgeText: {
-    fontSize: moderateScale(12),
-    fontWeight: '500',
-    opacity: 0.9,
-  }
 });

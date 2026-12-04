@@ -1,37 +1,86 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, Modal, Pressable, Image, Switch, Animated, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, useWindowDimensions } from 'react-native';
+import { Image } from '../../components/ui/AppImage';
+import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
-import { Alert } from 'react-native';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getDeckById, getDeckLanguages } from '../../services/DeckService';
-import { getAllCardsForDeck } from '../../services/CardService';
-import { getFavoriteDeckIds, getFavoriteCardIds } from '../../services/FavoriteService';
+import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats, withKnowiaAuthor } from '../../services/DeckService';
+import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Iconify } from 'react-native-iconify';
 import { useTranslation } from 'react-i18next';
-import CircularProgress from '../../components/ui/CircularProgress';
 import { useAuth } from '../../contexts/AuthContext';
 import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { deleteDeck, updateDeckShare, insertDeckStats } from '../../services/DeckService';
-import { getDeckProgressCounts } from '../../services/CardService';
-import { addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import { getDeckProgressCounts, peekDeckProgressCounts } from '../../services/CardService';
 import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ReportModal from '../../components/modals/ReportModal';
-import { scale, moderateScale, verticalScale, useWindowDimensions } from '../../lib/scaling';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { MenuView } from '@expo/ui/community/menu';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottomSheetModal, BottomSheetFlatList, BottomSheetBackdrop, TouchableOpacity as BSTouchableOpacity } from '@gorhom/bottom-sheet';
+import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
+import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
+import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
+
+// First-run guide of the deck page: one for the deck's owner, one for decks
+// made by others. Each is shown once (its own flag).
+// v2: the page was redesigned and got the games, so the guide shows once more.
+const DECK_TUTORIAL_KEYS = {
+  owner: 'knowia_seen_deck_tutorial_owner_v2',
+  visitor: 'knowia_seen_deck_tutorial_visitor_v2',
+};
+// Targets inside the scroll view: scrolled into view before they are framed.
+const DECK_TUTORIAL_SCROLL_TARGETS = new Set(['start', 'modes', 'cards', 'chapters']);
+const measureNodeInWindow = (node) => new Promise((resolve) => {
+  if (!node?.measureInWindow) { resolve(null); return; }
+  node.measureInWindow((x, y, width, height) => resolve(
+    [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { x, y, width, height } : null,
+  ));
+});
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Hero gradient direction (colours come from the deck's category).
+const HERO_GRADIENT_START = { x: 0, y: 0 };
+const HERO_GRADIENT_END = { x: 1, y: 1 };
+// Category watermark size in the hero.
+const HERO_ICON_SIZE = 240;
+// Hero bottom corners, same as Home's and the deck lists' heroes.
+const HERO_RADIUS = 36;
+const SIDE_PADDING = 16;
+// Study modes on this page. Picking one opens the chapter sheet; picking a
+// chapter starts it. Test and listen are practice only (no progress).
+const STUDY_MODES = { swipe: 'swipe', quiz: 'quiz', match: 'match' };
+// Both games need at least 4 cards (a question has 3 wrong answers from other cards).
+const GAME_MIN_CARDS = 4;
+// Status colours (learned / learning / new) are shared: theme/colors.js.
+const PROGRESS_COLORS = STATUS_COLORS;
+const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
 /** Çıkış animasyonunda opacity/transform sabitlenir; bileşen tipi değişmez (ScrollView remount flash'ı önlenir) */
 function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, opacityOnly = false }) {
   const isFocused = useIsFocused();
+  // Made once: new interpolations on every render would rebuild the native
+  // animation nodes each time the page re-renders (data loads, sheets).
+  const transform = useMemo(() => {
+    if (opacityOnly) return null;
+    const list = [];
+    if (scaleFrom != null) {
+      list.push({ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [scaleFrom, 1] }) });
+    }
+    if (translateYFrom) {
+      list.push({ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [translateYFrom, 0] }) });
+    }
+    return list.length > 0 ? list : null;
+  }, [anim, opacityOnly, scaleFrom, translateYFrom]);
 
   if (!isFocused) {
     return (
@@ -41,54 +90,48 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
     );
   }
 
-  const animatedStyle = { opacity: anim };
-  if (!opacityOnly) {
-    const transform = [];
-    if (scaleFrom != null) {
-      transform.push({
-        scale: anim.interpolate({ inputRange: [0, 1], outputRange: [scaleFrom, 1] }),
-      });
-    }
-    if (translateYFrom) {
-      transform.push({
-        translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [translateYFrom, 0] }),
-      });
-    }
-    if (transform.length > 0) {
-      animatedStyle.transform = transform;
-    }
-  }
+  const animatedStyle = transform ? { opacity: anim, transform } : { opacity: anim };
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }
 
 export default function DeckDetailScreen({ route, navigation }) {
 
   const insets = useSafeAreaInsets();
-  const [deck, setDeck] = useState(() => route.params?.deck);
+  // Also records the real header height for the next screens (swipe etc.).
+  const headerHeight = useStableHeaderHeight();
+  const listBottomInset = useListBottomInset();
+  // Official decks show Knowia as the author from the first frame.
+  const [deck, setDeck] = useState(() => withKnowiaAuthor(route.params?.deck));
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
   const isFocused = useIsFocused();
   // Favori durumunu route.params'dan al (eğer varsa), yoksa false
   const [isFavorite, setIsFavorite] = useState(deck?.is_favorite || false);
-  const [favLoading, setFavLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [progressLoading, setProgressLoading] = useState(true);
-  const [learnedCardsCount, setLearnedCardsCount] = useState(0);
-  const [deckStats, setDeckStats] = useState({ total: 0, learned: 0, learning: 0, new: 0 });
-  const [cards, setCards] = useState([]);
-  const [showAddCardHint, setShowAddCardHint] = useState(false);
-  const [search, setSearch] = useState('');
-  const [filteredCards, setFilteredCards] = useState([]);
-  const [favoriteCards, setFavoriteCards] = useState([]);
-  const [cardSort, setCardSort] = useState('original'); // 'original', 'az', 'fav'
-  const [originalCards, setOriginalCards] = useState([]);
-  const [moreMenuVisible, setMoreMenuVisible] = useState(false);
-  const [moreMenuPos, setMoreMenuPos] = useState({ x: 0, y: 0, width: 0, height: 0 });
-  const moreMenuRef = useRef(null);
-  const [creatorMenuVisible, setCreatorMenuVisible] = useState(false);
-  const [creatorMenuPos, setCreatorMenuPos] = useState({ x: 0, y: 0, width: 0, height: 0 });
-  const creatorChipRef = useRef(null);
+  // Last known totals (cache, no request) show on the first frame; without
+  // them the numbers show "–" until the server answers, never a false 0.
+  // Or the counts the list row already had ("Çalıştığım Desteler" rows carry
+  // learned + learning), handed over with the deck.
+  const [peekedStats] = useState(() => {
+    const cached = deck?.id ? peekDeckProgressCounts(userId, deck.id) : null;
+    if (cached) return cached;
+    const p = deck?.deckProgress;
+    if (p && p.learning != null) {
+      return { total: p.total, learned: p.learned, learning: p.learning, new: Math.max(p.total - p.learned - p.learning, 0) };
+    }
+    return null;
+  });
+  const [progressLoading, setProgressLoading] = useState(!peekedStats);
+  const [deckStats, setDeckStats] = useState(peekedStats || { total: deck?.card_count || 0, learned: 0, learning: 0, new: 0 });
+  const statText = (value) => (progressLoading ? '–' : value);
+  // Header kebab menu actions, read through a ref from the setOptions closure.
+  const moreMenuActionsRef = useRef({});
+  // The creator chip's size, so the native menu trigger laid over it matches.
+  const [creatorChipSize, setCreatorChipSize] = useState({ width: 0, height: 0 });
+  const onCreatorChipLayout = useCallback((e) => {
+    const { width, height } = e.nativeEvent.layout;
+    setCreatorChipSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }, []);
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [reportModalType, setReportModalType] = useState('user');
   const [reportModalTargetId, setReportModalTargetId] = useState(null);
@@ -125,27 +168,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   const [categoryInfo, setCategoryInfo] = useState(deck?.categories || null);
   const { t } = useTranslation();
   const { showSuccess, showError } = useSnackbarHelpers();
-  const nameScrollRef = useRef(null);
-  const toNameScrollRef = useRef(null);
-  const [nameHasOverflow, setNameHasOverflow] = useState(deck?.name?.length > 21);
-  const [toNameHasOverflow, setToNameHasOverflow] = useState(deck?.to_name?.length > 21);
-  const [nameContainerWidth, setNameContainerWidth] = useState(0);
-  const [nameContentWidth, setNameContentWidth] = useState(0);
-  const [toNameContainerWidth, setToNameContainerWidth] = useState(0);
-  const [toNameContentWidth, setToNameContentWidth] = useState(0);
-  const nameScrollHintDone = useRef(false);
-  const toNameScrollHintDone = useRef(false);
-  const nameLayoutDone = useRef(false);
-  const toNameLayoutDone = useRef(false);
   const [chapters, setChapters] = useState([]);
   const [chapterProgressMap, setChapterProgressMap] = useState(new Map());
   const [decksLanguages, setDecksLanguages] = useState([]);
-  // "Aksiyon" özel bölümü - tüm kartları gösterir
-  const ACTION_CHAPTER = { id: 'action', name: 'Aksiyon', ordinal: null };
+  // "Tüm kartlar": the whole deck, all chapters mixed
+  const ACTION_CHAPTER = { id: 'action', name: 'Tüm kartlar', ordinal: null };
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [chapterSheetVisible, setChapterSheetVisible] = useState(false);
-  const [chapterProgressLoading, setChapterProgressLoading] = useState(false);
-  const [chapterProgressLoadedCount, setChapterProgressLoadedCount] = useState(0);
   const chapterProgressLoadedRef = useRef(false);
   const chapterProgressJobRef = useRef(0);
   /** Aynı anda iki fetch (prefetch + sheet açılışı) çakışmasın */
@@ -153,34 +182,51 @@ export default function DeckDetailScreen({ route, navigation }) {
   /** onRefresh gibi üstte tanımlı callback'ler güncel fetchChapterProgress'e erişsin */
   const fetchChapterProgressRef = useRef(async () => { });
   const chapterSheetModalRef = useRef(null);
-  /** Başlat’a basıldığında bölüm yoksa sheet açılır; ilk seçimde doğrudan çalışmaya git */
-  const autoStartAfterChapterPickRef = useRef(false);
+  // Study mode the chapter sheet was opened for; picking a chapter starts it.
+  const [sheetMode, setSheetMode] = useState(STUDY_MODES.swipe);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
-  // 120+ karakter genelde 3 satırı aşar (tahmin)
-  const [descriptionNeedsExpand, setDescriptionNeedsExpand] = useState(deck?.description?.length > 120);
+  // Collapsed it shows one line; 40+ characters usually need more (guess until measured)
+  const [descriptionNeedsExpand, setDescriptionNeedsExpand] = useState(deck?.description?.length > 40);
   const descriptionLayoutDone = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const { height: screenHeight } = useWindowDimensions();
-  /** Az bölümde sheet kısa; çok bölümde en fazla ~%68 ekran (önceki sabit snap ile aynı tavan) */
-  const chapterSheetMaxContentHeight = useMemo(() => screenHeight * 0.68, [screenHeight]);
-  /** Çok az bölümde sheet çökük kalmasın; tavanı aşmasın */
-  const chapterSheetMinContentHeight = useMemo(
-    () =>
-      Math.min(
-        chapterSheetMaxContentHeight,
-        Math.max(screenHeight * 0.36, verticalScale(300))
-      ),
-    [chapterSheetMaxContentHeight, screenHeight]
-  );
-  const chapterSheetHeaderApprox = verticalScale(56);
-  const moreMenuScaleAnim = useRef(new Animated.Value(0)).current;
 
   // Animation values for entrance effects (Android: giriş animasyonu kapalı — çıkışta opacity flash riski)
   const entranceStart = Platform.OS === 'android' ? 1 : 0;
   const heroAnim = useRef(new Animated.Value(entranceStart)).current;
   const statsAnim = useRef(new Animated.Value(entranceStart)).current;
   const cardsAnim = useRef(new Animated.Value(entranceStart)).current;
-  const scaleAnim = useRef(new Animated.Value(0)).current;
+
+  // Pull-to-refresh backdrop (see HeroPullBackdrop): measured hero size + a
+  // native scroll offset.
+  const [heroSize, setHeroSize] = useState(null);
+  const onHeroLayout = useCallback((e) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setHeroSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
+  }, []);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollViewRef = useRef(null);
+  const scrollOffsetRef = useRef(0); // JS copy of the offset (tutorial scrolls targets into view)
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+      useNativeDriver: true,
+      listener: (e) => { scrollOffsetRef.current = e.nativeEvent.contentOffset.y; },
+    }),
+    [scrollY]
+  );
+  // Deck tutorial: root + target views it frames
+  const tutorialRootRef = useRef(null);
+  const tutorialFabRef = useRef(null);
+  const tutorialModesRef = useRef(null);
+  const tutorialStartRef = useRef(null);
+  const tutorialCardsRef = useRef(null);
+  const tutorialChaptersRef = useRef(null);
+  const [deckTutorial, setDeckTutorial] = useState(null); // 'owner' | 'visitor' | null
+  const [deckTutorialStep, setDeckTutorialStep] = useState(0);
+  const [deckTutorialLayouts, setDeckTutorialLayouts] = useState({});
+  const deckTutorialStepRef = useRef(0);
+  const deckTutorialCheckedRef = useRef(false);
+  const deckTutorialBusyRef = useRef(false);
   const addCardFabPressed = useSharedValue(0);
 
   useFocusEffect(
@@ -219,35 +265,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   });
 
   useEffect(() => {
-    if (creatorMenuVisible) {
-      // Menü açıldığında: Anında ve sıçrayarak büyü (Instagram popup'ları gibi)
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 200, // Hız
-        friction: 10, // Sekme payı (az sekip hızlı dursun)
-        useNativeDriver: true, // GPU'yu kullan, asla kasmaz!
-      }).start();
-    } else {
-      // Menü kapandığında: Bekleme yapmadan anında yok ol
-      scaleAnim.setValue(0);
-    }
-  }, [creatorMenuVisible]);
-
-  useEffect(() => {
-    if (moreMenuVisible) {
-      // Menü açıldığında: Anında ve sıçrayarak büyü
-      Animated.spring(moreMenuScaleAnim, {
-        toValue: 1,
-        tension: 200,
-        friction: 10,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      moreMenuScaleAnim.setValue(0);
-    }
-  }, [moreMenuVisible]);
-
-  useEffect(() => {
     const loadDecksLanguages = async () => {
       try {
         const ids = await getDeckLanguages(deck.id);
@@ -262,7 +279,7 @@ export default function DeckDetailScreen({ route, navigation }) {
 
   useEffect(() => {
     if (Platform.OS === 'android') return;
-    Animated.stagger(verticalScale(120), [
+    Animated.stagger(120, [
       Animated.spring(heroAnim, {
         toValue: 1,
         tension: 50,
@@ -284,19 +301,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     ]).start();
   }, [heroAnim, statsAnim, cardsAnim]);
 
-  // Initial deck verisi için is_admin_created kontrolü
-  useEffect(() => {
-    if (deck?.is_admin_created && deck?.profiles) {
-      setDeck((prev) => {
-        if (!prev?.profiles) return prev;
-        return {
-          ...prev,
-          profiles: { ...prev.profiles, username: 'Knowia', image_url: null },
-        };
-      });
-    }
-  }, []); // Sadece mount'ta çalış
-
   if (!deck) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -305,97 +309,19 @@ export default function DeckDetailScreen({ route, navigation }) {
     );
   }
 
-  // Scroll hint animation - kaydırılabilir olduğunu kullanıcıya göstermek için
-  const triggerScrollHint = (scrollRef, contentWidth, containerWidth, hintDoneRef) => {
-    if (hintDoneRef.current || !scrollRef.current) return;
-    if (contentWidth <= containerWidth) return;
-
-    hintDoneRef.current = true;
-    // Sadece taşan kadar scroll yap
-    const scrollDistance = contentWidth - containerWidth;
-
-    // Daha hızlı başlasın
-    setTimeout(() => {
-      scrollRef.current?.scrollTo({ x: scrollDistance, animated: true });
-      setTimeout(() => {
-        scrollRef.current?.scrollTo({ x: 0, animated: true });
-      }, 600);
-    }, 300);
-  };
-
-  // Cache'den progress'i yükle (hızlı gösterim için)
-  const loadCachedProgress = async () => {
-    try {
-      const storageKey = `deck_progress_${deck.id}_${session?.user?.id || 'guest'}`;
-      const cached = await AsyncStorage.getItem(storageKey);
-      if (cached) {
-        const cachedData = JSON.parse(cached);
-        // Cache'deki veri çok eski değilse (1 saat içindeyse) kullan
-        const cacheAge = Date.now() - (cachedData.timestamp || 0);
-        if (cacheAge < 3600000) { // 1 saat
-          if (!canApplyDetailState()) return false;
-          setProgress(cachedData.progress || 0);
-          setLearnedCardsCount(cachedData.learned || 0);
-          setDeckStats(cachedData.stats || { total: deck.card_count || 0, learned: 0, learning: 0, new: deck.card_count || 0 });
-          setProgressLoading(false); // Cache'den geldi, loading'i kapat
-          return true; // Cache kullanıldı
-        }
-      }
-    } catch (e) {
-      console.error('Error loading cached progress:', e);
-    }
-    return false; // Cache kullanılmadı
-  };
-
-  const fetchProgress = async (useCache = true) => {
-    // Önce cache'den yükle (eğer isteniyorsa)
-    if (useCache) {
-      const cacheUsed = await loadCachedProgress();
-      if (cacheUsed) {
-        // Cache kullanıldı, arka planda güncel veriyi çek (loading gösterme)
-        // setTimeout ile biraz geciktir ki cache önce görünsün
-        setTimeout(() => {
-          if (canApplyDetailState()) {
-            fetchProgressFromAPI(false);
-          }
-        }, 100);
-        return;
-      }
-    }
-
-    // Cache yoksa veya kullanılmıyorsa direkt API'den çek
-    await fetchProgressFromAPI(true);
-  };
-
-  const fetchProgressFromAPI = async (showLoading = true) => {
+  const fetchProgressFromAPI = async (showLoading = true, forceRefresh = false) => {
     if (!canApplyDetailState()) return;
     if (showLoading) {
       setProgressLoading(true);
     }
     try {
-      const stats = await getDeckProgressCounts(userId, deck.id);
+      const stats = await getDeckProgressCounts(userId, deck.id, forceRefresh);
       if (!canApplyDetailState()) {
         if (showLoading) setProgressLoading(false);
         return;
       }
 
-      const calculatedProgress = stats.total > 0 ? stats.learned / stats.total : 0;
-
-      setProgress(calculatedProgress);
-      setLearnedCardsCount(stats.learned);
       setDeckStats(stats);
-
-      try {
-        const storageKey = `deck_progress_${deck.id}_${userId}`;
-        await AsyncStorage.setItem(storageKey, JSON.stringify({
-          progress: calculatedProgress,
-          learned: stats.learned,
-          stats,
-          timestamp: Date.now()
-        }));
-      } catch (cacheError) {
-        console.error('Error caching progress:', cacheError);
-      }
 
       if (showLoading) {
         setProgressLoading(false);
@@ -406,7 +332,6 @@ export default function DeckDetailScreen({ route, navigation }) {
         return;
       }
       console.error('Progress fetch error:', e);
-      setProgress(0);
       if (showLoading) {
         setProgressLoading(false);
       }
@@ -423,7 +348,7 @@ export default function DeckDetailScreen({ route, navigation }) {
           const favIds = await getFavoriteDeckIds(session.user.id);
           if (!canApplyDetailState()) return;
           setIsFavorite(favIds.includes(deck.id));
-        } catch (e) {
+        } catch {
           if (!canApplyDetailState()) return;
           setIsFavorite(false);
         }
@@ -432,13 +357,12 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   }, [deck?.is_favorite, deck?.id, session?.user?.id]);
 
-  // Progress'i hemen yüklemeye başla (deck varsa) - Cache'den önce yükle
+  // Deck totals: the cached ones (getDeckProgressCounts keeps them in RAM and on
+  // disk) are already on screen and refresh silently; without them the numbers
+  // show "–" until the server answers.
   useEffect(() => {
-    if (deck?.id) {
-      // Cache'den hızlıca yükle, sonra API'den güncelle
-      fetchProgress(true); // useCache = true
-    }
-  }, [deck?.id, session?.user?.id]); // deck.id ve session değiştiğinde tekrar yükle
+    if (deck?.id) fetchProgressFromAPI(!peekedStats);
+  }, [deck?.id, session?.user?.id]);
 
   // Sayfa focus olduğunda progress ve deck verisini güncelle (useFocusEffect + isActive:
   // geri tuşuyla çıkış sırasında tamamlanan API cevapları setState / params mutasyonu yapmasın;
@@ -448,9 +372,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       let isActive = true;
 
       const run = async () => {
-        await fetchProgressFromAPI(false);
-        if (!isActive || !canApplyDetailState()) return;
-
+        // the totals, the deck and the favourite state are independent: all at once
+        fetchProgressFromAPI(false);
         try {
           const [freshDeck, favIds] = await Promise.all([
             getDeckById(deck.id),
@@ -459,11 +382,8 @@ export default function DeckDetailScreen({ route, navigation }) {
           if (!isActive || !canApplyDetailState()) return;
           const isFav = userId ? favIds.includes(deck.id) : false;
           if (freshDeck) {
-            if (freshDeck.is_admin_created && freshDeck.profiles) {
-              freshDeck.profiles = { ...freshDeck.profiles, username: 'Knowia', image_url: null };
-            }
             freshDeck.is_favorite = isFav;
-            setDeck(freshDeck);
+            setDeck(withKnowiaAuthor(freshDeck));
             setCategoryInfo(freshDeck.categories);
             setIsShared(freshDeck.is_shared || false);
           }
@@ -487,18 +407,14 @@ export default function DeckDetailScreen({ route, navigation }) {
       const uid = userId;
 
       // 1. ADIM: Sadece temel bilgileri çek (Hafif istekler)
-      const [deckData, favDeckIds, langIds] = await Promise.all([
+      const [deckData, favDeckIds] = await Promise.all([
         getDeckById(deck.id, true),
         uid ? getFavoriteDeckIds(uid, true) : Promise.resolve([]),
-        getDeckLanguages(deck.id),
       ]);
 
       if (deckData) {
-        if (deckData.is_admin_created && deckData.profiles) {
-          deckData.profiles = { ...deckData.profiles, username: 'Knowia', image_url: null };
-        }
         if (canApplyDetailState()) {
-          setDeck(deckData);
+          setDeck(withKnowiaAuthor(deckData));
           setCategoryInfo(deckData.categories);
           setIsFavorite(uid ? favDeckIds.includes(deck.id) : false);
         }
@@ -506,14 +422,12 @@ export default function DeckDetailScreen({ route, navigation }) {
 
       // 2. ADIM: İstatistikleri (Toplam, Learned, Learning) güncelle
       // Bu fonksiyon getDeckProgressCounts'u çağırır ve hafiftir.
-      await fetchProgressFromAPI(false);
+      await fetchProgressFromAPI(false, true);
 
       // 3. ADIM: Bölüm progress özetini tazele (sheet + seçili bölüm %)
       if (uid && chapters.length > 0) {
         await fetchChapterProgressRef.current(true);
       }
-
-      // DİKKAT: getAllCardsForDeck silindi. 2800 kartlık yük kalktı!
 
     } catch (e) {
       console.error('DeckDetail refresh error:', e);
@@ -523,41 +437,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       }
     }
   }, [deck?.id, userId, chapters.length, canApplyDetailState]);
-
-  useEffect(() => {
-    if (!search.trim()) {
-      setFilteredCards(cards);
-    } else {
-      const s = search.trim().toLowerCase();
-      setFilteredCards(
-        cards.filter(
-          c => (c.question && c.question.toLowerCase().includes(s)) || (c.answer && c.answer.toLowerCase().includes(s))
-        )
-      );
-    }
-  }, [search, cards]);
-
-  useEffect(() => {
-    const fetchFavoriteCards = async () => {
-      if (!userId) {
-        if (canApplyDetailState()) setFavoriteCards([]);
-        return;
-      }
-      try {
-        const ids = await getFavoriteCardIds(userId);
-        if (!canApplyDetailState()) return;
-        setFavoriteCards(ids);
-      } catch (e) {
-        if (!canApplyDetailState()) return;
-        setFavoriteCards([]);
-      }
-    };
-    fetchFavoriteCards();
-  }, [deck.id, userId, canApplyDetailState]);
-
-  useEffect(() => {
-    setFilteredCards(sortCards(cardSort, cards));
-  }, [cardSort, cards, originalCards, favoriteCards]);
 
   // Session değiştiğinde kontrol et (AuthContext'ten gelen session)
   useEffect(() => {
@@ -656,7 +535,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     chaptersFetchedRef.current = false;
     chapterProgressLoadedRef.current = false;
     setChapterProgressMap(new Map());
-    setChapterProgressLoadedCount(0);
     if (deck?.id) {
       fetchChapters();
     }
@@ -669,14 +547,13 @@ export default function DeckDetailScreen({ route, navigation }) {
       }
       chapterProgressLoadedRef.current = false;
       const raf = requestAnimationFrame(() => {
-        fetchChapterProgressRef.current?.(false, { silent: true });
+        fetchChapterProgressRef.current?.(false);
       });
       return () => cancelAnimationFrame(raf);
     }, [fetchChapters])
   );
 
-  const fetchChapterProgress = useCallback(async (force = false, options = {}) => {
-    const { silent = false } = options;
+  const fetchChapterProgress = useCallback(async (force = false) => {
     if (!currentUserId || chapters.length === 0) return;
     if (!force && chapterProgressLoadedRef.current) return;
     if (!force && chapterProgressPromiseRef.current) {
@@ -687,12 +564,8 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
 
     const jobId = ++chapterProgressJobRef.current;
-    if (!silent && canApplyDetailState()) {
-      setChapterProgressLoading(true);
-    }
     if (force && canApplyDetailState()) {
       setChapterProgressMap(new Map());
-      setChapterProgressLoadedCount(0);
       chapterProgressLoadedRef.current = false;
     }
 
@@ -702,14 +575,10 @@ export default function DeckDetailScreen({ route, navigation }) {
         const progressMap = await getDeckChaptersProgressRpc(deck.id, currentUserId, force);
         if (!canApplyDetailState() || chapterProgressJobRef.current !== jobId) return;
         setChapterProgressMap(progressMap);
-        setChapterProgressLoadedCount(chapters.length);
         chapterProgressLoadedRef.current = true;
       } catch (e) {
         console.error('Error fetching chapter progress:', e);
       } finally {
-        if (!silent && canApplyDetailState() && chapterProgressJobRef.current === jobId) {
-          setChapterProgressLoading(false);
-        }
         if (chapterProgressPromiseRef.current === p) {
           chapterProgressPromiseRef.current = null;
         }
@@ -739,14 +608,6 @@ export default function DeckDetailScreen({ route, navigation }) {
     };
   }, [chapters, currentUserId, deck.id, fetchChapterProgress]);
 
-  const openChapterSheet = useCallback(async () => {
-    triggerHaptic('light');
-    autoStartAfterChapterPickRef.current = false;
-    setChapterSheetVisible(true);
-    // Open sheet immediately; fetch progress in background for faster perceived opening.
-    fetchChapterProgress(false);
-  }, [fetchChapterProgress]);
-
   useEffect(() => {
     if (chapterSheetVisible) {
       chapterSheetModalRef.current?.present();
@@ -755,27 +616,12 @@ export default function DeckDetailScreen({ route, navigation }) {
     chapterSheetModalRef.current?.dismiss();
   }, [chapterSheetVisible]);
 
-  const renderChapterSheetBackdrop = useCallback(
-    (props) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.45}
-        pressBehavior="close"
-      />
-    ),
-    []
-  );
-
   const navigateToSwipeDeck = useCallback(
     async (chapter) => {
-      try {
-        if (userId) {
-          await insertDeckStats(deck.id, userId);
-        }
-      } catch (error) {
-        console.log('Deck stats log error:', error);
+      // "Started this deck" is written in the background: the session doesn't
+      // need it, and waiting for it held the swipe screen back one round trip.
+      if (userId) {
+        insertDeckStats(deck.id, userId).catch((error) => console.log('Deck stats log error:', error));
       }
       const chapterParam = chapter?.id === 'action' ? undefined : chapter;
       navigation.navigate('SwipeDeck', { deck, chapter: chapterParam });
@@ -783,26 +629,63 @@ export default function DeckDetailScreen({ route, navigation }) {
     [userId, deck, navigation]
   );
 
-  const handleStartDeck = useCallback(async () => {
-    triggerHaptic('heavy');
-
-    if (!selectedChapter?.id) {
-      autoStartAfterChapterPickRef.current = true;
-      setChapterSheetVisible(true);
-      // Do not block sheet opening on network.
-      fetchChapterProgress(false);
+  const startMode = useCallback(async (mode, chapter) => {
+    if (mode === STUDY_MODES.swipe) {
+      await navigateToSwipeDeck(chapter);
       return;
     }
+    navigation.navigate('DeckQuiz', {
+      deck,
+      chapter: chapter?.id === 'action' ? undefined : chapter,
+      mode,
+    });
+  }, [navigateToSwipeDeck, navigation, deck]);
 
-    await navigateToSwipeDeck(selectedChapter);
-  }, [selectedChapter, fetchChapterProgress, navigateToSwipeDeck]);
+  // A mode opens the chapter sheet (the last chapter picked stays marked).
+  // Without chapters there is nothing to pick: it starts on the whole deck.
+  const openModeSheet = useCallback((mode) => {
+    // Games need a few cards; say so instead of opening an empty game.
+    if (mode !== STUDY_MODES.swipe && !progressLoading && deckStats.total < GAME_MIN_CARDS) {
+      triggerHaptic('warning');
+      Alert.alert(
+        mode === STUDY_MODES.quiz ? t('deckDetail.modeQuiz', 'Bil Bakalım') : t('deckDetail.modeMatch', 'Eşini Bul'),
+        t('deckDetail.gameNeedsCards', { count: GAME_MIN_CARDS, defaultValue: 'Bu mod için destede en az {{count}} kart olmalı.' })
+      );
+      return;
+    }
+    triggerHaptic(mode === STUDY_MODES.swipe ? 'heavy' : 'light');
+    if (chaptersFetchedRef.current && chapters.length === 0) {
+      startMode(mode, ACTION_CHAPTER);
+      return;
+    }
+    setSheetMode(mode);
+    setChapterSheetVisible(true);
+    // Do not block sheet opening on network.
+    fetchChapterProgress(false);
+  }, [chapters.length, startMode, fetchChapterProgress, progressLoading, deckStats.total, t]);
 
-  const selectedChapterProgress = selectedChapter?.id === 'action'
-    ? deckStats
-    : (selectedChapter?.id ? chapterProgressMap.get(selectedChapter.id) : null);
-  const selectedChapterLearnedPct = selectedChapterProgress?.total > 0
-    ? Math.round((selectedChapterProgress.learned / selectedChapterProgress.total) * 100)
-    : null;
+  const modeTitles = {
+    [STUDY_MODES.swipe]: t('deckDetail.modeSwipe', 'Kaydırarak çalış'),
+    [STUDY_MODES.quiz]: t('deckDetail.modeQuiz', 'Bil Bakalım'),
+    [STUDY_MODES.match]: t('deckDetail.modeMatch', 'Eşini Bul'),
+  };
+  const gamesEnabled = progressLoading || deckStats.total >= GAME_MIN_CARDS;
+  const learnedPct = deckStats.total > 0 ? Math.round((deckStats.learned / deckStats.total) * 100) : 0;
+  const formatPercent = (pct) => t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' });
+
+  // Under "Kaydırarak çalış": the chapter it will start with.
+  const selectedChapterText = (() => {
+    const allCards = t('deckDetail.allCards', 'Tüm kartlar');
+    if (chaptersFetchedRef.current && chapters.length === 0) return allCards;
+    if (selectedChapter?.id === 'action') return t('deckDetail.action', 'Tüm kartlar');
+    if (selectedChapter?.id) {
+      const name = `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`;
+      const p = chapterProgressMap.get(selectedChapter.id);
+      if (!p?.total) return name;
+      return `${name} · ${formatPercent(Math.round((p.learned / p.total) * 100))} ${t('deckDetail.learned', 'Öğrenildi')}`;
+    }
+    return t('deckDetail.selectChapterTitle', 'Bölüm seç');
+  })();
 
   const handleToggleFavorite = async () => {
     // 1. KULLANICIYI BEKLETME: Kalbi anında doldur/boşalt ve titret
@@ -821,7 +704,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         // Önceden favori değildi, demek ki butona basıp EKLEDİ
         await addFavoriteDeck(userId, deck.id);
       }
-    } catch (e) {
+    } catch {
       // 3. HATA DURUMU: İnternet koptuysa kalbi çaktırmadan eski haline geri çevir (Rollback)
       setIsFavorite(previousState);
     }
@@ -836,62 +719,41 @@ export default function DeckDetailScreen({ route, navigation }) {
       setIsShared(newValue);
       setDeck((prev) => (prev ? { ...prev, is_shared: newValue } : prev));
       Alert.alert(t('common.success', 'Success'), t('deckDetail.shareUpdated', 'Sharing settings updated'));
-    } catch (e) {
+    } catch {
       Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
     } finally {
       setShareLoading(false);
     }
   };
 
+  // From the ⋯ menu. Nothing changes until the user confirms.
   const handleToggleShare = (nextValue) => {
     if (shareLoading) return;
     triggerHaptic('medium');
     if (nextValue) {
-      // Açarken: switch hemen açılır, onay iste
-      setIsShared(true);
       Alert.alert(
-        t('common.warning', 'Uyarı'),
-        t(
-          'deckDetail.shareConfirmMessage',
-          'Desteyi toplulukta paylaştıktan sonra bölümlerde herhangi bir değişiklik yapamayacaksın. Onaylıyor musun?'
-        ),
+        t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'),
+        `${t('deckDetail.shareDetailsText', 'Bu deste toplulukla paylaşıldığında diğer kullanıcılar tarafından görüntülenebilir ve kullanılabilir. Paylaşım aktifken yeni bölüm veya kart ekleyemez, mevcut içerikleri silemezsin. Paylaşımı istediğin zaman kapatabilirsin.')}\n\n${t('deckDetail.shareConfirmQuestion', 'Onaylıyor musun?')}`,
         [
-          {
-            text: t('common.no', 'Hayır'),
-            style: 'cancel',
-            onPress: () => setIsShared(false),
-          },
+          { text: t('common.no', 'Hayır'), style: 'cancel' },
           { text: t('common.yes', 'Evet'), onPress: () => updateShareSetting(true) },
         ],
         { cancelable: true }
       );
     } else {
-      // Kapatırken: switch hemen kapanır, onay iste; Evet derse false yap
-      setIsShared(false);
       Alert.alert(
-        t('common.warning', 'Uyarı'),
+        t('deckDetail.unshare', 'Paylaşımdan kaldır'),
         t(
           'deckDetail.shareUnshareConfirmMessage',
           'Desteyi topluluktan kaldırmak istediğine emin misin? Artık diğer kullanıcılar bu desteyi göremeyecek.'
         ),
         [
-          {
-            text: t('common.no', 'Hayır'),
-            style: 'cancel',
-            onPress: () => setIsShared(true), // iptal ederse tekrar aç
-          },
-          { text: t('common.yes', 'Evet'), onPress: () => updateShareSetting(false) },
+          { text: t('common.no', 'Hayır'), style: 'cancel' },
+          { text: t('common.yes', 'Evet'), style: 'destructive', onPress: () => updateShareSetting(false) },
         ],
         { cancelable: true }
       );
     }
-  };
-
-  const handleShowShareDetails = () => {
-    Alert.alert(
-      t('deckDetail.shareDetails', 'Community Sharing Details'),
-      t('deckDetail.shareDetailsText', 'When this deck is shared with the community, it can be viewed and used by other users. You can disable sharing at any time.')
-    );
   };
 
   // Delete deck fonksiyonu
@@ -913,7 +775,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 t('deckDetail.deleteSuccess', 'Deste başarıyla silindi.'),
                 [{ text: t('common.ok', 'Tamam'), onPress: () => navigation.goBack() }]
               );
-            } catch (e) {
+            } catch {
               Alert.alert(
                 t('common.error', 'Hata'),
                 t('deckDetail.deleteError', 'Deste silinirken bir hata oluştu.')
@@ -926,36 +788,9 @@ export default function DeckDetailScreen({ route, navigation }) {
     );
   };
 
-  // More menüsünü aç
-  const openMoreMenu = () => {
-    if (moreMenuRef.current && moreMenuRef.current.measureInWindow) {
-      moreMenuRef.current.measureInWindow((x, y, width, height) => {
-        setMoreMenuPos({ x, y, width, height });
-        setMoreMenuVisible(true);
-      });
-    } else {
-      setMoreMenuVisible(true);
-    }
-  };
-
-  const openCreatorMenu = () => {
-    if (creatorChipRef.current && creatorChipRef.current.measureInWindow) {
-      // Ölçüm emrini Native'e anında gönderiyoruz
-      creatorChipRef.current.measureInWindow((x, y, width, height) => {
-        // Ölçüm sonucu geldiğinde, UI'ı çizmeyi (render) bir frame erteliyoruz ki takılmasın
-        requestAnimationFrame(() => {
-          setCreatorMenuPos({ x, y, width, height });
-          setCreatorMenuVisible(true);
-        });
-      });
-    } else {
-      setCreatorMenuVisible(true);
-    }
-  };
 
 
   const openReportUserModal = async () => {
-    setCreatorMenuVisible(false);
     if (!deck?.user_id) return;
     if (!userId) { showError(t('common.error')); return; }
     try {
@@ -965,12 +800,12 @@ export default function DeckDetailScreen({ route, navigation }) {
       setReportModalTargetId(deck.user_id);
       setReportModalVisible(true);
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
   const handleBlockUser = () => {
-    setCreatorMenuVisible(false);
     if (!deck?.user_id) return;
     Alert.alert(
       t('moderation.blockUser'),
@@ -986,7 +821,8 @@ export default function DeckDetailScreen({ route, navigation }) {
               showSuccess(t('moderation.blocked'));
               navigation.goBack();
             } catch (err) {
-              showError(err?.message || t('common.error'));
+              console.error('Moderation action error:', err?.message || err);
+              showError(t('common.error', 'Bir hata oluştu'));
             }
           },
         },
@@ -995,7 +831,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   };
 
   const handleHideDeck = async () => {
-    setMoreMenuVisible(false);
     if (!deck?.id) return;
     try {
       if (!userId) { showError(t('common.error')); return; }
@@ -1003,12 +838,12 @@ export default function DeckDetailScreen({ route, navigation }) {
       showSuccess(t('moderation.deckHidden'));
       navigation.goBack();
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
   const openReportDeckModal = async () => {
-    setMoreMenuVisible(false);
     if (!deck?.id) return;
     if (!userId) { showError(t('common.error')); return; }
     try {
@@ -1018,7 +853,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       setReportModalTargetId(deck.id);
       setReportModalVisible(true);
     } catch (e) {
-      showError(e?.message || t('common.error'));
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
     }
   };
 
@@ -1033,17 +869,58 @@ export default function DeckDetailScreen({ route, navigation }) {
       showSuccess(t('moderation.reportReceived'));
     } catch (e) {
       if (e?.code === '23505') showError(t('moderation.alreadyReported'));
-      else showError(e?.message || t('common.error'));
+      else {
+        console.error('Moderation action error:', e?.message || e);
+        showError(t('common.error', 'Bir hata oluştu'));
+      }
       throw e;
     }
   };
+
+  // A native menu runs its action as it closes; wait for that before
+  // presenting a sheet so the two animations don't overlap.
+  moreMenuActionsRef.current = {
+    edit: () => navigation.navigate('DeckEdit', {
+      deck,
+      categoryInfo: categoryInfo || deck.categories || null,
+      selectedLanguageIds: decksLanguages,
+    }),
+    delete: handleDeleteDeck,
+    share: () => setTimeout(() => handleToggleShare(!isShared), 250),
+    report: () => setTimeout(openReportDeckModal, 250),
+    hide: handleHideDeck,
+  };
+
+  // Scrolled past the hero: a strip in the hero's colours fades in behind the
+  // transparent header, and the deck name moves into it.
+  const collapseEnd = Math.max(1, (heroSize?.h ?? 400) - headerHeight);
+  const collapseStart = Math.max(0, collapseEnd - 60);
+  const collapsedOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [collapseStart, collapseEnd],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY, collapseStart, collapseEnd]);
 
   // Header'a ikonları ekle
   React.useLayoutEffect(() => {
     if (!isFocused) return;
     navigation.setOptions({
+      headerTitle: () => (
+        <Animated.Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+          style={[styles.headerTitle, { opacity: collapsedOpacity }]}
+        >
+          {deck?.name}
+        </Animated.Text>
+      ),
       headerTransparent: true,
       headerStyle: { backgroundColor: 'transparent' },
+      headerShadowVisible: false,
+      // iOS 26 draws a soft scroll-edge shadow under a transparent nav bar.
+      // The hero already starts under the bar, so the band would split the
+      // hero from the pull-to-refresh backdrop. Hide it at the top only.
+      scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
       headerTintColor: '#FFFFFF',
       title: '',
       headerRight: () => (
@@ -1051,9 +928,9 @@ export default function DeckDetailScreen({ route, navigation }) {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: scale(16),
-            paddingHorizontal: scale(8),
-            minWidth: scale(72),
+            gap: 16,
+            paddingHorizontal: 8,
+            minWidth: 72,
           }}
         >
           <TouchableOpacity
@@ -1061,70 +938,44 @@ export default function DeckDetailScreen({ route, navigation }) {
             activeOpacity={0.7}
             hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
           >
-            <Iconify
-              icon={isFavorite ? 'solar:heart-bold' : 'solar:heart-broken'}
-              size={moderateScale(24)}
+            <PhosphorIcon
+              icon={isFavorite ? ICONS.favorite : ICONS.favoriteOff}
+              size={24}
               color={isFavorite ? '#F98A21' : colors.text}
             />
           </TouchableOpacity>
 
-          <View style={{ width: moderateScale(24), alignItems: 'center' }}>
+          <View style={{ width: 24, alignItems: 'center' }}>
             {currentUserId ? (
-              <TouchableOpacity
-                ref={moreMenuRef}
-                onPress={() => {
-                  triggerHaptic('selection');
-                  requestAnimationFrame(() => {
-                    openMoreMenu();
-                  });
-                }}
-                activeOpacity={0.7}
-                hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
+              <MenuView
+                actions={
+                  deck?.user_id === currentUserId
+                    ? [
+                        { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: 'pencil' },
+                        isShared
+                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: 'person.2.slash' }
+                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: 'person.2' },
+                        { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: 'trash', attributes: { destructive: true } },
+                      ]
+                    : [
+                        { id: 'report', title: t('moderation.reportDeck'), image: 'exclamationmark.bubble' },
+                        { id: 'hide', title: t('moderation.hideDeck'), image: 'eye.slash', attributes: { destructive: true } },
+                      ]
+                }
+                onOpenMenu={() => triggerHaptic('selection')}
+                onPressAction={({ nativeEvent }) => moreMenuActionsRef.current[nativeEvent.event]?.()}
+                style={styles.headerMenuHost}
               >
-                <Iconify icon="iconamoon:menu-kebab-horizontal-bold" size={moderateScale(24)} color={colors.text} />
-              </TouchableOpacity>
+                <View style={styles.headerMenuTrigger}>
+                  <PhosphorIcon icon={ICONS.more} size={24} color={colors.text} />
+                </View>
+              </MenuView>
             ) : null}
           </View>
         </View>
       ),
     });
-  }, [navigation, colors.text, isFavorite, currentUserId, deck?.user_id, isFocused]);
-
-  const sortCards = (type, cardsList) => {
-    if (type === 'az') {
-      return [...cardsList].sort((a, b) => (a.question || '').localeCompare(b.question || '', 'tr'));
-    } else if (type === 'fav') {
-      return [...cardsList].filter(card => favoriteCards.includes(card.id));
-    } else {
-      return [...originalCards];
-    }
-  };
-
-  // Kategori ikonunu sort_order değerine göre al
-  const getCategoryIcon = (sortOrder) => {
-    const icons = {
-      1: "hugeicons:language-skill", // Dil
-      2: "clarity:atom-solid", // Bilim
-      3: "mdi:math-compass", // Matematik
-      4: "game-icons:tied-scroll", // Tarih
-      5: "arcticons:world-geography-alt", // Coğrafya
-      6: "map:museum", // Sanat ve Kültür
-      7: "ic:outline-self-improvement", // Kişisel Gelişim
-      8: "streamline-ultimate:module-puzzle-2-bold" // Genel Kültür
-    };
-    return icons[sortOrder] || "hugeicons:language-skill";
-  };
-
-
-
-  // Kategori rengine göre renk belirle (colors.js'deki categoryColors'dan ilk rengi al)
-  const getCategoryColor = (sortOrder) => {
-    if (colors.categoryColors && colors.categoryColors[sortOrder]) {
-      return colors.categoryColors[sortOrder][0]; // Gradient'in ilk rengi
-    }
-    // Varsayılan renk
-    return colors.buttonColor;
-  };
+  }, [navigation, colors.text, isFavorite, isShared, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {
@@ -1139,592 +990,490 @@ export default function DeckDetailScreen({ route, navigation }) {
     deck.user_id === currentUserId &&
     !isShared;
 
-  useEffect(() => {
-    // Kartlar bu ekranda performans için tek tek yüklenmiyor; güncel toplam deckStats'tan geliyor.
-    if (deckStats.total > 0) {
-      setShowAddCardHint(false);
-      return;
+  // ---- Deck tutorial ----
+  const isDeckOwner = Boolean(currentUserId) && deck?.user_id === currentUserId;
+  const deckTutorialSteps = useMemo(() => {
+    // Shared by both guides: the main study button and the games card.
+    const startStep = {
+      target: 'start', radius: 26, pad: 6, icon: ICONS.play,
+      title: t('deckDetail.modeSwipe', 'Kaydırarak çalış'),
+      // How swiping works is shown by the swipe screen's own guide.
+      description: t('deckDetail.tutorial.startDesc', 'Dokun ve bölümü seç. Altındaki yazı hangi bölümle başlayacağını gösterir.'),
+    };
+    const gamesStep = {
+      target: 'modes', radius: 26, pad: 6, icon: ICONS.quiz,
+      title: t('deckDetail.tutorial.modesTitle', 'Bil Bakalım ve Eşini Bul'),
+      description: t('deckDetail.tutorial.modesDesc', 'Kendini sına. İlerlemeni etkilemez.'),
+      points: [
+        { icon: ICONS.quiz, text: t('deckDetail.tutorial.modesQuiz', 'Bil Bakalım: 4 şıktan doğruyu bul; sesli de oynanır.') },
+        { icon: ICONS.match, text: t('deckDetail.tutorial.modesMatch', 'Eşini Bul: soruları cevaplarıyla eşleştir.') },
+      ],
+    };
+    if (deckTutorial === 'owner') {
+      return [
+        showAddCardFab && {
+          target: 'fab', radius: 30, pad: 6, icon: ICONS.add,
+          title: t('deckDetail.tutorial.addTitle', 'Kart ekle'),
+          description: t('deckDetail.tutorial.addDesc', 'Destene kart eklemek için bu butona dokun.'),
+          points: [
+            { icon: ICONS.createCard, text: t('deckDetail.tutorial.addOne', 'Tek tek: Soru ve cevabı yazarak kart oluştur.') },
+            { icon: ICONS.csvFile, text: t('deckDetail.tutorial.addCsv', 'Toplu: Kart ekleme ekranındaki CSV ile Yükle seçeneğiyle yüzlerce kartı tek seferde ekle.') },
+          ],
+        },
+        {
+          target: 'chapters', radius: 18, pad: 4, icon: ICONS.chapter,
+          title: t('deckDetail.tutorial.chaptersTitle', 'Bölümler'),
+          description: t('deckDetail.tutorial.chaptersOwnerDesc', 'Kartlarını bölümlere ayır; her bölümü ayrı ayrı çalışabilirsin.'),
+        },
+        startStep,
+        gamesStep,
+      ].filter(Boolean);
     }
+    if (deckTutorial === 'visitor') {
+      return [
+        startStep,
+        gamesStep,
+        {
+          target: 'cards', radius: 18, pad: 4, icon: ICONS.stack,
+          title: t('deckDetail.tutorial.cardsTitle', 'Kartlar'),
+          description: t('deckDetail.tutorial.cardsDesc', 'Çalışmadan önce bütün kartlara göz atabilir, arama yapabilirsin.'),
+        },
+      ];
+    }
+    return [];
+  }, [deckTutorial, showAddCardFab, t]);
 
-    // İlk yükleme tamamlanmadan gösterme; aksi halde dolu destelerde kısa bir flash oluşabilir.
-    if (progressLoading || !showAddCardFab) return;
-
-    let isActive = true;
-    const loadAddCardHint = async () => {
-      try {
-        const seenHint = await AsyncStorage.getItem('knowia_seen_add_card_hint');
-        if (isActive && !seenHint) {
-          setShowAddCardHint(true);
-        }
-      } catch (e) {
-        // Storage okunamasa da yönlendirme uygulama akışını etkilemesin.
-        if (isActive) setShowAddCardHint(false);
+  // Measures a target relative to the screen root; content targets are first
+  // scrolled so they sit in the upper part of the screen, with room for the card.
+  const measureDeckTutorialTarget = useCallback(async (target) => {
+    const nodesFor = {
+      fab: [tutorialFabRef],
+      start: [tutorialStartRef],
+      modes: [tutorialModesRef],
+      cards: [tutorialCardsRef],
+      chapters: [tutorialChaptersRef],
+    };
+    const measureUnion = async () => {
+      const rects = (await Promise.all((nodesFor[target] || []).map((r) => measureNodeInWindow(r.current)))).filter(Boolean);
+      if (!rects.length) return null;
+      const x = Math.min(...rects.map((r) => r.x));
+      const y = Math.min(...rects.map((r) => r.y));
+      return {
+        x, y,
+        width: Math.max(...rects.map((r) => r.x + r.width)) - x,
+        height: Math.max(...rects.map((r) => r.y + r.height)) - y,
+      };
+    };
+    const root = await measureNodeInWindow(tutorialRootRef.current);
+    let rect = await measureUnion();
+    if (!root || !rect) return null;
+    if (DECK_TUTORIAL_SCROLL_TARGETS.has(target)) {
+      const desiredTop = root.y + Math.max(insets.top + 80, root.height * 0.22);
+      const delta = rect.y - desiredTop;
+      if (Math.abs(delta) > 24) {
+        scrollViewRef.current?.scrollTo({ y: Math.max(0, scrollOffsetRef.current + delta), animated: true });
+        await wait(380);
+        rect = (await measureUnion()) || rect;
       }
-    };
-
-    loadAddCardHint();
-    return () => {
-      isActive = false;
-    };
-  }, [deckStats.total, progressLoading, showAddCardFab]);
-
-  const handleDismissAddCardHint = async () => {
-    setShowAddCardHint(false);
-    try {
-      await AsyncStorage.setItem('knowia_seen_add_card_hint', 'true');
-    } catch (e) {
-      console.error('Add card hint could not be saved:', e);
     }
-  };
+    return { x: rect.x - root.x, y: rect.y - root.y, width: rect.width, height: rect.height };
+  }, [insets.top]);
+
+  const goToDeckTutorialStep = useCallback(async (steps, index) => {
+    if (deckTutorialBusyRef.current) return;
+    deckTutorialBusyRef.current = true;
+    try {
+      const step = steps[index];
+      const layout = step ? await measureDeckTutorialTarget(step.target) : null;
+      if (!deckDetailMountedRef.current) return;
+      if (step) setDeckTutorialLayouts((prev) => ({ ...prev, [step.target]: layout }));
+      deckTutorialStepRef.current = index;
+      setDeckTutorialStep(index);
+    } finally {
+      deckTutorialBusyRef.current = false;
+    }
+  }, [measureDeckTutorialTarget]);
+
+  // Start once per mount, after the numbers loaded and the entrance animation ran.
+  useEffect(() => {
+    if (deckTutorialCheckedRef.current || progressLoading || !isFocused || !deck?.id) return;
+    deckTutorialCheckedRef.current = true;
+    const kind = isDeckOwner ? 'owner' : 'visitor';
+    (async () => {
+      let seen = 'true';
+      try { seen = await AsyncStorage.getItem(DECK_TUTORIAL_KEYS[kind]); } catch { /* storage unreadable: skip the guide */ }
+      if (seen) return;
+      await wait(700);
+      if (!deckDetailMountedRef.current || !detailScreenActiveRef.current) {
+        deckTutorialCheckedRef.current = false; // left meanwhile: try again on the next focus
+        return;
+      }
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      setDeckTutorialLayouts({});
+      deckTutorialStepRef.current = -1;
+      setDeckTutorialStep(-1); // hidden until the first target is measured
+      setDeckTutorial(kind);
+    })();
+  }, [progressLoading, isFocused, deck?.id, isDeckOwner]);
+
+  // First step: measured once the steps for the chosen guide exist.
+  useEffect(() => {
+    if (!deckTutorial || deckTutorialStepRef.current !== -1 || !deckTutorialSteps.length) return;
+    goToDeckTutorialStep(deckTutorialSteps, 0);
+  }, [deckTutorial, deckTutorialSteps, goToDeckTutorialStep]);
+
+  const handleDeckTutorialStepChange = useCallback((updater) => {
+    const current = deckTutorialStepRef.current;
+    const next = typeof updater === 'function' ? updater(current) : updater;
+    if (next === current) return;
+    goToDeckTutorialStep(deckTutorialSteps, next);
+  }, [deckTutorialSteps, goToDeckTutorialStep]);
+
+  const completeDeckTutorial = useCallback(() => {
+    const kind = deckTutorial;
+    setDeckTutorial(null);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    if (kind) AsyncStorage.setItem(DECK_TUTORIAL_KEYS[kind], 'true').catch(() => {});
+  }, [deckTutorial]);
 
   const handleAddCard = () => {
-    // 1. İpucu varsa arka planda kapatmayı başlat (await ETMEDEN)
-    if (showAddCardHint) {
-      handleDismissAddCardHint();
-    }
-
-    // 2. Buton animasyon durumunu sıfırla
+    // Buton animasyon durumunu sıfırla
     addCardFabPressed.value = 0;
 
-    // 3. Anında geri bildirim ver ve sayfaya geç
+    // Anında geri bildirim ver ve sayfaya geç
     triggerHaptic('light');
     requestAnimationFrame(() => {
       navigation.navigate('AddCard', { deck });
     });
   };
   
-  const scrollContentPaddingBottom = showAddCardFab
-    ? insets.bottom + verticalScale(100)
-    : verticalScale(screenHeight * 0.10) + insets.bottom;
+  // The add-card FAB (~56 tall) sits at the bottom; leave room for it.
+  const scrollContentPaddingBottom = listBottomInset + (showAddCardFab ? 76 : 0);
 
+  const heroGradientColors = getCategoryGradient(categoryInfo?.sort_order);
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <HeroPullBackdrop
+        scrollY={scrollY}
+        heroSize={heroSize}
+        colors={heroGradientColors}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+      />
 
-      <ScrollView
+      <Animated.ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={{ paddingBottom: scrollContentPaddingBottom }}
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={
           isFocused ? (
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.buttonColor]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#FFFFFF"
+              colors={[colors.buttonColor]}
+              // The hero starts under the status bar; keep the spinner below it.
+              progressViewOffset={insets.top}
+            />
           ) : undefined
         }
       >
-        {/* GRADIENT FLOW DESIGN - Modern & Eye-catching */}
-
-        {/* Hero Gradient Banner */}
-        <EntranceBlock
-          anim={heroAnim}
-          scaleFrom={1.05}
-          style={styles.gfHeroBanner}
-        >
+        {/* Hero: category gradient, bottom corners like Home's hero */}
+        <EntranceBlock anim={heroAnim} scaleFrom={1.05}>
           <LinearGradient
-            colors={getCategoryGradient(categoryInfo?.sort_order)}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.gfHeroGradient, { paddingTop: insets.top + verticalScale(60) }]}
+            colors={heroGradientColors}
+            start={HERO_GRADIENT_START}
+            end={HERO_GRADIENT_END}
+            style={[styles.heroGradient, { paddingTop: insets.top + 60 }]}
+            onLayout={onHeroLayout}
           >
-            {/* Decorative Elements */}
-            <View style={styles.gfHeroDecor}>
-              <View style={[styles.gfDecorCircle, styles.gfDecorCircle1, { backgroundColor: null }]}>
-                <Iconify icon={getCategoryIcon(categoryInfo?.sort_order)} size={moderateScale(260)} color="rgba(255,255,255,0.08)" style={{
-                  transform: categoryInfo?.sort_order === 4 ? [{ scaleX: -1 }] : []
-                }} />
+            {/* Decor. Nothing touches the hero's top edge, so the
+                pull-to-refresh stretch never reveals a clipped shape: the
+                category watermark bleeds off the right edge, balanced by a
+                circle bleeding off the bottom-left. */}
+            <View style={styles.heroDecor} pointerEvents="none">
+              <View style={styles.heroDecorIcon}>
+                <PhosphorIcon icon={getCategoryIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.08)" />
               </View>
-              <View style={[styles.gfDecorCircle, styles.gfDecorCircle3]} />
-              <View style={[styles.gfDecorCircle, styles.gfDecorCircle2]} />
+              <View style={[styles.heroDecorCircle, styles.heroDecorCircleSmall]} />
+              <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
-            {/* Category Badge */}
-
-
-            {/* Title - Scrollable if overflows */}
-            <View style={styles.gfTitleContainer}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10) }}>
-                <Iconify icon="ion:book" size={moderateScale(28)} color="#fff" />
-                <ScrollView
-                  ref={nameScrollRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  scrollEnabled={nameHasOverflow}
-                  style={{ flex: 1 }}
-                  onContentSizeChange={(w) => {
-                    setNameContentWidth(w);
-                    if (nameContainerWidth > 0 && !nameLayoutDone.current) {
-                      nameLayoutDone.current = true;
-                      const hasOverflow = w > nameContainerWidth;
-                      setNameHasOverflow(hasOverflow);
-                      if (hasOverflow) {
-                        triggerScrollHint(nameScrollRef, w, nameContainerWidth, nameScrollHintDone);
-                      }
-                    }
-                  }}
-                  onLayout={(e) => {
-                    const containerW = e.nativeEvent.layout.width;
-                    setNameContainerWidth(containerW);
-                    if (nameContentWidth > 0 && !nameLayoutDone.current) {
-                      nameLayoutDone.current = true;
-                      const hasOverflow = nameContentWidth > containerW;
-                      setNameHasOverflow(hasOverflow);
-                      if (hasOverflow) {
-                        triggerScrollHint(nameScrollRef, nameContentWidth, containerW, nameScrollHintDone);
-                      }
-                    }
-                  }}
-                >
-                  <Text style={styles.gfHeroTitle}>{deck.name}</Text>
-                </ScrollView>
-              </View>
-            </View>
-
-            {/* Subtitle - Scrollable if overflows */}
-            {deck.to_name && (
-              <View style={styles.gfTitleContainer}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(10) }}>
-                  <Iconify icon="icon-park-outline:translation" size={moderateScale(28)} color="#fff" />
-                  <ScrollView
-                    ref={toNameScrollRef}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    scrollEnabled={toNameHasOverflow}
-                    style={{ flex: 1 }}
-                    onContentSizeChange={(w) => {
-                      setToNameContentWidth(w);
-                      if (toNameContainerWidth > 0 && !toNameLayoutDone.current) {
-                        toNameLayoutDone.current = true;
-                        const hasOverflow = w > toNameContainerWidth;
-                        setToNameHasOverflow(hasOverflow);
-                        if (hasOverflow) {
-                          triggerScrollHint(toNameScrollRef, w, toNameContainerWidth, toNameScrollHintDone);
-                        }
-                      }
-                    }}
-                    onLayout={(e) => {
-                      const containerW = e.nativeEvent.layout.width;
-                      setToNameContainerWidth(containerW);
-                      if (toNameContentWidth > 0 && !toNameLayoutDone.current) {
-                        toNameLayoutDone.current = true;
-                        const hasOverflow = toNameContentWidth > containerW;
-                        setToNameHasOverflow(hasOverflow);
-                        if (hasOverflow) {
-                          triggerScrollHint(toNameScrollRef, toNameContentWidth, containerW, toNameScrollHintDone);
-                        }
-                      }
-                    }}
-                  >
-                    <Text style={styles.gfHeroSubtitle}>{deck.to_name}</Text>
-                  </ScrollView>
-                </View>
-              </View>
-            )}
+            <Text style={styles.heroTitle}>{deck.name}</Text>
+            {deck.to_name ? <Text style={styles.heroSubtitle}>{deck.to_name}</Text> : null}
 
             {/* Description - Expandable */}
             {deck.description && deck.description.trim().length > 0 && (
-              <View>
+              <View style={styles.heroDescWrap}>
                 {/* Hidden text for measuring actual lines */}
                 <Text
-                  style={[styles.gfHeroDesc, { position: 'absolute', opacity: 0 }]}
+                  style={[styles.heroDesc, { position: 'absolute', opacity: 0 }]}
                   onTextLayout={(e) => {
                     if (!descriptionLayoutDone.current) {
                       descriptionLayoutDone.current = true;
-                      setDescriptionNeedsExpand(e.nativeEvent.lines.length > 2);
+                      setDescriptionNeedsExpand(e.nativeEvent.lines.length > 1);
                     }
                   }}
                 >
                   {deck.description}
                 </Text>
-                {/* Visible text */}
-                <Text
-                  style={styles.gfHeroDesc}
-                  numberOfLines={descriptionExpanded ? undefined : 2}
-                >
+                <Text style={styles.heroDesc} numberOfLines={descriptionExpanded ? undefined : 1}>
                   {deck.description}
                 </Text>
                 {descriptionNeedsExpand && (
                   <TouchableOpacity
                     onPress={() => setDescriptionExpanded(!descriptionExpanded)}
                     activeOpacity={0.7}
-                    style={styles.gfExpandButton}
+                    style={styles.heroExpandButton}
                   >
-                    <Text style={styles.gfExpandButtonText}>
+                    <Text style={styles.heroExpandButtonText}>
                       {descriptionExpanded ? t('common.showLess', 'Daha az göster') : t('common.showMore', 'Daha fazla göster')}
                     </Text>
-                    <View style={{ marginTop: verticalScale(1) }}>
-                      <Iconify
-                        icon="flowbite:caret-down-solid"
-                        size={moderateScale(14)}
-                        color="rgba(255,255,255,0.9)"
-                        style={{ transform: [{ rotate: descriptionExpanded ? '180deg' : '0deg' }] }}
-                      />
-                    </View>
+                    <PhosphorIcon
+                      icon={ICONS.dropdown}
+                      size={12}
+                      color="rgba(255,255,255,0.9)"
+                      style={{ transform: [{ rotate: descriptionExpanded ? '180deg' : '0deg' }] }}
+                    />
                   </TouchableOpacity>
                 )}
               </View>
             )}
 
-            {/* Creator Chip - admin veya user_id varsa göster; başkasının destesinde tıklanabilir (şikayet/engelle) */}
+            {/* Creator chip (on someone else's deck it opens report / block);
+                on the right, the owner sees whether the deck is shared. */}
+            <View style={styles.creatorRow}>
             {(deck.is_admin_created || deck.user_id) && (
               (currentUserId && deck.user_id !== currentUserId && !deck.is_admin_created) ? (
-                <TouchableOpacity
-                  ref={creatorChipRef}
-                  onPress={
-                    () => {
-                      triggerHaptic('selection');
-                      openCreatorMenu();
-                    }
-                  }
-                  activeOpacity={0.8}
-                  style={styles.gfCreatorChip}
-                >
-                  <Image
-                    source={
-                      deck.profiles?.image_url
-                        ? { uri: deck.profiles.image_url }
-                        : require('../../assets/avatar_default.webp')
-                    }
-                    style={styles.gfCreatorAvatar}
-                  />
-                  <Text style={styles.gfCreatorName}>
-                    {deck.profiles?.username || t('common.user', 'Kullanıcı')}
-                  </Text>
-                  <Iconify icon="flowbite:caret-down-solid" size={moderateScale(18)} color="#fff" style={{ marginLeft: scale(2) }} />
-                </TouchableOpacity>
+                <View style={styles.creatorChipSlot}>
+                  <View style={styles.creatorChip} onLayout={onCreatorChipLayout} pointerEvents="none">
+                    <Image
+                      source={
+                        deck.profiles?.image_url
+                          ? { uri: deck.profiles.image_url }
+                          : require('../../assets/images/avatar_default.webp')
+                      }
+                      style={styles.creatorAvatar}
+                    />
+                    <Text style={styles.creatorName} numberOfLines={1}>
+                      {deck.profiles?.username || t('common.user', 'Kullanıcı')}
+                    </Text>
+                    <PhosphorIcon icon={ICONS.dropdown} size={12} color="rgba(255,255,255,0.9)" />
+                  </View>
+                  <MenuView
+                    actions={[
+                      { id: 'reportUser', title: t('moderation.reportUser'), image: 'exclamationmark.bubble' },
+                      { id: 'blockUser', title: t('moderation.blockUser'), image: 'hand.raised', attributes: { destructive: true } },
+                    ]}
+                    onOpenMenu={() => triggerHaptic('selection')}
+                    onPressAction={({ nativeEvent }) => {
+                      if (nativeEvent.event === 'reportUser') setTimeout(openReportUserModal, 250);
+                      else if (nativeEvent.event === 'blockUser') handleBlockUser();
+                    }}
+                    style={StyleSheet.absoluteFill}
+                  >
+                    <View style={creatorChipSize} />
+                  </MenuView>
+                </View>
               ) : (
-                <View style={styles.gfCreatorChip}>
+                <View style={styles.creatorChip}>
                   <Image
                     source={
                       deck.is_admin_created
-                        ? require('../../assets/app_icon.png')
+                        ? require('../../assets/images/app_icon.png')
                         : deck.profiles?.image_url
                           ? { uri: deck.profiles.image_url }
-                          : require('../../assets/avatar_default.webp')
+                          : require('../../assets/images/avatar_default.webp')
                     }
-                    style={styles.gfCreatorAvatar}
+                    style={styles.creatorAvatar}
                   />
-                  <Text style={styles.gfCreatorName}>
+                  <Text style={styles.creatorName} numberOfLines={1}>
                     {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                   </Text>
                 </View>
               )
             )}
+            {shareComponentVisible && isShared ? (
+              <View
+                style={styles.sharedBadge}
+                accessible
+                accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
+              >
+                <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+              </View>
+            ) : null}
+            </View>
           </LinearGradient>
         </EntranceBlock>
 
-        <View style={[styles.gfLearningFlowCard, { borderColor: colors.cardBorder, backgroundColor: colors.cardBackground }]}>
-          {/* Progress & Stats Card - Side by Side Layout */}
-          <EntranceBlock
-            anim={statsAnim}
-            translateYFrom={40}
-            style={[
-              styles.gfProgressCard,
-              {
-                backgroundColor: 'transparent',
-                shadowOpacity: 0,
-                elevation: 0,
-              },
-            ]}
-          >
-            <View style={styles.gfCardContent}>
-              {/* Left Side - Progress Ring */}
-              <View style={styles.gfProgressSide}>
-                <View style={[styles.gfProgressGlow, { backgroundColor: getCategoryColor(categoryInfo?.sort_order) + '15' }]} />
-                <CircularProgress
-                  progress={progress}
-                  size={scale(170)}
-                  strokeWidth={moderateScale(17)}
-                  showText={true}
-                  shouldAnimate={!progressLoading}
-                  fullCircle={true}
-                />
-              </View>
-
-              {/* Right Side - Stats */}
-              <View style={styles.gfStatsSide}>
-                {/* Total Cards - Top Badge with Gradient */}
-                <LinearGradient
-                  colors={getCategoryGradient(categoryInfo?.sort_order)}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.gfTotalBadgeGradient}
-                >
-                  <Iconify icon="ri:stack-fill" size={moderateScale(18)} color="#fff" />
-                  <View style={styles.gfTotalBadgeTextWrap}>
-                    <Text style={styles.gfTotalBadgeNumber}>{deckStats.total}</Text>
-                    <Text style={styles.gfTotalBadgeLabel}>{t('deckDetail.cards', 'Kart')}</Text>
-                  </View>
-                </LinearGradient>
-
-                {/* Stats List */}
-                <View style={styles.gfStatsListVertical}>
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={['#27AE60', '#2ECC71']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <Iconify icon="dashicons:welcome-learn-more" size={18} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{deckStats.learned}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={['#F98A21', '#FF6B35']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <Iconify icon="mdi:fire" size={moderateScale(18)} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{deckStats.learning}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.learning', 'Öğreniliyor')}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.gfStatRowItem}>
-                    <LinearGradient
-                      colors={[colors.secondary, colors.secondary + 'CC']}
-                      style={styles.gfStatRowIcon}
-                    >
-                      <Iconify icon="basil:eye-closed-outline" size={moderateScale(18)} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.gfStatRowText}>
-                      <Text style={[styles.gfStatRowValue, { color: colors.cardQuestionText }]}>{deckStats.new}</Text>
-                      <Text style={[styles.gfStatRowLabel, { color: colors.muted }]}>{t('deckDetail.new', 'Yeni')}</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </EntranceBlock>
-
-          <View style={styles.gfLearningFlowDividerWrap}>
-            <View style={[styles.gfLearningFlowDivider, { backgroundColor: colors.border }]} />
+        {/* Progress: one bar (learned / learning / new) and four numbers */}
+        <EntranceBlock anim={statsAnim} translateYFrom={24} style={styles.section}>
+          <View style={styles.progressHeader}>
+            <Text style={[styles.progressPercent, { color: colors.text }]}>
+              {progressLoading ? '–' : formatPercent(learnedPct)}
+            </Text>
+            <Text style={[styles.progressPercentLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
-
-          <EntranceBlock
-            anim={cardsAnim}
-            translateYFrom={24}
-            style={[
-              styles.gfStudyCard,
-              {
-                backgroundColor: 'transparent',
-                borderColor: 'transparent',
-                marginHorizontal: 0,
-                marginBottom: 0,
-                padding: 0,
-              },
-            ]}
-          >
-            <TouchableOpacity
-              style={[styles.gfStudyChapterButton, { borderColor: colors.border, backgroundColor: colors.background }]}
-              onPress={openChapterSheet}
-              activeOpacity={0.75}
-            >
-              <LinearGradient
-                colors={[colors.secondary, colors.secondary + 'CC']}
-                style={styles.gfStudyChapterIcon}
+          {/* Rounded segments with a small gap; empty ones are left out */}
+          <View style={[styles.progressTrack, { backgroundColor: colors.progressBar || 'rgba(255,255,255,0.08)' }]}>
+            {!progressLoading && deckStats.total > 0
+              ? ['learned', 'learning', 'new'].filter((key) => deckStats[key] > 0).map((key) => (
+                <LinearGradient
+                  key={key}
+                  colors={PROGRESS_GRADIENTS[key]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[styles.progressSegment, { flex: deckStats[key] }]}
+                />
+              ))
+              : null}
+          </View>
+          <View style={styles.statsRow}>
+            {[
+              // Label icons = the status icons on the card rows, so they explain them.
+              { key: 'total', value: deckStats.total, label: t('deckDetail.cards', 'Kart'), icon: ICONS.stack, color: colors.muted },
+              { key: 'learned', value: deckStats.learned, label: t('deckDetail.learned', 'Öğrenildi'), icon: ICONS.learned, color: PROGRESS_COLORS.learned },
+              { key: 'learning', value: deckStats.learning, label: t('deckDetail.learning', 'Öğreniliyor'), icon: ICONS.fire, color: PROGRESS_COLORS.learning },
+              { key: 'new', value: deckStats.new, label: t('deckDetail.new', 'Yeni'), icon: ICONS.statusNew, color: PROGRESS_COLORS.new },
+            ].map((stat, index) => (
+              <View
+                key={stat.key}
+                style={[styles.stat, index > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }]}
               >
-                <Iconify icon="streamline-flex:module-puzzle-2" size={moderateScale(22)} color="#fff" />
-              </LinearGradient>
-              <View style={styles.gfStudyTextWrap}>
-                <Text style={[styles.gfStudyPrimaryText, { color: colors.cardQuestionText }]}>
-                  {selectedChapter?.id === 'action'
-                    ? t('deckDetail.action', 'Aksiyon')
-                    : selectedChapter?.id
-                      ? `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`
-                      : t('deckDetail.selectChapterCtaShort', 'Bölüm seç')}
+                <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {stat.key === 'total' ? stat.value : statText(stat.value)}
                 </Text>
-                {!!selectedChapter?.id && (
-                  <Text style={[styles.gfStudyMetaText, { color: colors.muted }]}>
-                    %{selectedChapterLearnedPct ?? 0} {t('deckDetail.learned', 'öğrenildi')}
-                  </Text>
-                )}
-              </View>
-              <Iconify icon="flowbite:caret-down-solid" size={moderateScale(18)} color={colors.muted} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.gfStartButton,
-                { opacity: selectedChapter?.id ? 1 : 0.92 },
-              ]}
-              activeOpacity={0.85}
-              onPress={handleStartDeck}
-            >
-              <LinearGradient
-                colors={['#F98A21', '#FF6B35']}
-                locations={[0, 0.99]}
-                style={styles.gfStartButtonGradient}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <View style={styles.gfStartMain}>
-                  <Iconify icon="streamline:button-play-solid" size={moderateScale(20)} color="#fff" />
-                  <Text style={styles.gfStartButtonText}>{t('deckDetail.start', 'Başla')}</Text>
+                <View style={styles.statLabelRow}>
+                  <PhosphorIcon icon={stat.icon} size={12} color={stat.color} />
+                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
                 </View>
-              </LinearGradient>
-            </TouchableOpacity>
-          </EntranceBlock>
-        </View>
+              </View>
+            ))}
+          </View>
+        </EntranceBlock>
 
-        {/* Action Buttons - Combined Card */}
+        {/* Study modes: each opens the chapter sheet */}
+        <EntranceBlock anim={cardsAnim} translateYFrom={24} style={styles.section}>
+          <TouchableOpacity
+            ref={tutorialStartRef}
+            style={styles.modePrimary}
+            activeOpacity={0.85}
+            onPress={() => openModeSheet(STUDY_MODES.swipe)}
+          >
+            <LinearGradient
+              colors={['#F98A21', '#FF6B35']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.modePrimaryGradient}
+            >
+              <View style={styles.modePrimaryIcon}>
+                <PhosphorIcon icon={ICONS.play} size={22} color="#fff" />
+              </View>
+              <View style={styles.modeTextWrap}>
+                <Text style={styles.modePrimaryTitle} numberOfLines={1}>{modeTitles[STUDY_MODES.swipe]}</Text>
+                <Text style={styles.modePrimaryDesc} numberOfLines={1}>{selectedChapterText}</Text>
+              </View>
+              <PhosphorIcon icon={ICONS.chevronRight} size={18} color="rgba(255,255,255,0.9)" />
+            </LinearGradient>
+          </TouchableOpacity>
+
+          {/* Test / Listen: practice only, one card with two rows */}
+          <View
+            ref={tutorialModesRef}
+            collapsable={false}
+            style={[styles.menuCard, styles.modesCard, { backgroundColor: colors.cardBackground }]}
+          >
+            {[
+              { mode: STUDY_MODES.quiz, icon: ICONS.quiz, desc: t('deckDetail.modeQuizDesc', 'Doğru cevabı 4 şıktan bul') },
+              { mode: STUDY_MODES.match, icon: ICONS.match, desc: t('deckDetail.modeMatchDesc', 'Soruları cevaplarıyla eşleştir') },
+            ].map((item, index) => (
+              <React.Fragment key={item.mode}>
+                {index > 0 ? <View style={[styles.menuDivider, { backgroundColor: colors.border }]} /> : null}
+                <TouchableOpacity
+                  style={styles.menuRow}
+                  activeOpacity={0.7}
+                  onPress={() => openModeSheet(item.mode)}
+                >
+                  {/* Games: solid orange tile, like the app's other orange actions */}
+                  <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.menuIcon}>
+                    <PhosphorIcon icon={item.icon} size={18} color="#fff" />
+                  </LinearGradient>
+                  <View style={styles.modeTextWrap}>
+                    <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{modeTitles[item.mode]}</Text>
+                    <Text style={[styles.modeRowDesc, { color: colors.muted }]} numberOfLines={1}>
+                      {gamesEnabled ? item.desc : t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir')}
+                    </Text>
+                  </View>
+                  <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
+                </TouchableOpacity>
+              </React.Fragment>
+            ))}
+          </View>
+        </EntranceBlock>
+
+        {/* Cards / chapters */}
         <EntranceBlock
           anim={cardsAnim}
-          translateYFrom={30}
-          style={[
-            styles.gfActionsCard,
-            {
-              backgroundColor: colors.cardBackground,
-              borderColor: colors.cardBorder,
-            },
-          ]}
+          translateYFrom={24}
+          style={[styles.menuCard, styles.menuCardSpaced, { backgroundColor: colors.cardBackground }]}
         >
-          {/* Cards Button */}
           <TouchableOpacity
-            style={styles.gfActionRow}
+            ref={tutorialCardsRef}
+            style={styles.menuRow}
             onPress={() => navigation.navigate('DeckCards', { deck })}
             activeOpacity={0.7}
           >
-            <LinearGradient
-              colors={[colors.buttonColor, colors.buttonColor + 'DD']}
-              style={styles.gfActionIconBox}
-            >
-              <Iconify icon="ph:cards-fill" size={24} color="#fff" />
-            </LinearGradient>
-            <View style={styles.gfActionTextWrap}>
-              <Text style={[styles.gfActionTitle, { color: colors.cardQuestionText }]}>{t('deckDetail.cards', 'Kartlar')}</Text>
-              <Text style={[styles.gfActionDesc, { color: colors.muted }]}>{t('deckDetail.browseCards', 'Tüm kartları görüntüle')}</Text>
+            <View style={[styles.menuIcon, { backgroundColor: PROGRESS_COLORS.new }]}>
+              <PhosphorIcon icon={ICONS.stack} size={18} color="#fff" />
             </View>
-            <Iconify icon="ion:chevron-forward" size={moderateScale(22)} color={colors.muted} />
+            <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{t('deckDetail.cards', 'Kartlar')}</Text>
+            <Text style={[styles.menuCount, { color: colors.muted }]}>{deckStats.total}</Text>
+            <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
           </TouchableOpacity>
 
-          {/* Divider */}
-          <View style={[styles.gfActionDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-          {/* Chapters Button */}
           <TouchableOpacity
-            style={styles.gfActionRow}
+            ref={tutorialChaptersRef}
+            style={styles.menuRow}
             onPress={() => navigation.navigate('Chapters', { deck })}
             activeOpacity={0.7}
           >
-            <LinearGradient
-              colors={[colors.secondary, colors.secondary + 'DD']}
-              style={styles.gfActionIconBox}
-            >
-              <Iconify icon="streamline-freehand:plugin-jigsaw-puzzle" size={moderateScale(24)} color="#fff" />
-            </LinearGradient>
-            <View style={styles.gfActionTextWrap}>
-              <Text style={[styles.gfActionTitle, { color: colors.cardQuestionText }]}>{t('deckDetail.chapters', 'Bölümler')}</Text>
-              <Text style={[styles.gfActionDesc, { color: colors.muted }]}>{chapters.length} {t('deckDetail.chaptersCount', 'bölüm')}</Text>
+            <View style={[styles.menuIcon, { backgroundColor: PROGRESS_COLORS.new }]}>
+              <PhosphorIcon icon={ICONS.chapter} size={18} color="#fff" />
             </View>
-            <Iconify icon="ion:chevron-forward" size={moderateScale(22)} color={colors.muted} />
+            <Text style={[styles.menuTitle, { color: colors.text }]} numberOfLines={1}>{t('deckDetail.chapters', 'Bölümler')}</Text>
+            <Text style={[styles.menuCount, { color: colors.muted }]}>{chapters.length}</Text>
+            <PhosphorIcon icon={ICONS.chevronRight} size={16} color={colors.muted} />
           </TouchableOpacity>
         </EntranceBlock>
 
+      </Animated.ScrollView>
 
-        {/* Share Card - Modern Toggle */}
-        {shareComponentVisible && (
-          <EntranceBlock
-            anim={cardsAnim}
-            opacityOnly
-            style={[
-              styles.gfShareCard,
-              { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder },
-            ]}
-          >
-            <View style={styles.gfShareMainRow}>
-              <LinearGradient
-                colors={isShared ? ['#27AE60', '#2ECC71'] : [colors.muted + '30', colors.muted + '20']}
-                style={styles.gfShareIconBg}
-              >
-                <Iconify icon="fluent:people-community-20-filled" size={moderateScale(22)} color={isShared ? '#fff' : colors.muted} />
-              </LinearGradient>
-              <View style={styles.gfShareContent}>
-                <Text style={[styles.gfShareTitle, { color: colors.cardQuestionText }]}>
-                  {t('deckDetail.shareWithCommunity', 'Toplulukla Paylaş')}
-                </Text>
-                <Text style={[styles.gfShareStatus, { color: isShared ? '#27AE60' : colors.muted }]}>
-                  {isShared ? t('deckDetail.sharedStatus', 'Herkes görebilir') : t('deckDetail.notSharedStatus', 'Sadece sen')}
-                </Text>
-              </View>
-              <Switch
-                value={isShared}
-                onValueChange={handleToggleShare}
-                trackColor={{ false: colors.progressBar, true: '#27AE60' + '70' }}
-                thumbColor={isShared ? '#27AE60' : '#f4f3f4'}
-                disabled={shareLoading}
-              />
-            </View>
-            <TouchableOpacity
-              style={[styles.gfShareInfoBtn, { borderTopColor: colors.border }]}
-              onPress={handleShowShareDetails}
-              activeOpacity={0.7}
-            >
-              <Iconify icon="material-symbols:info-outline" size={moderateScale(18)} color={colors.secondary} />
-              <Text style={[styles.gfShareInfoText, { color: colors.secondary }]}>
-                {t('deckDetail.moreInfo', 'Daha fazla bilgi')}
-              </Text>
-            </TouchableOpacity>
-          </EntranceBlock>
-        )}
-      </ScrollView>
+      {/* Behind the transparent header once the hero has scrolled away */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.collapsedBar, { height: headerHeight, opacity: collapsedOpacity }]}
+      >
+        <LinearGradient
+          colors={heroGradientColors}
+          start={HERO_GRADIENT_START}
+          end={HERO_GRADIENT_END}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
 
-      {isFocused && showAddCardFab && (
+      {showAddCardFab && (
         <>
-          {showAddCardHint && deckStats.total === 0 && (
-            <Pressable
-              accessibilityLabel="Kart ekleme yönlendirmesi"
-              onPress={() => { }}
-              style={styles.addCardHintOverlay}
-            />
-          )}
-
-          {showAddCardHint && deckStats.total === 0 && (
-            <View
-              style={[
-                styles.addCardCoachmark,
-                {
-                  bottom: insets.bottom + verticalScale(102),
-                  backgroundColor: colors.cardBackground,
-                  borderColor: colors.cardBorder,
-                },
-              ]}
-            >
-              <View style={[styles.addCardCoachmarkArrow, { borderTopColor: colors.cardBackground }]} />
-              <Text style={[styles.addCardHintTitle, { color: colors.cardQuestionText || colors.text }]}>
-                {t('deckDetail.addCardHintTitle', 'İlk kartını ekle')}
-              </Text>
-              <Text style={[styles.addCardHintDescription, { color: colors.muted }]}>
-                {t('deckDetail.addCardHintDescription', 'Bu butona dokunarak destene ilk kartını ekleyebilirsin.')}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('deckDetail.addCardHintDismiss', 'Anladım')}
-                onPress={handleDismissAddCardHint}
-                style={({ pressed }) => [styles.addCardHintSecondaryButton, { borderColor: '#F98A21', opacity: pressed ? 0.8 : 1 }]}
-              >
-                <Text style={styles.addCardHintSecondaryButtonText}>{t('deckDetail.addCardHintDismiss', 'Anladım')}</Text>
-              </Pressable>
-            </View>
-          )}
-
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('deckDetail.addCard', 'Kart Ekle')}
             style={[
               styles.addCardFab,
               addCardFabAnimatedStyle,
-              {
-                bottom: insets.bottom + verticalScale(24),
-                zIndex: showAddCardHint ? 7 : 3,
-                borderWidth: showAddCardHint ? moderateScale(2) : 0,
-                borderColor: showAddCardHint ? '#FFE1C2' : 'transparent',
-                shadowColor: showAddCardHint ? '#F98A21' : '#000000',
-                shadowOpacity: showAddCardHint ? 0.45 : 0.12,
-                shadowRadius: showAddCardHint ? moderateScale(6) : moderateScale(4),
-                elevation: showAddCardHint ? 3 : 2,
-              },
+              { bottom: insets.bottom + 24, zIndex: 3 },
             ]}
             onPressIn={() => {
               addCardFabPressed.value = 1;
@@ -1734,6 +1483,8 @@ export default function DeckDetailScreen({ route, navigation }) {
             }}
             onPress={handleAddCard}
           >
+            {/* measured by the deck tutorial */}
+            <View ref={tutorialFabRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
             <LinearGradient
               colors={['#F98A21', '#FF6B35']}
               locations={[0, 0.99]}
@@ -1741,7 +1492,7 @@ export default function DeckDetailScreen({ route, navigation }) {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
             >
-              <Iconify icon="ic:round-plus" size={moderateScale(26)} color="#FFFFFF" />
+              <PhosphorIcon icon={ICONS.add} size={26} color="#FFFFFF" />
               <Text style={styles.addCardFabLabel} numberOfLines={1}>
                 {t('deckDetail.addCard', 'Kart Ekle')}
               </Text>
@@ -1750,44 +1501,38 @@ export default function DeckDetailScreen({ route, navigation }) {
         </>
       )}
 
+      {isFocused && deckTutorial && deckTutorialStep >= 0 && deckTutorialSteps.length > 0 ? (
+        <SwipeTutorialOverlay
+          steps={deckTutorialSteps}
+          stepIndex={Math.min(deckTutorialStep, deckTutorialSteps.length - 1)}
+          onStepChange={handleDeckTutorialStepChange}
+          onComplete={completeDeckTutorial}
+          targetLayouts={deckTutorialLayouts}
+          colors={colors}
+        />
+      ) : null}
+
       <BottomSheetModal
         ref={chapterSheetModalRef}
         index={0}
         onChange={(idx) => {
           if (idx === -1) {
-            autoStartAfterChapterPickRef.current = false;
             if (canApplyDetailState()) {
               setChapterSheetVisible(false);
             }
           }
         }}
-        backdropComponent={renderChapterSheetBackdrop}
-        backgroundStyle={{ backgroundColor: colors.background, borderRadius: moderateScale(40) }}
-        handleIndicatorStyle={{ backgroundColor: colors.muted }}
-        enableDynamicSizing
-        maxDynamicContentSize={chapterSheetMaxContentHeight}
-        enableContentPanningGesture={false}
+        backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+        enablePanDownToClose
       >
-        <View style={[styles.chapterSheetHeader, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.chapterSheetTitle, { color: colors.cardQuestionText }]}>
-            {t('deckDetail.selectChapterTitle', 'Bölüm seç')}
-          </Text>
-          <Text style={[styles.chapterSheetHeaderMeta, { color: colors.muted }]}>
-            {chapterProgressLoading
-              ? `${chapterProgressLoadedCount}/${chapters.length} ${t('common.loading', 'yükleniyor')}`
-              : `${chapters.length} ${t('deckDetail.chaptersCount', 'bölüm')}`}
-          </Text>
-          <TouchableOpacity
-            onPress={() => {
-              autoStartAfterChapterPickRef.current = false;
-              setChapterSheetVisible(false);
-            }}
-            hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
-            style={styles.chapterSheetCloseBtn}
-          >
-            <Iconify icon="material-symbols:close-rounded" size={moderateScale(22)} color={colors.muted} />
-          </TouchableOpacity>
-        </View>
+        <View style={{ maxHeight: Math.round(screenHeight * 0.75) }}>
+        <ChapterSheetHeader
+          title={modeTitles[sheetMode]}
+          subtitle={t('deckDetail.selectChapterTitle', 'Bölüm seç')}
+          onClose={() => setChapterSheetVisible(false)}
+          colors={colors}
+          t={t}
+        />
 
         <BottomSheetFlatList
           data={[ACTION_CHAPTER, ...chapters]}
@@ -1797,356 +1542,38 @@ export default function DeckDetailScreen({ route, navigation }) {
           maxToRenderPerBatch={8}
           windowSize={7}
           removeClippedSubviews={true}
-          contentContainerStyle={[
-            styles.chapterSheetList,
-            {
-              flexGrow: 1,
-              minHeight: Math.max(
-                chapterSheetMinContentHeight - chapterSheetHeaderApprox,
-                verticalScale(120)
-              ),
-              paddingBottom: insets.bottom + verticalScale(24),
-            },
-          ]}
-          style={{ flex: 1 }}
-          nestedScrollEnabled
-          renderItem={({ item }) => {
+          contentContainerStyle={styles.chapterSheetList}
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          renderItem={({ item, index }) => {
             const isAction = item.id === 'action';
-            const isSelected = selectedChapter?.id === item.id;
-            const chapterProgress = isAction
-              ? deckStats
-              : (chapterProgressMap.get(item.id) || { total: 0, learned: 0, learning: 0, new: 0 });
-            const hasProgress = isAction || chapterProgressMap.has(item.id);
-            const chapterPct = chapterProgress.total > 0
-              ? Math.round((chapterProgress.learned / chapterProgress.total) * 100)
-              : 0;
+            const stats = isAction ? deckStats : (chapterProgressMap.get(item.id) || null);
+            // Games need 4 cards in the chosen part (checked once the counts are in).
+            const tooSmall = sheetMode !== STUDY_MODES.swipe && stats != null && stats.total < GAME_MIN_CARDS;
             return (
-              <BSTouchableOpacity
-                style={[
-                  styles.chapterSheetItem,
-                  {
-                    borderColor: isSelected ? colors.buttonColor : colors.border,
-                    backgroundColor: isSelected ? colors.buttonColor + '16' : (colors.cardBackground || colors.background),
-                  },
-                ]}
-                activeOpacity={0.78}
+              <ChapterRow
+                title={isAction ? t('deckDetail.action', 'Tüm kartlar') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
+                badge={isAction ? null : item.ordinal}
+                icon={isAction ? ICONS.stack : null}
+                accent={isAction}
+                stats={stats}
+                selected={selectedChapter?.id === item.id}
+                disabled={tooSmall}
+                note={tooSmall ? t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir') : null}
                 onPress={async () => {
-                  const shouldAutoStart = autoStartAfterChapterPickRef.current;
-                  autoStartAfterChapterPickRef.current = false;
                   handleChapterSelect(item);
                   setChapterSheetVisible(false);
-                  if (shouldAutoStart) {
-                    await navigateToSwipeDeck(item);
-                  }
+                  await startMode(sheetMode, item);
                 }}
-              >
-                {isAction ? (
-                  <LinearGradient colors={['#F98A21', '#FF6B35']} style={styles.chapterSheetIcon}>
-                    <Iconify icon="streamline:startup-solid" size={moderateScale(16)} color="#fff" />
-                  </LinearGradient>
-                ) : (
-                  <View style={styles.chapterSheetProgressBadge}>
-                    <CircularProgress
-                      progress={chapterProgress.total > 0 ? chapterProgress.learned / chapterProgress.total : 0}
-                      size={34}
-                      strokeWidth={4}
-                      showText={false}
-                      shouldAnimate={false}
-                      fullCircle={true}
-                    />
-                    <View style={styles.fabChapterProgressTextContainer}>
-                      <Text style={[styles.fabChapterProgressText, { color: colors.cardQuestionText }]}>
-                        {chapterPct}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-                <View style={styles.chapterSheetItemTextWrap}>
-                  <Text style={[styles.chapterSheetItemTitle, { color: colors.cardQuestionText }]}>
-                    {isAction ? t('deckDetail.action', 'Aksiyon') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
-                  </Text>
-                  {!hasProgress && !isAction ? (
-                    <Text style={[styles.chapterSheetItemMeta, { color: colors.muted }]}>
-                      {t('common.loading', 'Yükleniyor...')}
-                    </Text>
-                  ) : (
-                    <View style={styles.chapterSheetStatRow}>
-                      <View style={styles.chapterSheetStatItem}>
-                        <Iconify icon="ri:stack-fill" size={moderateScale(13)} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.total || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <Iconify icon="basil:eye-closed-outline" size={moderateScale(13)} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.new || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <Iconify icon="mdi:fire" size={moderateScale(13)} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.learning || 0}</Text>
-                      </View>
-                      <View style={styles.chapterSheetStatItem}>
-                        <Iconify icon="dashicons:welcome-learn-more" size={moderateScale(13)} color={colors.muted} />
-                        <Text style={[styles.chapterSheetStatText, { color: colors.muted }]}>{chapterProgress.learned || 0}</Text>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              </BSTouchableOpacity>
+                first={index === 0}
+                last={index === chapters.length}
+                colors={colors}
+                t={t}
+              />
             );
           }}
         />
+        </View>
       </BottomSheetModal>
-
-      {/* More Menüsü Modal - sahibi: Düzenle/Sil; sahibi değil: Gizle/Şikayet et */}
-      <Modal
-        visible={moreMenuVisible && isFocused}
-        transparent
-        animationType="none" // OS'in yavaş animasyonunu kapattık
-        onRequestClose={() => setMoreMenuVisible(false)}
-      >
-        <TouchableOpacity
-          style={{ flex: 1 }}
-          activeOpacity={1}
-          onPress={() => setMoreMenuVisible(false)}
-        >
-          <Animated.View
-            style={{
-              position: 'absolute',
-              right: scale(20),
-              // Android'de aradaki farkı tam olarak safe area boşluğu ile kapatıyoruz
-              top: Platform.OS === 'android'
-                ? moreMenuPos.y + moreMenuPos.height + verticalScale(4) + insets.top
-                : moreMenuPos.y + moreMenuPos.height + verticalScale(8),
-              minWidth: scale(160),
-              backgroundColor: colors.cardBackground,
-              borderRadius: moderateScale(14),
-              paddingVertical: verticalScale(8),
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: verticalScale(2) },
-              shadowOpacity: 0.15,
-              shadowRadius: moderateScale(8),
-              elevation: 8,
-              borderWidth: moderateScale(1),
-              borderColor: colors.cardBorder,
-
-              // Sihirli Animasyonlar
-              opacity: moreMenuScaleAnim,
-              transform: [
-                {
-                  scale: moreMenuScaleAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.85, 1], // %85'ten 100'e hızlıca büyüyecek
-                  }),
-                },
-              ],
-            }}
-          >
-            {currentUserId && deck.user_id === currentUserId ? (
-              <>
-                {/* DÜZENLE BUTONU */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('selection'); // Dokunma hissini ekledik
-                    setMoreMenuVisible(false); // Önce menüyü kapat
-                    requestAnimationFrame(() => { // Geçişi pürüzsüzleştir
-                      navigation.navigate('DeckEdit', {
-                        deck,
-                        categoryInfo: categoryInfo || deck.categories || null,
-                        selectedLanguageIds: decksLanguages
-                      });
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6}
-                >
-                  <Iconify icon="lucide:edit" size={moderateScale(20)} color={colors.text} style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: colors.text, fontSize: moderateScale(16) }]}>
-                    {t('deckDetail.edit', 'Desteyi Düzenle')}
-                  </Text>
-                </TouchableOpacity>
-
-                <View style={{ height: verticalScale(1), backgroundColor: colors.border, marginVertical: verticalScale(4) }} />
-
-                {/* SİL BUTONU */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('heavy');
-                    setMoreMenuVisible(false);
-                    requestAnimationFrame(() => {
-                      handleDeleteDeck();
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6}
-                >
-                  <Iconify icon="mdi:garbage" size={moderateScale(20)} color="#E74C3C" style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: '#E74C3C', fontSize: moderateScale(16) }]}>
-                    {t('deckDetail.deleteDeck', 'Desteyi Sil')}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <>
-                {/* ŞİKAYET ET BUTONU (Kapanma hatası düzeltildi) */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setMoreMenuVisible(false);
-                    requestAnimationFrame(() => {
-                      openReportDeckModal();
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6}
-                >
-                  <Iconify icon="ic:round-report-problem" size={moderateScale(20)} color='#FED7AA' style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: '#FED7AA', fontSize: moderateScale(16) }]}>
-                    {t('moderation.reportDeck')}
-                  </Text>
-                </TouchableOpacity>
-
-                <View style={{ height: verticalScale(1), backgroundColor: colors.border, marginVertical: verticalScale(4) }} />
-
-                {/* GİZLE BUTONU (Kapanma hatası düzeltildi) */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('heavy');
-                    setMoreMenuVisible(false);
-                    requestAnimationFrame(() => {
-                      handleHideDeck();
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6}
-                >
-                  <Iconify icon="mingcute:user-hide-fill" size={moderateScale(20)} color='#E74C3C' style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: '#E74C3C', fontSize: moderateScale(16) }]}>
-                    {t('moderation.hideDeck')}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </Animated.View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Creator menüsü (kullanıcıyı şikayet et / engelle) */}
-      <Modal
-        visible={creatorMenuVisible && isFocused}
-        transparent
-        animationType="none" // OS'in yavaş animasyonunu İPTAL ET!
-        onRequestClose={() => setCreatorMenuVisible(false)}
-      >
-        <TouchableOpacity
-          style={{ flex: 1 }}
-          activeOpacity={1}
-          onPress={() => setCreatorMenuVisible(false)}
-        >
-          <Animated.View
-            style={{
-              position: 'absolute',
-              left: creatorMenuPos.x,
-              // Yalnızca Android için top değerine insets.top ekliyoruz:
-              top: Platform.OS === 'android'
-                ? creatorMenuPos.y + creatorMenuPos.height + verticalScale(4) + insets.top
-                : creatorMenuPos.y + creatorMenuPos.height + verticalScale(8),
-              minWidth: scale(180),
-              backgroundColor: colors.cardBackground,
-              borderRadius: moderateScale(14),
-              paddingVertical: verticalScale(8),
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: verticalScale(2) },
-              shadowOpacity: 0.15,
-              shadowRadius: moderateScale(8),
-              elevation: 8,
-              borderWidth: moderateScale(1),
-              borderColor: colors.cardBorder,
-
-              // SİHİR BURADA: Ölçekleme ve Şeffaflık
-              opacity: scaleAnim, // Başlangıçta 0, anında 1 olacak
-              transform: [
-                {
-                  scale: scaleAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.85, 1], // %85'ten %100'e pırtlayarak büyüyecek
-                  }),
-                },
-              ],
-            }}
-          >
-            {!deck?.is_admin_created && (
-              <>
-                {/* ŞİKAYET ET BUTONU */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setCreatorMenuVisible(false); // 1. ÖNCE BU MENÜYÜ KAPAT (Anında tepki)
-                    requestAnimationFrame(() => {
-                      openReportUserModal(); // 2. SONRA DİĞERİNİ AÇ
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6} // Tıklama hissini netleştir
-                >
-                  <Iconify icon="ic:round-report-problem" size={moderateScale(20)} color='#FED7AA' style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: '#FED7AA', fontSize: moderateScale(16) }]}>
-                    {t('moderation.reportUser')}
-                  </Text>
-                </TouchableOpacity>
-
-                <View style={{ height: verticalScale(1), backgroundColor: colors.border, marginVertical: verticalScale(4) }} />
-
-                {/* KULLANICIYI ENGELLE BUTONU */}
-                <TouchableOpacity
-                  onPress={() => {
-                    triggerHaptic('heavy');
-                    setCreatorMenuVisible(false); // 1. ÖNCE BU MENÜYÜ KAPAT
-                    requestAnimationFrame(() => {
-                      handleBlockUser(); // 2. SONRA İŞLEMİ YAP
-                    });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: verticalScale(12),
-                    paddingHorizontal: scale(16),
-                  }}
-                  activeOpacity={0.6}
-                >
-                  <Iconify icon="basil:user-block-solid" size={moderateScale(22)} color='#E74C3C' style={{ marginRight: scale(12) }} />
-                  <Text style={[typography.styles.body, { color: '#E74C3C', fontSize: moderateScale(16) }]}>
-                    {t('moderation.blockUser')}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </Animated.View>
-        </TouchableOpacity>
-      </Modal>
 
       <ReportModal
         visible={reportModalVisible && isFocused}
@@ -2156,6 +1583,9 @@ export default function DeckDetailScreen({ route, navigation }) {
         onSubmit={handleReportModalSubmit}
       />
 
+      {/* Deck tutorial measures against this. Kept last: iOS finds the scroll
+          view for the nav bar's scroll-edge effect through the first children. */}
+      <View ref={tutorialRootRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
     </SafeAreaView>
   );
 }
@@ -2165,20 +1595,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   errorText: {
-    fontSize: moderateScale(16),
+    fontSize: fontSizes.body,
     textAlign: 'center',
-    marginTop: verticalScale(20),
+    marginTop: 20,
   },
   addCardFab: {
     position: 'absolute',
-    right: scale(20),
-    borderRadius: moderateScale(28),
+    right: 20,
+    borderRadius: 28,
     overflow: 'hidden',
+    backgroundColor: '#F98A21', // solid base under the gradient: cheap iOS shadow
     zIndex: 3,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: verticalScale(1) },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.12,
-    shadowRadius: moderateScale(4),
+    shadowRadius: 4,
     elevation: 2,
     maxWidth: '88%',
   },
@@ -2186,540 +1617,309 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(18),
-    gap: scale(8),
-    minHeight: scale(52),
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    gap: 8,
+    minHeight: 52,
   },
   addCardFabLabel: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
     color: '#FFFFFF',
   },
-  addCardHintOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    zIndex: 4,
-  },
-  addCardCoachmark: {
-    position: 'absolute',
-    right: scale(20),
-    width: scale(280),
-    padding: moderateScale(16),
-    borderRadius: moderateScale(18),
-    borderWidth: StyleSheet.hairlineWidth,
-    zIndex: 6,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: verticalScale(5) },
-    shadowOpacity: 0.28,
-    shadowRadius: moderateScale(12),
-    elevation: 8,
-  },
-  addCardCoachmarkArrow: {
-    position: 'absolute',
-    right: scale(42),
-    bottom: verticalScale(-9),
-    width: 0,
-    height: 0,
-    borderLeftWidth: scale(9),
-    borderRightWidth: scale(9),
-    borderTopWidth: verticalScale(9),
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-  },
-  addCardHintTitle: {
-    fontSize: moderateScale(16),
-    fontWeight: '800',
-    marginBottom: verticalScale(4),
-  },
-  addCardHintDescription: {
-    fontSize: moderateScale(13),
-    lineHeight: verticalScale(18),
-  },
-  addCardHintSecondaryButton: {
-    alignSelf: 'flex-end',
-    marginTop: verticalScale(14),
-    borderWidth: moderateScale(1.5),
-    borderRadius: moderateScale(10),
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(8),
-  },
-  addCardHintSecondaryButtonText: {
-    color: '#F98A21',
-    fontSize: moderateScale(13),
-    fontWeight: '800',
-  },
-  // GRADIENT FLOW STYLES - Modern & Eye-catching
-  gfHeroBanner: {
-    marginBottom: verticalScale(-50),
-
-  },
-  gfHeroGradient: {
-    paddingBottom: verticalScale(80),
-    paddingHorizontal: scale(24),
-    borderBottomLeftRadius: moderateScale(48),
-    borderBottomRightRadius: moderateScale(48),
+  // Hero
+  heroGradient: {
+    paddingBottom: 28,
+    paddingHorizontal: 24,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  gfHeroDecor: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  heroDecor: {
+    ...StyleSheet.absoluteFillObject,
   },
-  gfDecorCircle: {
+  // Category watermark: ~47% off the right edge, a little below the centre.
+  heroDecorIcon: {
+    position: 'absolute',
+    width: HERO_ICON_SIZE,
+    height: HERO_ICON_SIZE,
+    right: -HERO_ICON_SIZE * 0.6,
+    top: '50%',
+    marginTop: -HERO_ICON_SIZE / 2 + 30,
+  },
+  heroDecorCircle: {
     position: 'absolute',
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
-  gfDecorCircle1: {
-    width: scale(200),
-    height: scale(200),
-    top: verticalScale(-80),
-    left: scale(-80),
+  // Bottom-left counterweight to the watermark. The hero is short, so both
+  // circles hug the bottom-left corner: the big one mostly below the edge.
+  heroDecorCircleBig: {
+    width: 110,
+    height: 110,
+    bottom: -66,
+    left: -34,
   },
-  gfDecorCircle2: {
-    width: scale(110),
-    height: scale(110),
-    bottom: verticalScale(12),
-    right: scale(-30),
-  },
-  gfDecorCircle3: {
-    width: scale(40),
-    height: scale(40),
-    top: verticalScale(88),
-    right: scale(100),
+  // Small partner, right of the big one, just above the bottom edge.
+  heroDecorCircleSmall: {
+    width: 32,
+    height: 32,
+    bottom: 16,
+    left: 84,
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
-  gfCategoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    alignSelf: 'flex-start',
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: scale(16),
-    borderRadius: moderateScale(24),
-    gap: scale(10),
-    marginBottom: verticalScale(16),
-  },
-  gfCategoryText: {
-    color: '#fff',
-    fontSize: moderateScale(13),
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  gfHeroTitle: {
-    color: '#fff',
-    fontSize: moderateScale(32),
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    lineHeight: verticalScale(38),
-    textShadowColor: 'rgba(0,0,0,0.2)',
-    textShadowOffset: { width: 0, height: verticalScale(2) },
-    textShadowRadius: moderateScale(4),
-  },
-  gfHeroSubtitle: {
-    color: '#fff',
-    fontSize: moderateScale(32),
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    lineHeight: verticalScale(38),
-    textShadowColor: 'rgba(0,0,0,0.2)',
-    textShadowOffset: { width: 0, height: verticalScale(2) },
-    textShadowRadius: moderateScale(4),
-  },
-  gfTitleContainer: {
-    position: 'relative',
-    marginBottom: verticalScale(6),
-  },
-  gfHeroDesc: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: moderateScale(14),
-    fontWeight: '500',
-    fontStyle: 'italic',
-    lineHeight: verticalScale(20),
-    marginBottom: verticalScale(8),
-  },
-  gfExpandButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-    gap: scale(4),
-    marginBottom: verticalScale(12),
-    paddingVertical: verticalScale(4),
-  },
-  gfExpandButtonText: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: moderateScale(13),
-    fontWeight: '600',
-  },
-  gfCreatorChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignSelf: 'flex-start',
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(14),
-    paddingRight: scale(18),
-    borderRadius: moderateScale(32),
-    gap: scale(12),
-    marginTop: verticalScale(8),
-  },
-  gfCreatorAvatar: {
-    width: scale(28),
-    height: scale(28),
-    borderRadius: moderateScale(14),
-    borderWidth: moderateScale(2),
-    borderColor: 'rgba(255,255,255,0.5)',
-  },
-  gfCreatorName: {
-    color: '#fff',
-    fontSize: moderateScale(14),
-    fontWeight: '600',
-  },
-  gfProgressCard: {
-    paddingVertical: verticalScale(16),
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: verticalScale(4) },
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(12),
-    elevation: 4,
-  },
-  gfCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  gfProgressSide: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gfProgressGlow: {
-    position: 'absolute',
-    width: scale(200),
-    height: scale(200),
-    borderRadius: moderateScale(100),
-  },
-  gfStatsSide: {
-    width: scale(130),
-    paddingLeft: scale(12),
-  },
-  gfTotalBadgeGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: verticalScale(12),
-    paddingHorizontal: scale(14),
-    borderRadius: moderateScale(18),
-    gap: scale(10),
-    marginBottom: verticalScale(14),
-  },
-  gfTotalBadgeTextWrap: {
-    alignItems: 'flex-start',
-  },
-  gfTotalBadgeNumber: {
-    fontSize: moderateScale(22),
-    fontWeight: '900',
+  heroTitle: {
+    ...typography.styles.title1,
     color: '#fff',
     letterSpacing: -0.5,
-    lineHeight: verticalScale(24),
-    paddingTop: verticalScale(4),
+    lineHeight: 32,
   },
-  gfTotalBadgeLabel: {
-    fontSize: moderateScale(10),
-    fontWeight: '700',
+  heroSubtitle: {
+    ...typography.styles.title3,
     color: 'rgba(255,255,255,0.85)',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    lineHeight: 24,
+    marginTop: 4,
   },
-  gfStatsListVertical: {
-    gap: verticalScale(8),
+  heroDescWrap: {
+    marginTop: 10,
   },
-  gfStatRowItem: {
+  heroDesc: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.regular,
+    lineHeight: 20,
+  },
+  heroExpandButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingVertical: 4,
+    marginTop: 2,
   },
-  gfStatRowIcon: {
-    width: scale(32),
-    height: scale(32),
-    borderRadius: moderateScale(10),
+  heroExpandButtonText: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.semibold,
+  },
+  // Creator chip on the left, shared badge on the right.
+  creatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 16,
+  },
+  creatorChipSlot: {
+    flexShrink: 1,
+  },
+  // Same look as the creator chip, icon only.
+  sharedBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginLeft: 'auto',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: scale(10),
   },
-  gfStatRowText: {
-    flex: 1,
-  },
-  gfStatRowValue: {
-    fontSize: moderateScale(17),
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  gfStatRowLabel: {
-    fontSize: moderateScale(9),
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.2,
-    marginTop: verticalScale(1),
-  },
-  gfActionsCard: {
-    marginHorizontal: scale(16),
-    borderRadius: moderateScale(38),
-    borderWidth: moderateScale(1),
-    overflow: 'hidden',
-    marginBottom: verticalScale(20),
-  },
-  gfActionRow: {
+  creatorChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: verticalScale(16),
-    paddingHorizontal: scale(18),
+    alignSelf: 'flex-start',
+    gap: 8,
+    paddingVertical: 6,
+    paddingLeft: 6,
+    paddingRight: 12,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    maxWidth: '80%',
   },
-  gfActionIconBox: {
-    width: scale(48),
-    height: scale(48),
-    borderRadius: moderateScale(16),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(14),
+  creatorAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
   },
-  gfActionTextWrap: {
-    flex: 1,
-  },
-  gfActionTitle: {
-    fontSize: moderateScale(17),
-    fontWeight: '700',
-    marginBottom: verticalScale(2),
-  },
-  gfActionDesc: {
-    fontSize: moderateScale(13),
-    fontWeight: '500',
-  },
-  gfActionDivider: {
-    height: verticalScale(1),
-  },
-  gfShareCard: {
-    marginHorizontal: scale(16),
-    padding: moderateScale(20),
-    paddingBottom: 0,
-    borderRadius: moderateScale(32),
-    borderWidth: moderateScale(1),
-    marginBottom: verticalScale(20),
-  },
-  gfShareMainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingBottom: verticalScale(16),
-  },
-  gfShareIconBg: {
-    width: scale(54),
-    height: scale(54),
-    borderRadius: moderateScale(18),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(16),
-  },
-  gfShareContent: {
-    flex: 1,
-  },
-  gfShareTitle: {
-    fontSize: moderateScale(16),
-    fontWeight: '700',
-    marginBottom: verticalScale(4),
-  },
-  gfShareStatus: {
-    fontSize: moderateScale(13),
-    fontWeight: '500',
-  },
-  gfShareInfoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: verticalScale(14),
-    borderTopWidth: moderateScale(1),
-    gap: scale(6),
-  },
-  gfShareInfoText: {
-    fontSize: moderateScale(14),
-    fontWeight: '600',
-  },
-  gfLearningFlowCard: {
-    marginHorizontal: scale(16),
-    borderRadius: moderateScale(34),
-    borderWidth: moderateScale(1),
-    padding: moderateScale(14),
-    marginBottom: verticalScale(14),
-  },
-  gfLearningFlowDividerWrap: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBottom: verticalScale(12),
-  },
-  gfLearningFlowDivider: {
-    width: '78%',
-    maxWidth: scale(280),
-    height: StyleSheet.hairlineWidth,
-    borderRadius: moderateScale(1),
-  },
-  gfStudyCard: {
-    marginHorizontal: 0,
-    borderRadius: moderateScale(30),
-    borderWidth: moderateScale(1),
-    padding: 0,
-    marginBottom: 0,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: verticalScale(12),
-  },
-  gfStudyChapterButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    borderWidth: moderateScale(1),
-    borderRadius: moderateScale(28),
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(10),
-  },
-  gfStudyChapterIcon: {
-    width: scale(44),
-    height: scale(44),
-    borderRadius: moderateScale(18),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(10),
-  },
-  gfStudyTextWrap: {
-    flex: 1,
-  },
-  gfStudyPrimaryText: {
-    fontSize: moderateScale(16),
-    fontWeight: '800',
-    marginBottom: verticalScale(2),
-  },
-  gfStudyMetaText: {
-    fontSize: moderateScale(12),
-    fontWeight: '500',
-  },
-  gfStartButton: {
-    width: scale(128),
-    borderRadius: moderateScale(26),
-    overflow: 'hidden',
-  },
-  gfStartButtonGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: scale(6),
-    flex: 1,
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(10),
-  },
-  gfStartMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(8),
-  },
-  gfStartButtonText: {
+  creatorName: {
+    flexShrink: 1,
     color: '#fff',
-    fontSize: moderateScale(18),
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.semibold,
   },
-  chapterSheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(12),
+  // Same size as the icon: the iOS 26 bar draws its glass capsule around this.
+  headerMenuHost: {
+    width: 24,
+    height: 24,
   },
-  chapterSheetTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: '800',
-    flex: 1,
-  },
-  chapterSheetHeaderMeta: {
-    fontSize: moderateScale(12),
-    fontWeight: '600',
-    marginRight: scale(10),
-  },
-  chapterSheetCloseBtn: {
-    backgroundColor: 'rgba(150,150,150,0.1)',
-    padding: moderateScale(6),
-    borderRadius: moderateScale(99),
-  },
-  chapterSheetList: {
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(12),
-    gap: verticalScale(8),
-  },
-  chapterSheetItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: moderateScale(1),
-    borderRadius: moderateScale(16),
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(10),
-  },
-  chapterSheetIcon: {
-    width: scale(34),
-    height: scale(34),
-    borderRadius: moderateScale(12),
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(10),
-  },
-  chapterSheetProgressBadge: {
-    width: scale(34),
-    height: scale(34),
-    marginRight: scale(10),
+  headerMenuTrigger: {
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chapterSheetItemTextWrap: {
-    flex: 1,
+  headerTitle: {
+    color: '#fff',
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.bodyLarge,
   },
-  chapterSheetItemTitle: {
-    fontSize: moderateScale(15),
-    fontWeight: '700',
-    marginBottom: verticalScale(1),
-  },
-  chapterSheetItemMeta: {
-    fontSize: moderateScale(12),
-    fontWeight: '500',
-  },
-  chapterSheetStatRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: scale(10),
-    marginTop: verticalScale(2),
-  },
-  chapterSheetStatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: scale(4),
-  },
-  chapterSheetStatText: {
-    fontSize: moderateScale(11),
-    fontWeight: '600',
-  },
-  fabChapterProgressTextContainer: {
+  // In the hero's colours behind the transparent header (bottom corners like the hero).
+  collapsedBar: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    bottom: 0,
+    borderBottomLeftRadius: HERO_RADIUS,
+    borderBottomRightRadius: HERO_RADIUS,
+    overflow: 'hidden',
+    zIndex: 2,
+  },
+
+  section: {
+    marginHorizontal: SIDE_PADDING,
+    marginTop: 20,
+  },
+
+  // Progress
+  progressHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    marginBottom: 10,
+  },
+  progressPercent: {
+    fontSize: fontSizes.title2,
+    fontFamily: fonts.bold,
+  },
+  progressPercentLabel: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.medium,
+  },
+  progressTrack: {
+    flexDirection: 'row',
+    height: 12,
+    borderRadius: 6,
+    gap: 3,
+    overflow: 'hidden',
+  },
+  progressSegment: {
+    borderRadius: 6,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    marginTop: 12,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  statValue: {
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
+  },
+  statLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  statLabel: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+
+  // Study modes
+  modePrimary: {
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    backgroundColor: '#F98A21', // solid base under the gradient
+  },
+  modePrimaryGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  modePrimaryIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fabChapterProgressText: {
-    fontSize: moderateScale(11),
-    fontWeight: '700',
+  modeTextWrap: {
+    flex: 1,
+  },
+  modePrimaryTitle: {
+    color: '#fff',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+  },
+  modePrimaryDesc: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+  modesCard: {
+    marginTop: 12,
+  },
+  modeRowDesc: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+
+  // Cards like Profile's menu card: no border, continuous corners
+  menuCard: {
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  menuCardSpaced: {
+    marginHorizontal: SIDE_PADDING,
+    marginTop: 16,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: {
+    flexShrink: 1,
+    fontSize: fontSizes.body,
+    fontFamily: fonts.semibold,
+  },
+  menuCount: {
+    marginLeft: 'auto',
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.medium,
+  },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 64,
+  },
+  chapterSheetList: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
 });

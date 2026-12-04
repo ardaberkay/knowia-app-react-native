@@ -10,6 +10,8 @@ export const lightColors = {
     success: '#27AE60',
     error: '#EB5757',
     muted: '#8C8C8C',
+    // 'Tümü' arrows and other quiet links: visible on cards and the page, not loud
+    linkMuted: '#8E8E93',
     optional: '#F2C94C',
     buttonText: '#FFFFFF',
     tabBarBackground: '#FFFDF9',
@@ -75,6 +77,8 @@ export const darkColors = {
     error: '#EB5757',
     optional: '#F2C94C',
     muted: '#BDBDBD',
+    // 'Tümü' arrows and other quiet links: visible on cards and the page, not loud
+    linkMuted: '#8E8E93',
     orWhite: '#FFFFFF',
     buttonText: '#FFFFFF',
     tabBarBackground: '#1C1C1C',
@@ -126,4 +130,22 @@ export const darkColors = {
         8: ['#7AA3A3', '#4F7C7C'], // Genel Kültür
     },
 
+};
+
+// --- Category colors, one place for every screen ---
+// Keys are categories.sort_order from Supabase. Category icons live in
+// theme/icons.js.
+
+const DEFAULT_CATEGORY_COLORS = ['#6F8EAD', '#3F5E78'];
+
+/** Gradient pair of a category, from the active theme's colors. */
+export const getCategoryColors = (colors, sortOrder) =>
+    colors?.categoryColors?.[sortOrder] || DEFAULT_CATEGORY_COLORS;
+// --- Card study status colors (progress bars, chapter rows, stats) ---
+export const STATUS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
+// Bar segments: a light-to-base gradient of each status colour.
+export const STATUS_GRADIENTS = {
+    learned: ['#3DD68C', '#27AE60'],
+    learning: ['#FFB25E', '#F98A21'],
+    new: ['#86C8FF', '#4DA3FF'],
 };

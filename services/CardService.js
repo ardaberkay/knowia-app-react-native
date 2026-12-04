@@ -1,18 +1,35 @@
 import { supabase } from '../lib/supabase';
-import { invalidateCache, cacheData, getCachedData, CACHE_DURATIONS } from './CacheService';
+import { invalidateCache, cachedQuery, peekCachedQuery } from './CacheService';
+import { STALE } from '../lib/queryClient';
+import { removeUnusedCardImages } from './StorageService';
 
 const PAGE_SIZE = 50;
 
+// Same text rule as the server's norm_search: trim, İ/I/ı → i, lower case.
+export const normSearchText = (text) => String(text ?? '').trim().replace(/[İIı]/g, 'i').toLowerCase();
+
+/**
+ * Instant search feedback: while the server answer for a new search is on its
+ * way, the cards already on screen are filtered with the same rule, so the
+ * list reacts to every key press. The server answer then replaces it.
+ * fetchedQuery = the search the current cards were loaded for.
+ */
+export const filterCardsWhileSearching = (cards, query, fetchedQuery) => {
+  const q = normSearchText(query);
+  if (!q || q === normSearchText(fetchedQuery)) return cards;
+  return cards.filter((card) => normSearchText(`${card.question || ''} ${card.answer || ''}`).includes(q));
+};
+
+// The user's own card reports (a short list), filtered here: sending the
+// cards' ids with .in() made the URL too long for a whole deck (Bad Request).
 const filterReportedCardsForUser = async (cards, userId) => {
   if (!userId || !cards || cards.length === 0) return cards;
 
-  const cardIds = cards.map((c) => c.id);
   const { data: reports, error } = await supabase
     .from('reports')
     .select('target_id')
     .eq('reporter_id', userId)
-    .eq('report_type', 'card')
-    .in('target_id', cardIds);
+    .eq('report_type', 'card');
 
   if (error) throw error;
 
@@ -22,201 +39,59 @@ const filterReportedCardsForUser = async (cards, userId) => {
   return cards.filter((c) => !hiddenIds.has(c.id));
 };
 
-const filterReportedLearningRowsForUser = async (rows, userId) => {
-  if (!userId || !rows || rows.length === 0) return rows;
-
-  const cardIds = rows.map((r) => r.card_id);
-  const { data: reports, error } = await supabase
-    .from('reports')
-    .select('target_id')
-    .eq('reporter_id', userId)
-    .eq('report_type', 'card')
-    .in('target_id', cardIds);
-
-  if (error) throw error;
-
-  const hiddenIds = new Set((reports || []).map((r) => r.target_id));
-  if (hiddenIds.size === 0) return rows;
-
-  return rows.filter((r) => !hiddenIds.has(r.card_id));
-};
-
-const buildNotInList = (ids) => `(${ids.map((id) => `"${id}"`).join(',')})`;
-
-const getHiddenCardIdsForScope = async (userId, deckId, chapterId, isAll, isUnassigned) => {
-  if (!userId) return [];
-
-  const { data: reports, error: reportsError } = await supabase
-    .from('reports')
-    .select('target_id')
-    .eq('reporter_id', userId)
-    .eq('report_type', 'card');
-
-  if (reportsError) throw reportsError;
-
-  const targetIds = (reports || []).map((r) => r.target_id);
-  if (targetIds.length === 0) return [];
-
-  let cardsQuery = supabase
-    .from('cards')
-    .select('id')
-    .eq('deck_id', deckId)
-    .in('id', targetIds);
-
-  if (!isAll) {
-    if (isUnassigned) {
-      cardsQuery = cardsQuery.is('chapter_id', null);
-    } else if (chapterId) {
-      cardsQuery = cardsQuery.eq('chapter_id', chapterId);
-    }
-  }
-
-  const { data: cardsData, error: cardsError } = await cardsQuery;
-  if (cardsError) throw cardsError;
-
-  return (cardsData || []).map((c) => c.id);
-};
-
 /**
- * Destedeki kartları sayfalı ve isteğe bağlı cache ile döndürür.
- * forceRefresh true ise cache bypass edilir (pull-to-refresh için).
- * @param {string} deckId - Deste id
- * @param {number} page - Sayfa (0 tabanlı)
- * @param {number} pageSize - Sayfa boyutu
- * @param {string} sortBy - 'original' | 'az'
- * @param {boolean} forceRefresh - Cache bypass
- * @param {string} [userId] - Filtre için gerekli (learned/unlearned/fav)
- * @param {string} [filter] - 'learned' | 'unlearned' | 'fav' - Tüm liste üzerinde sunucu tarafı filtre
- * @param {string|null} [searchQuery] - Soru/cevap metninde sunucu tarafı ilike (tüm deste)
+ * One page of a deck's (or a chapter's) cards from the list_cards RPC. Reported
+ * cards, the learned / unlearned / fav filter and the search run in SQL before
+ * paging, so pages are always full and never mix (B5, B7, 3.3).
+ * Search ignores case and treats İ/I/ı/i alike (norm_search).
+ * Only the plain first page (no search, no filter, default sort) is cached.
  */
-const buildIlikePattern = (searchQuery) => {
-  if (!searchQuery || typeof searchQuery !== 'string') return null;
-  const inner = searchQuery
-    .trim()
-    .replace(/%/g, '')
-    .replace(/_/g, '')
-    .replace(/\\/g, '')
-    .replace(/,/g, ' ')
-    .replace(/"/g, '');
-  if (!inner) return null;
-  return `%${inner}%`;
+const listCardsRpc = async ({ deckId, scope = 'deck', chapterId = null, filter = null, searchQuery = null, sortBy = 'original', page = 0, pageSize = PAGE_SIZE }) => {
+  const { data, error } = await supabase.rpc('list_cards', {
+    p_deck_id: deckId,
+    p_scope: scope,
+    p_chapter_id: chapterId,
+    p_filter: filter || null,
+    p_search: searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
+    p_sort: sortBy === 'az' ? 'az' : 'original',
+    p_offset: page * pageSize,
+    p_limit: pageSize,
+  });
+  if (error) throw error;
+  return data || [];
 };
 
-const applyQuestionAnswerOrIlike = (query, likePattern, { nestedCards = false } = {}) => {
-  if (!likePattern) return query;
-  const escaped = likePattern.replace(/"/g, '');
-  const qCol = nestedCards ? 'cards.question' : 'question';
-  const aCol = nestedCards ? 'cards.answer' : 'answer';
-  return query.or(`${qCol}.ilike."${escaped}",${aCol}.ilike."${escaped}"`);
-};
+const cardsByDeckFirstPageKey = (deckId, userId) => `cards_deck_${deckId}_${userId}_first`;
+
+/** Last loaded plain first page of a deck's cards (even if stale), or null. No request. */
+export const peekCardsByDeck = (deckId, userId) => (userId ? peekCachedQuery(cardsByDeckFirstPageKey(deckId, userId)) : null);
 
 export const getCardsByDeck = async (deckId, page = 0, pageSize = PAGE_SIZE, sortBy = 'original', forceRefresh = false, userId = null, filter = null, searchQuery = null) => {
-  const searchNorm = searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : '';
-  const searchKeyPart = searchNorm ? `_q_${encodeURIComponent(searchNorm).slice(0, 80)}` : '';
-  const cacheKey = `cards_deck_${deckId}_p${page}_${sortBy}_${filter || 'all'}${searchKeyPart}`;
-  if (!forceRefresh) {
-    const cached = await getCachedData(cacheKey, CACHE_DURATIONS.CARDS_CONTENT);
-    if (cached && !cached.isStale) return cached.data;
-  }
-  const from = page * pageSize;
-  const likePattern = buildIlikePattern(searchNorm);
-
-  let result = [];
-
-  if (filter === 'learned' && userId) {
-    let query = supabase
-      .from('user_card_progress')
-      .select('card_id, status, cards!inner(id, question, answer, created_at, deck_id)')
-      .eq('user_id', userId)
-      .eq('status', 'learned')
-      .eq('cards.deck_id', deckId);
-    query = applyQuestionAnswerOrIlike(query, likePattern, { nestedCards: true });
-    query = query.order('card_id', { ascending: true });
-    const { data, error } = await query.range(from, from + pageSize - 1);
-    if (error) throw error;
-    result = (data || []).map((row) => ({ ...row.cards }));
-  } else if (filter === 'fav' && userId) {
-    let favQuery = supabase
-      .from('favorite_cards')
-      .select('card_id, created_at, cards!inner(id, question, answer, created_at, deck_id)')
-      .eq('user_id', userId)
-      .eq('cards.deck_id', deckId);
-    favQuery = applyQuestionAnswerOrIlike(favQuery, likePattern, { nestedCards: true });
-    favQuery = favQuery.order('created_at', { ascending: false });
-    const { data, error } = await favQuery.range(from, from + pageSize - 1);
-    if (error) throw error;
-    result = (data || []).map((row) => {
-      const { deck_id, ...card } = row.cards;
-      return card;
-    });
-  } else if (filter === 'unlearned' && userId) {
-    const { data: learnedRows } = await supabase
-      .from('user_card_progress')
-      .select('card_id, cards!inner(deck_id)')
-      .eq('user_id', userId)
-      .eq('status', 'learned')
-      .eq('cards.deck_id', deckId);
-    const learnedIds = (learnedRows || []).map((r) => r.card_id);
-    if (learnedIds.length > 0) {
-      let unlearnedQuery = supabase
-        .from('cards')
-        .select('id, question, answer, created_at')
-        .eq('deck_id', deckId)
-        .not('id', 'in', `(${learnedIds.map((id) => `"${id}"`).join(',')})`);
-      unlearnedQuery = applyQuestionAnswerOrIlike(unlearnedQuery, likePattern, { nestedCards: false });
-      unlearnedQuery = sortBy === 'az' ? unlearnedQuery.order('question', { ascending: true }) : unlearnedQuery.order('created_at', { ascending: false });
-      const { data, error } = await unlearnedQuery.range(from, from + pageSize - 1);
-      if (error) throw error;
-      result = data || [];
-    } else {
-      let unlearnedQuery = supabase
-        .from('cards')
-        .select('id, question, answer, created_at')
-        .eq('deck_id', deckId);
-      unlearnedQuery = applyQuestionAnswerOrIlike(unlearnedQuery, likePattern, { nestedCards: false });
-      unlearnedQuery = sortBy === 'az' ? unlearnedQuery.order('question', { ascending: true }) : unlearnedQuery.order('created_at', { ascending: false });
-      const { data, error } = await unlearnedQuery.range(from, from + pageSize - 1);
-      if (error) throw error;
-      result = data || [];
-    }
-  } else {
-    let query = supabase
-      .from('cards')
-      .select('id, question, answer, created_at')
-      .eq('deck_id', deckId);
-    query = applyQuestionAnswerOrIlike(query, likePattern, { nestedCards: false });
-    if (sortBy === 'az') {
-      query = query.order('question', { ascending: true });
-    } else {
-      query = query.order('created_at', { ascending: false });
-    }
-    const { data, error } = await query.range(from, from + pageSize - 1);
-    if (error) throw error;
-    result = data || [];
-  }
-
-  if (userId) {
-    result = await filterReportedCardsForUser(result, userId);
-  }
-
-  if (result.length > 0) await cacheData(cacheKey, result);
-  return result;
+  const hasSearch = !!(searchQuery && String(searchQuery).trim());
+  const cacheable = page === 0 && !filter && !hasSearch && sortBy !== 'az' && !!userId;
+  const cacheKey = cardsByDeckFirstPageKey(deckId, userId);
+  const fetchPage = () => listCardsRpc({ deckId, scope: 'deck', filter, searchQuery, sortBy, page, pageSize });
+  if (!cacheable) return fetchPage();
+  // RAM only: card lists can be large, they don't go to disk.
+  return cachedQuery(cacheKey, fetchPage, { staleTime: STALE.SHARED, force: forceRefresh, persist: false });
 };
 
 /**
- * Bir destedeki tüm kartları (liste + detay alanlarıyla) döndürür.
- * DeckDetailScreen gibi ekranlarda tek seferde tüm kartları göstermek için kullanılır.
- * @param {string} deckId - Deste id
- * @returns {Promise<Array>} Kart listesi (id, question, answer, image, example, note, created_at)
+ * Card pool for the games (multiple choice, matching; practice only): a
+ * chapter's cards, or the whole deck's without chapterId. Text fields only
+ * (no images); example and note are shown after answering. Reported cards are
+ * left out. Capped at 1000 rows (a round uses at most 20).
  */
-export const getAllCardsForDeck = async (deckId, userId = null) => {
-  const { data, error } = await supabase
+export const getQuizCardPool = async (deckId, { chapterId = null, userId = null } = {}) => {
+  let query = supabase
     .from('cards')
-    .select('id, question, answer, image, example, note, created_at')
+    .select('id, question, answer, example, note')
     .eq('deck_id', deckId)
-    .order('created_at', { ascending: false });
+    .limit(1000);
+  if (chapterId) query = query.eq('chapter_id', chapterId);
+  const { data, error } = await query;
   if (error) throw error;
-  const cards = data || [];
+  const cards = (data || []).filter((c) => c.question?.trim() && c.answer?.trim());
   if (!userId) return cards;
   return filterReportedCardsForUser(cards, userId);
 };
@@ -234,27 +109,59 @@ export const updateCardsChapter = async (cardIds, targetChapterId, deckId = null
     .in('id', cardIds);
   if (error) throw error;
   if (deckId) await invalidateCache(`cards_deck_${deckId}`);
+  if (deckId) await invalidateCache(`progress_deck_${deckId}_`);
   if (deckId && userId) await invalidateCache(`progress_chapters_${deckId}_${userId}`);
 };
 
-export const getCardsByChapter = async (deckId, chapterId, page = 0, pageSize = PAGE_SIZE, userId = null) => {
-  const from = page * pageSize;
-  let query = supabase
-    .from('cards')
-    .select('id, question, answer, created_at')
-    .eq('deck_id', deckId)
-    .order('created_at', { ascending: false })
-    .range(from, from + pageSize - 1);
-  if (chapterId) {
-    query = query.eq('chapter_id', chapterId);
-  } else {
-    query = query.is('chapter_id', null);
-  }
-  const { data, error } = await query;
+// filter: null | 'learned' | 'unlearned' | 'fav', sortBy: 'original' | 'az'
+// A chapter's (or the unassigned cards') plain first page. Under the deck's
+// `cards_deck_<id>` prefix, so everything that invalidates the deck's card
+// lists (moves, edits, deletes) drops it too. One key per chapter: two
+// chapters never share a cached page.
+const cardsByChapterFirstPageKey = (deckId, chapterId, userId) =>
+  `cards_deck_${deckId}_${userId}_chapter_${chapterId || 'unassigned'}`;
+
+/** Last loaded plain first page of a chapter's cards (even if stale), or null. No request. */
+export const peekCardsByChapter = (deckId, chapterId, userId) =>
+  (userId ? peekCachedQuery(cardsByChapterFirstPageKey(deckId, chapterId, userId)) : null);
+
+// force: skip a still-fresh cached page (the screen shows the peeked page
+// at once and always asks the server for the current one behind it).
+export const getCardsByChapter = async (deckId, chapterId, page = 0, pageSize = PAGE_SIZE, userId = null, searchQuery = null, { filter = null, sortBy = 'original', force = false } = {}) => {
+  const fetchPage = () => listCardsRpc({
+    deckId,
+    scope: chapterId ? 'chapter' : 'unassigned',
+    chapterId: chapterId || null,
+    filter,
+    searchQuery,
+    sortBy,
+    page,
+    pageSize,
+  });
+  const hasSearch = !!(searchQuery && String(searchQuery).trim());
+  const cacheable = page === 0 && !filter && !hasSearch && sortBy !== 'az' && !!userId;
+  if (!cacheable) return fetchPage();
+  // RAM only, like the deck's first page.
+  return cachedQuery(cardsByChapterFirstPageKey(deckId, chapterId, userId), fetchPage, { staleTime: STALE.SHARED, force, persist: false });
+};
+
+/**
+ * Total / learned / learning counts of a deck, a chapter or the unassigned
+ * cards in one RPC (card_progress_counts). Reported cards are left out in SQL
+ * (B7: no long NOT IN list, no separate reports request).
+ */
+const progressCountsRpc = async (deckId, scope, chapterId = null) => {
+  const { data, error } = await supabase.rpc('card_progress_counts', {
+    p_deck_id: deckId,
+    p_scope: scope,
+    p_chapter_id: chapterId,
+  });
   if (error) throw error;
-  const cards = data || [];
-  if (!userId) return cards;
-  return filterReportedCardsForUser(cards, userId);
+  const row = (Array.isArray(data) ? data[0] : data) || {};
+  const total = Number(row.total || 0);
+  const learned = Number(row.learned || 0);
+  const learning = Number(row.learning || 0);
+  return { total, learned, learning, new: total - learned - learning };
 };
 
 export const getChapterProgressCounts = async (userId, deckId, chapterId) => {
@@ -262,79 +169,9 @@ export const getChapterProgressCounts = async (userId, deckId, chapterId) => {
   // - undefined  -> Tüm kartlar (chapter filtresi yok)
   // - null       -> Sadece atanmamış kartlar (chapter_id IS NULL)
   // - string/id  -> Belirli bölüm (chapter_id = chapterId)
-  const isAll = typeof chapterId === 'undefined';
-  const isUnassigned = chapterId === null;
-
-  let totalQ = supabase
-    .from('cards')
-    .select('id', { count: 'exact', head: true })
-    .eq('deck_id', deckId);
-
-  if (!isAll) {
-    if (isUnassigned) totalQ = totalQ.is('chapter_id', null);
-    else totalQ = totalQ.eq('chapter_id', chapterId);
-  }
-
-  let learnedQ = supabase
-    .from('user_card_progress')
-    .select('id, cards!inner(id)', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('status', 'learned')
-    .eq('cards.deck_id', deckId);
-
-  if (!isAll) {
-    if (isUnassigned) learnedQ = learnedQ.is('cards.chapter_id', null);
-    else learnedQ = learnedQ.eq('cards.chapter_id', chapterId);
-  }
-
-  let learningQ = supabase
-    .from('user_card_progress')
-    .select('id, cards!inner(id)', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('status', 'learning')
-    .eq('cards.deck_id', deckId);
-
-  if (!isAll) {
-    if (isUnassigned) learningQ = learningQ.is('cards.chapter_id', null);
-    else learningQ = learningQ.eq('cards.chapter_id', chapterId);
-  }
-
-  const hiddenIds = await getHiddenCardIdsForScope(userId, deckId, chapterId, isAll, isUnassigned);
-  if (hiddenIds.length > 0) {
-    const notIn = buildNotInList(hiddenIds);
-    totalQ = totalQ.not('id', 'in', notIn);
-    learnedQ = learnedQ.not('cards.id', 'in', notIn);
-    learningQ = learningQ.not('cards.id', 'in', notIn);
-  }
-
-  const [totalR, learnedR, learningR] = await Promise.all([totalQ, learnedQ, learningQ]);
-  if (totalR.error) throw totalR.error;
-  if (learnedR.error) throw learnedR.error;
-  if (learningR.error) throw learningR.error;
-
-  const total = totalR.count || 0;
-  const learned = learnedR.count || 0;
-  const learning = learningR.count || 0;
-  return { total, learned, learning, new: total - learned - learning };
-};
-
-export const ensureUserCardProgress = async (_deckId, _userId) => {
-  // Artık 'new' status'unda progress satırı oluşturmuyoruz.
-  // Öğrenilecek kartlar = progress kaydı olmayan + (status 'learning' ve next_review <= now).
-  // Progress kaydı, kullanıcı ilk swipe/skip yaptığında insert ediliyor.
-};
-
-export const getCardsForLearning = async (deckId, userId) => {
-  const { data, error } = await supabase
-    .from('user_card_progress')
-    .select('card_id, status, next_review, cards!inner(question, answer, image, example, note)')
-    .eq('user_id', userId)
-    .neq('status', 'learned')
-    .lte('next_review', new Date().toISOString())
-    .eq('cards.deck_id', deckId);
-
-  if (error) throw error;
-  return data.sort(() => Math.random() - 0.5);
+  if (typeof chapterId === 'undefined') return progressCountsRpc(deckId, 'deck');
+  if (chapterId === null) return progressCountsRpc(deckId, 'unassigned');
+  return progressCountsRpc(deckId, 'chapter', chapterId);
 };
 
 export const createCard = async (deckId, cardData) => {
@@ -351,7 +188,44 @@ export const createCard = async (deckId, cardData) => {
     .select();
   if (error) throw error;
   await invalidateCache(`cards_deck_${deckId}`);
+  await invalidateCache(`progress_deck_${deckId}_`);
+  await invalidateCache(`progress_chapters_${deckId}_`); // the unassigned count
   return data?.[0] || null;
+};
+
+/**
+ * Adds many cards in a few requests (CSV import). Rows are sent in batches;
+ * a failed batch doesn't stop the others. Returns how many were added and
+ * the rows that failed, so the caller can report them and clean up images.
+ */
+export const importCards = async (deckId, rows, { batchSize = 100, onProgress } = {}) => {
+  let inserted = 0;
+  const failedRows = [];
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const batch = rows.slice(i, i + batchSize).map((row) => ({
+      deck_id: deckId,
+      question: row.question,
+      answer: row.answer,
+      example: row.example || null,
+      note: row.note || null,
+      image: row.image || null,
+    }));
+    const { error } = await supabase.from('cards').insert(batch);
+    if (error) {
+      if (__DEV__) console.warn('Card batch insert failed:', error.message);
+      failedRows.push(...rows.slice(i, i + batchSize));
+    } else {
+      inserted += batch.length;
+    }
+    onProgress?.(Math.min(i + batchSize, rows.length));
+  }
+  if (inserted > 0) {
+    await invalidateCache(`cards_deck_${deckId}`);
+    await invalidateCache(`progress_deck_${deckId}_`);
+    await invalidateCache(`progress_chapters_${deckId}_`);
+    await invalidateCache(`deck_detail_${deckId}`);
+  }
+  return { inserted, failedRows };
 };
 
 export const updateCard = async (cardId, cardData) => {
@@ -368,29 +242,6 @@ export const updateCard = async (cardId, cardData) => {
 
     const oldImage = existingCard?.image;
     const newImage = cardData.image || null;
-
-    // 2. KONTROL: Eğer eski bir görsel varsa VE yeni görselden farklıysa
-    // (Yani kullanıcı resmi değiştirdiyse VEYA resmi tamamen sildiyse)
-    if (oldImage && oldImage !== newImage) {
-      
-      // Eski görselin tam URL'sini parçalayıp Supabase'in istediği yolu buluyoruz
-      const urlParts = oldImage.split('/images/');
-      const oldImagePath = urlParts.length > 1 ? urlParts[1] : null;
-
-      // 3. Eski görseli 'images' bucket'ından siliyoruz
-      if (oldImagePath) {
-        const { error: storageError } = await supabase
-          .storage
-          .from('images')
-          .remove([oldImagePath]);
-
-        if (storageError) {
-          console.error("Eski görsel storage'dan silinemedi, ancak güncelleme devam edecek:", storageError);
-          // Not: Görsel silinemese bile kartın metin verilerini güncellemek 
-          // kullanıcı deneyimi açısından daha iyidir, bu yüzden burada 'throw' yapmıyoruz.
-        }
-      }
-    }
 
     // 4. Kartı veritabanında güncelliyoruz (Senin mevcut kodun)
     const { data, error: updateError } = await supabase
@@ -409,10 +260,16 @@ export const updateCard = async (cardId, cardData) => {
 
     const card = data?.[0] || null;
 
-    // 5. Önbelleği (Cache) temizliyoruz
+    // 5. Kayıt başarılı: görsel değiştiyse veya kaldırıldıysa eski dosyayı sil
+    if (oldImage && oldImage !== newImage) {
+      await removeUnusedCardImages([oldImage]);
+    }
+
+    // 6. Önbelleği (Cache) temizliyoruz
     if (card) {
       await invalidateCache(`card_detail_${cardId}`);
       if (card.deck_id) await invalidateCache(`cards_deck_${card.deck_id}`);
+      if (card.deck_id) await invalidateCache(`progress_deck_${card.deck_id}_`);
     }
 
     return card;
@@ -427,32 +284,15 @@ export const updateCard = async (cardId, cardData) => {
  * Kartı siler. deckId verilirse ilgili deste kart listesi cache'i de temizlenir (mutation invalidation).
  */
 export const deleteCard = async (cardId, deckId = null) => {
-  // 1. Silinecek kartın görsel yolunu (URL) veritabanından çekiyoruz
+  // 1. Görsel yolu ve deste: deste id'si buradan alınır, çağıran vermese de
+  //    o destenin liste önbelleği temizlenir (B9).
   const { data: card, error: fetchError } = await supabase
     .from('cards')
-    .select('image')
+    .select('image, deck_id')
     .eq('id', cardId)
     .single();
 
   if (fetchError) throw fetchError;
-
-  // 2. Eğer kartın bir görseli varsa, tam URL'yi parçalayıp Storage'dan siliyoruz
-  if (card && card.image) {
-    const urlParts = card.image.split('/images/');
-    const imagePath = urlParts.length > 1 ? urlParts[1] : null;
-
-    if (imagePath) {
-      const { error: storageError } = await supabase
-        .storage
-        .from('images')
-        .remove([imagePath]);
-
-      if (storageError) {
-        console.error("Görsel storage'dan silinemedi:", storageError);
-        // Hata olsa bile kartın veritabanından silinmesini engellememek için throw kullanmıyoruz.
-      }
-    }
-  }
 
   // 3. Kartı veritabanından siliyoruz (Senin orijinal kodun)
   const { error } = await supabase
@@ -462,74 +302,43 @@ export const deleteCard = async (cardId, deckId = null) => {
 
   if (error) throw error;
 
+  // Kayıt silindi: artık hiçbir kartın kullanmadığı görseli sil
+  if (card?.image) await removeUnusedCardImages([card.image]);
+
   // 4. Önbelleği temizliyoruz (Senin orijinal kodun)
   await invalidateCache(`card_detail_${cardId}`);
-  if (deckId) await invalidateCache(`cards_deck_${deckId}`);
+  const ownerDeckId = deckId || card?.deck_id;
+  if (ownerDeckId) await invalidateCache(`cards_deck_${ownerDeckId}`);
+  if (ownerDeckId) await invalidateCache(`progress_deck_${ownerDeckId}_`);
+  if (ownerDeckId) await invalidateCache(`progress_chapters_${ownerDeckId}_`);
+  await invalidateCache('fav_cards_');
 };
 
-export const getCardDetail = async (cardId, forceRefresh = false) => {
-  const cacheKey = `card_detail_${cardId}`;
-  if (!forceRefresh) {
-    const cached = await getCachedData(cacheKey, CACHE_DURATIONS.CARD_DETAIL);
-    if (cached && !cached.isStale) return cached.data;
-  }
+export const getCardDetail = async (cardId, forceRefresh = false) => cachedQuery(`card_detail_${cardId}`, async () => {
   const { data, error } = await supabase
     .from('cards')
     .select('id, question, answer, image, example, note, created_at')
     .eq('id', cardId)
     .single();
   if (error) throw error;
-  if (data) await cacheData(cacheKey, data);
   return data;
-};
+}, { staleTime: STALE.SHARED, force: forceRefresh, persist: false });
 
-export const getUserCardProgressForCards = async (userId, cardIds) => {
-  if (!userId || !cardIds || cardIds.length === 0) return {};
-  const CHUNK_SIZE = 200;
-  const statusMap = {};
-  for (let i = 0; i < cardIds.length; i += CHUNK_SIZE) {
-    const chunk = cardIds.slice(i, i + CHUNK_SIZE);
-    const { data, error } = await supabase
-      .from('user_card_progress')
-      .select('card_id, status')
-      .eq('user_id', userId)
-      .in('card_id', chunk);
-    if (error) throw error;
-    (data || []).forEach(p => { statusMap[p.card_id] = p.status; });
-  }
-  return statusMap;
-};
-
-export const upsertCardProgress = async (userId, cardId, status, nextReview) => {
-  const { error } = await supabase
+// One card's learning state for the user: { status, next_review }, or null
+// when it has never been studied.
+export const getCardProgress = async (userId, cardId) => {
+  if (!userId || !cardId) return null;
+  const { data, error } = await supabase
     .from('user_card_progress')
-    .upsert({
-      user_id: userId,
-      card_id: cardId,
-      status,
-      next_review: nextReview,
-    }, { onConflict: 'user_id,card_id' });
+    .select('status, next_review')
+    .eq('user_id', userId)
+    .eq('card_id', cardId)
+    .maybeSingle();
   if (error) throw error;
+  return data || null;
 };
 
-export const getCardsToLearn = async (deckId, userId, chapterId = null, unassignedOnly = false, limit = 30, offset = 0) => {
-  const { data, error } = await supabase.rpc('get_cards_to_learn', {
-    p_deck_id: deckId,
-    p_user_id: userId,
-    p_chapter_id: chapterId,
-    p_unassigned_only: unassignedOnly,
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  let rows = data || [];
-  if (userId) {
-    rows = await filterReportedLearningRowsForUser(rows, userId);
-  }
-  return rows;
-};
-
-export const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
+const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
   const { data, error } = await supabase.rpc('swipe_session_start', {
     p_deck_id: deckId,
     p_chapter_id: chapterId,
@@ -539,7 +348,7 @@ export const startSwipeSession = async ({ deckId, chapterId = null, unassignedOn
   return typeof data === 'string' ? data : data?.session_id;
 };
 
-export const getSwipeSessionQueueCount = async (sessionId) => {
+const getSwipeSessionQueueCount = async (sessionId) => {
   if (!sessionId) return 0;
   const { count, error } = await supabase
     .from('swipe_session_queue')
@@ -549,68 +358,70 @@ export const getSwipeSessionQueueCount = async (sessionId) => {
   return count || 0;
 };
 
+// PostgREST answers PGRST202 when the RPC doesn't exist on the server (yet).
+const isMissingRpc = (error) => error?.code === 'PGRST202';
+
+const toSessionCard = (card) => ({ ...card, id: card.card_id });
+
+/**
+ * Opens a swipe session in one request (swipe_session_open): the session id,
+ * how many cards it queued and its first cards. A database without that RPC
+ * opens the session the old way (start, then count + first cards).
+ */
+export const openSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false, limit = 20 }) => {
+  const { data, error } = await supabase.rpc('swipe_session_open', {
+    p_deck_id: deckId,
+    p_chapter_id: chapterId,
+    p_unassigned_only: unassignedOnly,
+    p_limit: limit,
+  });
+  if (!error) {
+    if (!data?.session_id) throw new Error('swipe_session_open returned no session');
+    return {
+      sessionId: data.session_id,
+      targetCount: Number(data.target_count || 0),
+      cards: (data.cards || []).map(toSessionCard),
+    };
+  }
+  if (!isMissingRpc(error)) throw error;
+
+  const sessionId = await startSwipeSession({ deckId, chapterId, unassignedOnly });
+  const [targetCount, cards] = await Promise.all([
+    getSwipeSessionQueueCount(sessionId),
+    getSwipeSessionNextCards({ sessionId, limit }),
+  ]);
+  return { sessionId, targetCount, cards };
+};
+
+/**
+ * End-of-session summary in one RPC (swipe_session_summary): cards studied,
+ * now learned / learning, and the nearest review of the learning ones.
+ */
 export const getSwipeSessionCompletionCounts = async (sessionId, userId) => {
-  if (!sessionId || !userId) return { learned: 0, planned: 0 };
-
-  const { data: queueRows, error: queueError } = await supabase
-    .from('swipe_session_queue')
-    .select('card_id')
-    .eq('session_id', sessionId);
-  if (queueError) throw queueError;
-
-  const cardIds = [...new Set((queueRows || []).map(row => row.card_id).filter(Boolean))];
-  if (cardIds.length === 0) return { learned: 0, planned: 0 };
-
-  const { data: progressRows, error: progressError } = await supabase
-    .from('user_card_progress')
-    .select('card_id, status')
-    .eq('user_id', userId)
-    .in('card_id', cardIds);
-  if (progressError) throw progressError;
-
-  const learned = new Set(
-    (progressRows || [])
-      .filter(row => row.status === 'learned')
-      .map(row => row.card_id)
-  ).size;
-
-  return { learned, planned: cardIds.length - learned };
+  if (!sessionId || !userId) return null;
+  const { data, error } = await supabase.rpc('swipe_session_summary', { p_session_id: sessionId });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) || {};
+  return {
+    studied: Number(row.studied || 0),
+    learned: Number(row.learned || 0),
+    learning: Number(row.learning || 0),
+    nextReview: row.next_review_at ? { at: row.next_review_at, count: Number(row.next_review_count || 0) } : null,
+  };
 };
 
 export const getChapterFutureReviewSummary = async (userId, deckId, chapterId) => {
   if (!userId || !deckId || !chapterId) return { nearest: null, farthest: null };
-
-  let query = supabase
-    .from('user_card_progress')
-    .select('card_id, next_review, cards!inner(id)')
-    .eq('user_id', userId)
-    .neq('status', 'learned')
-    .gt('next_review', new Date().toISOString())
-    .eq('cards.deck_id', deckId)
-    .eq('cards.chapter_id', chapterId);
-
-  const hiddenIds = await getHiddenCardIdsForScope(userId, deckId, chapterId, false, false);
-  if (hiddenIds.length > 0) {
-    query = query.not('card_id', 'in', buildNotInList(hiddenIds));
-  }
-
-  const { data, error } = await query;
-  if (error) throw error;
-
-  const reviewGroups = new Map();
-  (data || []).forEach(({ next_review: nextReview }) => {
-    if (!nextReview) return;
-    reviewGroups.set(nextReview, (reviewGroups.get(nextReview) || 0) + 1);
+  const { data, error } = await supabase.rpc('chapter_future_reviews', {
+    p_deck_id: deckId,
+    p_chapter_id: chapterId,
   });
-
-  const times = [...reviewGroups.keys()].sort((a, b) => new Date(a) - new Date(b));
-  if (times.length === 0) return { nearest: null, farthest: null };
-
-  const nearestAt = times[0];
-  const farthestAt = times[times.length - 1];
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.nearest_at) return { nearest: null, farthest: null };
   return {
-    nearest: { at: nearestAt, count: reviewGroups.get(nearestAt) || 0 },
-    farthest: { at: farthestAt },
+    nearest: { at: row.nearest_at, count: Number(row.nearest_count || 0) },
+    farthest: { at: row.farthest_at },
   };
 };
 
@@ -631,10 +442,7 @@ export const getSwipeSessionNextCards = async ({
     p_limit: limit,
   });
   if (error) throw error;
-  return (data || []).map((card) => ({
-    ...card,
-    id: card.card_id,
-  }));
+  return (data || []).map(toSessionCard);
 };
 
 export const recordSwipeSessionSwipe = async ({
@@ -661,6 +469,24 @@ export const undoLastSwipe = async ({ sessionId }) => {
   return data;
 };
 
+// Server-side swipe settings (public.swipe_config). Read once per app run; the
+// defaults match the config so an older database still behaves the same.
+const SWIPE_CLIENT_CONFIG_DEFAULTS = { left_delay_seconds: 60, undo_limit: 10 };
+let swipeClientConfigPromise = null;
+export const getSwipeClientConfig = () => {
+  if (!swipeClientConfigPromise) {
+    swipeClientConfigPromise = supabase
+      .rpc('swipe_client_config')
+      .then(({ data, error }) => (error || !data ? SWIPE_CLIENT_CONFIG_DEFAULTS : { ...SWIPE_CLIENT_CONFIG_DEFAULTS, ...data }))
+      .catch(() => SWIPE_CLIENT_CONFIG_DEFAULTS)
+      .then((cfg) => {
+        if (cfg === SWIPE_CLIENT_CONFIG_DEFAULTS) swipeClientConfigPromise = null; // retry next time
+        return cfg;
+      });
+  }
+  return swipeClientConfigPromise;
+};
+
 export const endSwipeSession = async ({ sessionId }) => {
   if (!sessionId) return null;
   const { data, error } = await supabase.rpc('swipe_session_end', {
@@ -670,63 +496,16 @@ export const endSwipeSession = async ({ sessionId }) => {
   return data;
 };
 
-export const batchUpsertProgress = async (progressItems) => {
-  if (!progressItems || progressItems.length === 0) return;
-  const { error } = await supabase
-    .from('user_card_progress')
-    .upsert(progressItems, { onConflict: 'user_id,card_id' });
-  if (error) throw error;
-};
+// Deck totals (learned / learning / new) are cached (RAM + disk), so DeckDetail
+// shows the last numbers at once. Swipe, card add / delete and reports
+// invalidate them (progress_deck_<deck>_…).
+const deckProgressKey = (deckId, userId) => `progress_deck_${deckId}_${userId}`;
+export const getDeckProgressCounts = async (userId, deckId, forceRefresh = false) => (userId
+  ? cachedQuery(deckProgressKey(deckId, userId), () => progressCountsRpc(deckId, 'deck'), { staleTime: STALE.SHARED, force: forceRefresh })
+  : progressCountsRpc(deckId, 'deck'));
 
-export const getDeckProgressCounts = async (userId, deckId) => {
-  let totalQ = supabase
-    .from('cards')
-    .select('id', { count: 'exact', head: true })
-    .eq('deck_id', deckId);
-
-  let learnedQ = supabase
-    .from('user_card_progress')
-    .select('id, cards!inner(id)', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('status', 'learned')
-    .eq('cards.deck_id', deckId);
-
-  let learningQ = supabase
-    .from('user_card_progress')
-    .select('id, cards!inner(id)', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('status', 'learning')
-    .eq('cards.deck_id', deckId);
-
-  const hiddenIds = await getHiddenCardIdsForScope(userId, deckId, undefined, true, false);
-  if (hiddenIds.length > 0) {
-    const notIn = buildNotInList(hiddenIds);
-    totalQ = totalQ.not('id', 'in', notIn);
-    learnedQ = learnedQ.not('cards.id', 'in', notIn);
-    learningQ = learningQ.not('cards.id', 'in', notIn);
-  }
-
-  const [totalResult, learnedResult, learningResult] = await Promise.all([
-    totalQ,
-    learnedQ,
-    learningQ,
-  ]);
-
-  if (totalResult.error) throw totalResult.error;
-  if (learnedResult.error) throw learnedResult.error;
-  if (learningResult.error) throw learningResult.error;
-
-  const total = totalResult.count || 0;
-  const learned = learnedResult.count || 0;
-  const learning = learningResult.count || 0;
-
-  return {
-    total,
-    learned,
-    learning,
-    new: total - learned - learning,
-  };
-};
+/** Last known deck totals (even if stale), or null. No request. */
+export const peekDeckProgressCounts = (userId, deckId) => (userId ? peekCachedQuery(deckProgressKey(deckId, userId)) : null);
 
 export const getTotalLearnedCardsCount = async (userId) => {
   if (!userId) return 0;

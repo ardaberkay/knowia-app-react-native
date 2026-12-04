@@ -1,47 +1,49 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  StyleSheet, 
-  ScrollView, 
-  Image, 
-  Platform, 
-  Modal, 
-  TouchableWithoutFeedback, 
-  Dimensions, 
-  Pressable
-} from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withTiming, 
-  runOnJS,
-  Easing,
-  LinearTransition
-} from 'react-native-reanimated';
-
+import { useState, useRef, useEffect } from 'react';
+import { View, TouchableOpacity, StyleSheet, ScrollView, Image, Modal, TouchableWithoutFeedback, Pressable, Platform } from 'react-native';
+import { MenuView } from '@expo/ui/community/menu';
+import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
-import { typography } from '../../theme/typography';
-import { Iconify } from 'react-native-iconify';
+import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { Buffer } from 'buffer';
-import { supabase } from '../../lib/supabase';
-import { uploadCardImage } from '../../services/StorageService';
+import { uploadCardImage, removeUnusedCardImages, resizeToWebp, readFileBuffer } from '../../services/StorageService';
+import { importCards } from '../../services/CardService';
+import { CARD_LIMITS, CSV_LIMITS } from '../../lib/limits';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSnackbarHelpers } from '../ui/Snackbar';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
+import { GuideSteps, GuideTip } from './HowToGuideSheet';
 
-const SCREEN_HEIGHT = Dimensions.get('window').height;
+
+// A native menu (SwiftUI Menu / Material DropdownMenu) laid over a trigger of
+// any size: the trigger draws itself and a same-sized transparent anchor takes
+// the taps, so the OS places the menu.
+function MenuOverlay({ actions, onPressAction, children }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const onLayout = (e) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  return (
+    <View>
+      <View pointerEvents="none" onLayout={onLayout}>{children}</View>
+      <MenuView actions={actions} onPressAction={onPressAction} style={StyleSheet.absoluteFill}>
+        <View style={size} />
+      </MenuView>
+    </View>
+  );
+}
 
 export default function CsvUploadModal({
   isVisible,
   onClose,
+  onImported, // "Tamam" after cards were added: the parent goes back to the deck
   deck
 }) {
   const { colors, isDarkMode } = useTheme();
@@ -55,47 +57,30 @@ export default function CsvUploadModal({
   const [selectedImages, setSelectedImages] = useState([]);
   const [imageIds, setImageIds] = useState([]);
   const [imageIdMap, setImageIdMap] = useState({});
-  const [dropdownOpen, setDropdownOpen] = useState({});
-  const [dropdownPos, setDropdownPos] = useState({});
-  const dropdownRefs = useRef({});
-  const [tableGuideExpanded, setTableGuideExpanded] = useState(false);
   const [isImageModalVisible, setImageModalVisible] = useState(false);
-  const [renderModal, setRenderModal] = useState(isVisible);
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(SCREEN_HEIGHT);
+  // While importing: { phase: 'images' | 'cards', done, total }. After: the result.
+  const [importProgress, setImportProgress] = useState(null);
+  const [importResult, setImportResult] = useState(null);
+  const importingRef = useRef(false);
+  const isImporting = importProgress != null;
   const scrollViewRef = useRef(null);
 
+  // Native sheet: SwiftUI sheet on iOS, Material ModalBottomSheet on Android.
+  const sheetRef = useRef(null);
+  const visibleRef = useRef(isVisible);
+  visibleRef.current = isVisible;
   useEffect(() => {
     if (isVisible) {
-      setRenderModal(true);
-      opacity.value = withTiming(1, { duration: 250 });
-      translateY.value = withTiming(0, { 
-        duration: 350, 
-        easing: Easing.out(Easing.exp) 
-      });
+      sheetRef.current?.present();
     } else {
-      opacity.value = withTiming(0, { duration: 150 });
-      translateY.value = withTiming(SCREEN_HEIGHT, { 
-        duration: 150,
-        easing: Easing.in(Easing.quad) 
-      }, (isFinished) => {
-        if (isFinished) {
-          runOnJS(setRenderModal)(false);
-        }
-      });
+      sheetRef.current?.dismiss();
     }
   }, [isVisible]);
+  // Swipe/backdrop dismiss tells the parent; skipped when the parent closed it.
+  const handleSheetDismiss = () => {
+    if (visibleRef.current) handleClose();
+  };
 
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  const modalAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateY: translateY.value }],
-  }));
-
-  // --- FONKSİYONEL KISIMLAR (HİÇ DOKUNULMADI) ---
 
   const normalizeTurkishChars = (str) => {
     if (!str) return '';
@@ -153,10 +138,8 @@ export default function CsvUploadModal({
 
       if (matchedField) {
         columnMap[matchedField] = index;
-        console.log(`Header matched: "${header}" -> "${cleanHeader}" (normalized: "${normalizedHeader}") -> field: "${matchedField}"`);
       } else {
         ignoredColumns.push({ column: header, index: index + 1, reason: t('common.unDefinedField', 'Tanımlanmamış alan') });
-        console.log(`Header ignored: "${header}" -> "${cleanHeader}" (normalized: "${normalizedHeader}") (no match in VALID_FIELDS)`);
       }
     });
     return { columnMap, ignoredColumns };
@@ -164,115 +147,116 @@ export default function CsvUploadModal({
 
   const validateCard = (card, rowNumber) => {
     const errors = [];
-    const MAX_QUESTION_LENGTH = 400;
-    const MAX_ANSWER_LENGTH = 300;
-    const MAX_EXAMPLE_LENGTH = 200;
-    const MAX_NOTE_LENGTH = 200;
-    if (card.question && card.question.trim().length > MAX_QUESTION_LENGTH) {
-      errors.push({ type: 'QUESTION_TOO_LONG', row: rowNumber, message: t("addCard.questionTooLong", "Soru en fazla 400 karakter olabilir") });
-    }
-    if (card.answer && card.answer.trim().length > MAX_ANSWER_LENGTH) {
-      errors.push({ type: 'ANSWER_TOO_LONG', row: rowNumber, message: t("addCard.answerTooLong", "Cevap en fazla 300 karakter olabilir") });
-    }
-    if (card.example && card.example.trim().length > MAX_EXAMPLE_LENGTH) {
-      errors.push({ type: 'EXAMPLE_TOO_LONG', row: rowNumber, message: t("addCard.exampleTooLong", "Örnek en fazla 200 karakter olabilir") });
-    }
-    if (card.note && card.note.trim().length > MAX_NOTE_LENGTH) {
-      errors.push({ type: 'NOTE_TOO_LONG', row: rowNumber, message: t("addCard.noteTooLong", "Not en fazla 200 karakter olabilir") });
-    }
+    const tooLong = (field, type, key, fallback) => {
+      if (card[field] && card[field].trim().length > CARD_LIMITS[field]) {
+        errors.push({ type, row: rowNumber, message: t(key, fallback) });
+      }
+    };
+    tooLong('question', 'QUESTION_TOO_LONG', 'addCard.questionTooLong', `Soru en fazla ${CARD_LIMITS.question} karakter olabilir`);
+    tooLong('answer', 'ANSWER_TOO_LONG', 'addCard.answerTooLong', `Cevap en fazla ${CARD_LIMITS.answer} karakter olabilir`);
+    tooLong('example', 'EXAMPLE_TOO_LONG', 'addCard.exampleTooLong', `Örnek en fazla ${CARD_LIMITS.example} karakter olabilir`);
+    tooLong('note', 'NOTE_TOO_LONG', 'addCard.noteTooLong', `Not en fazla ${CARD_LIMITS.note} karakter olabilir`);
     if (!card.question || card.question.trim() === '') {
       errors.push({ type: 'EMPTY_QUESTION', row: rowNumber, message: t("addCard.emptyQuestion", "Soru alanı boş olamaz") });
     }
     if (!card.answer || card.answer.trim() === '') {
       errors.push({ type: 'EMPTY_ANSWER', row: rowNumber, message: t("addCard.emptyAnswer", "Cevap alanı boş olamaz") });
     }
-    if (card.question && card.question.length > 500) {
-      errors.push({ type: 'QUESTION_TOO_LONG', row: rowNumber, message: t("addCard.questionTooLong", "Soru 500 karakterden uzun olamaz") });
-    }
     return { isValid: errors.length === 0, errors: errors };
   };
 
-  const parseCSV = (csvContent) => {
-    const lines = csvContent.split(/\r?\n/).filter(line => line.trim());
-    if (lines.length < 2) return { validCards: [], errors: [], ignoredColumns: [] };
+  // Separator from the header line: Excel saves with ";" in Turkish, German,
+  // French… and with "," in English; tab is accepted too.
+  const detectDelimiter = (text) => {
+    const counts = { ',': 0, ';': 0, '\t': 0 };
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') inQuotes = !inQuotes;
+      else if (!inQuotes && (ch === '\n' || ch === '\r')) break;
+      else if (!inQuotes && counts[ch] !== undefined) counts[ch]++;
+    }
+    if (counts[';'] > counts[','] && counts[';'] >= counts['\t']) return ';';
+    if (counts['\t'] > counts[','] && counts['\t'] > counts[';']) return '\t';
+    return ',';
+  };
 
-    const parseCsvLine = (line) => {
-      const result = [];
-      let current = '';
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        if (char === '"' && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else if (char === '"') {
-          inQuotes = !inQuotes;
-        } else if (char === ',' && !inQuotes) {
-          result.push(current);
-          current = '';
-        } else {
-          current += char;
-        }
+  // Whole-text CSV parser: a quoted cell may contain the separator, "" and
+  // line breaks (a line break inside a cell no longer splits the row).
+  const parseCsvRows = (text, delimiter) => {
+    const rows = [];
+    let row = [];
+    let cell = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(cell); cell = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else {
+        cell += ch;
       }
-      result.push(current);
-      return result.map(v => v.trim().replace(/^"|"$/g, '').replace(/\r$/, ''));
-    };
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map((cells) => cells.map((v) => v.trim()));
+  };
 
-    const rawHeaders = parseCsvLine(lines[0]);
-    const headers = rawHeaders.map(h => h.toLowerCase());
-    console.log('CSV Headers Debug:', { rawHeaders, headers });
+  const parseCSV = (csvContent) => {
+    const text = String(csvContent || '').replace(/^\uFEFF/, '');
+    const rows = parseCsvRows(text, detectDelimiter(text)).filter((cells) => cells.some((v) => v !== ''));
+    if (rows.length < 2) return { validCards: [], errors: [], ignoredColumns: [], totalRows: Math.max(rows.length - 1, 0) };
 
+    const headers = rows[0].map(h => h.toLowerCase());
     const { columnMap, ignoredColumns } = processHeaders(headers);
-    console.log('CSV ColumnMap Debug:', { columnMap, ignoredColumns });
 
     if (columnMap.question === undefined || columnMap.answer === undefined) {
       return {
         validCards: [],
         errors: [{ type: 'MISSING_REQUIRED_HEADERS', message: t('common.missingRequiredHeaders', 'Soru ve cevap sütunları gerekli') }],
         ignoredColumns: ignoredColumns,
-        totalRows: lines.length - 1
+        totalRows: rows.length - 1
       };
     }
 
     const validCards = [];
     const errors = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = parseCsvLine(lines[i]);
+    for (let i = 1; i < rows.length; i++) {
+      const values = rows[i];
       const card = {};
-
       Object.keys(columnMap).forEach(field => {
-        const valueIndex = columnMap[field];
-        card[field] = values[valueIndex] || '';
+        card[field] = values[columnMap[field]] || '';
       });
-
       const validation = validateCard(card, i + 1);
       if (validation.isValid) { validCards.push(card); }
       else { errors.push(...validation.errors); }
     }
-
-    return { validCards, errors, ignoredColumns, totalRows: lines.length - 1 };
+    return { validCards, errors, ignoredColumns, totalRows: rows.length - 1 };
   };
 
   const handleDownloadTemplate = async () => {
     const csvContent = 'soru,cevap,ornek,not,görsel\nBook,Kitap,i am reading a book,Buk seklinde okunur,book\nKnowledge,Bilgi,Knowledge is power.,Bilgi guctur,https://flagcdn.com/w1280/it.png';
     const fileUri = FileSystem.documentDirectory + 'ornek_kartlar.csv';
-    await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' });
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(fileUri);
-    } else {
+    try {
+      await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri);
+      } else {
+        showError(t('addCard.errorUpload', 'Paylaşım desteklenmiyor'));
+      }
+    } catch (e) {
+      console.error('CSV template share failed:', e?.message || e);
       showError(t('addCard.errorUpload', 'Paylaşım desteklenmiyor'));
     }
   };
 
-  const getFileNameWithoutExtension = (fileName) => {
-    if (!fileName) return '';
-    let name = fileName;
-    if (fileName.includes('/')) { name = fileName.split('/').pop() || fileName; }
-    if (name.includes('\\')) { name = name.split('\\').pop() || name; }
-    if (name.includes('?')) { name = name.split('?')[0]; }
-    return name.replace(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i, '').toLowerCase().trim();
-  };
 
   const getImageType = (imageValue) => {
     if (!imageValue || typeof imageValue !== 'string' || imageValue.trim() === '') return null;
@@ -291,101 +275,67 @@ export default function CsvUploadModal({
     return url.toLowerCase().endsWith('.svg') || url.toLowerCase().includes('.svg?');
   };
 
-  const downloadAndConvertImage = async (url) => {
-    try {
-      if (isSvgUrl(url)) {
-        console.log('SVG dosyası tespit edildi, direkt URL kullanılacak:', url);
-        return null;
-      }
-      const downloadResult = await FileSystem.downloadAsync(
-        url,
-        FileSystem.cacheDirectory + `temp_image_${Date.now()}.tmp`
-      );
-      if (!downloadResult.uri) { throw new Error('Görsel indirilemedi'); }
-      const manipResult = await ImageManipulator.manipulateAsync(
-        downloadResult.uri,
-        [{ resize: { width: 512 } }],
-        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-      );
-      return manipResult.uri;
-    } catch (error) {
-      console.error('Görsel indirme/çevirme hatası:', error);
-      return null;
-    }
+  // One key per distinct image (file name, web link or Supabase link): an
+  // image used by several cards is processed and uploaded once.
+  const imageKeyOf = (card) => (typeof card?.image === 'string' && card.image.trim()) || null;
+  // Images this import has to upload (Supabase links are reused as they are).
+  const needsUpload = (key) => {
+    const type = getImageType(key);
+    return type === 'file_name' || type === 'local_file' || (type === 'external_url' && !isSvgUrl(key));
   };
 
-  const uploadImageToSupabase = async (imageUri) => {
-    try {
-      if (!userId) throw new Error('Kullanıcı bulunamadı');
-      const base64 = await FileSystem.readAsStringAsync(imageUri, { encoding: 'base64' });
-      const buffer = Buffer.from(base64, 'base64');
-      return await uploadCardImage(deck.id, userId, buffer);
-    } catch (error) {
-      console.error('Supabase yükleme hatası:', error);
-      return null;
-    }
+  // A local image → resized real WebP → uploaded; returns its public URL.
+  const uploadImageFile = async (uri) => {
+    if (!userId) throw new Error('no user');
+    return uploadCardImage(deck.id, userId, await readFileBuffer(await resizeToWebp(uri)));
   };
 
-  const processImage = async (imageValue, imageIndex = null) => {
-    const imageType = getImageType(imageValue);
-    if (!imageType) return null;
-    try {
-      switch (imageType) {
-        case 'supabase_url':
-          return imageValue.trim();
-        case 'external_url':
-          if (isSvgUrl(imageValue.trim())) {
-            console.log('SVG dosyası desteklenmiyor, atlanıyor:', imageValue.trim());
-            return null;
-          }
-          const downloadedUri = await downloadAndConvertImage(imageValue.trim());
-          if (!downloadedUri) {
-            console.log('Görsel indirilemedi, direkt URL kullanılıyor:', imageValue.trim());
-            return imageValue.trim();
-          }
-          return await uploadImageToSupabase(downloadedUri);
-        case 'local_file':
-        case 'file_name':
-          const fileName = imageValue.trim();
-          const fileNameWithoutExt = getFileNameWithoutExtension(fileName);
-          let matchedImage = null;
-          matchedImage = selectedImages.find(img => {
-            const imgName = img.name || img.fileName || img.uri?.split('/').pop() || img.uri?.split('\\').pop() || '';
-            const selectedName = getFileNameWithoutExtension(imgName);
-            return selectedName === fileNameWithoutExt;
-          });
-          if (!matchedImage && imageIndex !== null && imageIndex < selectedImages.length) {
-            console.log('Dosya adı eşleşmedi, sıralı eşleştirme kullanılıyor:', { imageIndex, fileNameWithoutExt, selectedImageFileName: selectedImages[imageIndex]?.fileName });
-            matchedImage = selectedImages[imageIndex];
-          }
-          console.log('Yerel dosya eşleştirme:', { fileName, fileNameWithoutExt, imageIndex, selectedImagesCount: selectedImages.length, matched: !!matchedImage, matchedImageFileName: matchedImage?.fileName });
-          if (matchedImage) {
-            console.log('Görsel işleniyor:', matchedImage.uri);
-            const manipResult = await ImageManipulator.manipulateAsync(
-              matchedImage.uri,
-              [{ resize: { width: 512 } }],
-              { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-            );
-            const uploadedUrl = await uploadImageToSupabase(manipResult.uri);
-            console.log('Görsel yüklendi:', uploadedUrl);
-            return uploadedUrl;
-          }
-          console.log('Eşleşme bulunamadı:', { fileNameWithoutExt, imageIndex, selectedImagesNames: selectedImages.map(img => getFileNameWithoutExtension(img.name || img.fileName || img.uri?.split('/').pop() || '')) });
-          return null;
-        default:
-          return null;
+  // → { url } or { error: 'svg' | 'download' | 'tooLarge' | 'unmatched' | 'upload' }
+  const prepareImage = async (key) => {
+    const type = getImageType(key);
+    if (type === 'supabase_url') return { url: key };
+    if (type === 'external_url') {
+      if (isSvgUrl(key)) return { error: 'svg' };
+      const tmp = `${FileSystem.cacheDirectory}csv_img_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.tmp`;
+      try {
+        const res = await FileSystem.downloadAsync(key, tmp);
+        if (!res?.uri || (res.status && res.status >= 400)) return { error: 'download' };
+        const info = await FileSystem.getInfoAsync(res.uri);
+        if (info?.size && info.size > CSV_LIMITS.maxUrlImageBytes) return { error: 'tooLarge' };
+        try { return { url: await uploadImageFile(res.uri) }; }
+        catch { return { error: 'upload' }; }
+      } catch {
+        return { error: 'download' };
+      } finally {
+        FileSystem.deleteAsync(tmp, { idempotent: true }).catch(() => {});
       }
-    } catch (error) {
-      console.error('Görsel işleme hatası:', error);
-      return null;
     }
+    // file name in the CSV → the picked photo the user matched to it
+    const picked = imageIdMap[key];
+    if (!picked) return { error: 'unmatched' };
+    try { return { url: await uploadImageFile(picked.uri) }; }
+    catch { return { error: 'upload' }; }
+  };
+
+  // Runs worker over items with at most `limit` at the same time (memory and
+  // storage rate limits: not every image at once).
+  const runPool = async (items, limit, worker) => {
+    let next = 0;
+    const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const index = next++;
+        await worker(items[index], index);
+      }
+    });
+    await Promise.all(runners);
   };
 
   const handlePickImages = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsMultipleSelection: true,
+        selectionLimit: CSV_LIMITS.maxImages,
         quality: 1,
       });
       if (!result.canceled && result.assets && result.assets.length > 0) {
@@ -393,11 +343,10 @@ export default function CsvUploadModal({
           const originalFileName = img.name || img.fileName || img.uri?.split('/').pop() || img.uri?.split('\\').pop() || '';
           return { ...img, originalFileName: originalFileName };
         });
-        console.log('Seçilen görseller:', assetsWithOriginalNames.map(img => ({ name: img.name, fileName: img.fileName, originalFileName: img.originalFileName, uri: img.uri?.substring(0, 50), type: img.type })));
         setSelectedImages(assetsWithOriginalNames);
-        showSuccess(`${result.assets.length} ${t('addCard.imagesSelected', 'görsel seçildi')}`);
+        showSuccess(t('addCard.imagesSelectedCount', { count: result.assets.length, defaultValue: '{{count}} görsel seçildi' }));
       }
-    } catch (error) {
+    } catch {
       showError(t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
     }
   };
@@ -447,9 +396,22 @@ export default function CsvUploadModal({
           setCsvLoading(false);
           return;
         }
+        if (file.size && file.size > CSV_LIMITS.maxFileBytes) {
+          showError(t('addCard.csvTooLarge', 'CSV dosyası en fazla 5 MB olabilir.'));
+          return;
+        }
         const csvContent = await readPickedCsvAsString(file.uri);
 
         const { validCards, errors, ignoredColumns, totalRows } = parseCSV(csvContent);
+        if (validCards.length > CSV_LIMITS.maxCards) {
+          showError(t('addCard.csvTooManyCards', { count: CSV_LIMITS.maxCards, defaultValue: `Bir CSV'de en fazla ${CSV_LIMITS.maxCards} kart olabilir.` }));
+          return;
+        }
+        const uploadKeys = new Set(validCards.map(imageKeyOf).filter((key) => key && needsUpload(key)));
+        if (uploadKeys.size > CSV_LIMITS.maxImages) {
+          showError(t('addCard.csvTooManyImages', { count: CSV_LIMITS.maxImages, defaultValue: `Bir CSV'de en fazla ${CSV_LIMITS.maxImages} farklı görsel olabilir.` }));
+          return;
+        }
         const hasImageColumn = validCards.some(card => card.image && typeof card.image === 'string' && card.image.trim() !== '');
         const hasLocalImageFiles = hasImageColumn && validCards.some(card => {
           if (!card.image || typeof card.image !== 'string') return false;
@@ -469,7 +431,6 @@ export default function CsvUploadModal({
           return isSvgUrl(card.image.trim());
         });
 
-        console.log('CSV Parse Debug:', { totalCards: validCards.length, hasImageColumn, hasLocalImageFiles, imageIds: uniqueImageIds, sampleCard: validCards[0], allCardsWithImages: validCards.filter(c => c.image !== undefined), imageColumnMap: validCards.filter(c => c.image !== undefined).map(c => ({ question: c.question, image: c.image, imageType: getImageType(c.image) })) });
 
         setCsvPreview({
           fileName: file.name,
@@ -490,12 +451,9 @@ export default function CsvUploadModal({
 
         setImageIds(uniqueImageIds);
         setImageIdMap({});
-        setDropdownOpen({});
-        setDropdownPos({});
-        dropdownRefs.current = {};
 
         if (cardsWithSvg.length > 0) {
-          showError(`${cardsWithSvg.length} ${t('addCard.svgNotSupported', 'kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.')}`);
+          showError(t('addCard.svgNotSupported', { count: cardsWithSvg.length, defaultValue: '{{count}} kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.' }));
         }
         if (hasLocalImageFiles) { setSelectedImages([]); }
       }
@@ -507,6 +465,7 @@ export default function CsvUploadModal({
   };
 
   const handleImportCards = async () => {
+    if (importingRef.current) return;
     if (!csvPreview.allValidCards.length) {
       showError(t('addCard.noValidCards', 'Geçerli kart yok.'));
       return;
@@ -518,213 +477,274 @@ export default function CsvUploadModal({
     if (imageIds.length > 0) {
       const unmatchedIds = imageIds.filter(id => !imageIdMap[id]);
       if (unmatchedIds.length > 0) {
-        showError(`${unmatchedIds.length} ${t('addCard.unmatchedImages', 'görsel eşleştirilmemiş. Lütfen tüm görselleri eşleştirin.')}`);
+        showError(t('addCard.unmatchedImages', { count: unmatchedIds.length, defaultValue: '{{count}} görsel eşleştirilmemiş. Lütfen tüm görselleri eşleştirin.' }));
         return;
       }
     }
 
-    let successCount = 0;
-    let errorCount = 0;
-    setCsvLoading(true);
+    importingRef.current = true;
+    const cards = csvPreview.allValidCards;
+    const keys = [...new Set(cards.map(imageKeyOf).filter(Boolean))];
+    const urlByKey = {};
+    const uploaded = [];       // uploaded by this import, removed again if unused
+    const imageFailures = [];  // { key, reason }
     try {
-      const processedCards = await Promise.all(
-        csvPreview.allValidCards.map(async (card) => {
-          let imageUrl = null;
-          if (card.image && card.image.trim() !== '') {
-            const imageType = getImageType(card.image);
-            const imageId = card.image.trim();
-            if (imageType === 'file_name' || imageType === 'local_file') {
-              const matchedImage = imageIdMap[imageId];
-              if (matchedImage) {
-                const manipResult = await ImageManipulator.manipulateAsync(
-                  matchedImage.uri,
-                  [{ resize: { width: 512 } }],
-                  { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-                );
-                imageUrl = await uploadImageToSupabase(manipResult.uri);
-              }
-            } else {
-              imageUrl = await processImage(card.image, null);
-            }
-          }
-          return {
-            deck_id: deck.id,
-            question: card.question?.trim() || '',
-            answer: card.answer?.trim() || '',
-            example: card.example?.trim() || null,
-            note: card.note?.trim() || null,
-            image: imageUrl || null,
-          };
-        })
-      );
-
-      for (let i = 0; i < processedCards.length; i++) {
-        const card = processedCards[i];
-        const { data, error } = await supabase.from('cards').insert(card).select();
-        if (error) {
-          console.error('Supabase insert hatası:', JSON.stringify(error), 'Kart:', JSON.stringify(card));
-          errorCount++;
-        } else { successCount++; }
-      }
-      const message = `${successCount} ${t('addCard.importCompletedMessage', 'kart başarıyla eklendi.')}${errorCount > 0 ? ` ${errorCount} ${t('addCard.importCompletedError', 'kart eklenemedi.')}` : ''}`;
-      showSuccess(message);
-      setTimeout(() => {
-        setCsvPreview(null);
-        setSelectedImages([]);
-        onClose();
-      }, 1500);
-    } catch (e) {
-      console.error('Import exception:', e);
-      showError(t('addCard.errorImport', 'Kartlar eklenirken bir hata oluştu: ') + e.message);
-    } finally {
-      setCsvLoading(false);
-    }
-  };
-
-  const openImageDropdown = (imageId) => {
-    const ref = dropdownRefs.current[imageId];
-    if (ref && ref.measureInWindow) {
-      ref.measureInWindow((x, y, width, height) => {
-        setDropdownPos(prev => ({ ...prev, [imageId]: { x, y, width, height } }));
-        setDropdownOpen(prev => ({ ...prev, [imageId]: true }));
+      // 1) every distinct image once, a few at a time
+      let doneImages = 0;
+      setImportProgress({ phase: 'images', done: 0, total: keys.length });
+      await runPool(keys, CSV_LIMITS.imageConcurrency, async (key) => {
+        const res = await prepareImage(key);
+        if (res.url) {
+          urlByKey[key] = res.url;
+          if (getImageType(key) !== 'supabase_url') uploaded.push(res.url);
+        } else {
+          imageFailures.push({ key, reason: res.error });
+        }
+        doneImages += 1;
+        setImportProgress({ phase: 'images', done: doneImages, total: keys.length });
       });
-    } else {
-      setDropdownOpen(prev => ({ ...prev, [imageId]: true }));
-    }
-  };
 
-  const closeImageDropdown = (imageId) => {
-    setDropdownOpen(prev => ({ ...prev, [imageId]: false }));
+      // 2) cards in batches
+      const rows = cards.map((card) => ({
+        question: card.question?.trim() || '',
+        answer: card.answer?.trim() || '',
+        example: card.example?.trim() || null,
+        note: card.note?.trim() || null,
+        image: urlByKey[imageKeyOf(card)] || null,
+      }));
+      setImportProgress({ phase: 'cards', done: 0, total: rows.length });
+      const { inserted, failedRows } = await importCards(deck.id, rows, {
+        batchSize: CSV_LIMITS.insertBatchSize,
+        onProgress: (done) => setImportProgress({ phase: 'cards', done, total: rows.length }),
+      });
+
+      // images no card uses (failed batches) don't stay in storage
+      if (failedRows.length && uploaded.length) await removeUnusedCardImages(uploaded);
+
+      setImportResult({
+        inserted,
+        failed: failedRows.length,
+        skipped: csvPreview.allErrors.length,
+        withoutImage: rows.filter((row, i) => imageKeyOf(cards[i]) && !row.image).length,
+        imageFailures,
+      });
+    } catch (e) {
+      if (__DEV__) console.warn('CSV import failed:', e?.message || e);
+      if (uploaded.length) await removeUnusedCardImages(uploaded);
+      setImportResult({
+        inserted: 0,
+        failed: cards.length,
+        skipped: csvPreview.allErrors.length,
+        withoutImage: 0,
+        imageFailures,
+        fatal: true,
+      });
+    } finally {
+      importingRef.current = false;
+      setImportProgress(null);
+    }
   };
 
   const handleImageSelect = (imageId, img, idx) => {
     setImageIdMap(prev => ({ ...prev, [imageId]: { ...img, selectionIndex: idx + 1 } }));
-    closeImageDropdown(imageId);
   };
 
   const handleClose = () => {
+    if (importingRef.current) return; // the import keeps running: stay open
+    setImportResult(null);
     setCsvPreview(null);
     setSelectedImages([]);
     setImageIds([]);
     setImageIdMap({});
-    setDropdownOpen({});
-    setDropdownPos({});
-    setTableGuideExpanded(false);
-    dropdownRefs.current = {};
     onClose();
   };
 
-  const toggleGuide = () => {
-    setTableGuideExpanded(!tableGuideExpanded);
+  const handleResultDone = () => {
+    const added = (importResult?.inserted || 0) > 0;
+    handleClose();
+    if (added) onImported?.();
   };
 
-  // --- UI RENDER KISMI ---
+  const imageFailureText = (reason) => ({
+    svg: t('addCard.imageFailSvg', 'SVG desteklenmiyor'),
+    download: t('addCard.imageFailDownload', 'İndirilemedi'),
+    tooLarge: t('addCard.imageFailTooLarge', "2 MB'tan büyük"),
+    unmatched: t('addCard.imageFailUnmatched', 'Eşleşen fotoğraf yok'),
+    upload: t('addCard.imageFailUpload', 'Yüklenemedi'),
+  }[reason] || t('addCard.imageFailUpload', 'Yüklenemedi'));
 
-  if (!renderModal) return null;
+  const progressLabel = importProgress
+    ? (importProgress.phase === 'images'
+      ? t('addCard.importingImages', { done: importProgress.done, total: importProgress.total, defaultValue: `Görseller hazırlanıyor ${importProgress.done}/${importProgress.total}` })
+      : t('addCard.importingCards', { done: importProgress.done, total: importProgress.total, defaultValue: `Kartlar ekleniyor ${importProgress.done}/${importProgress.total}` }))
+    : '';
+  const progressRatio = importProgress && importProgress.total > 0 ? importProgress.done / importProgress.total : 0;
+
+  const renderResult = () => {
+    const res = importResult;
+    const ok = !res.fatal && res.failed === 0;
+    const rows = [
+      res.failed > 0 && { key: 'failed', color: '#D32F2F', text: t('addCard.resultFailed', { count: res.failed, defaultValue: `${res.failed} kart eklenemedi` }) },
+      res.skipped > 0 && { key: 'skipped', color: '#B7791F', text: t('addCard.resultSkipped', { count: res.skipped, defaultValue: `${res.skipped} satır hatalı olduğu için atlandı` }) },
+      res.withoutImage > 0 && { key: 'noimg', color: '#B7791F', text: t('addCard.resultWithoutImage', { count: res.withoutImage, defaultValue: `${res.withoutImage} kart görselsiz eklendi` }) },
+    ].filter(Boolean);
+    return (
+      <View style={styles.resultWrap}>
+        <View style={[styles.resultIconCircle, { backgroundColor: (ok ? '#27AE60' : '#B7791F') + '22' }]}>
+          <PhosphorIcon icon={ok ? ICONS.valid : ICONS.info} size={40} color={ok ? '#27AE60' : '#B7791F'} />
+        </View>
+        <Text style={[styles.resultCount, { color: colors.text }]}>{res.inserted}</Text>
+        <Text style={[styles.resultTitle, { color: colors.text }]}>
+          {res.fatal
+            ? t('addCard.resultFatal', 'İçe aktarma tamamlanamadı')
+            : t('addCard.resultAdded', 'kart desteye eklendi')}
+        </Text>
+        {rows.length > 0 && (
+          <View style={[styles.resultList, { backgroundColor: isDarkMode ? '#222' : '#F4F6F8' }]}>
+            {rows.map((row) => (
+              <View key={row.key} style={styles.resultRow}>
+                <View style={[styles.resultDot, { backgroundColor: row.color }]} />
+                <Text style={[styles.resultRowText, { color: colors.text }]}>{row.text}</Text>
+              </View>
+            ))}
+            {res.imageFailures.slice(0, 5).map((f) => (
+              <Text key={f.key} style={[styles.resultFailText, { color: colors.muted }]} numberOfLines={1}>
+                {f.key} · {imageFailureText(f.reason)}
+              </Text>
+            ))}
+            {res.imageFailures.length > 5 && (
+              <Text style={[styles.resultFailText, { color: colors.muted }]}>
+                {t('addCard.resultMoreImages', { count: res.imageFailures.length - 5, defaultValue: `+${res.imageFailures.length - 5} görsel daha` })}
+              </Text>
+            )}
+          </View>
+        )}
+        <TouchableOpacity
+          onPress={handleResultDone}
+          style={[styles.resultDoneBtn, { backgroundColor: colors.buttonColor || '#007AFF' }]}
+        >
+          <Text style={styles.btnImportText}>{t('common.done', 'Tamam')}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
 
   return (
-    <Modal
-      transparent={true}
-      visible={renderModal}
-      animationType="none" 
-      onRequestClose={handleClose} 
-      statusBarTranslucent={true}
+    <BottomSheetModal
+      ref={sheetRef}
+      onDismiss={handleSheetDismiss}
+      enablePanDownToClose={!isImporting}
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+      snapPoints={['100%']}
     >
-      <View style={styles.overlay}>
-        
-        {/* Kararan Arka Plan */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose}>
-          <Animated.View style={[styles.backdrop, backdropStyle, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]} />
-        </Pressable>
-
-        {/* Modal Kutusu */}
-        <Animated.View style={[styles.modalContainer, { backgroundColor: colors.background }, modalAnimatedStyle]}>
+      <BottomSheetView style={styles.sheetContent}>
 
           <View style={styles.headerRow}>
-            <Text style={[typography.styles.h2, { color: colors.text }]}>
+            <Text style={[typography.styles.title2, { color: colors.text }]}>
               {t('addCard.csvUpload', 'CSV ile Yükle')}
             </Text>
             <TouchableOpacity
               onPress={handleClose}
+              disabled={isImporting}
               hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-              style={styles.closeBtnWrapper}
+              style={[styles.closeBtnWrapper, isImporting && { opacity: 0.3 }]}
             >
-              <Iconify icon="material-symbols:close-rounded" size={moderateScale(24)} color={colors.text} />
+              <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
             </TouchableOpacity>
           </View>
 
+          {importResult ? renderResult() : (
+          <>
           <ScrollView ref={scrollViewRef} style={styles.scrollView} showsVerticalScrollIndicator={false}>
 
             <Text style={[styles.description, { color: colors.muted }]}>
               {t('addCard.csvUploadDescriptionMain', 'Kartlarınızı Excel veya Google Sheets\'te hazırlayın ve CSV olarak kaydedin. CSV dosyanızı yükleyin ve kartlarınız hazır!')}
             </Text>
+            {/* TABLO NASIL OLUŞTURULUR REHBERİ: the same numbered steps as the "how to" guides */}
+            <View style={styles.guideSection}>
+              <View style={styles.guideHeading}>
+                <PhosphorIcon icon={ICONS.info} size={22} color={colors.primary || '#007AFF'} style={{ marginRight: 10 }} />
+                <Text style={[styles.guideHeadingText, { color: colors.text }]}>
+                  {t('addCard.howToCreateTable', 'Tablo Nasıl Oluşturulur?')}
+                </Text>
+              </View>
 
-            {/* TABLO NASIL OLUŞTURULUR REHBERİ */}
-            <View style={[styles.expandableSection, { backgroundColor: isDarkMode ? '#222' : '#F7F7F7' }]}>
-              <TouchableOpacity onPress={toggleGuide} activeOpacity={0.7} style={styles.expandableHeader}>
-                <View style={styles.expandableHeaderLeft}>
-                  <Iconify icon="material-symbols:info-outline" size={moderateScale(22)} color={colors.primary || '#007AFF'} style={{ marginRight: scale(10) }} />
-                  <Text style={[styles.expandableHeaderText, { color: colors.text }]}>
-                    {t('addCard.howToCreateTable', 'Tablo Nasıl Oluşturulur?')}
-                  </Text>
-                </View>
-                <Iconify
-                  icon="flowbite:caret-down-solid"
-                  size={moderateScale(18)}
-                  color={colors.text}
-                  style={{ transform: [{ rotate: tableGuideExpanded ? '180deg' : '0deg' }] }}
-                />
-              </TouchableOpacity>
-
-              {tableGuideExpanded && (
-                <View style={styles.expandableContent}>
-
-                  <View style={[styles.guideCard, { backgroundColor: isDarkMode ? '#2A2A2A' : '#FFFFFF', borderColor: isDarkMode ? '#333' : '#EEE' }]}>
-                    <Text style={[styles.guideTitle, { color: colors.text }]}>
-                      {t('addCard.tableStructureTitle', 'CSV Formatı')}
-                    </Text>
-                    <Text style={[styles.guideText, { color: colors.text }]}>
-                      {t('addCard.tableStructure', 'Tablo 2 zorunlu, 3 opsiyonel olmak üzere en fazla 5 sütundan oluşabilir:')}
-                    </Text>
-
-                    <View style={[styles.codeBadge, { backgroundColor: isDarkMode ? '#111' : '#F0F0F0', borderColor: isDarkMode ? '#333' : '#E0E0E0' }]}>
-                      <Text style={[styles.codeBadgeText, { color: colors.primary || '#ffffff' }]}>
-                        {t('addCard.tableColumnsText', 'soru, cevap, ornek, not, gorsel')}
-                      </Text>
-                    </View>
-
-                    <View style={styles.alertInline}>
-                      <Iconify icon="mdi:required" size={moderateScale(22)} color={colors.secondary || '#F39C12'} style={{ marginRight: scale(6) }} />
-                      <Text style={[styles.alertInlineText, { color: colors.secondary || '#F39C12' }]}>
-                        {t('addCard.requiredColumns', 'Soru ve Cevap sütunları zorunludur!')}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.guideCard, { backgroundColor: isDarkMode ? '#2A2A2A' : '#FFFFFF', borderColor: isDarkMode ? '#333' : '#EEE' }]}>
-                    <Text style={[styles.guideTitle, { color: colors.text }]}>
-                      {t('addCard.tableImageInstructionsTitle', 'Görsel Ekleme')}
-                    </Text>
-                    <Text style={[styles.guideText, { color: colors.text }]}>
-                      {t('addCard.imageInstructions', 'Görsel sütununa eklemek istediğiniz resmin URL adresini yapıştırabilir veya telefonunuzdan seçeceğiniz görselin dosya ismini yazabilirsiniz.')}
-                    </Text>
-                    <Text style={[styles.guideText, { color: colors.muted, fontStyle: 'italic', marginTop: verticalScale(4) }]}>
-                      {t('addCard.svgNote', 'Not: SVG formatı desteklenmemektedir.')}
-                    </Text>
-                  </View>
-
-                  <TouchableOpacity activeOpacity={0.9} onPress={() => setImageModalVisible(true)} style={styles.imagePreviewWrapper}>
-                    <Image
-                      source={require('../../assets/examtable.png')}
-                      style={styles.exampleTableImage}
-                      resizeMode="contain"
-                    />
-                    <View style={styles.zoomIconBadge}>
-                      <Iconify icon="fluent:scan-camera-20-regular" size={22} color="#FFF" />
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              )}
+              <GuideSteps
+                animate={false}
+                steps={[
+                  {
+                    icon: ICONS.csvFile,
+                    title: t('addCard.tableStructureTitle', 'CSV Formatı'),
+                    description: t('addCard.tableStructure', 'Tablo 2 zorunlu 3 opsiyonel olmak üzere 5 sütundan oluşabilir. Sütunlar:'),
+                    required: true,
+                    children: (
+                      <>
+                        <View style={[styles.codeBadge, { backgroundColor: isDarkMode ? '#111' : '#F0F0F0', borderColor: isDarkMode ? '#333' : '#E0E0E0' }]}>
+                          <Text style={[styles.codeBadgeText, { color: colors.primary || '#ffffff' }]}>
+                            {t('addCard.tableColumnsText', 'soru, cevap, ornek, not, gorsel')}
+                          </Text>
+                        </View>
+                        <View style={styles.alertInline}>
+                          <PhosphorIcon icon={ICONS.required} size={20} color={colors.secondary || '#F39C12'} style={{ marginRight: 6 }} />
+                          <Text style={[styles.alertInlineText, { color: colors.secondary || '#F39C12' }]}>
+                            {t('addCard.requiredColumnsOnly', 'soru ve cevap sütunları zorunludur!')}
+                          </Text>
+                        </View>
+                        <Text style={[styles.guideText, { color: colors.muted, marginLeft: 26 }]}>
+                          {t('addCard.optionalColumns', 'ornek, not, gorsel sütunları isteğe bağlıdır.')}
+                        </Text>
+                      </>
+                    ),
+                  },
+                  {
+                    icon: ICONS.image,
+                    title: t('addCard.tableImageInstructionsTitle', 'Görsel Ekleme'),
+                    description: t('addCard.imageInstructionsLead', 'Görsel eklemek istediğin satırın görsel sütununu iki şekilde doldurabilirsin:'),
+                    required: false,
+                    children: (
+                      <View style={styles.guideBullets}>
+                        {[
+                          t('addCard.imageWayName', "Bir görsel ismi yaz (Ör: 'kitap'). CSV'yi yükledikten sonra görselleri seç ve menüden eşleştir."),
+                          t('addCard.imageWayUrl', 'Ya da görselin URL adresini yaz (Ör: https://example.com/image.png), yüklemeyi bize bırak.'),
+                        ].map((line, i) => (
+                          <View key={i} style={styles.guideBulletRow}>
+                            <View style={[styles.guideBulletDot, { backgroundColor: colors.secondary || '#F98A21' }]} />
+                            <Text style={[styles.guideText, { color: colors.text, flex: 1 }]}>{line}</Text>
+                          </View>
+                        ))}
+                        <Text style={[styles.guideText, { color: colors.muted, fontStyle: 'italic' }]}>
+                          {t('addCard.svgNote', 'Not: SVG formatı desteklenmemektedir.')}
+                        </Text>
+                      </View>
+                    ),
+                  },
+                  {
+                    icon: ICONS.upload,
+                    title: t('addCard.saveAndUploadTitle', 'Kaydet ve Yükle'),
+                    description: t('addCard.saveAndUpload', "Tabloyu CSV olarak kaydet ve aşağıdaki butonla yükle. Örnek tablo:"),
+                    children: (
+                      <TouchableOpacity activeOpacity={0.9} onPress={() => setImageModalVisible(true)} style={styles.imagePreviewWrapper}>
+                        <Image
+                          source={require('../../assets/images/examtable.png')}
+                          style={styles.exampleTableImage}
+                          resizeMode="contain"
+                        />
+                        <View style={styles.zoomIconBadge}>
+                          <PhosphorIcon icon={ICONS.zoom} size={22} color="#FFF" />
+                        </View>
+                      </TouchableOpacity>
+                    ),
+                  },
+                ]}
+              />
+              <GuideTip
+                text={t('addCard.csvLimitsShort', {
+                  cards: CSV_LIMITS.maxCards,
+                  images: CSV_LIMITS.maxImages,
+                  defaultValue: `Tek seferde en fazla ${CSV_LIMITS.maxCards} kart ve ${CSV_LIMITS.maxImages} görsel yükleyebilirsin. Virgül (,) ya da noktalı virgül (;) ile ayrılmış dosyalar kabul edilir.`,
+                })}
+              />
 
               {/* Büyütülmüş Resim Modalı - Core Modal'a taşındı */}
               <Modal
@@ -739,13 +759,13 @@ export default function CsvUploadModal({
                   onPress={() => setImageModalVisible(false)}
                 >
                   <TouchableOpacity style={styles.fullScreenCloseBtn} onPress={() => setImageModalVisible(false)}>
-                    <Iconify icon="mingcute:close-fill" size={24} color="white" />
+                    <PhosphorIcon icon={ICONS.close} size={24} color="white" />
                   </TouchableOpacity>
 
                   {/* Görsele tıklayınca modalın kapanmaması için TouchableWithoutFeedback */}
                   <TouchableWithoutFeedback>
                     <Image
-                      source={require('../../assets/examtable.png')}
+                      source={require('../../assets/images/examtable.png')}
                       style={{ width: '90%', height: '70%' }}
                       resizeMode="contain"
                     />
@@ -760,7 +780,7 @@ export default function CsvUploadModal({
 
                 {/* Dosya Adı Barı */}
                 <View style={[styles.fileNameBar, { backgroundColor: isDarkMode ? '#222' : '#F4F6F8' }]}>
-                  <Iconify icon="hugeicons:document-validation" size={moderateScale(22)} color={colors.primary || '#007AFF'} />
+                  <PhosphorIcon icon={ICONS.csvFile} size={22} color={colors.primary || '#007AFF'} />
                   <Text style={[styles.fileNameText, { color: colors.text }]} numberOfLines={1}>
                     {csvPreview.fileName}
                   </Text>
@@ -787,7 +807,7 @@ export default function CsvUploadModal({
                 {/* SVG Uyarısı */}
                 {csvPreview.cardsWithSvg && csvPreview.cardsWithSvg.length > 0 && (
                   <View style={styles.alertBoxWarning}>
-                    <Iconify icon="mdi:information-variant" size={moderateScale(24)} color="#B7791F" style={{ marginRight: scale(10) }} />
+                    <PhosphorIcon icon={ICONS.info} size={24} color="#B7791F" style={{ marginRight: 10 }} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.alertBoxTitleWarning}>{t('addCard.svgWarning', 'SVG Desteklenmiyor')}</Text>
                       <Text style={styles.alertBoxTextWarning}>
@@ -801,12 +821,15 @@ export default function CsvUploadModal({
                 {csvPreview.errors.length > 0 && (
                   <View style={styles.alertBoxError}>
                     <View style={styles.errorHeaderRow}>
-                      <Iconify icon="material-symbols:info-outline" size={moderateScale(20)} color="#D32F2F" style={{ marginRight: scale(8) }} />
+                      <PhosphorIcon icon={ICONS.info} size={20} color="#D32F2F" style={{ marginRight: 8 }} />
                       <Text style={styles.alertBoxTitleError}>{t('addCard.errors', 'Hatalar (İlk 5)')}</Text>
                     </View>
                     {csvPreview.errors.map((err, idx) => (
                       <Text key={idx} style={styles.alertBoxTextError}>
-                        <Text style={{ fontWeight: 'bold' }}>Satır {err.row}: </Text>{err.message}
+                        {err.row != null ? (
+                          <Text style={{ fontFamily: fonts.bold }}>{`${t('addCard.rowLabel', { row: err.row, defaultValue: 'Satır {{row}}' })}: `}</Text>
+                        ) : null}
+                        {err.message}
                       </Text>
                     ))}
                   </View>
@@ -821,7 +844,7 @@ export default function CsvUploadModal({
                         <Text style={[styles.imageMapTitle, { color: colors.text }]}>{t('addCard.selectImages', 'Görselleri Seç ve Eşleştir')}</Text>
                         <Text style={[styles.imageMapSub, { color: colors.muted }]}>
                           {selectedImages.length > 0
-                            ? `${selectedImages.length} ${t('addCard.imagesSelected', 'görsel seçildi')}`
+                            ? t('addCard.imagesSelectedCount', { count: selectedImages.length, defaultValue: '{{count}} görsel seçildi' })
                             : t('addCard.noImagesSelected', 'Henüz görsel seçilmedi')}
                         </Text>
                       </View>
@@ -830,7 +853,7 @@ export default function CsvUploadModal({
                         style={[styles.pickImgBtn, { backgroundColor: colors.primary || '#007AFF', flex: 1 }]}
                         disabled={csvLoading}
                       >
-                        <Iconify icon="mage:image-fill" size={moderateScale(18)} color="#FFF" style={{ marginRight: scale(6) }} />
+                        <PhosphorIcon icon={ICONS.image} size={18} color="#FFF" style={{ marginRight: 6 }} />
                         <Text style={styles.pickImgBtnText}>{t('addCard.pickImages', 'Seç')}</Text>
                       </TouchableOpacity>
                     </View>
@@ -848,77 +871,35 @@ export default function CsvUploadModal({
                                 <Text style={[styles.badgeText, { color: colors.text }]}>{index + 1}</Text>
                               </View>
 
-                              <View style={{ flex: 1, paddingRight: scale(10) }}>
+                              <View style={{ flex: 1, paddingRight: 10 }}>
                                 <Text style={[styles.imgIdLabel, { color: colors.muted }]} numberOfLines={1}>{imageId}</Text>
                               </View>
 
-                              <TouchableOpacity
-                                ref={(ref) => { if (ref) dropdownRefs.current[imageId] = ref; }}
-                                onPress={() => openImageDropdown(imageId)}
-                                style={[styles.dropdownTrigger, { borderColor: selectedImg ? (colors.primary || '#007AFF') : colors.border, backgroundColor: isDarkMode ? '#111' : '#FFF' }]}
-                                activeOpacity={0.8}
+                              <MenuOverlay
+                                actions={selectedImages.map((img, idx) => ({
+                                  id: String(idx),
+                                  title: `${t('addCard.chooseImages', 'Seçim')} ${idx + 1}`,
+                                  state: imageIdMap[imageId]?.uri === img.uri ? 'on' : 'off',
+                                }))}
+                                onPressAction={({ nativeEvent }) => {
+                                  const idx = Number(nativeEvent.event);
+                                  if (selectedImages[idx]) handleImageSelect(imageId, selectedImages[idx], idx);
+                                }}
                               >
-                                {selectedImg ? (
-                                  <View style={styles.dropdownSelectedInner}>
-                                    <Image source={{ uri: selectedImg.uri }} style={styles.dropdownTriggerThumb} />
-                                    <Text style={[styles.dropdownTriggerText, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
-                                      {t('addCard.chooseImages', 'Seçim')} {selectedImg.selectionIndex}
-                                    </Text>
-                                  </View>
-                                ) : (
-                                  <Text style={[styles.dropdownTriggerPlaceholder, { color: colors.muted }]}>{t('addCard.matchImages', 'Eşleştir')}</Text>
-                                )}
-                                <Iconify icon="flowbite:caret-down-solid" size={moderateScale(16)} color={colors.text} style={{ marginLeft: scale(6) }} />
-                              </TouchableOpacity>
-
-                              {/* Modal Dropdown Menü - Core Modal'a çevrildi */}
-                              <Modal
-                                visible={dropdownOpen[imageId] || false}
-                                transparent={true}
-                                animationType="fade"
-                                onRequestClose={() => closeImageDropdown(imageId)}
-                              >
-                                <TouchableWithoutFeedback onPress={() => closeImageDropdown(imageId)}>
-                                  <View style={{ flex: 1 }}>
-                                    <View style={[
-                                      styles.dropdownMenu,
-                                      {
-                                        backgroundColor: colors.background,
-                                        borderColor: colors.border,
-                                        left: dropdownPos[imageId]?.x || 0,
-                                        top: Platform.OS === 'android'
-                                          ? (dropdownPos[imageId]?.y || 0) + (dropdownPos[imageId]?.height || 0)
-                                          : (dropdownPos[imageId]?.y || 0) + (dropdownPos[imageId]?.height || 0) + verticalScale(4),
-                                        minWidth: dropdownPos[imageId]?.width || scale(150),
-                                        zIndex: imageIds.length - index + 1000,
-                                      }
-                                    ]}>
-                                      <ScrollView style={styles.dropdownScrollView} showsVerticalScrollIndicator={false}>
-                                        {selectedImages.map((img, idx) => {
-                                          const isSelected = imageIdMap[imageId]?.uri === img.uri;
-                                          const isLastItem = idx === selectedImages.length - 1;
-                                          return (
-                                            <TouchableOpacity
-                                              key={img.uri}
-                                              onPress={() => handleImageSelect(imageId, img, idx)}
-                                              style={[
-                                                styles.dropdownListItem,
-                                                { borderBottomColor: colors.border, borderBottomWidth: isLastItem ? 0 : 1 },
-                                                isSelected && { backgroundColor: isDarkMode ? '#333' : '#F0F9FF' }
-                                              ]}
-                                            >
-                                              <Image source={{ uri: img.uri }} style={styles.dropdownImageThumbnail} />
-                                              <Text style={[styles.dropdownListItemText, { color: isSelected ? (colors.primary || '#007AFF') : colors.text, fontWeight: isSelected ? '700' : '500' }]}>
-                                                Seçim {idx + 1}
-                                              </Text>
-                                            </TouchableOpacity>
-                                          );
-                                        })}
-                                      </ScrollView>
+                                <View style={[styles.dropdownTrigger, { borderColor: selectedImg ? (colors.primary || '#007AFF') : colors.border, backgroundColor: isDarkMode ? '#111' : '#FFF' }]}>
+                                  {selectedImg ? (
+                                    <View style={styles.dropdownSelectedInner}>
+                                      <Image source={{ uri: selectedImg.uri }} style={styles.dropdownTriggerThumb} />
+                                      <Text style={[styles.dropdownTriggerText, { color: colors.text, fontFamily: fonts.semibold }]} numberOfLines={1}>
+                                        {t('addCard.chooseImages', 'Seçim')} {selectedImg.selectionIndex}
+                                      </Text>
                                     </View>
-                                  </View>
-                                </TouchableWithoutFeedback>
-                              </Modal>
+                                  ) : (
+                                    <Text style={[styles.dropdownTriggerPlaceholder, { color: colors.muted }]}>{t('addCard.matchImages', 'Eşleştir')}</Text>
+                                  )}
+                                  <PhosphorIcon icon={ICONS.dropdown} size={16} color={colors.text} style={{ marginLeft: 6 }} />
+                                </View>
+                              </MenuOverlay>
                             </View>
                           );
                         })}
@@ -927,7 +908,21 @@ export default function CsvUploadModal({
                   </View>
                 )}
 
-                {/* Aksiyon Butonları (İçeridekiler) */}
+                {/* Aksiyon Butonları (İçeridekiler) / içe aktarma sürerken ilerleme */}
+                {isImporting ? (
+                  <View style={styles.progressWrap}>
+                    <View style={styles.progressHeader}>
+                      <Text style={[styles.progressLabel, { color: colors.text }]}>{progressLabel}</Text>
+                      <Text style={[styles.progressPercent, { color: colors.muted }]}>{Math.round(progressRatio * 100)}%</Text>
+                    </View>
+                    <View style={[styles.progressTrack, { backgroundColor: isDarkMode ? '#333' : '#E5E7EB' }]}>
+                      <View style={[styles.progressFill, { width: `${Math.max(4, progressRatio * 100)}%`, backgroundColor: colors.buttonColor || '#007AFF' }]} />
+                    </View>
+                    <Text style={[styles.progressHint, { color: colors.muted }]}>
+                      {t('addCard.importKeepOpen', 'Bitene kadar bu ekranı kapatma.')}
+                    </Text>
+                  </View>
+                ) : (
                 <View style={styles.previewActionButtons}>
                   <TouchableOpacity
                     onPress={() => {
@@ -948,6 +943,7 @@ export default function CsvUploadModal({
                     </Text>
                   </TouchableOpacity>
                 </View>
+                )}
 
               </View>
             )}
@@ -958,7 +954,7 @@ export default function CsvUploadModal({
           {!csvPreview && (
             <View style={styles.bottomActions}>
               <TouchableOpacity onPress={handleDownloadTemplate} style={styles.btnDownloadTemplate}>
-                <Iconify icon="tabler:file-download-filled" size={moderateScale(20)} color="#F98A21" style={{ marginRight: scale(8) }} />
+                <PhosphorIcon icon={ICONS.download} size={20} color="#F98A21" style={{ marginRight: 8 }} />
                 <Text style={styles.btnDownloadTemplateText}>{t('addCard.downloadTemplate', 'Örnek CSV İndir')}</Text>
               </TouchableOpacity>
 
@@ -967,117 +963,109 @@ export default function CsvUploadModal({
                 style={[styles.btnPickCsv, { backgroundColor: colors.primary || '#007AFF' }]}
                 disabled={csvLoading}
               >
-                <Iconify icon="cuida:upload-outline" size={moderateScale(20)} color="#FFF" style={{ marginRight: scale(8) }} />
+                <PhosphorIcon icon={ICONS.upload} size={20} color="#FFF" style={{ marginRight: 8 }} />
                 <Text style={styles.btnPickCsvText}>
                   {csvLoading ? t('addCard.loading', 'Yükleniyor...') : t('addCard.selectCSV', 'CSV Yükle')}
                 </Text>
               </TouchableOpacity>
             </View>
           )}
+          </>
+          )}
 
-        </Animated.View>
-      </View>
-    </Modal>
+      </BottomSheetView>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
+  progressWrap: { marginTop: 24, marginBottom: 32, gap: 10 },
+  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  progressLabel: { fontSize: fontSizes.body, fontFamily: fonts.semibold },
+  progressPercent: { fontSize: fontSizes.footnote, fontFamily: fonts.medium },
+  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4 },
+  progressHint: { fontSize: fontSizes.footnote, fontFamily: fonts.regular },
+  resultWrap: { flex: 1, alignItems: 'center', paddingTop: 32, paddingHorizontal: 8 },
+  resultIconCircle: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  resultCount: { fontSize: fontSizes.display, fontFamily: fonts.bold, lineHeight: 46 },
+  resultTitle: { fontSize: fontSizes.bodyLarge, fontFamily: fonts.medium, marginTop: 2, marginBottom: 24, textAlign: 'center' },
+  resultList: { alignSelf: 'stretch', borderRadius: 16, padding: 16, gap: 10 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  resultDot: { width: 8, height: 8, borderRadius: 4 },
+  resultRowText: { flex: 1, fontSize: fontSizes.subhead, fontFamily: fonts.medium },
+  resultFailText: { fontSize: fontSizes.footnote, fontFamily: fonts.regular, marginLeft: 18 },
+  resultDoneBtn: { alignSelf: 'stretch', marginTop: 'auto', marginBottom: 32, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  sheetContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
     flex: 1,
-    justifyContent: 'center', 
-    alignItems: 'center',     
-  },
-  backdrop: {
-    flex: 1,
-    ...StyleSheet.absoluteFillObject,
-  },
-  modalContainer: {
-    width: '90%', 
-    maxHeight: '90%',
-    borderRadius: moderateScale(32),
-    padding: scale(20),
-    overflow: 'hidden',
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(150, 150, 150, 0.2)',
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: verticalScale(16),
+    marginBottom: 16,
   },
   closeBtnWrapper: {
     backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: moderateScale(6),
+    padding: 6,
     borderRadius: 99,
   },
   scrollView: {
-    maxHeight: verticalScale(550),
+    flex: 1,
   },
   description: {
-    fontSize: moderateScale(14),
-    marginBottom: verticalScale(20),
+    fontSize: fontSizes.subhead,
+    marginBottom: 20,
     textAlign: 'center',
-    lineHeight: verticalScale(20),
+    lineHeight: 20,
   },
 
   // --- REHBER KISMI ---
-  expandableSection: {
-    marginBottom: verticalScale(16),
-    borderRadius: moderateScale(16),
-    overflow: 'hidden',
+  guideSection: {
+    marginBottom: 16,
   },
-  expandableHeader: {
+  guideHeading: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(16),
+    marginBottom: 12,
   },
-  expandableHeaderLeft: {
+  guideHeadingText: {
+    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+  },
+  guideBullets: {
+    gap: 8,
+    marginTop: 2,
+  },
+  guideBulletRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
   },
-  expandableHeaderText: {
-    fontSize: moderateScale(15),
-    fontWeight: '700',
-  },
-  expandableContent: {
-    paddingBottom: verticalScale(16),
-    paddingHorizontal: scale(16),
-    gap: verticalScale(12),
-  },
-  guideCard: {
-    padding: scale(12),
-    borderRadius: moderateScale(12),
-    borderWidth: 1,
-  },
-  guideTitle: {
-    fontWeight: '700',
-    fontSize: moderateScale(14),
-    marginBottom: verticalScale(6),
+  guideBulletDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
   },
   guideText: {
-    fontSize: moderateScale(13),
-    lineHeight: verticalScale(18),
+    fontSize: fontSizes.footnote,
+    lineHeight: 18,
   },
   codeBadge: {
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(10),
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(12),
-    borderRadius: moderateScale(8),
+    marginTop: 4,
+    marginBottom: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
   },
   codeBadgeText: {
-    fontWeight: '700',
-    fontSize: moderateScale(13),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.footnote,
     letterSpacing: 0.5,
   },
   alertInline: {
@@ -1085,31 +1073,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   alertInlineText: {
-    fontSize: moderateScale(12),
-    fontWeight: '600',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
   },
   imagePreviewWrapper: {
-    marginTop: verticalScale(4),
+    marginTop: 4,
     position: 'relative',
-    borderRadius: moderateScale(12),
+    borderRadius: 12,
     overflow: 'hidden',
   },
   exampleTableImage: {
     width: '100%',
-    height: verticalScale(100),
+    height: 100,
   },
   zoomIconBadge: {
     position: 'absolute',
     bottom: 8,
     right: 8,
     backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: moderateScale(6),
+    padding: 6,
     borderRadius: 99,
   },
   fullScreenCloseBtn: {
     position: 'absolute',
-    top: verticalScale(80),
-    right: scale(24),
+    top: 80,
+    right: 24,
     zIndex: 10,
     backgroundColor: 'rgba(255,255,255,0.2)',
     padding: 6,
@@ -1118,41 +1106,41 @@ const styles = StyleSheet.create({
 
   // --- ÖNİZLEME (PREVIEW) KISMI ---
   previewSection: {
-    paddingTop: verticalScale(8),
-    gap: verticalScale(16),
+    paddingTop: 8,
+    gap: 16,
   },
   fileNameBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: scale(12),
-    borderRadius: moderateScale(12),
+    padding: 12,
+    borderRadius: 12,
   },
   fileNameText: {
-    fontSize: moderateScale(14),
-    fontWeight: '600',
-    marginLeft: scale(10),
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    marginLeft: 10,
     flex: 1,
   },
   statsGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: scale(8),
+    gap: 8,
   },
   statBox: {
     flex: 1,
-    paddingVertical: verticalScale(12),
-    borderRadius: moderateScale(12),
+    paddingVertical: 12,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   statTitle: {
-    fontSize: moderateScale(12),
-    fontWeight: '600',
-    marginBottom: verticalScale(4),
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
+    marginBottom: 4,
   },
   statValue: {
-    fontSize: moderateScale(20),
-    fontWeight: '800',
+    fontSize: fontSizes.title3,
+    fontFamily: fonts.bold,
   },
 
   // --- UYARI & HATA KUTULARI ---
@@ -1161,78 +1149,78 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF08A30',
     borderColor: '#F59E0B',
     borderWidth: 1,
-    padding: scale(12),
-    borderRadius: moderateScale(12),
+    padding: 12,
+    borderRadius: 12,
   },
   alertBoxTitleWarning: {
     color: '#B7791F',
-    fontWeight: '700',
-    fontSize: moderateScale(14),
-    marginBottom: verticalScale(2),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
+    marginBottom: 2,
   },
   alertBoxTextWarning: {
     color: '#B7791F',
-    fontSize: moderateScale(12),
-    lineHeight: verticalScale(16),
+    fontSize: fontSizes.caption,
+    lineHeight: 16,
   },
   alertBoxError: {
     backgroundColor: '#FEE2E250',
     borderColor: '#EF4444',
     borderWidth: 1,
-    padding: scale(12),
-    borderRadius: moderateScale(12),
+    padding: 12,
+    borderRadius: 12,
   },
   errorHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: verticalScale(6),
+    marginBottom: 6,
   },
   alertBoxTitleError: {
     color: '#D32F2F',
-    fontWeight: '700',
-    fontSize: moderateScale(14),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
   },
   alertBoxTextError: {
     color: '#D32F2F',
-    fontSize: moderateScale(12),
-    marginBottom: verticalScale(2),
+    fontSize: fontSizes.caption,
+    marginBottom: 2,
   },
 
   // --- EŞLEŞTİRME KISMI ---
   imageMapSection: {
-    padding: scale(14),
-    borderRadius: moderateScale(16),
+    padding: 14,
+    borderRadius: 16,
     borderWidth: 1,
   },
   imageMapHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: verticalScale(16),
+    marginBottom: 16,
   },
   imageMapTitle: {
-    fontWeight: '700',
-    fontSize: moderateScale(14),
-    marginBottom: verticalScale(2),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
+    marginBottom: 2,
   },
   imageMapSub: {
-    fontSize: moderateScale(12),
+    fontSize: fontSizes.caption,
   },
   pickImgBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(20),
-    borderRadius: moderateScale(8),
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 8,
   },
   pickImgBtnText: {
     color: '#FFF',
-    fontWeight: '700',
-    fontSize: moderateScale(12),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.caption,
   },
   dropdownsList: {
-    gap: verticalScale(10),
+    gap: 10,
   },
   dropdownRow: {
     flexDirection: 'row',
@@ -1240,33 +1228,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   badgeContainer: {
-    width: scale(24),
-    height: scale(24),
+    width: 24,
+    height: 24,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: scale(10),
+    marginRight: 10,
   },
   badgeText: {
-    fontSize: moderateScale(12),
-    fontWeight: '700',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
   },
   imgIdLabel: {
-    fontSize: moderateScale(13),
-    fontWeight: '500',
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.medium,
   },
   dropdownTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: moderateScale(8),
-    paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(10),
-    width: scale(130),
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    width: 130,
   },
   dropdownTriggerPlaceholder: {
-    fontSize: moderateScale(13),
+    fontSize: fontSizes.footnote,
     flex: 1,
   },
   dropdownSelectedInner: {
@@ -1275,82 +1263,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dropdownTriggerThumb: {
-    width: scale(20),
-    height: scale(20),
-    borderRadius: moderateScale(4),
-    marginRight: scale(6),
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    marginRight: 6,
   },
   dropdownTriggerText: {
-    fontSize: moderateScale(13),
+    fontSize: fontSizes.footnote,
     flex: 1,
   },
 
   // Dropdown Menu Styles
-  dropdownMenu: {
-    position: 'absolute',
-    borderRadius: moderateScale(12),
-    paddingVertical: verticalScale(4),
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 8,
-    borderWidth: 1,
-    maxHeight: verticalScale(200),
-  },
-  dropdownScrollView: {
-    maxHeight: verticalScale(200),
-  },
-  dropdownListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: scale(12),
-  },
-  dropdownImageThumbnail: {
-    width: scale(30),
-    height: scale(30),
-    borderRadius: moderateScale(6),
-    marginRight: scale(10),
-  },
-  dropdownListItemText: {
-    fontSize: moderateScale(14),
-  },
 
   // --- İÇ AKSİYON BUTONLARI (İPTAL / İÇE AKTAR) ---
   previewActionButtons: {
     flexDirection: 'row',
-    gap: scale(12),
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(16),
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 16,
   },
   btnCancel: {
     flex: 1,
-    paddingVertical: verticalScale(14),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
   },
   btnCancelText: {
-    fontWeight: '700',
-    fontSize: moderateScale(14),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
   },
   btnImport: {
     flex: 2,
-    paddingVertical: verticalScale(14),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
   },
   btnImportText: {
     color: '#FFF',
-    fontWeight: '700',
-    fontSize: moderateScale(14),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
   },
 
   // --- SABİT ALT AKSİYON BUTONLARI (İLK EKRAN) ---
   bottomActions: {
     flexDirection: 'row',
-    gap: scale(12),
-    marginTop: verticalScale(16),
+    gap: 12,
+    marginTop: 16,
   },
   btnDownloadTemplate: {
     flex: 1,
@@ -1358,16 +1316,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(249, 138, 33, 0.15)', // Çok tatlı bir turuncu transparan
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(8),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#F98A21',
   },
   btnDownloadTemplateText: {
     color: '#F98A21',
-    fontWeight: '700',
-    fontSize: moderateScale(13),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.footnote,
     flexShrink: 1,
   },
   btnPickCsv: {
@@ -1375,14 +1333,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: verticalScale(14),
-    paddingHorizontal: scale(8),
-    borderRadius: moderateScale(12),
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 12,
   },
   btnPickCsvText: {
     color: '#FFF',
-    fontWeight: '700',
-    fontSize: moderateScale(13),
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.footnote,
     flexShrink: 1,
   },
 });

@@ -1,432 +1,271 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, Image, ActivityIndicator } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { updateCard } from '../../services/CardService';
-import { uploadCardImage } from '../../services/StorageService';
-import { typography } from '../../theme/typography';
-import { useTheme } from '../../theme/theme';
-import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
-import * as FileSystem from 'expo-file-system';
-import { Buffer } from 'buffer';
+import { useRef, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, Keyboard } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommonActions } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { Image } from '../ui/AppImage';
+import { Text } from '../ui/AppText';
+import FormScrollView from './FormScrollView';
+import {
+  useForm, useUnsavedChangesGuard, confirmDiscard, useFieldBox, FORM_SIDE_PADDING,
+  FormActions, FormCard, FormField, FormLabel, OptionalSection,
+} from './FormField';
+import { createCard, updateCard } from '../../services/CardService';
+import { uploadCardImage, removeUnusedCardImages, pickResizedImage, readFileBuffer } from '../../services/StorageService';
+import { fontSizes, fonts } from '../../theme/typography';
+import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
-import { Iconify } from 'react-native-iconify';
-import CreateButton from '../tools/CreateButton';
-import UndoButton from '../tools/UndoButton';
-import { scale, moderateScale, verticalScale } from '../../lib/scaling';
-import BadgeText from '../tools/BadgeText';
+import { useSnackbarHelpers } from '../ui/Snackbar';
+import { triggerHaptic } from '../../lib/hapticManager';
+import { CARD_LIMITS } from '../../lib/limits';
+import PhosphorIcon from '../ui/PhosphorIcon';
+import { ICONS } from '../../theme/icons';
 
-export default function AddEditCardInlineForm({ card, deck, onSave, onCancel }) {
+const ACCENT = '#F98A21';
+const EMPTY_CARD_VALUES = { question: '', answer: '', example: '', note: '', image: '' };
+const isLocalFile = (uri) => Boolean(uri) && !/^https?:\/\//i.test(uri);
+
+/**
+ * Card form, shared by "Kart Oluştur" (AddCard) and "Kartı Düzenle" (EditCard).
+ * One card: question + answer, then example / note / image behind "add more".
+ *
+ * mode: 'create' | 'edit'
+ * card: the card being edited (edit mode)
+ * header: element above the card (create page header)
+ * onSaved(card): after a save. Create mode clears the form and stays;
+ *   edit mode calls it with the guard off (the page then closes).
+ */
+export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const [question, setQuestion] = useState(card?.question || '');
-  const [answer, setAnswer] = useState(card?.answer || '');
-  const [example, setExample] = useState(card?.example || '');
-  const [note, setNote] = useState(card?.note || '');
-  const [image, setImage] = useState(card?.image || '');
-  const [imageChanged, setImageChanged] = useState(false);
+  const { showSuccess, showError } = useSnackbarHelpers();
+
+  const startValues = card
+    ? { question: card.question || '', answer: card.answer || '', example: card.example || '', note: card.note || '', image: card.image || '' }
+    : EMPTY_CARD_VALUES;
+  const { values, setValue, errors, setErrors, reset, isDirty } = useForm(startValues);
+  const leave = useUnsavedChangesGuard(isDirty);
+  const questionRef = useRef(null);
+  const answerRef = useRef(null);
   const [loading, setLoading] = useState(false);
-  const { t } = useTranslation();
+  const hasOptional = (v) => Boolean(v.example || v.note || v.image);
+  const [moreOpen, setMoreOpen] = useState(hasOptional(startValues));
+
+  const box = useFieldBox();
+  const optionalFilled = [values.example?.trim(), values.note?.trim(), values.image].filter(Boolean).length;
 
   const handlePickImage = async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        quality: 1,
-      });
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const manipResult = await ImageManipulator.manipulateAsync(
-          result.assets[0].uri,
-          [{ resize: { width: 512 } }],
-          { compress: 0.7, format: 'jpeg' }
-        );
-        setImage(manipResult.uri);
-        setImageChanged(true);
-      }
-    } catch (err) {
-      Alert.alert(t('common.error', 'Hata'), t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
+      const uri = await pickResizedImage();
+      if (uri) setValue('image', uri);
+    } catch {
+      showError(t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
     }
   };
 
-  const handleRemoveImage = () => {
-    setImage('');
-    setImageChanged(true);
+  const handleUndo = () => {
+    Keyboard.dismiss();
+    confirmDiscard(t, isDirty, () => {
+      reset();
+      setMoreOpen(hasOptional(startValues));
+    });
   };
 
-  const handleUpdateCard = async () => {
-    const MAX_QUESTION_LENGTH = 400;
-    const MAX_ANSWER_LENGTH = 300;
-    const MAX_EXAMPLE_LENGTH = 200;
-    const MAX_NOTE_LENGTH = 200;
-    if (!question.trim() || !answer.trim()) {
-      Alert.alert(t('common.error', 'Hata'), t('common.requiredFields', 'Soru ve cevap zorunludur.'));
+  const handleSubmit = async () => {
+    Keyboard.dismiss();
+    const next = {};
+    if (!values.question.trim()) next.question = t('addCard.questionRequired', 'Soru zorunludur.');
+    if (!values.answer.trim()) next.answer = t('addCard.answerRequired', 'Cevap zorunludur.');
+    if (Object.keys(next).length) {
+      setErrors(next);
+      triggerHaptic('error');
+      (next.question ? questionRef : answerRef).current?.focus();
       return;
     }
-    if (question.trim().length > MAX_QUESTION_LENGTH) {
-      Alert.alert(t('common.error', 'Hata'), t('addCard.questionTooLong', `Soru en fazla ${MAX_QUESTION_LENGTH} karakter olabilir.`));
-      return;
-    }
-    if (answer.trim().length > MAX_ANSWER_LENGTH) {
-      Alert.alert(t('common.error', 'Hata'), t('addCard.answerTooLong', `Cevap en fazla ${MAX_ANSWER_LENGTH} karakter olabilir.`));
-      return;
-    }
-    if (example.trim().length > MAX_EXAMPLE_LENGTH) {
-      Alert.alert(t('common.error', 'Hata'), t('addCard.exampleTooLong', `Örnek en fazla ${MAX_EXAMPLE_LENGTH} karakter olabilir.`));
-      return;
-    }
-    if (note.trim().length > MAX_NOTE_LENGTH) {
-      Alert.alert(t('common.error', 'Hata'), t('addCard.noteTooLong', `Not en fazla ${MAX_NOTE_LENGTH} karakter olabilir.`));
-      return;
-    }
+
     setLoading(true);
-    let imageUrl = card?.image || '';
+    let uploadedUrl = null;
     try {
-      if (imageChanged) {
-        if (image) {
-          const base64 = await FileSystem.readAsStringAsync(image, { encoding: FileSystem.EncodingType.Base64 });
-          const buffer = Buffer.from(base64, 'base64');
-          imageUrl = await uploadCardImage(deck.id, userId, buffer);
-        } else {
-          imageUrl = null;
-        }
+      // a newly picked photo is a local file: upload it; '' = removed
+      let imageUrl = values.image || null;
+      if (isLocalFile(values.image)) {
+        uploadedUrl = await uploadCardImage(deck.id, userId, await readFileBuffer(values.image));
+        imageUrl = uploadedUrl;
       }
-      const updatedCard = await updateCard(card.id, {
-        question: question.trim(),
-        answer: answer.trim(),
-        example: example.trim() || null,
-        note: note.trim() || null,
-        image: imageUrl || null,
-      });
-      onSave(updatedCard);
+      const payload = {
+        question: values.question.trim(),
+        answer: values.answer.trim(),
+        example: values.example.trim() || null,
+        note: values.note.trim() || null,
+        image: imageUrl,
+      };
+      if (mode === 'edit') {
+        const updated = await updateCard(card.id, payload);
+        leave(() => onSaved?.(updated));
+      } else {
+        const created = await createCard(deck.id, payload);
+        showSuccess(t('common.addCardSuccess', 'Kart eklendi!'));
+        reset(EMPTY_CARD_VALUES);
+        setMoreOpen(false);
+        onSaved?.(created);
+      }
     } catch (e) {
-      Alert.alert(t('common.error', 'Hata'), e.message || t('common.cardNotSaved', 'Kart güncellenemedi.'));
+      // not saved: the newly uploaded photo must not stay in storage
+      if (uploadedUrl) removeUnusedCardImages([uploadedUrl]);
+      console.error('Card save error:', e?.message || e);
+      showError((mode === 'edit'
+        ? t('common.cardNotSaved', 'Kart güncellenemedi.')
+        : t('common.addCardError', 'Kart eklenemedi.')));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAwareScrollView
-      contentContainerStyle={[styles.formContainer, { backgroundColor: colors.background }]}
-      style={{ flex: 1 }}
-      keyboardShouldPersistTaps="handled"
-      enableOnAndroid={true}
-      enableAutomaticScroll={true}
-      extraScrollHeight={verticalScale(24)}
-      enableResetScrollToCoords={false}
-      showsVerticalScrollIndicator={false}
-    >
-          <View style={[styles.inputCard, { 
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            borderWidth: 1,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.labelRow}>
-                <View style={styles.labelTextContainer}>
-                  <Iconify icon="mage:image-fill" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                  <Text style={[styles.label, typography.styles.body, {color: colors.text}]}>{t("cardDetail.image", "Kart Görseli")}</Text>
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <FormScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {header}
+
+        <FormCard>
+          <View style={styles.fields}>
+            <FormField
+              ref={questionRef}
+              icon={ICONS.question}
+              label={t('addCard.question', 'Soru')}
+              value={values.question}
+              onChangeText={(v) => setValue('question', v)}
+              maxLength={CARD_LIMITS.question}
+              multiline
+              placeholder={t('addCard.questionPlaceholder', 'Kartın sorusu')}
+              error={errors.question}
+            />
+            <FormField
+              ref={answerRef}
+              icon={ICONS.answer}
+              label={t('addCard.answer', 'Cevap')}
+              value={values.answer}
+              onChangeText={(v) => setValue('answer', v)}
+              maxLength={CARD_LIMITS.answer}
+              multiline
+              placeholder={t('addCard.answerPlaceholder', 'Kartın cevabı')}
+              error={errors.answer}
+            />
+          </View>
+
+          <OptionalSection
+            title={t('addCard.moreDetails', 'Örnek, not ve görsel ekle')}
+            expanded={moreOpen}
+            onToggle={() => setMoreOpen((v) => !v)}
+            filledCount={optionalFilled}
+          >
+            <FormField
+              icon={ICONS.hint}
+              label={t('addCard.example', 'Örnek')}
+              value={values.example}
+              onChangeText={(v) => setValue('example', v)}
+              maxLength={CARD_LIMITS.example}
+              multiline
+              placeholder={t('addCard.examplePlaceholder', 'Örnek cümle')}
+            />
+            <FormField
+              icon={ICONS.note}
+              label={t('addCard.note', 'Not')}
+              value={values.note}
+              onChangeText={(v) => setValue('note', v)}
+              maxLength={CARD_LIMITS.note}
+              multiline
+              placeholder={t('addCard.notePlaceholder', 'Not (opsiyonel)')}
+            />
+            <View>
+              <FormLabel icon={ICONS.image} label={t('addCard.image', 'Kart Görseli')} />
+              {values.image ? (
+                <View style={[box, styles.imageBox]}>
+                  <Image source={{ uri: values.image }} style={styles.image} contentFit="contain" />
+                  <View style={styles.imageActions}>
+                    <TouchableOpacity onPress={handlePickImage} style={[styles.imageAction, { borderColor: ACCENT }]}>
+                      <PhosphorIcon icon={ICONS.edit} size={16} color={ACCENT} />
+                      <Text style={[styles.imageActionText, { color: ACCENT }]}>{t('addCard.changeImage', 'Değiştir')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => setValue('image', '')} style={[styles.imageAction, { borderColor: colors.error }]}>
+                      <PhosphorIcon icon={ICONS.delete} size={16} color={colors.error} />
+                      <Text style={[styles.imageActionText, { color: colors.error }]}>{t('addCard.removeImage', 'Görseli Kaldır')}</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
-                <View>
-                  <BadgeText required={false} />
-                </View>
-              </View>
-            {image ? (
-              <View style={{ alignItems: 'center', marginBottom: verticalScale(8) }}>
-                <Image source={{ uri: image }} style={styles.cardImage} />
-                <TouchableOpacity onPress={handleRemoveImage} style={styles.removeImageButton}>
-                  <Text style={styles.removeImageButtonText}>{t("cardDetail.removeImage", "Görseli Kaldır")}</Text>
+              ) : (
+                <TouchableOpacity onPress={handlePickImage} style={[box, styles.addImage]}>
+                  <PhosphorIcon icon={ICONS.image} size={18} color={colors.muted} />
+                  <Text style={[styles.addImageText, { color: colors.muted }]}>{t('addCard.addImage', 'Fotoğraf Ekle')}</Text>
                 </TouchableOpacity>
-              </View>
-            ) : (
-              <TouchableOpacity onPress={handlePickImage} style={styles.addImageButton}>
-                <Iconify icon="ic:round-plus" size={moderateScale(24)} color="#F98A21" />
-                <Text style={styles.addImageButtonText}>{t("cardDetail.addImage", "Fotoğraf Ekle")}</Text>
-              </TouchableOpacity>
-            )}
+              )}
             </View>
-          </View>
-          <View style={[styles.inputCard, { 
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            borderWidth: 1,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.labelRow}>
-                <View style={styles.labelTextContainer}>
-                <Iconify icon="uil:comment-alt-question" size={moderateScale(24)} color="#F98A21" />
-                <Text style={[styles.label, typography.styles.body, {color: colors.text}]}>{t("cardDetail.question", "Soru")}</Text>
-                </View>
-                <View>
-                  <BadgeText required={true} />
-                </View>
-              </View>
-              <View style={{ position: 'relative' }}>
-                <TextInput
-                  style={[styles.input, typography.styles.body, {color: colors.text, paddingRight: question?.length > 0 ? scale(48) : scale(12), borderColor: colors.inputBorder, backgroundColor: colors.inputBackground}]}
-                  placeholder={t("cardDetail.questionPlaceholder", "Kartın sorusu")}
-                  placeholderTextColor={colors.muted}
-                  value={question}
-                  onChangeText={setQuestion}
-                  multiline
-                />
-                {question?.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => setQuestion('')}
-                    accessibilityLabel={t('common.clear', 'Temizle')}
-                    hitSlop={{ top: verticalScale(8), bottom: verticalScale(8), left: scale(8), right: scale(8) }}
-                    style={{ position: 'absolute', right: scale(12), top: verticalScale(12), padding: moderateScale(6), borderRadius: moderateScale(12), backgroundColor: colors.iconBackground }}
-                  >
-                    <Iconify icon="material-symbols:close-rounded" size={moderateScale(18)} color={colors.muted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-          </View>
-          <View style={[styles.inputCard, { 
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            borderWidth: 1,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.labelRow}>
-                <View style={styles.labelTextContainer}>
-                <Iconify icon="uil:comment-alt-check" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, {color: colors.text}]}>{t("cardDetail.answer", "Cevap")}</Text>
-                </View>
-                <View>
-                  <BadgeText required={true} />
-                </View>
-              </View>
-              <View style={{ position: 'relative' }}>
-                <TextInput
-                  style={[styles.input, typography.styles.body, {color: colors.text, paddingRight: answer?.length > 0 ? scale(48) : scale(12), borderColor: colors.inputBorder, backgroundColor: colors.inputBackground}]}
-                  placeholder={t("cardDetail.answerPlaceholder", "Kartın cevabı")}
-                  placeholderTextColor={colors.muted}
-                  value={answer}
-                  onChangeText={setAnswer}
-                  multiline
-                />
-                {answer?.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => setAnswer('')}
-                    accessibilityLabel={t('common.clear', 'Temizle')}
-                    hitSlop={{ top: verticalScale(8), bottom: verticalScale(8), left: scale(8), right: scale(8) }}
-                    style={{ position: 'absolute', right: scale(12), top: verticalScale(12), padding: moderateScale(6), borderRadius: moderateScale(12), backgroundColor: colors.iconBackground }}
-                  >
-                    <Iconify icon="material-symbols:close-rounded" size={moderateScale(18)} color={colors.muted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-          </View>
-          <View style={[styles.inputCard, { 
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            borderWidth: 1,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.labelRow}>
-                <View style={styles.labelTextContainer}>
-                <Iconify icon="lucide:lightbulb" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, {color: colors.text}]}>{t("cardDetail.example", "Örnek")}</Text>
-                </View>
-                <View>
-                  <BadgeText required={false} />
-                </View>
-              </View>
-              <View style={{ position: 'relative' }}>
-                <TextInput
-                  style={[styles.input, typography.styles.body, {color: colors.text, paddingRight: example?.length > 0 ? scale(48) : scale(12), borderColor: colors.inputBorder, backgroundColor: colors.inputBackground}]}
-                  placeholder={t("cardDetail.examplePlaceholder", "Örnek cümle (opsiyonel)")}
-                  placeholderTextColor={colors.muted}
-                  value={example}
-                  onChangeText={setExample}
-                  multiline
-                />
-                {example?.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => setExample('')}
-                    accessibilityLabel={t('common.clear', 'Temizle')}
-                    hitSlop={{ top: verticalScale(8), bottom: verticalScale(8), left: scale(8), right: scale(8) }}
-                    style={{ position: 'absolute', right: scale(12), top: verticalScale(12), padding: moderateScale(6), borderRadius: moderateScale(12), backgroundColor: colors.iconBackground }}
-                  >
-                    <Iconify icon="material-symbols:close-rounded" size={moderateScale(18)} color={colors.muted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-          </View>
-          <View style={[styles.inputCard, { 
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
-            borderWidth: 1,
-            shadowColor: colors.shadowColor,
-            shadowOffset: colors.shadowOffset,
-            shadowOpacity: colors.shadowOpacity,
-            shadowRadius: colors.shadowRadius,
-            elevation: colors.elevation,
-          }]}>
-            <View style={{ flex: 1 }}>
-              <View style={styles.labelRow}>
-                <View style={styles.labelTextContainer}>
-                <Iconify icon="material-symbols-light:stylus-note" size={moderateScale(24)} color="#F98A21" style={styles.labelIcon} />
-                <Text style={[styles.label, typography.styles.body, {color: colors.text}]}>{t("cardDetail.note", "Not")}</Text>
-                </View>
-                <View>
-                  <BadgeText required={false} />
-                </View>
-              </View>
-              <View style={{ position: 'relative' }}>
-                <TextInput
-                  style={[styles.input, typography.styles.body, {color: colors.text, paddingRight: note?.length > 0 ? scale(48) : scale(12), borderColor: colors.inputBorder, backgroundColor: colors.inputBackground}]}
-                  placeholder={t("cardDetail.notePlaceholder", "Not (opsiyonel)")}
-                  placeholderTextColor={colors.muted}
-                  value={note}
-                  onChangeText={setNote}
-                  multiline
-                />
-                {note?.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => setNote('')}
-                    accessibilityLabel={t('common.clear', 'Temizle')}
-                    hitSlop={{ top: verticalScale(8), bottom: verticalScale(8), left: scale(8), right: scale(8) }}
-                    style={{ position: 'absolute', right: scale(12), top: verticalScale(12), padding: moderateScale(6), borderRadius: moderateScale(12), backgroundColor: colors.iconBackground }}
-                  >
-                    <Iconify icon="material-symbols:close-rounded" size={moderateScale(18)} color={colors.muted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </View>
-          </View>
-          <View style={styles.buttonRowModern}>
-            <UndoButton
-              onPress={onCancel}
-              disabled={loading}
-              text={t("cardDetail.cancel", "İptal Et")}
-            />
-            <CreateButton
-              onPress={handleUpdateCard}
-              disabled={loading}
-              loading={loading}
-              text={t("cardDetail.save", "Kaydet")}
-            />
-          </View>
-    </KeyboardAwareScrollView>
+          </OptionalSection>
+        </FormCard>
+
+        <FormActions
+          primaryText={mode === 'edit' ? t('cardDetail.save', 'Kaydet') : t('create.create', 'Oluştur')}
+          onPrimary={handleSubmit}
+          loading={loading}
+          secondaryText={mode === 'edit' ? t('form.undoChanges', 'Değişiklikleri geri al') : t('form.clearForm', 'Formu temizle')}
+          onSecondary={handleUndo}
+          showSecondary={isDirty}
+        />
+      </FormScrollView>
+    </SafeAreaView>
   );
 }
 
+/**
+ * "Kartı Düzenle" page (route EditCard), opened from the card detail sheet.
+ * params: { card, deck, returnKey } — returnKey is the cards screen's route
+ * key; the saved card is handed back to it as its `editedCard` param, then
+ * the page closes.
+ */
+export function EditCardScreen({ route, navigation }) {
+  const { card, deck, returnKey } = route.params || {};
+  const handleSaved = (updatedCard) => {
+    if (returnKey) {
+      navigation.dispatch({ ...CommonActions.setParams({ editedCard: updatedCard }), source: returnKey });
+    }
+    navigation.goBack();
+  };
+  return <CardForm mode="edit" card={card} deck={deck} onSaved={handleSaved} />;
+}
+
 const styles = StyleSheet.create({
-  formContainer: {
+  content: {
     flexGrow: 1,
-    justifyContent: 'flex-start',
     alignItems: 'center',
-    padding: scale(16),
-    paddingTop: verticalScale(16),
-
+    paddingHorizontal: FORM_SIDE_PADDING,
+    paddingTop: 8,
   },
-  inputCard: {
-    width: '100%',
-    maxWidth: scale(440),
-    borderRadius: moderateScale(28),
-    padding: moderateScale(20),
-    marginBottom: verticalScale(11),
-    shadowOffset: { width: scale(4), height: verticalScale(6)},
-    shadowOpacity: 0.10,
-    shadowRadius: moderateScale(10),
-    elevation: 5,
-    overflow: 'hidden',
-  },
-  labelRow: {
+  fields: { gap: 18 },
+  imageBox: { paddingHorizontal: 10, paddingVertical: 10, alignItems: 'center', gap: 10 },
+  image: { width: '100%', height: 160, borderRadius: 12 },
+  imageActions: { flexDirection: 'row', gap: 10 },
+  imageAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: verticalScale(12),
-
+    gap: 6,
+    borderWidth: 1.5,
+    borderRadius: 99,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
   },
-  labelTextContainer: {
+  addImage: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(8),
+    gap: 10,
   },
-  label: {
-    fontSize: moderateScale(16),
-    fontWeight: '500',
-  },
-  input: {
-    borderWidth: moderateScale(1),
-    borderRadius: moderateScale(20),
-    padding: scale(12),
-    marginBottom: 0,
-    fontSize: moderateScale(16),
-  },
-  cardImage: {
-    width: '100%',
-    height: verticalScale(160),
-    borderRadius: moderateScale(18),
-    marginBottom: verticalScale(8),
-    resizeMode: 'contain',
-    backgroundColor: 'transparent',
-  },
-  addImageButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: moderateScale(28),
-    paddingVertical: verticalScale(10),
-    paddingHorizontal: scale(18),
-    borderWidth: moderateScale(1),
-    borderColor: '#F98A21',
-    marginTop: verticalScale(6),
-  },
-  addImageButtonText: {
-    color: '#F98A21',
-    fontWeight: 'bold',
-    fontSize: moderateScale(15),
-    marginLeft: scale(6),
-  },
-  removeImageButton: {
-    backgroundColor: '#F98A21',
-    borderWidth: moderateScale(1),
-    borderColor: '#F98A21',
-    borderRadius: moderateScale(28),
-    paddingVertical: verticalScale(6),
-    paddingHorizontal: scale(18),
-    alignItems: 'center',
-    marginTop: verticalScale(4),
-    
-  },
-  removeImageButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: moderateScale(15),
-  },
-  buttonRowModern: {
-    flexDirection: 'row',
-    gap: scale(20),
-    marginTop: verticalScale(24),
-    marginBottom: verticalScale(52),
-  },
-}); 
+  addImageText: { fontSize: fontSizes.body, fontFamily: fonts.regular },
+  imageActionText: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
+});
