@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia nie nagrywa dźwięku. To uprawnienie nigdy nie jest wymagane."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

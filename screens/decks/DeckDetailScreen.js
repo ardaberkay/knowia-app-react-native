@@ -4,7 +4,7 @@ import { Image } from '../../components/ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats, withKnowiaAuthor } from '../../services/DeckService';
 import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
@@ -1201,8 +1201,8 @@ export default function DeckDetailScreen({ route, navigation }) {
               <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
-            <Text style={styles.heroTitle}>{deck.name}</Text>
-            {deck.to_name ? <Text style={styles.heroSubtitle}>{deck.to_name}</Text> : null}
+            <Text style={[styles.heroTitle, { lineHeight: lineHeightFor(deck.name, 32) }]}>{deck.name}</Text>
+{deck.to_name ? <Text style={[styles.heroSubtitle, { lineHeight: lineHeightFor(deck.to_name, 24) }]}>{deck.to_name}</Text> : null}
 
             {/* Description - Expandable */}
             {deck.description && deck.description.trim().length > 0 && (
@@ -1347,7 +1347,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 </Text>
                 <View style={styles.statLabelRow}>
                   <PhosphorIcon icon={stat.icon} size={12} color={stat.color} />
-                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
+                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{stat.label}</Text>
                 </View>
               </View>
             ))}

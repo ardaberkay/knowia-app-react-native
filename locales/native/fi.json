@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia ei tallenna ääntä. Tätä lupaa ei koskaan pyydetä."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

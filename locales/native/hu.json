@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "A Knowia nem rögzít hangot. Ezt az engedélyt soha nem kéri."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

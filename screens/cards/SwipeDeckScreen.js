@@ -15,7 +15,7 @@ import Reanimated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { useTheme } from '../../theme/theme';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import {
   getChapterProgressCounts,
   getTotalLearnedCardsCount,
@@ -139,7 +139,7 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
     >
       <View style={styles.timeButtonTextColumn}>
         <Text
-          style={[styles.timeButtonLabel, { color: textColor }]}
+          style={[styles.timeButtonLabel, { color: textColor, lineHeight: lineHeightFor(label, 18) }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
@@ -148,7 +148,7 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
           {label}
         </Text>
         <Text
-          style={[styles.timeButtonTime, { color: textColor }]}
+          style={[styles.timeButtonTime, { color: textColor, lineHeight: lineHeightFor(time, 14) }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}

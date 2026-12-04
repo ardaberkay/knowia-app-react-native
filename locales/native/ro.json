@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia nu înregistrează audio. Această permisiune nu este cerută niciodată."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

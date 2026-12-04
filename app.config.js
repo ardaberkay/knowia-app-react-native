@@ -1,4 +1,37 @@
-const APP_LANGUAGES = ["en", "tr", "de", "es", "fr", "pt"];
+const APP_LANGUAGES = [
+  "en",
+  "tr",
+  "de",
+  "es",
+  "fr",
+  "pt",
+  "pt-PT",
+  "it",
+  "nl",
+  "pl",
+  "cs",
+  "sk",
+  "ro",
+  "hu",
+  "sv",
+  "fi",
+  "el",
+  "ru",
+  "uk",
+  "uz",
+  "vi",
+  "id",
+  "th",
+  "ja",
+  "ko",
+  "zh-Hans",
+  "zh-Hant",
+  "hi",
+  "bn",
+  "mr",
+  "te",
+  "ta",
+];
 export default {
   expo: {
     name: "Knowia",
@@ -36,14 +69,9 @@ export default {
         policy: "appVersion",
       },
     },
-    locales: {
-      en: "./locales/native/en.json",
-      tr: "./locales/native/tr.json",
-      de: "./locales/native/de.json",
-      es: "./locales/native/es.json",
-      fr: "./locales/native/fr.json",
-      pt: "./locales/native/pt.json",
-    },
+    locales: Object.fromEntries(
+      APP_LANGUAGES.map((l) => [l, `./locales/native/${l}.json`]),
+    ),
     android: {
       backgroundColor: "#FF8D1A",
       adaptiveIcon: {

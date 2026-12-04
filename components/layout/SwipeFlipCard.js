@@ -22,7 +22,7 @@ import Reanimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor  } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
@@ -445,8 +445,8 @@ function SwipeFlipCard({
                     />
                   </View>
                 ) : null}
-                <Text
-                  style={answerTextStyle}
+                <Text maxFontSizeMultiplier={1} 
+                  style={[answerTextStyle, { lineHeight: lineHeightFor(backPrimaryText, 28) }]}
                 >
                   {backPrimaryText}
                 </Text>
@@ -460,8 +460,8 @@ function SwipeFlipCard({
                       label={t('swipeDeck.example', 'Example')}
                       icon={<PhosphorIcon icon={ICONS.hint} size={18} color="#fff" />}
                     />
-                    <Text
-                      style={subTextStyle}
+                    <Text maxFontSizeMultiplier={1}
+                      style={[subTextStyle, { lineHeight: lineHeightFor(card.cards.example, 22) }]}
                     >
                       {card.cards.example}
                     </Text>
@@ -483,8 +483,8 @@ function SwipeFlipCard({
                         />
                       }
                     />
-                    <Text
-                      style={noteTextStyle}
+                    <Text maxFontSizeMultiplier={1}
+                      style={[noteTextStyle, { lineHeight: lineHeightFor(card.cards.note, 22) }]}
                     >
                       {card.cards.note}
                     </Text>

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia nenahrává zvuk. O toto oprávnění nikdy nežádá."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

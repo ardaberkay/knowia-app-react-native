@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Το Knowia δεν ηχογραφεί. Αυτή η άδεια δεν ζητείται ποτέ."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

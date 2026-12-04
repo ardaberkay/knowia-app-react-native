@@ -35,9 +35,7 @@
         "custom": {
           "title": "Kendi hedefim",
           "desc": "Sayıyı sen belirle ({{min}}–{{max}})",
-          "placeholder": "Örn. 75",
-          "save": "Kaydet",
-          "invalid": "{{min}} ile {{max}} arasında bir sayı gir"
+          "save": "Kaydet"
         }
       }
     },
@@ -98,10 +96,10 @@
     "favoriteCardsEmptyHint": "Çalışırken karttaki kalbe dokun, burada görünsün.",
     "myDecksHeroText": "Kendi destelerinle öğrenmeye başla.",
     "favoritesHeroText": "Beğendiğin desteler ve kartlar.",
-    "summaryDecks": "{{count}} deste",
-    "summaryDecks_plural": "{{count}} deste",
-    "summaryCards": "{{count}} kart",
-    "summaryCards_plural": "{{count}} kart"
+    "summaryDecks_one": "{{count}} deste",
+    "summaryDecks_other": "{{count}} deste",
+    "summaryCards_one": "{{count}} kart",
+    "summaryCards_other": "{{count}} kart"
   },
   "home": {
     "activity": {
@@ -178,7 +176,7 @@
     "csvReadError": "CSV dosyası okunamadı: ",
     "profileUpdated": "Profil güncellendi!",
     "profileUpdatedError": "Profil güncellenemedi.",
-    "usernameLengthError": "Kullanıcı adı 3 ile 9 karakter arasında olmalıdır",
+    "usernameLengthError": "Kullanıcı adı 3 ile 16 karakter arasında olmalıdır",
     "passwordMatchError": "Şifreler eşleşmiyor",
     "filters": "Filtreler",
     "sortBy": "Sırala",
@@ -462,15 +460,15 @@
       "offline": "Cihazda",
       "voiceN": "Ses {{n}}",
       "noVoices": "Bu dil için cihazda yüklü ses bulunamadı.",
-      "iosHint": "Daha doğal sesler için: Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler bölümünden Gelişmiş veya Premium sesleri indirebilirsin.",
+      "iosHint": "Daha doğal sesler için: Ayarlar › Erişilebilirlik bölümünden Gelişmiş veya Premium sesleri indirebilirsin.",
       "androidHint": "Daha fazla ses için: Ayarlar › Erişilebilirlik › Metin okuma çıkışı bölümünden ses verilerini yükleyebilirsin.",
       "readingLanguage": "Okuma dili",
       "readingLanguagePick": "Dil seç",
       "readingLanguageHint": "Sadece bu cihazda ve bu destede geçerli. Destenin dili deste ayarlarından değişir.",
       "readingLanguageSub": "Kartların bu cihazda hangi dilde okunacağını seç. Deste ve filtreler değişmez.",
       "useDeckLanguage": "Destenin dilini kullan",
-      "otherVoices": "Diğer sesler ({{count}})",
-      "otherVoices_plural": "Diğer sesler ({{count}})"
+      "otherVoices_one": "Diğer sesler ({{count}})",
+      "otherVoices_other": "Diğer sesler ({{count}})"
     },
     "stopSpeaking": "Okumayı durdur",
     "reverseOn": "Ters çevir",
@@ -482,12 +480,16 @@
     "completion": {
       "goalLeft": "Günlük hedefe {{count}} kart kaldı",
       "chapterProgress": "Bölüm İlerlemesi",
-      "cardsReady": "{{count}} kart hazır",
+      "cardsReady_one": "{{count}} kart hazır",
+      "cardsReady_other": "{{count}} kart hazır",
       "nextChapter": "Sonraki Bölüm",
       "chapterMeta": "Bölüm {{chapter}} • {{count}} kart",
-      "minutesFromNow": "{{count}} dk sonra",
-      "hoursFromNow": "{{count}} sa sonra",
-      "daysFromNow": "{{count}} gün sonra",
+      "minutesFromNow_one": "{{count}} dk sonra",
+      "minutesFromNow_other": "{{count}} dk sonra",
+      "hoursFromNow_one": "{{count}} sa sonra",
+      "hoursFromNow_other": "{{count}} sa sonra",
+      "daysFromNow_one": "{{count}} gün sonra",
+      "daysFromNow_other": "{{count}} gün sonra",
       "emptyTitle": "Bu bölümde şu anda çalışılacak kart yok.",
       "eyebrow": "Oturum tamamlandı",
       "titleGreat": "Mükemmel!",
@@ -629,7 +631,8 @@
     "selected": "seçili",
     "move": "Taşı",
     "noCardsSelected": "Lütfen en az bir kart seçin.",
-    "cardsMoved": "{{count}} kart bölüme taşındı.",
+    "cardsMoved_one": "{{count}} kart bölüme taşındı.",
+    "cardsMoved_other": "{{count}} kart bölüme taşındı.",
     "moveError": "Kartlar taşınamadı.",
     "selectChapter": "Bölüm seç",
     "noChapters": "Henüz bölüm yok",

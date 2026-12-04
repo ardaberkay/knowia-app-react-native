@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia không ghi âm. Quyền này không bao giờ được yêu cầu."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

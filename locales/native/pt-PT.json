@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "O Knowia não grava áudio. Esta permissão nunca é pedida."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

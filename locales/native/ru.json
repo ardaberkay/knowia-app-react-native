@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia не записывает звук. Это разрешение никогда не запрашивается."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

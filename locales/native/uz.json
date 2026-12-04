@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia ovoz yozmaydi. Bu ruxsat hech qachon soʻralmaydi."
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}
