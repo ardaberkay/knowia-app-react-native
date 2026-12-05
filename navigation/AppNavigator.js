@@ -26,6 +26,7 @@ import DeckEditScreen from '../screens/decks/EditDeckScreen';
 import { withTabBarInset } from '../components/ui/TabBarInset';
 import PhosphorIcon, { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
 import { TAB_ICONS, ICONS } from '../theme/icons';
+import { preloadMenuIcons } from '../theme/menuIcons';
 import AddCardScreen from '../screens/cards/CreateCardScreen';
 import DeckCardsScreen from '../screens/cards/CardsOfDeckScreen';
 import { EditCardScreen } from '../components/layout/EditCardForm';
@@ -109,7 +110,11 @@ function MainTabs() {
 
   React.useEffect(() => {
     let alive = true;
-    loadTabIcons().then((loaded) => alive && setIcons(loaded));
+    loadTabIcons().then((loaded) => {
+      if (alive) setIcons(loaded);
+      // Android menu icons next, off the startup path (theme/menuIcons.js).
+      preloadMenuIcons();
+    });
     return () => {
       alive = false;
     };

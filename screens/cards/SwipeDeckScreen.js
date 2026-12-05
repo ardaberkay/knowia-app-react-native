@@ -18,23 +18,20 @@ import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import {
   getChapterProgressCounts,
-  getTotalLearnedCardsCount,
-  openSwipeSession,
   getSwipeSessionCompletionCounts,
   getChapterFutureReviewSummary,
   getSwipeSessionNextCards,
   recordSwipeSessionSwipe,
   undoLastSwipe,
   endSwipeSession,
-  getSwipeClientConfig,
 } from '../../services/CardService';
-import { getDeckById } from '../../services/DeckService';
+import { getSwipeStart, markSwipeSaving, SWIPE_SESSION_BATCH_LIMIT as SESSION_BATCH_LIMIT } from '../../services/SwipeStartLoader';
 import { invalidateCache, markCachedQueriesStale, hasSeenSwipeTutorial, markSwipeTutorialSeen } from '../../services/CacheService';
 import { getActivitySummary, invalidateActivitySummary } from '../../services/ProfileService';
 import { listChapters } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { addFavoriteCard, removeFavoriteCard, getFavoriteCardIds } from '../../services/FavoriteService';
+import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import * as BlockService from '../../services/BlockService';
 import ReportModal from '../../components/modals/ReportModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -51,6 +48,7 @@ import { maybePromptForReview, getReviewMilestones } from '../../services/Review
 import { getCategoryColors } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
 
 // Eğer henüz yoksa AnimatedPressable'ı oluştur (önceki sayfalardaki gibi)
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
@@ -102,7 +100,10 @@ const CountUpText = ({ value, active, style }) => {
 // The reveal (placeholder deck gathering, counters and progress coming in)
 // waits until the first card has mounted under the placeholder and the
 // screen's push transition is over, so neither one stutters the animation.
-const REVEAL_MIN_MS = 500; // from the screen opening
+// Was 500 (from the screen opening). Off: the chapter sheet now closes before
+// the push starts, and the reveal already waits for the push (transitionEnd).
+// If the gather stutters again, put 500 back.
+const REVEAL_MIN_MS = 0;
 const REVEAL_SETTLE_MS = 120; // after the cards arrive
 // The rest of the screen (counters, progress, swiping) comes in once the
 // placeholder has gathered, so the gather plays alone (it stuttered when they
@@ -186,9 +187,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // before the reveal: small chapters load so fast that the gather overlapped
   // them and stuttered. Fallback in case the event never comes.
   const [transitionDone, setTransitionDone] = useState(false);
+
   useEffect(() => {
     const unsubscribe = navigation.addListener('transitionEnd', (e) => {
-      if (!e?.data?.closing) setTransitionDone(true);
+      if (!e?.data?.closing) {
+        setTransitionDone(true);
+      }
     });
     const fallback = setTimeout(() => setTransitionDone(true), TRANSITION_FALLBACK_MS);
     return () => {
@@ -379,7 +383,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const { showSuccess, showError } = useSnackbarHelpers();
   const isOwner = userId && deck?.user_id === userId;
   const isAnimatingRef = useRef(false);
-  const SESSION_BATCH_LIMIT = 20;
   const SWIPE_ANIMATION_MS = 450;
   const REVIEW_PROMPT_DELAY_MS = 600;
   const PRE_FETCH_THRESHOLD = 5;
@@ -637,10 +640,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
                 {
                   id: 'reverse',
                   title: isReversed ? t('swipeDeck.reverseOff', 'Normal çalış') : t('swipeDeck.reverseOn', 'Ters çevir'),
-                  image: 'arrow.up.arrow.down',
+                  image: menuIcon('reverse'),
                 },
-                isSpeechAvailable ? { id: 'voice', title: t('swipeDeck.voice.settings', 'Ses ayarları'), image: 'speaker.wave.2' } : null,
-                !isOwner && hasCurrentCard ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
+                isSpeechAvailable ? { id: 'voice', title: t('swipeDeck.voice.settings', 'Ses ayarları'), image: menuIcon('voice') } : null,
+                !isOwner && hasCurrentCard ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: menuIcon('report') } : null,
               ].filter(Boolean)}
               onOpenMenu={() => triggerHaptic('selection')}
               onPressAction={({ nativeEvent }) => moreMenuActionsRef.current[nativeEvent.event]?.()}
@@ -723,26 +726,21 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
       try {
         setUserId(authUserId);
-        const chapterId = typeof chapter === 'undefined'
-          ? null
-          : (chapter === null ? null : chapter.id);
-        const unassignedOnly = chapter === null;
 
         // Everything the first screen needs goes out at once: the session
         // opens in one request (id + queued count + first cards), next to the
         // deck, the favourites and the counters' starting point. The user's
         // total learned count only depends on the user.
         const shouldInitGlobalLearned = !hasInitializedGlobalLearnedRef.current || learnedRuntimeState.userId !== authUserId;
-        // The counters' starting point; a failure only leaves them at 0.
-        const progressScope = typeof chapter === 'undefined' ? undefined : chapterId;
-        const [opened, swipeConfig, fetchedLearnedCount, chapterCounts, deckData, favCardIds] = await Promise.all([
-          openSwipeSession({ deckId: deck.id, chapterId, unassignedOnly, limit: SESSION_BATCH_LIMIT }),
-          getSwipeClientConfig(),
-          shouldInitGlobalLearned ? getTotalLearnedCardsCount(authUserId) : null,
-          getChapterProgressCounts(authUserId, deck.id, progressScope).catch(() => null),
-          getDeckById(deck.id),
-          getFavoriteCardIds(authUserId),
-        ]);
+        // DeckDetail usually started these when the chapter was tapped (while
+        // its sheet closed); otherwise they start here. Same requests either way
+        // (services/SwipeStartLoader.js).
+        const [opened, swipeConfig, fetchedLearnedCount, chapterCounts, deckData, favCardIds] = await getSwipeStart({
+          userId: authUserId,
+          deckId: deck.id,
+          chapter,
+          withLearnedCount: shouldInitGlobalLearned,
+        });
         const { sessionId, targetCount, cards: rpcCards } = opened;
 
         if (cancelled || !isMountedRef.current) {
@@ -1384,6 +1382,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     lastRecordPromiseRef.current = lastRecordPromiseRef.current
       .then(() => recordSwipeWithRetry(recordArgs))
       .catch(() => { });
+    // A new session start (next chapter, or this deck again) waits for this
+    // save: starting a session deletes this one, and an unsaved swipe with it.
+    markSwipeSaving(lastRecordPromiseRef.current);
     await lastRecordPromiseRef.current;
 
     if (!progressCachesClearedRef.current) {

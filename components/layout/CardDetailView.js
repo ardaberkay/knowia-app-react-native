@@ -20,6 +20,7 @@ import { ShimmerBox } from '../skeleton/DeckSkeleton';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -317,11 +318,11 @@ export default function CardDetailSheet({
       title: isFavorite
         ? t('cardDetail.removeFavorite', 'Favorilerden çıkar')
         : t('cardDetail.addFavorite', 'Favorilere ekle'),
-      image: isFavorite ? 'heart.fill' : 'heart',
+      image: menuIcon(isFavorite ? 'favorited' : 'favorite'),
     } : null,
-    onReport ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
-    onEdit ? { id: 'edit', title: t('cardDetail.edit', 'Kartı Düzenle'), image: 'pencil' } : null,
-    onDelete ? { id: 'delete', title: t('cardDetail.delete', 'Kartı Sil'), image: 'trash', attributes: { destructive: true } } : null,
+    onReport ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: menuIcon('report') } : null,
+    onEdit ? { id: 'edit', title: t('cardDetail.edit', 'Kartı Düzenle'), image: menuIcon('edit') } : null,
+    onDelete ? { id: 'delete', title: t('cardDetail.delete', 'Kartı Sil'), image: menuIcon('delete'), attributes: { destructive: true } } : null,
   ].filter(Boolean);
 
   const headerButtonStyle = [styles.headerButton, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }];

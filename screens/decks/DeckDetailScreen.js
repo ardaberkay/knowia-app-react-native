@@ -24,10 +24,12 @@ import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
 import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
+import { prefetchSwipeStart } from '../../services/SwipeStartLoader';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
@@ -57,6 +59,11 @@ const SIDE_PADDING = 16;
 // Study modes on this page. Picking one opens the chapter sheet; picking a
 // chapter starts it. Test and listen are practice only (no progress).
 const STUDY_MODES = { swipe: 'swipe', quiz: 'quiz', match: 'match' };
+// The swipe screen's chapter param: "Tüm kartlar" (id 'action') is no chapter.
+const swipeChapterParam = (chapter) => (chapter?.id === 'action' ? undefined : chapter);
+// A mode picked in the chapter sheet starts when the sheet reports it has
+// closed. If that report never comes, it starts after this long anyway.
+const PENDING_START_FALLBACK_MS = 400;
 // Both games need at least 4 cards (a question has 3 wrong answers from other cards).
 const GAME_MIN_CARDS = 4;
 // Status colours (learned / learning / new) are shared: theme/colors.js.
@@ -182,6 +189,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   /** onRefresh gibi üstte tanımlı callback'ler güncel fetchChapterProgress'e erişsin */
   const fetchChapterProgressRef = useRef(async () => { });
   const chapterSheetModalRef = useRef(null);
+  // A chapter picked in the sheet ({ mode, chapter }). Its mode starts once the
+  // sheet has closed (onChange(-1)), not while it closes: starting both at once
+  // ran the sheet's closing and the next screen's push together, and the sheet
+  // was sometimes still over the swipe screen while its cards came in.
+  const pendingStartRef = useRef(null);
+  const pendingStartTimerRef = useRef(null);
+  const startModeRef = useRef(null);
   // Study mode the chapter sheet was opened for; picking a chapter starts it.
   const [sheetMode, setSheetMode] = useState(STUDY_MODES.swipe);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -623,7 +637,9 @@ export default function DeckDetailScreen({ route, navigation }) {
       if (userId) {
         insertDeckStats(deck.id, userId).catch((error) => console.log('Deck stats log error:', error));
       }
-      const chapterParam = chapter?.id === 'action' ? undefined : chapter;
+      const chapterParam = swipeChapterParam(chapter);
+      // Usually already started when the chapter was tapped; does nothing then.
+      prefetchSwipeStart({ userId, deckId: deck.id, chapter: chapterParam });
       navigation.navigate('SwipeDeck', { deck, chapter: chapterParam });
     },
     [userId, deck, navigation]
@@ -640,10 +656,30 @@ export default function DeckDetailScreen({ route, navigation }) {
       mode,
     });
   }, [navigateToSwipeDeck, navigation, deck]);
+  startModeRef.current = startMode;
+
+  // Starts the mode picked in the sheet, once: when the sheet has closed, or
+  // from the fallback timer.
+  const flushPendingStart = useCallback(() => {
+    if (pendingStartTimerRef.current) {
+      clearTimeout(pendingStartTimerRef.current);
+      pendingStartTimerRef.current = null;
+    }
+    const pending = pendingStartRef.current;
+    pendingStartRef.current = null;
+    if (!pending || !canApplyDetailState()) return;
+    startModeRef.current?.(pending.mode, pending.chapter);
+  }, [canApplyDetailState]);
+
+  useEffect(() => () => {
+    if (pendingStartTimerRef.current) clearTimeout(pendingStartTimerRef.current);
+  }, []);
 
   // A mode opens the chapter sheet (the last chapter picked stays marked).
   // Without chapters there is nothing to pick: it starts on the whole deck.
   const openModeSheet = useCallback((mode) => {
+    // A mode picked in the sheet is starting (the sheet is closing).
+    if (pendingStartRef.current) return;
     // Games need a few cards; say so instead of opening an empty game.
     if (mode !== STUDY_MODES.swipe && !progressLoading && deckStats.total < GAME_MIN_CARDS) {
       triggerHaptic('warning');
@@ -951,15 +987,15 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
-                        { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: 'pencil' },
+                        { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         isShared
-                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: 'person.2.slash' }
-                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: 'person.2' },
-                        { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: 'trash', attributes: { destructive: true } },
+                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
+                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
+                        { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
-                        { id: 'report', title: t('moderation.reportDeck'), image: 'exclamationmark.bubble' },
-                        { id: 'hide', title: t('moderation.hideDeck'), image: 'eye.slash', attributes: { destructive: true } },
+                        { id: 'report', title: t('moderation.reportDeck'), image: menuIcon('report') },
+                        { id: 'hide', title: t('moderation.hideDeck'), image: menuIcon('hide'), attributes: { destructive: true } },
                       ]
                 }
                 onOpenMenu={() => triggerHaptic('selection')}
@@ -1264,8 +1300,8 @@ export default function DeckDetailScreen({ route, navigation }) {
                   </View>
                   <MenuView
                     actions={[
-                      { id: 'reportUser', title: t('moderation.reportUser'), image: 'exclamationmark.bubble' },
-                      { id: 'blockUser', title: t('moderation.blockUser'), image: 'hand.raised', attributes: { destructive: true } },
+                      { id: 'reportUser', title: t('moderation.reportUser'), image: menuIcon('report') },
+                      { id: 'blockUser', title: t('moderation.blockUser'), image: menuIcon('block'), attributes: { destructive: true } },
                     ]}
                     onOpenMenu={() => triggerHaptic('selection')}
                     onPressAction={({ nativeEvent }) => {
@@ -1520,6 +1556,8 @@ export default function DeckDetailScreen({ route, navigation }) {
             if (canApplyDetailState()) {
               setChapterSheetVisible(false);
             }
+            // Fully closed now (iOS: after the closing animation; Android: after hide()).
+            flushPendingStart();
           }
         }}
         backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
@@ -1559,10 +1597,19 @@ export default function DeckDetailScreen({ route, navigation }) {
                 selected={selectedChapter?.id === item.id}
                 disabled={tooSmall}
                 note={tooSmall ? t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir') : null}
-                onPress={async () => {
+                onPress={() => {
+                  // One start per pick: another tap while the sheet closes does nothing.
+                  if (pendingStartRef.current) return;
                   handleChapterSelect(item);
+                  pendingStartRef.current = { mode: sheetMode, chapter: item };
+                  // The swipe session's requests go out now, while the sheet closes.
+                  if (sheetMode === STUDY_MODES.swipe) {
+                    prefetchSwipeStart({ userId, deckId: deck.id, chapter: swipeChapterParam(item) });
+                  }
+                  // Close first (the effect on chapterSheetVisible calls dismiss()
+                  // once); the mode starts in onChange(-1) above.
                   setChapterSheetVisible(false);
-                  await startMode(sheetMode, item);
+                  pendingStartTimerRef.current = setTimeout(flushPendingStart, PENDING_START_FALLBACK_MS);
                 }}
                 first={index === 0}
                 last={index === chapters.length}
