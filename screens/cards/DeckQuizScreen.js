@@ -16,7 +16,7 @@ import { getCategoryColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
-import { getQuizCardPool, normSearchText } from '../../services/CardService';
+import { getQuizCardPool, normAnswerKey } from '../../services/CardService';
 import {
   useSpeakText, isSpeechAvailable, readTtsPrefs, saveSpeechRate, SPEECH_RATES, SPEECH_RATE, formatRate,
 } from '../../lib/speech';
@@ -66,7 +66,7 @@ const shuffle = (list) => {
 const distinctBy = (cards, field) => {
   const seen = new Set();
   return cards.filter((c) => {
-    const key = normSearchText(c[field]);
+    const key = normAnswerKey(c[field]);
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -390,8 +390,8 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
     const questions = [];
     for (const card of pickFresh(pool, askedIdsRef.current)) {
       if (questions.length >= size) break;
-      const correctKey = normSearchText(card.answer);
-      const wrong = shuffle(distinctBy(distractorPool, 'answer').filter((c) => normSearchText(c.answer) !== correctKey))
+      const correctKey = normAnswerKey(card.answer);
+      const wrong = shuffle(distinctBy(distractorPool, 'answer').filter((c) => normAnswerKey(c.answer) !== correctKey))
         .slice(0, CHOICES - 1);
       if (wrong.length < CHOICES - 1) continue;
       const options = shuffle([card, ...wrong]);

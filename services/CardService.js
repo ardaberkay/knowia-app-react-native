@@ -5,8 +5,25 @@ import { removeUnusedCardImages } from './StorageService';
 
 const PAGE_SIZE = 50;
 
-// Same text rule as the server's norm_search: trim, İ/I/ı → i, lower case.
-export const normSearchText = (text) => String(text ?? '').trim().replace(/[İIı]/g, 'i').toLowerCase();
+// Accent folding shared with the server's norm_search. Keep both lists
+// identical to the translate() lists in the norm_search migration.
+const FOLD_FROM = 'àáâãäåāăąÀÁÂÃÄÅĀĂĄçćĉċčÇĆĈĊČďđĎĐèéêëēĕėęěÈÉÊËĒĔĖĘĚĝğġģĜĞĠĢĥħĤĦìíîïĩīĭįÌÍÎÏĨĪĬĮĵĴķĶĺļľŀłĹĻĽĿŁñńņňÑŃŅŇòóôõöøōŏőÒÓÔÕÖØŌŎŐŕŗřŔŖŘśŝşšșŚŜŞŠȘţťŧțŢŤŦȚùúûüũūŭůűųÙÚÛÜŨŪŬŮŰŲŵŴýÿŷÝŸŶźżžŹŻŽ';
+const FOLD_TO = 'aaaaaaaaaaaaaaaaaaccccccccccddddeeeeeeeeeeeeeeeeeegggggggghhhhiiiiiiiiiiiiiiiijjkkllllllllllnnnnnnnnoooooooooooooooooorrrrrrssssssssssttttttttuuuuuuuuuuuuuuuuuuuuwwyyyyyyzzzzzz';
+const FOLD = new Map([...FOLD_FROM].map((ch, i) => [ch, FOLD_TO[i]]));
+
+// Same text rule as the server's norm_search: trim, İ/I/ı → i, accents and
+// Turkish letters folded (é → e, ç → c, ş → s ...), lower case.
+export const normSearchText = (text) => [...String(text ?? '').normalize('NFC').trim().replace(/[İIı]/g, 'i')]
+  .map((ch) => FOLD.get(ch) ?? ch)
+  .join('')
+  .toLowerCase();
+
+// Words of a search, matched in any order (same as the server).
+const searchWords = (text) => normSearchText(text).split(/\s+/).filter(Boolean);
+
+// Exact answer key for the quiz: case and İ/I/ı only, accents kept, so
+// "papa" and "papá" stay two different options.
+export const normAnswerKey = (text) => String(text ?? '').trim().replace(/[İIı]/g, 'i').toLowerCase();
 
 /**
  * Instant search feedback: while the server answer for a new search is on its
@@ -17,7 +34,11 @@ export const normSearchText = (text) => String(text ?? '').trim().replace(/[İI�
 export const filterCardsWhileSearching = (cards, query, fetchedQuery) => {
   const q = normSearchText(query);
   if (!q || q === normSearchText(fetchedQuery)) return cards;
-  return cards.filter((card) => normSearchText(`${card.question || ''} ${card.answer || ''}`).includes(q));
+  const words = searchWords(query);
+  return cards.filter((card) => {
+    const text = normSearchText(`${card.question || ''} ${card.answer || ''}`);
+    return words.every((w) => text.includes(w));
+  });
 };
 
 // The user's own card reports (a short list), filtered here: sending the
@@ -43,7 +64,7 @@ const filterReportedCardsForUser = async (cards, userId) => {
  * One page of a deck's (or a chapter's) cards from the list_cards RPC. Reported
  * cards, the learned / unlearned / fav filter and the search run in SQL before
  * paging, so pages are always full and never mix (B5, B7, 3.3).
- * Search ignores case and treats İ/I/ı/i alike (norm_search).
+ * Search ignores case, accents and word order; İ/I/ı/i alike (norm_search).
  * Only the plain first page (no search, no filter, default sort) is cached.
  */
 const listCardsRpc = async ({ deckId, scope = 'deck', chapterId = null, filter = null, searchQuery = null, sortBy = 'original', page = 0, pageSize = PAGE_SIZE }) => {
