@@ -860,7 +860,7 @@
     "modeTitle": "Affichage de la carte",
     "modeOpen": "Question et réponse",
     "modeFlip": "Retourner pour voir la réponse",
-    "modeNoteIos": "Pour changer l'affichage, maintenez le widget enfoncé puis touchez « Modifier le widget ».",
+    "modeNoteIos": "Vous pouvez aussi choisir un affichage différent pour un widget : maintenez-le enfoncé puis touchez « Modifier le widget ».",
     "allLearned": "Tout est appris",
     "pickDecks": "Choisissez des paquets pour le widget"
   }

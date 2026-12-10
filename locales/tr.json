@@ -816,7 +816,7 @@
     "modeTitle": "Kart görünümü",
     "modeOpen": "Soru ve cevap",
     "modeFlip": "Cevabı görmek için çevir",
-    "modeNoteIos": "Kart görünümünü değiştirmek için widget'a basılı tut ve \"Widget'ı Düzenle\"ye dokun.",
+    "modeNoteIos": "Bir widget için ayrı bir görünüm de seçebilirsin: widget'a basılı tut ve \"Widget'ı Düzenle\"ye dokun.",
     "allLearned": "Hepsi öğrenildi",
     "pickDecks": "Widget için deste seç"
   }

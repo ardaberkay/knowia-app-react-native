@@ -28,6 +28,7 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { getWidgetDecks, subscribeWidgetChanges } from '../../services/WidgetService';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -545,6 +546,17 @@ export default function ProfileScreen() {
     }, [authUserId, loadProfile])
   );
 
+  // Decks in the home / lock screen widget (stored on the device).
+  const [widgetDecks, setWidgetDecks] = useState([]);
+  useEffect(() => {
+    if (!authUserId) return undefined;
+    let alive = true;
+    const load = () => getWidgetDecks(authUserId).then((d) => { if (alive) setWidgetDecks(d); });
+    load();
+    const unsubscribe = subscribeWidgetChanges(load);
+    return () => { alive = false; unsubscribe(); };
+  }, [authUserId]);
+
   const dailyGoal = activity?.daily_goal ?? DEFAULT_DAILY_GOAL;
   const todaySwipes = activity?.today_swipes ?? 0;
 
@@ -726,6 +738,39 @@ export default function ProfileScreen() {
             />
           </View>
 
+          {/* Widget: the decks it shows, same plain section as the daily goal. */}
+          <View style={[styles.section, styles.widgetSection]}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <PhosphorIcon icon={ICONS.widget} size={16} color={colors.buttonColor} />
+                <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+                  {t('widget.title', 'Widget')}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  triggerHaptic('selection');
+                  navigation.navigate('WidgetSettings');
+                }}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={[styles.changePill, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
+              >
+                <Text style={[typography.styles.headline, { color: colors.text, fontSize: fontSizes.footnote }]}>
+                  {t('profile.activity.change', 'Değiştir')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <Text
+              style={[typography.styles.bodyLarge, { color: widgetDecks.length ? colors.text : colors.muted }]}
+              numberOfLines={1}
+            >
+              {widgetDecks.length
+                ? widgetDecks.map((d) => d.name).join(', ')
+                : t('widget.pickDecks', 'Widget için deste seç')}
+            </Text>
+          </View>
+
           {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
           <View style={{ marginTop: 8 }}>
             <ProfileMenuCard items={pages} colors={colors} />
@@ -874,6 +919,9 @@ const styles = StyleSheet.create({
   },
   heatmapSection: {
     paddingBottom: 16,
+  },
+  widgetSection: {
+    paddingTop: 0,
   },
   sectionLabel: {
     fontSize: fontSizes.caption,

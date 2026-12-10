@@ -834,7 +834,7 @@
     "modeTitle": "Kortin näkymä",
     "modeOpen": "Kysymys ja vastaus",
     "modeFlip": "Käännä nähdäksesi vastauksen",
-    "modeNoteIos": "Vaihda näkymää painamalla widgetiä pitkään ja napauttamalla ”Muokkaa widgetiä”.",
+    "modeNoteIos": "Voit valita myös yksittäiselle widgetille oman näkymän: paina widgetiä pitkään ja napauta ”Muokkaa widgetiä”.",
     "allLearned": "Kaikki opittu",
     "pickDecks": "Valitse pakat widgetiin"
   }

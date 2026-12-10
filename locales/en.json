@@ -834,7 +834,7 @@
     "modeTitle": "Card style",
     "modeOpen": "Question and answer",
     "modeFlip": "Flip to see the answer",
-    "modeNoteIos": "To change the card style, touch and hold the widget, then tap \"Edit Widget\".",
+    "modeNoteIos": "You can also pick a different style for one widget: touch and hold it, then tap \"Edit Widget\".",
     "allLearned": "All learned",
     "pickDecks": "Pick decks for the widget"
   }

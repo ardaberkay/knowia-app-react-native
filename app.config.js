@@ -179,8 +179,9 @@ export default {
                     mode: {
                       title: "Card style",
                       type: "enum",
-                      default: "open",
+                      default: "app",
                       values: [
+                        { name: "Same as in the app", value: "app" },
                         { name: "Question and answer", value: "open" },
                         { name: "Flip to see the answer", value: "flip" },
                       ],

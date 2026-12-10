@@ -23,7 +23,9 @@ const KnowiaCardWidget = (props, environment) => {
   const ORANGE = '#F98A21';
   const BG = '#1E1E1E';
   const family = environment.widgetFamily;
-  const mode = (environment.configuration && environment.configuration.mode) || 'open';
+  // "app" (default): the style picked in the app's Widget settings, sent in props.
+  const picked = environment.configuration && environment.configuration.mode;
+  const mode = picked && picked !== 'app' ? picked : props.mode || 'open';
   const url = props.url || 'knowia://home';
 
   // Lock Screen: three lines at most, the system tints them.
@@ -62,7 +64,7 @@ const KnowiaCardWidget = (props, environment) => {
     <Image uiImage={props.fold} modifiers={[resizable(), frame({ width: 34, height: 34 })]} />
   ) : null;
   const logo = props.logo ? (
-    <VStack modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'bottomTrailing' }), padding({ bottom: 10, trailing: 10 })]}>
+    <VStack modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'bottomTrailing' }), padding({ bottom: medium ? 16 : 14, trailing: hPad })]}>
       <Image uiImage={props.logo} modifiers={[resizable(), frame({ width: 22, height: 22 })]} />
     </VStack>
   ) : null;
@@ -106,12 +108,12 @@ const KnowiaCardWidget = (props, environment) => {
           <Rectangle modifiers={[foregroundStyle(ORANGE), frame({ width: 24, height: 2 }), padding({ top: 4, bottom: 2 })]} />
         ) : null}
         {showAnswer && fit.ex ? (
-          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#FFFFFF'), lineLimit(1), padding({ trailing: 22 })]}>
+          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#FFFFFF'), lineLimit(1), padding({ trailing: 30 })]}>
             {props.ex}
           </Text>
         ) : null}
         {showAnswer && fit.ex && props.tr ? (
-          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#BDBDBD'), lineLimit(1), padding({ trailing: 22 })]}>
+          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#BDBDBD'), lineLimit(1), padding({ trailing: 30 })]}>
             {props.tr}
           </Text>
         ) : null}

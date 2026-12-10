@@ -27,7 +27,7 @@ import KnowiaStreakWidget from '../widgets/KnowiaStreakWidget';
 export const WIDGET_MAX_DECKS = 20;
 const PACK_SIZE = 50;
 const SLOT_MS = 30 * 60 * 1000;
-const TIMELINE_DAYS = 14;
+const TIMELINE_DAYS = 7; // the background task extends it while the app stays closed
 const REBUILD_ON_LAUNCH_MS = 6 * 60 * 60 * 1000;
 const RECENT_MS = 24 * 60 * 60 * 1000;
 const BACKGROUND_TASK = 'knowia-widget-rotate';
@@ -188,7 +188,7 @@ async function ensureImages() {
   const uris = {};
   for (const [name, module] of Object.entries(IMAGES)) {
     try {
-      const target = new File(widgetsDirectory, `knowia_${name}_v1.png`);
+      const target = new File(widgetsDirectory, `knowia_${name}_v2.png`);
       if (!target.exists) {
         const asset = Asset.fromModule(module);
         await asset.downloadAsync();
@@ -283,9 +283,12 @@ function pushCards(cards, startedAt, settings, images) {
     });
     return;
   }
+  // From the current slot on, so the order goes on where it is when the
+  // background task re-sends an older pack.
   const entries = [];
+  const first = Math.max(0, Math.floor((Date.now() - startedAt) / SLOT_MS));
   const slots = Math.ceil((TIMELINE_DAYS * 24 * 60 * 60 * 1000) / SLOT_MS);
-  for (let i = 0; i < slots; i += 1) {
+  for (let i = first; i < first + slots; i += 1) {
     const card = cards[i % cards.length];
     entries.push({
       date: new Date(startedAt + i * SLOT_MS),
@@ -300,6 +303,7 @@ function pushCards(cards, startedAt, settings, images) {
         md: card.md,
         lk: card.lk,
         url: 'knowia://home',
+        mode: settings.mode,
         fold: images.fold,
         logo: images.logo,
       },
@@ -406,8 +410,9 @@ async function applyPack(result) {
       startedAt: now,
       ids: cards.map((c) => c.id),
       log,
-      // Android's background task re-sends the pack with a new index.
-      cards: Platform.OS === 'android' ? cards.map(({ q, a, ex, tr, deck, md }) => ({ q, a, ex, tr, deck, md })) : undefined,
+      // The background task re-sends the pack (Android: a new index, iOS:
+      // a timeline that goes on from now).
+      cards: cards.map(({ q, a, ex, tr, deck, sm, md, lk }) => ({ q, a, ex, tr, deck, sm, md, lk })),
       mode: settings.mode,
     })
   );
@@ -484,20 +489,24 @@ export async function clearWidgets() {
   refreshWidgets({ force: true });
 }
 
-// ─── Android: next card about every 30 minutes ───
+// ─── Background: next card on Android, a longer timeline on iOS ───
 
 async function rotateFromStoredPack() {
   const pack = await readPack();
   if (!pack?.cards?.length || !pack.startedAt) return;
+  // iOS: the timeline already runs for a week; extend it only after a few
+  // days, so the widget's daily reload budget isn't spent.
+  if (Platform.OS === 'ios' && Date.now() - (pack.pushedAt || pack.startedAt) < 3 * 24 * 60 * 60 * 1000) return;
   const images = await ensureImages();
   const settings = { mode: pack.mode || 'open' };
   pushCards(pack.cards, pack.startedAt, settings, images);
+  await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ ...pack, pushedAt: Date.now() }));
 }
 
 TaskManager.defineTask(BACKGROUND_TASK, async () => {
   try {
-    if (Platform.OS === 'android') await rotateFromStoredPack();
-    else await pushStreak();
+    await rotateFromStoredPack();
+    if (Platform.OS === 'ios') await pushStreak();
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

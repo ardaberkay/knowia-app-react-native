@@ -834,7 +834,7 @@
     "modeTitle": "Kortvy",
     "modeOpen": "Fråga och svar",
     "modeFlip": "Vänd för att se svaret",
-    "modeNoteIos": "Håll ned widgeten och tryck på ”Redigera widget” för att ändra vyn.",
+    "modeNoteIos": "Du kan också välja en annan vy för en widget: håll ned den och tryck på ”Redigera widget”.",
     "allLearned": "Allt inlärt",
     "pickDecks": "Välj lekar för widgeten"
   }
