@@ -20,7 +20,7 @@ import { appLanguageName } from '../../lib/i18n';
  * Profile › Settings: language, haptics, notifications.
  * (The dark mode switch is hidden while the app is dark-only; see theme.js.)
  */
-export default function SettingsScreen() {
+export default function SettingsScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { session } = useAuth();
@@ -134,6 +134,16 @@ export default function SettingsScreen() {
           {...switchProps(notificationsEnabled)}
         />
       ),
+    },
+    {
+      key: 'widget',
+      icon: ICONS.widget,
+      label: t('widget.title', 'Widget'),
+      onPress: () => {
+        triggerHaptic('selection');
+        navigation.navigate('WidgetSettings');
+      },
+      chevron: true,
     },
   ];
 

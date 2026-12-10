@@ -792,5 +792,24 @@
     "title": "Perlu pembaruan",
     "message": "Pasang versi terbaru Knowia untuk pengalaman yang lebih baik.",
     "button": "Perbarui"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Tampilkan di widget",
+    "removeFromWidget": "Hapus dari widget",
+    "addedToWidget": "Dek ditambahkan ke widget",
+    "removedFromWidget": "Dek dihapus dari widget",
+    "tooManyDecks": "Widget bisa menampilkan hingga {{count}} dek",
+    "decksTitle": "Dek di widget",
+    "noDecks": "Belum ada dek. Ketuk \"Tampilkan di widget\" di menu ⋯ sebuah dek.",
+    "decksNote": "Kartu datang acak dari dek pilihanmu dan berganti setiap 30 menit. Kartu baru disiapkan setiap kali kamu keluar dari aplikasi.",
+    "useLearned": "Lanjutkan dengan kartu yang sudah dipelajari",
+    "useLearnedNote": "Setelah semua kartu di dekmu dipelajari, widget tetap menampilkan kartu yang sudah dipelajari.",
+    "modeTitle": "Tampilan kartu",
+    "modeOpen": "Pertanyaan dan jawaban",
+    "modeFlip": "Balik untuk melihat jawaban",
+    "modeNoteIos": "Untuk mengubah tampilan, sentuh dan tahan widget lalu ketuk \"Edit Widget\".",
+    "allLearned": "Semua sudah dipelajari",
+    "pickDecks": "Pilih dek untuk widget"
   }
 }

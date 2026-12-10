@@ -818,5 +818,24 @@
     "title": "Yangilash zarur",
     "message": "Yaxshiroq tajriba uchun Knowiaʼning soʻnggi versiyasini oʻrnating.",
     "button": "Yangilash"
+  },
+  "widget": {
+    "title": "Vidjet",
+    "showInWidget": "Vidjetda koʻrsatish",
+    "removeFromWidget": "Vidjetdan olib tashlash",
+    "addedToWidget": "Toʻplam vidjetga qoʻshildi",
+    "removedFromWidget": "Toʻplam vidjetdan olib tashlandi",
+    "tooManyDecks": "Vidjet koʻpi bilan {{count}} ta toʻplam koʻrsata oladi",
+    "decksTitle": "Vidjetdagi toʻplamlar",
+    "noDecks": "Hali toʻplam yoʻq. Toʻplamning ⋯ menyusida “Vidjetda koʻrsatish”ni bosing.",
+    "decksNote": "Kartalar tanlagan toʻplamlaringizdan aralash keladi va har 30 daqiqada almashadi. Ilovadan har chiqqaningizda yangi kartalar tayyorlanadi.",
+    "useLearned": "Oʻrganilgan kartalar bilan davom etish",
+    "useLearnedNote": "Toʻplamlardagi barcha kartalarni oʻrganganingizda vidjet oʻrganilgan kartalarni koʻrsatishda davom etadi.",
+    "modeTitle": "Karta koʻrinishi",
+    "modeOpen": "Savol va javob",
+    "modeFlip": "Javobni koʻrish uchun aylantiring",
+    "modeNoteIos": "Koʻrinishni oʻzgartirish uchun vidjetni bosib turing va “Vidjetni tahrirlash”ni tanlang.",
+    "allLearned": "Hammasi oʻrganildi",
+    "pickDecks": "Vidjet uchun toʻplam tanlang"
   }
 }

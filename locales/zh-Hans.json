@@ -792,5 +792,24 @@
     "title": "需要更新",
     "message": "请安装 Knowia 最新版本，获得更好的体验。",
     "button": "更新"
+  },
+  "widget": {
+    "title": "小组件",
+    "showInWidget": "在小组件中显示",
+    "removeFromWidget": "从小组件中移除",
+    "addedToWidget": "已将卡组添加到小组件",
+    "removedFromWidget": "已将卡组从小组件中移除",
+    "tooManyDecks": "小组件最多可显示 {{count}} 个卡组",
+    "decksTitle": "小组件中的卡组",
+    "noDecks": "还没有卡组。在卡组的 ⋯ 菜单中轻点“在小组件中显示”。",
+    "decksNote": "卡片会从你选择的卡组中混合出现，每 30 分钟更换一次。每次离开应用时都会准备新的卡片。",
+    "useLearned": "继续使用已掌握的卡片",
+    "useLearnedNote": "当你掌握卡组中的所有卡片后，小组件会继续显示已掌握的卡片。",
+    "modeTitle": "卡片样式",
+    "modeOpen": "问题和答案",
+    "modeFlip": "翻转查看答案",
+    "modeNoteIos": "要更改样式，请按住小组件，然后轻点“编辑小组件”。",
+    "allLearned": "全部掌握",
+    "pickDecks": "为小组件选择卡组"
   }
 }

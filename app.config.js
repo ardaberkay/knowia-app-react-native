@@ -159,6 +159,54 @@ export default {
           recordAudioAndroid: false,
         },
       ],
+      // Home screen and Lock Screen widgets (widgets/). The app fills them
+      // (services/WidgetService.js); they never fetch anything themselves.
+      [
+        "expo-widgets",
+        {
+          enableAndroid: true,
+          widgets: [
+            {
+              name: "KnowiaCard",
+              displayName: "Knowia",
+              description: "Cards from your decks, a new one every 30 minutes.",
+              ios: {
+                supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
+                contentMarginsDisabled: true,
+                configuration: {
+                  title: "Card style",
+                  parameters: {
+                    mode: {
+                      title: "Style",
+                      type: "enum",
+                      default: "open",
+                      values: [
+                        { name: "Question and answer", value: "open" },
+                        { name: "Flip to see the answer", value: "flip" },
+                      ],
+                    },
+                  },
+                },
+              },
+              android: {
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                minWidth: 250,
+                minHeight: 110,
+              },
+            },
+            {
+              name: "KnowiaStreak",
+              displayName: "Knowia streak",
+              description: "Your study streak.",
+              ios: { supportedFamilies: ["accessoryCircular"] },
+              android: null,
+            },
+          ],
+        },
+      ],
+      // Android: moves the widget to its next card about every 30 minutes.
+      "expo-background-task",
       "./plugins/withAndroidKeyboardMode",
       "./plugins/withAndroidShortCmakePaths",
       // Crash reports. Org and project slugs come from .env. Source maps are

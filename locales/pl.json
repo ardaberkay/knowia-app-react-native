@@ -870,5 +870,24 @@
     "title": "Aktualizacja",
     "message": "Zainstaluj najnowszą wersję Knowia, by korzystać wygodniej.",
     "button": "Aktualizuj"
+  },
+  "widget": {
+    "title": "Widżet",
+    "showInWidget": "Pokaż w widżecie",
+    "removeFromWidget": "Usuń z widżetu",
+    "addedToWidget": "Dodano talię do widżetu",
+    "removedFromWidget": "Usunięto talię z widżetu",
+    "tooManyDecks": "Widżet może pokazać do {{count}} talii",
+    "decksTitle": "Talie w widżecie",
+    "noDecks": "Brak talii. Stuknij „Pokaż w widżecie” w menu ⋯ talii.",
+    "decksNote": "Karty pochodzą z wybranych talii, wymieszane, i zmieniają się co 30 minut. Za każdym razem, gdy wychodzisz z aplikacji, przygotowywane są nowe karty.",
+    "useLearned": "Kontynuuj z nauczonymi kartami",
+    "useLearnedNote": "Gdy nauczysz się wszystkich kart z talii, widżet będzie dalej pokazywał nauczone karty.",
+    "modeTitle": "Wygląd karty",
+    "modeOpen": "Pytanie i odpowiedź",
+    "modeFlip": "Odwróć, aby zobaczyć odpowiedź",
+    "modeNoteIos": "Aby zmienić wygląd, przytrzymaj widżet i stuknij „Edytuj widżet”.",
+    "allLearned": "Wszystko nauczone",
+    "pickDecks": "Wybierz talie do widżetu"
   }
 }

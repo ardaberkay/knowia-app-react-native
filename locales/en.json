@@ -818,5 +818,24 @@
     "title": "Update required",
     "message": "Install the latest version of Knowia for a better experience.",
     "button": "Update"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Show in widget",
+    "removeFromWidget": "Remove from widget",
+    "addedToWidget": "Deck added to widget",
+    "removedFromWidget": "Deck removed from widget",
+    "tooManyDecks": "The widget can show up to {{count}} decks",
+    "decksTitle": "Decks in the widget",
+    "noDecks": "No decks yet. Tap \"Show in widget\" in a deck's ⋯ menu.",
+    "decksNote": "Cards come mixed from the decks you pick and change every 30 minutes. New cards are prepared each time you leave the app.",
+    "useLearned": "Continue with learned cards",
+    "useLearnedNote": "When you've learned every card in your decks, the widget keeps showing learned cards.",
+    "modeTitle": "Card style",
+    "modeOpen": "Question and answer",
+    "modeFlip": "Flip to see the answer",
+    "modeNoteIos": "To change the card style, touch and hold the widget, then tap \"Edit Widget\".",
+    "allLearned": "All learned",
+    "pickDecks": "Pick decks for the widget"
   }
 }

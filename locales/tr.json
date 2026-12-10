@@ -800,5 +800,24 @@
     "title": "Güncelleme gerekli",
     "message": "Daha iyi bir deneyim için Knowia'nın son sürümünü yükleyin.",
     "button": "Güncelle"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Widget'ta göster",
+    "removeFromWidget": "Widget'tan kaldır",
+    "addedToWidget": "Deste widget'a eklendi",
+    "removedFromWidget": "Deste widget'tan kaldırıldı",
+    "tooManyDecks": "Widget en fazla {{count}} deste gösterebilir",
+    "decksTitle": "Widget'taki desteler",
+    "noDecks": "Henüz deste seçmedin. Bir destenin ⋯ menüsünden \"Widget'ta göster\"e dokun.",
+    "decksNote": "Kartlar seçtiğin destelerden karışık gelir ve 30 dakikada bir değişir. Uygulamadan her çıktığında yeni kartlar hazırlanır.",
+    "useLearned": "Öğrenilmiş kartlarla devam et",
+    "useLearnedNote": "Seçtiğin destelerdeki tüm kartları öğrendiğinde widget öğrenilmiş kartları göstermeye devam eder.",
+    "modeTitle": "Kart görünümü",
+    "modeOpen": "Soru ve cevap",
+    "modeFlip": "Cevabı görmek için çevir",
+    "modeNoteIos": "Kart görünümünü değiştirmek için widget'a basılı tut ve \"Widget'ı Düzenle\"ye dokun.",
+    "allLearned": "Hepsi öğrenildi",
+    "pickDecks": "Widget için deste seç"
   }
 }

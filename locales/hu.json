@@ -818,5 +818,24 @@
     "title": "Frissítés szükséges",
     "message": "Telepítsd a Knowia legújabb verzióját a jobb élményért.",
     "button": "Frissítés"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Megjelenítés a widgetben",
+    "removeFromWidget": "Eltávolítás a widgetből",
+    "addedToWidget": "Pakli hozzáadva a widgethez",
+    "removedFromWidget": "Pakli eltávolítva a widgetből",
+    "tooManyDecks": "A widget legfeljebb {{count}} paklit mutathat",
+    "decksTitle": "Paklik a widgetben",
+    "noDecks": "Még nincs pakli. Koppints a „Megjelenítés a widgetben” elemre egy pakli ⋯ menüjében.",
+    "decksNote": "A kártyák keverve jönnek a paklijaidból, és 30 percenként cserélődnek. Minden alkalommal, amikor kilépsz az appból, új kártyák készülnek.",
+    "useLearned": "Folytatás megtanult kártyákkal",
+    "useLearnedNote": "Ha a paklijaid minden kártyáját megtanultad, a widget megtanult kártyákat mutat tovább.",
+    "modeTitle": "Kártyanézet",
+    "modeOpen": "Kérdés és válasz",
+    "modeFlip": "Fordítsd meg a válaszért",
+    "modeNoteIos": "A nézet módosításához tartsd lenyomva a widgetet, majd koppints a „Widget szerkesztése” elemre.",
+    "allLearned": "Minden megtanulva",
+    "pickDecks": "Válassz paklikat a widgethez"
   }
 }

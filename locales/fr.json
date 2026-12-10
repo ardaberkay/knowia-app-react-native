@@ -844,5 +844,24 @@
     "title": "Mise à jour requise",
     "message": "Installe la dernière version de Knowia pour une meilleure expérience.",
     "button": "Mettre à jour"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Afficher dans le widget",
+    "removeFromWidget": "Retirer du widget",
+    "addedToWidget": "Paquet ajouté au widget",
+    "removedFromWidget": "Paquet retiré du widget",
+    "tooManyDecks": "Le widget peut afficher jusqu'à {{count}} paquets",
+    "decksTitle": "Paquets du widget",
+    "noDecks": "Aucun paquet. Touchez « Afficher dans le widget » dans le menu ⋯ d'un paquet.",
+    "decksNote": "Les cartes viennent de vos paquets, mélangées, et changent toutes les 30 minutes. De nouvelles cartes sont préparées chaque fois que vous quittez l'app.",
+    "useLearned": "Continuer avec les cartes apprises",
+    "useLearnedNote": "Quand vous avez appris toutes les cartes de vos paquets, le widget continue avec les cartes apprises.",
+    "modeTitle": "Affichage de la carte",
+    "modeOpen": "Question et réponse",
+    "modeFlip": "Retourner pour voir la réponse",
+    "modeNoteIos": "Pour changer l'affichage, maintenez le widget enfoncé puis touchez « Modifier le widget ».",
+    "allLearned": "Tout est appris",
+    "pickDecks": "Choisissez des paquets pour le widget"
   }
 }

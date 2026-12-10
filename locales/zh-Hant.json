@@ -792,5 +792,24 @@
     "title": "需要更新",
     "message": "請安裝 Knowia 最新版本，獲得更好的體驗。",
     "button": "更新"
+  },
+  "widget": {
+    "title": "小工具",
+    "showInWidget": "在小工具中顯示",
+    "removeFromWidget": "從小工具中移除",
+    "addedToWidget": "已將卡組加入小工具",
+    "removedFromWidget": "已將卡組從小工具中移除",
+    "tooManyDecks": "小工具最多可顯示 {{count}} 個卡組",
+    "decksTitle": "小工具中的卡組",
+    "noDecks": "尚未選擇卡組。在卡組的 ⋯ 選單中點一下「在小工具中顯示」。",
+    "decksNote": "卡片會從你選擇的卡組中混合出現，每 30 分鐘更換一次。每次離開 App 時都會準備新的卡片。",
+    "useLearned": "繼續使用已學會的卡片",
+    "useLearnedNote": "當你學會卡組中的所有卡片後，小工具會繼續顯示已學會的卡片。",
+    "modeTitle": "卡片樣式",
+    "modeOpen": "問題與答案",
+    "modeFlip": "翻面查看答案",
+    "modeNoteIos": "若要更改樣式，請按住小工具，然後點一下「編輯小工具」。",
+    "allLearned": "全部學會",
+    "pickDecks": "為小工具選擇卡組"
   }
 }

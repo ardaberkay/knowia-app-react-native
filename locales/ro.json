@@ -844,5 +844,24 @@
     "title": "Actualizare",
     "message": "Instalează ultima versiune Knowia.",
     "button": "Actualizează"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Arată în widget",
+    "removeFromWidget": "Elimină din widget",
+    "addedToWidget": "Pachet adăugat în widget",
+    "removedFromWidget": "Pachet eliminat din widget",
+    "tooManyDecks": "Widgetul poate arăta cel mult {{count}} pachete",
+    "decksTitle": "Pachete în widget",
+    "noDecks": "Niciun pachet încă. Atinge „Arată în widget” în meniul ⋯ al unui pachet.",
+    "decksNote": "Cardurile vin amestecate din pachetele tale și se schimbă la fiecare 30 de minute. La fiecare ieșire din aplicație se pregătesc carduri noi.",
+    "useLearned": "Continuă cu cardurile învățate",
+    "useLearnedNote": "Când ai învățat toate cardurile din pachete, widgetul continuă să arate carduri învățate.",
+    "modeTitle": "Aspectul cardului",
+    "modeOpen": "Întrebare și răspuns",
+    "modeFlip": "Întoarce pentru răspuns",
+    "modeNoteIos": "Pentru a schimba aspectul, ține apăsat pe widget și atinge „Editează widgetul”.",
+    "allLearned": "Totul învățat",
+    "pickDecks": "Alege pachete pentru widget"
   }
 }

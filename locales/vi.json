@@ -792,5 +792,24 @@
     "title": "Cần cập nhật",
     "message": "Hãy cài phiên bản Knowia mới nhất để dùng tốt hơn.",
     "button": "Cập nhật"
+  },
+  "widget": {
+    "title": "Tiện ích",
+    "showInWidget": "Hiện trong tiện ích",
+    "removeFromWidget": "Bỏ khỏi tiện ích",
+    "addedToWidget": "Đã thêm bộ thẻ vào tiện ích",
+    "removedFromWidget": "Đã bỏ bộ thẻ khỏi tiện ích",
+    "tooManyDecks": "Tiện ích có thể hiện tối đa {{count}} bộ thẻ",
+    "decksTitle": "Bộ thẻ trong tiện ích",
+    "noDecks": "Chưa có bộ thẻ nào. Chạm \"Hiện trong tiện ích\" trong menu ⋯ của bộ thẻ.",
+    "decksNote": "Thẻ được trộn từ các bộ bạn chọn và đổi sau mỗi 30 phút. Mỗi lần bạn rời ứng dụng, thẻ mới sẽ được chuẩn bị.",
+    "useLearned": "Tiếp tục với thẻ đã thuộc",
+    "useLearnedNote": "Khi bạn đã thuộc mọi thẻ trong các bộ, tiện ích sẽ tiếp tục hiện thẻ đã thuộc.",
+    "modeTitle": "Kiểu thẻ",
+    "modeOpen": "Câu hỏi và đáp án",
+    "modeFlip": "Lật để xem đáp án",
+    "modeNoteIos": "Để đổi kiểu thẻ, chạm và giữ tiện ích rồi chạm \"Sửa tiện ích\".",
+    "allLearned": "Đã thuộc hết",
+    "pickDecks": "Chọn bộ thẻ cho tiện ích"
   }
 }

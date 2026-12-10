@@ -870,5 +870,24 @@
     "title": "Nutná aktualizace",
     "message": "Nainstaluj nejnovější verzi Knowia, ať vše funguje líp.",
     "button": "Aktualizovat"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Zobrazit ve widgetu",
+    "removeFromWidget": "Odebrat z widgetu",
+    "addedToWidget": "Balíček přidán do widgetu",
+    "removedFromWidget": "Balíček odebrán z widgetu",
+    "tooManyDecks": "Widget může zobrazit až {{count}} balíčků",
+    "decksTitle": "Balíčky ve widgetu",
+    "noDecks": "Zatím žádné balíčky. Klepněte na „Zobrazit ve widgetu“ v nabídce ⋯ balíčku.",
+    "decksNote": "Karty přicházejí promíchané z vašich balíčků a mění se každých 30 minut. Při každém odchodu z aplikace se připraví nové karty.",
+    "useLearned": "Pokračovat s naučenými kartami",
+    "useLearnedNote": "Až se naučíte všechny karty z balíčků, widget bude dál ukazovat naučené karty.",
+    "modeTitle": "Vzhled karty",
+    "modeOpen": "Otázka a odpověď",
+    "modeFlip": "Otočit pro odpověď",
+    "modeNoteIos": "Vzhled změníte podržením widgetu a klepnutím na „Upravit widget“.",
+    "allLearned": "Vše naučeno",
+    "pickDecks": "Vyberte balíčky pro widget"
   }
 }

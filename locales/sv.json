@@ -818,5 +818,24 @@
     "title": "Uppdatering krävs",
     "message": "Installera senaste versionen av Knowia för en bättre upplevelse.",
     "button": "Uppdatera"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Visa i widget",
+    "removeFromWidget": "Ta bort från widget",
+    "addedToWidget": "Leken lades till i widgeten",
+    "removedFromWidget": "Leken togs bort från widgeten",
+    "tooManyDecks": "Widgeten kan visa upp till {{count}} lekar",
+    "decksTitle": "Lekar i widgeten",
+    "noDecks": "Inga lekar än. Tryck på ”Visa i widget” i en leks ⋯-meny.",
+    "decksNote": "Korten kommer blandade från dina lekar och byts var 30:e minut. Nya kort förbereds varje gång du lämnar appen.",
+    "useLearned": "Fortsätt med inlärda kort",
+    "useLearnedNote": "När du har lärt dig alla kort i dina lekar fortsätter widgeten att visa inlärda kort.",
+    "modeTitle": "Kortvy",
+    "modeOpen": "Fråga och svar",
+    "modeFlip": "Vänd för att se svaret",
+    "modeNoteIos": "Håll ned widgeten och tryck på ”Redigera widget” för att ändra vyn.",
+    "allLearned": "Allt inlärt",
+    "pickDecks": "Välj lekar för widgeten"
   }
 }

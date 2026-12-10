@@ -1,0 +1,466 @@
+// Home screen and Lock Screen widgets (widgets/).
+//
+// Widgets never fetch anything. The app builds a pack of up to 50 cards from
+// the decks the user picked and hands it over:
+//   - iOS: a timeline, one card per 30 minutes, the pack repeated for about
+//     two weeks, so the widget keeps changing while the app stays closed.
+//   - Android: the whole pack plus an index. A background task moves the
+//     index about every 30 minutes; the widget's Next button moves it at once.
+//
+// The pack is rebuilt every time the user leaves the app (AppState
+// 'background'), when the deck selection or a widget setting changes, and on
+// launch when the last one is old. Order of cards (widget_card_pack RPC):
+// due learning cards, then new cards, then other learning cards; cards shown
+// in the last 24 hours go to the end of their group.
+import { AppState, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Asset } from 'expo-asset';
+import { File } from 'expo-file-system';
+import * as TaskManager from 'expo-task-manager';
+import * as BackgroundTask from 'expo-background-task';
+import { widgetsDirectory } from 'expo-widgets';
+import { supabase } from '../lib/supabase';
+import i18n from '../lib/i18n';
+import KnowiaCardWidget from '../widgets/KnowiaCardWidget';
+import KnowiaStreakWidget from '../widgets/KnowiaStreakWidget';
+
+export const WIDGET_MAX_DECKS = 20;
+const PACK_SIZE = 50;
+const SLOT_MS = 30 * 60 * 1000;
+const TIMELINE_DAYS = 14;
+const REBUILD_ON_LAUNCH_MS = 6 * 60 * 60 * 1000;
+const RECENT_MS = 24 * 60 * 60 * 1000;
+const BACKGROUND_TASK = 'knowia-widget-rotate';
+
+const decksKey = (userId) => `widget_decks_${userId}`;
+const settingsKey = (userId) => `widget_settings_${userId}`;
+const PACK_KEY = 'widget_pack'; // { userId, builtAt, startedAt, ids, cards (Android) }
+
+const DEFAULT_SETTINGS = { mode: 'open', useLearned: false };
+
+// ─── Listeners (Settings screen, deck detail menu) ───
+
+const listeners = new Set();
+/** Called with no arguments whenever the deck list or a setting changes. */
+export function subscribeWidgetChanges(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+const notify = () => listeners.forEach((l) => { try { l(); } catch { /* ignore */ } });
+
+// ─── Deck selection and settings (stored on the device, per user) ───
+
+/** Decks shown in the widget: [{ id, name }], in the order they were added. */
+export async function getWidgetDecks(userId) {
+  if (!userId) return [];
+  try {
+    const raw = await AsyncStorage.getItem(decksKey(userId));
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((d) => d && d.id) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function isDeckInWidget(userId, deckId) {
+  const decks = await getWidgetDecks(userId);
+  return decks.some((d) => d.id === deckId);
+}
+
+/**
+ * Adds or removes a deck. Returns false when adding would go past
+ * WIDGET_MAX_DECKS (nothing changes then), true otherwise.
+ */
+export async function setDeckInWidget(userId, deck, inWidget) {
+  if (!userId || !deck?.id) return false;
+  const decks = await getWidgetDecks(userId);
+  const has = decks.some((d) => d.id === deck.id);
+  let next = decks;
+  if (inWidget && !has) {
+    if (decks.length >= WIDGET_MAX_DECKS) return false;
+    next = [...decks, { id: deck.id, name: deck.name || '' }];
+  } else if (!inWidget && has) {
+    next = decks.filter((d) => d.id !== deck.id);
+  } else if (inWidget && has && deck.name) {
+    // keep the stored name fresh after a rename
+    next = decks.map((d) => (d.id === deck.id ? { ...d, name: deck.name } : d));
+  }
+  await AsyncStorage.setItem(decksKey(userId), JSON.stringify(next));
+  notify();
+  refreshWidgets({ force: true });
+  return true;
+}
+
+export async function getWidgetSettings(userId) {
+  if (!userId) return { ...DEFAULT_SETTINGS };
+  try {
+    const raw = await AsyncStorage.getItem(settingsKey(userId));
+    return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : null) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export async function setWidgetSettings(userId, patch) {
+  if (!userId) return;
+  const current = await getWidgetSettings(userId);
+  await AsyncStorage.setItem(settingsKey(userId), JSON.stringify({ ...current, ...patch }));
+  notify();
+  refreshWidgets({ force: true });
+}
+
+// ─── Text fitting ───
+//
+// A widget can't measure its text, so lines are estimated from the number
+// of characters a line holds in each widget (wide CJK characters count twice).
+// Home widgets have 5 lines under the deck name: the question takes up to 3,
+// the answer what is left (at least 1, at most 3); the example sentence and
+// its translation need 2 more and only show when question + answer fit in 3.
+// The Lock Screen widget has 3 lines: question up to 2, answer the rest, the
+// example only when both fit in one line each.
+
+const CHARS = {
+  sm: { q: 13, a: 17 },
+  md: { q: 26, a: 36 },
+  lk: { q: 19, a: 21 },
+};
+
+function textWidth(text) {
+  let w = 0;
+  for (const ch of String(text || '')) {
+    w += ch.codePointAt(0) >= 0x2e80 ? 2 : 1;
+  }
+  return w;
+}
+
+function lineCount(text, perLine) {
+  const parts = String(text || '').split('\n');
+  return parts.reduce((sum, part) => sum + Math.max(1, Math.ceil(textWidth(part) / perLine)), 0);
+}
+
+function fitHome(card, chars) {
+  const q = Math.min(3, lineCount(card.q, chars.q));
+  const a = Math.max(1, Math.min(3, lineCount(card.a, chars.a), 5 - q));
+  return { q, a, ex: !!card.ex && q + a <= 3 };
+}
+
+function fitLock(card, chars) {
+  const q = Math.min(2, lineCount(card.q, chars.q));
+  const a = Math.max(1, Math.min(2, lineCount(card.a, chars.a), 3 - q));
+  return { q, a, ex: !!card.ex && q === 1 && a === 1 };
+}
+
+const oneLine = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+
+function toWidgetCard(row) {
+  const card = {
+    id: row.id,
+    q: String(row.question || '').trim(),
+    a: String(row.answer || '').trim(),
+    ex: oneLine(row.example),
+    tr: oneLine(row.note),
+    deck: String(row.deck_name || '').toLocaleUpperCase(i18n.language || undefined),
+  };
+  card.sm = fitHome(card, CHARS.sm);
+  card.md = fitHome(card, CHARS.md);
+  card.lk = fitLock(card, CHARS.lk);
+  return card;
+}
+
+// ─── Images (fold, logo, Android buttons) ───
+//
+// Widgets can only read files in the shared widgets directory, so the
+// bundled PNGs are copied there once.
+
+const IMAGES = {
+  fold: require('../assets/widget/fold.png'),
+  logo: require('../assets/widget/logo.png'),
+  next: require('../assets/widget/next.png'),
+  flip: require('../assets/widget/flip.png'),
+};
+let imageUris = null;
+
+async function ensureImages() {
+  if (imageUris) return imageUris;
+  if (!widgetsDirectory) return {};
+  const uris = {};
+  for (const [name, module] of Object.entries(IMAGES)) {
+    try {
+      const target = new File(widgetsDirectory, `knowia_${name}_v1.png`);
+      if (!target.exists) {
+        const asset = Asset.fromModule(module);
+        await asset.downloadAsync();
+        await new File(asset.localUri || asset.uri).copy(target, { overwrite: true });
+      }
+      uris[name] = target.uri;
+    } catch (e) {
+      console.warn('Widget görseli kopyalanamadı:', name, e?.message || e);
+    }
+  }
+  imageUris = uris;
+  return uris;
+}
+
+// ─── Pack ───
+
+async function readPack() {
+  try {
+    const raw = await AsyncStorage.getItem(PACK_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Card ids the previous pack showed in the last 24 hours. */
+function recentlyShown(pack, now) {
+  if (!pack?.ids?.length || !pack.startedAt) return [];
+  const shown = [];
+  const n = pack.ids.length;
+  const from = Math.max(pack.startedAt, now - RECENT_MS);
+  for (let t = from; t <= now && shown.length < n; t += SLOT_MS) {
+    const slot = Math.floor((t - pack.startedAt) / SLOT_MS);
+    const id = pack.ids[((slot % n) + n) % n];
+    if (!shown.includes(id)) shown.push(id);
+  }
+  return shown;
+}
+
+async function fetchPack(deckIds, recent, learned) {
+  const { data, error } = await supabase.rpc('widget_card_pack', {
+    p_deck_ids: deckIds,
+    p_recent: recent,
+    p_learned: learned,
+    p_limit: PACK_SIZE,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+function message(key) {
+  if (key === 'allLearned') return i18n.t('widget.allLearned', 'Hepsi öğrenildi');
+  return i18n.t('widget.pickDecks', 'Widget için deste seç');
+}
+
+function pushEmpty(state, images) {
+  const props = {
+    state,
+    message: message(state),
+    url: 'knowia://widget-settings',
+    fold: images.fold,
+    logo: images.logo,
+  };
+  if (Platform.OS === 'android') {
+    KnowiaCardWidget.updateSnapshot({ ...props, cards: [], index: 0 });
+  } else {
+    KnowiaCardWidget.updateSnapshot(props);
+  }
+}
+
+function pushCards(cards, startedAt, settings, images) {
+  if (Platform.OS === 'android') {
+    const index = Math.floor((Date.now() - startedAt) / SLOT_MS) % cards.length;
+    KnowiaCardWidget.updateSnapshot({
+      state: 'card',
+      cards: cards.map(({ q, a, ex, tr, deck, md }) => ({ q, a, ex, tr, deck, md })),
+      index,
+      mode: settings.mode,
+      revealed: false,
+      fold: images.fold,
+      logo: images.logo,
+      nextIcon: images.next,
+      flipIcon: images.flip,
+    });
+    return;
+  }
+  const entries = [];
+  const slots = Math.ceil((TIMELINE_DAYS * 24 * 60 * 60 * 1000) / SLOT_MS);
+  for (let i = 0; i < slots; i += 1) {
+    const card = cards[i % cards.length];
+    entries.push({
+      date: new Date(startedAt + i * SLOT_MS),
+      props: {
+        state: 'card',
+        q: card.q,
+        a: card.a,
+        ex: card.ex,
+        tr: card.tr,
+        deck: card.deck,
+        sm: card.sm,
+        md: card.md,
+        lk: card.lk,
+        url: 'knowia://home',
+        fold: images.fold,
+        logo: images.logo,
+      },
+    });
+  }
+  KnowiaCardWidget.updateTimeline(entries);
+}
+
+// ─── Streak (iOS Lock Screen) ───
+
+function nextMidnight(from, daysAhead) {
+  const d = new Date(from);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + daysAhead);
+  return d;
+}
+
+async function pushStreak() {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const { data, error } = await supabase.rpc('get_activity_summary', { p_days: 1 });
+    if (error) throw error;
+    const streak = data?.current_streak ?? 0;
+    const studiedToday = (data?.today_swipes ?? 0) > 0;
+    const now = new Date();
+    // Studied today: the streak holds until the end of tomorrow. Not yet:
+    // it holds until the end of today.
+    const breaksAt = nextMidnight(now, studiedToday ? 2 : 1);
+    KnowiaStreakWidget.updateTimeline([
+      { date: now, props: { streak } },
+      { date: breaksAt, props: { streak: 0 } },
+    ]);
+  } catch (e) {
+    console.warn('Widget serisi güncellenemedi:', e?.message || e);
+  }
+}
+
+// ─── Refresh ───
+
+let running = null;
+let rerun = false;
+
+async function currentUserId() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.user?.id || null;
+  } catch {
+    return null;
+  }
+}
+
+async function rebuild() {
+  const images = await ensureImages();
+  const userId = await currentUserId();
+  if (!userId) {
+    await AsyncStorage.removeItem(PACK_KEY);
+    pushEmpty('empty', images);
+    return;
+  }
+
+  const [decks, settings, previous] = await Promise.all([
+    getWidgetDecks(userId),
+    getWidgetSettings(userId),
+    readPack(),
+  ]);
+  pushStreak();
+
+  if (decks.length === 0) {
+    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId, builtAt: Date.now(), ids: [] }));
+    pushEmpty('empty', images);
+    return;
+  }
+
+  const now = Date.now();
+  const deckIds = decks.map((d) => d.id);
+  const recent = previous?.userId === userId ? recentlyShown(previous, now) : [];
+  let rows = await fetchPack(deckIds, recent, false);
+  if (rows.length === 0 && settings.useLearned) rows = await fetchPack(deckIds, recent, true);
+
+  if (rows.length === 0) {
+    const learned = await fetchPack(deckIds, [], true).catch(() => []);
+    pushEmpty(learned.length > 0 ? 'allLearned' : 'empty', images);
+    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId, builtAt: now, ids: [] }));
+    return;
+  }
+
+  const cards = rows.map(toWidgetCard);
+  await AsyncStorage.setItem(
+    PACK_KEY,
+    JSON.stringify({
+      userId,
+      builtAt: now,
+      startedAt: now,
+      ids: cards.map((c) => c.id),
+      // Android's background task re-sends the pack with a new index.
+      cards: Platform.OS === 'android' ? cards.map(({ q, a, ex, tr, deck, md }) => ({ q, a, ex, tr, deck, md })) : undefined,
+      mode: settings.mode,
+    })
+  );
+  pushCards(cards, now, settings, images);
+}
+
+/**
+ * Rebuilds the pack and hands it to the widgets. Safe to call often: calls
+ * made while one is running are folded into one more run.
+ * @param {{ force?: boolean }} options force: rebuild even if the pack is fresh (launch only checks age).
+ */
+export async function refreshWidgets({ force = true } = {}) {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+  if (!force) {
+    const pack = await readPack();
+    if (pack?.builtAt && Date.now() - pack.builtAt < REBUILD_ON_LAUNCH_MS) return;
+  }
+  if (running) {
+    rerun = true;
+    return running;
+  }
+  running = (async () => {
+    try {
+      do {
+        rerun = false;
+        await rebuild();
+      } while (rerun);
+    } catch (e) {
+      console.warn('Widget güncellenemedi:', e?.message || e);
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+/** Signed out: the widget asks the user to pick decks again. */
+export async function clearWidgets() {
+  await AsyncStorage.removeItem(PACK_KEY).catch(() => {});
+  refreshWidgets({ force: true });
+}
+
+// ─── Android: next card about every 30 minutes ───
+
+async function rotateFromStoredPack() {
+  const pack = await readPack();
+  if (!pack?.cards?.length || !pack.startedAt) return;
+  const images = await ensureImages();
+  const settings = { mode: pack.mode || 'open' };
+  pushCards(pack.cards, pack.startedAt, settings, images);
+}
+
+TaskManager.defineTask(BACKGROUND_TASK, async () => {
+  try {
+    if (Platform.OS === 'android') await rotateFromStoredPack();
+    else await pushStreak();
+    return BackgroundTask.BackgroundTaskResult.Success;
+  } catch {
+    return BackgroundTask.BackgroundTaskResult.Failed;
+  }
+});
+
+let started = false;
+
+/** Call once at app start: rebuild on leaving the app, rotate in the background. */
+export function startWidgetUpdates() {
+  if (started || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
+  started = true;
+
+  AppState.addEventListener('change', (state) => {
+    if (state === 'background') refreshWidgets({ force: true });
+  });
+  refreshWidgets({ force: false });
+
+  BackgroundTask.registerTaskAsync(BACKGROUND_TASK, { minimumInterval: 30 }).catch((e) =>
+    console.warn('Widget arka plan görevi kaydedilemedi:', e?.message || e)
+  );
+}

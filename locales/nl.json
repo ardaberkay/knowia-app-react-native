@@ -818,5 +818,24 @@
     "title": "Update nodig",
     "message": "Installeer de nieuwste versie van Knowia.",
     "button": "Update"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Tonen in widget",
+    "removeFromWidget": "Uit widget verwijderen",
+    "addedToWidget": "Stapel toegevoegd aan widget",
+    "removedFromWidget": "Stapel uit widget verwijderd",
+    "tooManyDecks": "De widget kan tot {{count}} stapels tonen",
+    "decksTitle": "Stapels in de widget",
+    "noDecks": "Nog geen stapels. Tik in het ⋯-menu van een stapel op 'Tonen in widget'.",
+    "decksNote": "Kaarten komen gemengd uit je stapels en wisselen elke 30 minuten. Elke keer dat je de app verlaat, worden nieuwe kaarten klaargezet.",
+    "useLearned": "Doorgaan met geleerde kaarten",
+    "useLearnedNote": "Als je alle kaarten in je stapels hebt geleerd, blijft de widget geleerde kaarten tonen.",
+    "modeTitle": "Kaartweergave",
+    "modeOpen": "Vraag en antwoord",
+    "modeFlip": "Omdraaien voor het antwoord",
+    "modeNoteIos": "Houd de widget ingedrukt en tik op 'Wijzig widget' om de weergave te veranderen.",
+    "allLearned": "Alles geleerd",
+    "pickDecks": "Kies stapels voor de widget"
   }
 }

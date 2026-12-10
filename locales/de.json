@@ -818,5 +818,24 @@
     "title": "Update erforderlich",
     "message": "Installiere die neueste Version von Knowia für ein besseres Erlebnis.",
     "button": "Aktualisieren"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Im Widget zeigen",
+    "removeFromWidget": "Aus Widget entfernen",
+    "addedToWidget": "Stapel zum Widget hinzugefügt",
+    "removedFromWidget": "Stapel aus Widget entfernt",
+    "tooManyDecks": "Das Widget kann bis zu {{count}} Stapel zeigen",
+    "decksTitle": "Stapel im Widget",
+    "noDecks": "Noch keine Stapel. Tippe im ⋯-Menü eines Stapels auf „Im Widget zeigen“.",
+    "decksNote": "Die Karten kommen gemischt aus deinen Stapeln und wechseln alle 30 Minuten. Bei jedem Verlassen der App werden neue Karten vorbereitet.",
+    "useLearned": "Mit gelernten Karten weitermachen",
+    "useLearnedNote": "Wenn du alle Karten deiner Stapel gelernt hast, zeigt das Widget weiter gelernte Karten.",
+    "modeTitle": "Kartenansicht",
+    "modeOpen": "Frage und Antwort",
+    "modeFlip": "Umdrehen für die Antwort",
+    "modeNoteIos": "Um die Kartenansicht zu ändern, halte das Widget gedrückt und tippe auf „Widget bearbeiten“.",
+    "allLearned": "Alles gelernt",
+    "pickDecks": "Stapel für das Widget wählen"
   }
 }

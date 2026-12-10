@@ -47,6 +47,7 @@ export const ICONS = {
   notifications: { name: 'bell', weight: 'bold' },
   community: { name: 'users-three', weight: 'fill' },
   settings: { name: 'gear', weight: 'bold' },
+  widget: { name: 'squares-four', weight: 'bold' }, // home / lock screen widget settings
   block: { name: 'prohibit', weight: 'bold' },
 
   // Account / auth forms

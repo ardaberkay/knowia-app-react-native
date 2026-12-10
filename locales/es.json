@@ -844,5 +844,24 @@
     "title": "Actualización necesaria",
     "message": "Instala la última versión de Knowia para una mejor experiencia.",
     "button": "Actualizar"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Mostrar en el widget",
+    "removeFromWidget": "Quitar del widget",
+    "addedToWidget": "Mazo añadido al widget",
+    "removedFromWidget": "Mazo quitado del widget",
+    "tooManyDecks": "El widget puede mostrar hasta {{count}} mazos",
+    "decksTitle": "Mazos en el widget",
+    "noDecks": "Aún no hay mazos. Toca «Mostrar en el widget» en el menú ⋯ de un mazo.",
+    "decksNote": "Las tarjetas llegan mezcladas de tus mazos y cambian cada 30 minutos. Cada vez que sales de la app se preparan tarjetas nuevas.",
+    "useLearned": "Seguir con tarjetas aprendidas",
+    "useLearnedNote": "Cuando aprendas todas las tarjetas de tus mazos, el widget seguirá mostrando tarjetas aprendidas.",
+    "modeTitle": "Vista de tarjeta",
+    "modeOpen": "Pregunta y respuesta",
+    "modeFlip": "Girar para ver la respuesta",
+    "modeNoteIos": "Para cambiar la vista, mantén pulsado el widget y toca «Editar widget».",
+    "allLearned": "Todo aprendido",
+    "pickDecks": "Elige mazos para el widget"
   }
 }

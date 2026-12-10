@@ -818,5 +818,24 @@
     "title": "Päivitys vaaditaan",
     "message": "Asenna Knowian uusin versio parempaa käyttökokemusta varten.",
     "button": "Päivitä"
+  },
+  "widget": {
+    "title": "Widget",
+    "showInWidget": "Näytä widgetissä",
+    "removeFromWidget": "Poista widgetistä",
+    "addedToWidget": "Pakka lisätty widgetiin",
+    "removedFromWidget": "Pakka poistettu widgetistä",
+    "tooManyDecks": "Widget voi näyttää enintään {{count}} pakkaa",
+    "decksTitle": "Widgetin pakat",
+    "noDecks": "Ei vielä pakkoja. Napauta pakan ⋯-valikosta ”Näytä widgetissä”.",
+    "decksNote": "Kortit tulevat sekoitettuina pakoistasi ja vaihtuvat 30 minuutin välein. Uudet kortit valmistellaan aina, kun poistut sovelluksesta.",
+    "useLearned": "Jatka opituilla korteilla",
+    "useLearnedNote": "Kun olet oppinut kaikki pakkojesi kortit, widget näyttää edelleen opittuja kortteja.",
+    "modeTitle": "Kortin näkymä",
+    "modeOpen": "Kysymys ja vastaus",
+    "modeFlip": "Käännä nähdäksesi vastauksen",
+    "modeNoteIos": "Vaihda näkymää painamalla widgetiä pitkään ja napauttamalla ”Muokkaa widgetiä”.",
+    "allLearned": "Kaikki opittu",
+    "pickDecks": "Valitse pakat widgetiin"
   }
 }
