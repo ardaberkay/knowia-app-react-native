@@ -177,7 +177,7 @@ export default {
                   title: "Card style",
                   parameters: {
                     mode: {
-                      title: "Style",
+                      title: "Card style",
                       type: "enum",
                       default: "open",
                       values: [

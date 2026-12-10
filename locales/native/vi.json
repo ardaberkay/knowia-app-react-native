@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia không ghi âm. Quyền này không bao giờ được yêu cầu."
+    "NSMicrophoneUsageDescription": "Knowia không ghi âm. Quyền này không bao giờ được yêu cầu.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Thẻ từ các bộ của bạn, cứ 30 phút một thẻ mới.",
+      "Knowia streak": "Chuỗi Knowia",
+      "Your study streak.": "Chuỗi ngày học của bạn.",
+      "Card style Configuration": "Kiểu thẻ",
+      "Card style": "Kiểu thẻ",
+      "Question and answer": "Câu hỏi và đáp án",
+      "Flip to see the answer": "Lật để xem đáp án"
+    }
   },
   "android": {
     "app_name": "Knowia"

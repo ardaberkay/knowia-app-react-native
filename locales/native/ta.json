@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia ஒலிப்பதிவு செய்யாது. இந்த அனுமதி ஒருபோதும் கேட்கப்படாது."
+    "NSMicrophoneUsageDescription": "Knowia ஒலிப்பதிவு செய்யாது. இந்த அனுமதி ஒருபோதும் கேட்கப்படாது.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "உங்கள் டெக்குகளிலிருந்து அட்டைகள், ஒவ்வொரு 30 நிமிடத்துக்கும் புதியது.",
+      "Knowia streak": "Knowia தொடர்",
+      "Your study streak.": "உங்கள் படிப்புத் தொடர்.",
+      "Card style Configuration": "அட்டை தோற்றம்",
+      "Card style": "அட்டை தோற்றம்",
+      "Question and answer": "கேள்வி மற்றும் பதில்",
+      "Flip to see the answer": "பதிலைப் பார்க்க புரட்டவும்"
+    }
   },
   "android": {
     "app_name": "Knowia"

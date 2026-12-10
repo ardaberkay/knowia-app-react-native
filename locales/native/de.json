@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia nimmt keinen Ton auf. Diese Berechtigung wird nie angefragt."
+    "NSMicrophoneUsageDescription": "Knowia nimmt keinen Ton auf. Diese Berechtigung wird nie angefragt.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Karten aus deinen Stapeln, alle 30 Minuten eine neue.",
+      "Knowia streak": "Knowia-Serie",
+      "Your study streak.": "Deine Lernserie.",
+      "Card style Configuration": "Kartenansicht",
+      "Card style": "Kartenansicht",
+      "Question and answer": "Frage und Antwort",
+      "Flip to see the answer": "Umdrehen für die Antwort"
+    }
   },
   "android": {
     "app_name": "Knowia"

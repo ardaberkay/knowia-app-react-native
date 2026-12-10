@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia 不會錄音。我們從不要求此權限。"
+    "NSMicrophoneUsageDescription": "Knowia 不會錄音。我們從不要求此權限。",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "來自你的卡組的卡片，每 30 分鐘換一張。",
+      "Knowia streak": "Knowia 連續天數",
+      "Your study streak.": "你的連續學習天數。",
+      "Card style Configuration": "卡片樣式",
+      "Card style": "卡片樣式",
+      "Question and answer": "問題與答案",
+      "Flip to see the answer": "翻面查看答案"
+    }
   },
   "android": {
     "app_name": "Knowia"

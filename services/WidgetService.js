@@ -34,7 +34,7 @@ const BACKGROUND_TASK = 'knowia-widget-rotate';
 
 const decksKey = (userId) => `widget_decks_${userId}`;
 const settingsKey = (userId) => `widget_settings_${userId}`;
-const PACK_KEY = 'widget_pack'; // { userId, builtAt, startedAt, ids, cards (Android) }
+const PACK_KEY = 'widget_pack'; // { userId, builtAt, startedAt, ids, log, cards (Android) }
 
 const DEFAULT_SETTINGS = { mode: 'open', useLearned: false };
 
@@ -86,6 +86,7 @@ export async function setDeckInWidget(userId, deck, inWidget) {
     next = decks.map((d) => (d.id === deck.id ? { ...d, name: deck.name } : d));
   }
   await AsyncStorage.setItem(decksKey(userId), JSON.stringify(next));
+  prepared = null;
   notify();
   refreshWidgets({ force: true });
   return true;
@@ -105,6 +106,7 @@ export async function setWidgetSettings(userId, patch) {
   if (!userId) return;
   const current = await getWidgetSettings(userId);
   await AsyncStorage.setItem(settingsKey(userId), JSON.stringify({ ...current, ...patch }));
+  prepared = null;
   notify();
   refreshWidgets({ force: true });
 }
@@ -212,18 +214,26 @@ async function readPack() {
   }
 }
 
-/** Card ids the previous pack showed in the last 24 hours. */
-function recentlyShown(pack, now) {
-  if (!pack?.ids?.length || !pack.startedAt) return [];
-  const shown = [];
-  const n = pack.ids.length;
-  const from = Math.max(pack.startedAt, now - RECENT_MS);
-  for (let t = from; t <= now && shown.length < n; t += SLOT_MS) {
-    const slot = Math.floor((t - pack.startedAt) / SLOT_MS);
-    const id = pack.ids[((slot % n) + n) % n];
-    if (!shown.includes(id)) shown.push(id);
+/**
+ * Cards the widget showed in the last 24 hours, as [[id, shownAt], ...]: the
+ * stored pack's own slots plus the history it carried from earlier packs.
+ */
+function shownLog(pack, userId, now) {
+  if (!pack || pack.userId !== userId) return [];
+  const since = now - RECENT_MS;
+  const log = new Map();
+  for (const [id, at] of pack.log || []) {
+    if (at >= since) log.set(id, at);
   }
-  return shown;
+  const n = pack.ids?.length || 0;
+  if (n > 0 && pack.startedAt) {
+    for (let t = Math.max(pack.startedAt, since); t <= now; t += SLOT_MS) {
+      const slot = Math.floor((t - pack.startedAt) / SLOT_MS);
+      const id = pack.ids[slot % n];
+      log.set(id, Math.max(log.get(id) || 0, t));
+    }
+  }
+  return [...log.entries()];
 }
 
 async function fetchPack(deckIds, recent, learned) {
@@ -328,7 +338,14 @@ async function pushStreak() {
 }
 
 // ─── Refresh ───
+//
+// Leaving the app gives iOS only a few seconds, which a slow network can
+// miss. So while the app is open a pack is kept ready (refreshed every few
+// minutes); on leaving it is written to the widget at once, then a fresh one
+// is fetched and replaces it if there is time.
 
+const PREPARE_EVERY_MS = 10 * 60 * 1000;
+let prepared = null; // { userId, at, result }
 let running = null;
 let rerun = false;
 
@@ -341,55 +358,67 @@ async function currentUserId() {
   }
 }
 
-async function rebuild() {
-  const images = await ensureImages();
+/** Fetches what the widget should show: { userId, state, cards, settings }. */
+async function computePack() {
   const userId = await currentUserId();
-  if (!userId) {
-    await AsyncStorage.removeItem(PACK_KEY);
-    pushEmpty('empty', images);
-    return;
-  }
+  if (!userId) return { userId: null, state: 'empty' };
 
   const [decks, settings, previous] = await Promise.all([
     getWidgetDecks(userId),
     getWidgetSettings(userId),
     readPack(),
   ]);
-  pushStreak();
+  if (decks.length === 0) return { userId, state: 'empty', settings };
 
-  if (decks.length === 0) {
-    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId, builtAt: Date.now(), ids: [] }));
+  const deckIds = decks.map((d) => d.id);
+  const recent = shownLog(previous, userId, Date.now()).map(([id]) => id);
+  let rows = await fetchPack(deckIds, recent, false);
+  if (rows.length === 0 && settings.useLearned) rows = await fetchPack(deckIds, recent, true);
+  if (rows.length === 0) {
+    const learned = await fetchPack(deckIds, [], true).catch(() => []);
+    return { userId, state: learned.length > 0 ? 'allLearned' : 'empty', settings };
+  }
+  return { userId, state: 'card', cards: rows.map(toWidgetCard), settings };
+}
+
+/** Hands a computed pack to the widget, starting now. */
+async function applyPack(result) {
+  const images = await ensureImages();
+  const now = Date.now();
+  if (!result.userId) {
+    await AsyncStorage.removeItem(PACK_KEY);
     pushEmpty('empty', images);
     return;
   }
-
-  const now = Date.now();
-  const deckIds = decks.map((d) => d.id);
-  const recent = previous?.userId === userId ? recentlyShown(previous, now) : [];
-  let rows = await fetchPack(deckIds, recent, false);
-  if (rows.length === 0 && settings.useLearned) rows = await fetchPack(deckIds, recent, true);
-
-  if (rows.length === 0) {
-    const learned = await fetchPack(deckIds, [], true).catch(() => []);
-    pushEmpty(learned.length > 0 ? 'allLearned' : 'empty', images);
-    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId, builtAt: now, ids: [] }));
+  const previous = await readPack();
+  const log = shownLog(previous, result.userId, now);
+  if (result.state !== 'card') {
+    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId: result.userId, builtAt: now, ids: [], log }));
+    pushEmpty(result.state, images);
     return;
   }
-
-  const cards = rows.map(toWidgetCard);
+  const { cards, settings } = result;
   await AsyncStorage.setItem(
     PACK_KEY,
     JSON.stringify({
-      userId,
+      userId: result.userId,
       builtAt: now,
       startedAt: now,
       ids: cards.map((c) => c.id),
+      log,
       // Android's background task re-sends the pack with a new index.
       cards: Platform.OS === 'android' ? cards.map(({ q, a, ex, tr, deck, md }) => ({ q, a, ex, tr, deck, md })) : undefined,
       mode: settings.mode,
     })
   );
   pushCards(cards, now, settings, images);
+}
+
+async function rebuild() {
+  const result = await computePack();
+  prepared = { userId: result.userId, at: Date.now(), result };
+  await applyPack(result);
+  if (result.userId) pushStreak();
 }
 
 /**
@@ -422,8 +451,35 @@ export async function refreshWidgets({ force = true } = {}) {
   return running;
 }
 
+/** Keeps a pack ready for the moment the user leaves the app. */
+async function preparePack() {
+  if (running) return;
+  if (prepared && Date.now() - prepared.at < PREPARE_EVERY_MS - 60 * 1000) return;
+  try {
+    const result = await computePack();
+    prepared = { userId: result.userId, at: Date.now(), result };
+  } catch (e) {
+    if (__DEV__) console.warn('Widget paketi hazırlanamadı:', e?.message || e);
+  }
+}
+
+/** The user left the app: the ready pack now, a fresh one if there is time. */
+async function onLeaveApp() {
+  const ready = prepared;
+  if (ready) {
+    try {
+      const userId = await currentUserId();
+      if (ready.userId === userId) await applyPack(ready.result);
+    } catch (e) {
+      console.warn('Widget güncellenemedi:', e?.message || e);
+    }
+  }
+  refreshWidgets({ force: true });
+}
+
 /** Signed out: the widget asks the user to pick decks again. */
 export async function clearWidgets() {
+  prepared = null;
   await AsyncStorage.removeItem(PACK_KEY).catch(() => {});
   refreshWidgets({ force: true });
 }
@@ -455,10 +511,23 @@ export function startWidgetUpdates() {
   if (started || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
   started = true;
 
+  let prepareTimer = null;
+  const startPreparing = () => {
+    clearInterval(prepareTimer);
+    prepareTimer = setInterval(preparePack, PREPARE_EVERY_MS);
+  };
   AppState.addEventListener('change', (state) => {
-    if (state === 'background') refreshWidgets({ force: true });
+    if (state === 'background') {
+      clearInterval(prepareTimer);
+      prepareTimer = null;
+      onLeaveApp();
+    } else if (state === 'active') {
+      preparePack();
+      startPreparing();
+    }
   });
-  refreshWidgets({ force: false });
+  refreshWidgets({ force: false }).then(preparePack);
+  startPreparing();
 
   BackgroundTask.registerTaskAsync(BACKGROUND_TASK, { minimumInterval: 30 }).catch((e) =>
     console.warn('Widget arka plan görevi kaydedilemedi:', e?.message || e)

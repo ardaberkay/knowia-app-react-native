@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia не записує звук. Цей дозвіл ніколи не запитується."
+    "NSMicrophoneUsageDescription": "Knowia не записує звук. Цей дозвіл ніколи не запитується.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Картки з ваших колод, нова кожні 30 хвилин.",
+      "Knowia streak": "Серія Knowia",
+      "Your study streak.": "Ваша серія занять.",
+      "Card style Configuration": "Вигляд картки",
+      "Card style": "Вигляд картки",
+      "Question and answer": "Питання і відповідь",
+      "Flip to see the answer": "Переверніть, щоб побачити відповідь"
+    }
   },
   "android": {
     "app_name": "Knowia"

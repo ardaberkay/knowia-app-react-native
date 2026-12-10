@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia ऑडिओ रेकॉर्ड करत नाही. ही परवानगी कधीही मागितली जात नाही."
+    "NSMicrophoneUsageDescription": "Knowia ऑडिओ रेकॉर्ड करत नाही. ही परवानगी कधीही मागितली जात नाही.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "तुमच्या डेकमधील कार्ड, दर 30 मिनिटांनी नवीन.",
+      "Knowia streak": "Knowia सलगता",
+      "Your study streak.": "तुमची अभ्यासाची सलगता.",
+      "Card style Configuration": "कार्डचे स्वरूप",
+      "Card style": "कार्डचे स्वरूप",
+      "Question and answer": "प्रश्न आणि उत्तर",
+      "Flip to see the answer": "उत्तर पाहण्यासाठी उलटा"
+    }
   },
   "android": {
     "app_name": "Knowia"

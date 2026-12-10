@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "O Knowia não grava áudio. Esta permissão nunca é pedida."
+    "NSMicrophoneUsageDescription": "O Knowia não grava áudio. Esta permissão nunca é pedida.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Cartões dos seus baralhos, um novo a cada 30 minutos.",
+      "Knowia streak": "Sequência Knowia",
+      "Your study streak.": "A sua sequência de estudo.",
+      "Card style Configuration": "Aspeto do cartão",
+      "Card style": "Aspeto do cartão",
+      "Question and answer": "Pergunta e resposta",
+      "Flip to see the answer": "Virar para ver a resposta"
+    }
   },
   "android": {
     "app_name": "Knowia"

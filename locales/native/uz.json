@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia ovoz yozmaydi. Bu ruxsat hech qachon soʻralmaydi."
+    "NSMicrophoneUsageDescription": "Knowia ovoz yozmaydi. Bu ruxsat hech qachon soʻralmaydi.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Toʻplamlaringizdan kartalar, har 30 daqiqada yangisi.",
+      "Knowia streak": "Knowia seriyasi",
+      "Your study streak.": "Oʻqish seriyangiz.",
+      "Card style Configuration": "Karta koʻrinishi",
+      "Card style": "Karta koʻrinishi",
+      "Question and answer": "Savol va javob",
+      "Flip to see the answer": "Javobni koʻrish uchun aylantiring"
+    }
   },
   "android": {
     "app_name": "Knowia"

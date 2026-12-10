@@ -1,7 +1,16 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia neemt geen audio op. Deze toestemming wordt nooit gevraagd."
+    "NSMicrophoneUsageDescription": "Knowia neemt geen audio op. Deze toestemming wordt nooit gevraagd.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Kaarten uit je stapels, elke 30 minuten een nieuwe.",
+      "Knowia streak": "Knowia-reeks",
+      "Your study streak.": "Je studiereeks.",
+      "Card style Configuration": "Kaartweergave",
+      "Card style": "Kaartweergave",
+      "Question and answer": "Vraag en antwoord",
+      "Flip to see the answer": "Omdraaien voor het antwoord"
+    }
   },
   "android": {
     "app_name": "Knowia"
