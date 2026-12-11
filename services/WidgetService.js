@@ -50,16 +50,51 @@ const notify = () => listeners.forEach((l) => { try { l(); } catch { /* ignore *
 
 // ─── Deck selection and settings (stored on the device, per user) ───
 
+// Last values read or written, so screens can draw at once (no empty frame).
+const memory = { decks: {}, settings: {}, previewCard: null };
+
 /** Decks shown in the widget: [{ id, name }], in the order they were added. */
 export async function getWidgetDecks(userId) {
   if (!userId) return [];
   try {
     const raw = await AsyncStorage.getItem(decksKey(userId));
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((d) => d && d.id) : [];
+    const decks = Array.isArray(list) ? list.filter((d) => d && d.id) : [];
+    memory.decks[userId] = decks;
+    return decks;
   } catch {
     return [];
   }
+}
+
+/** The last known deck list without waiting (null if not read yet). */
+export const peekWidgetDecks = (userId) => (userId ? memory.decks[userId] ?? null : null);
+/** The last known settings without waiting (null if not read yet). */
+export const peekWidgetSettings = (userId) => (userId ? memory.settings[userId] ?? null : null);
+/** The last card the widget showed, without waiting (null if not read yet). */
+export const peekWidgetPreviewCard = () => memory.previewCard;
+
+/** An example card for previews when the widget has no card yet. */
+export const sampleWidgetCard = () => ({
+  deck: 'KNOWIA',
+  q: 'Serendipity',
+  a: i18n.t('widget.sampleAnswer', 'Hoş bir tesadüf'),
+});
+
+/**
+ * The card the widget shows now, { deck, q, a, ex, tr }, or null when it
+ * shows none (no decks, not built yet). For previews in the app.
+ */
+export async function getWidgetPreviewCard(userId) {
+  const pack = await readPack();
+  let card = null;
+  if (pack?.userId === userId && pack.cards?.length && pack.startedAt) {
+    const slot = Math.max(0, Math.floor((Date.now() - pack.startedAt) / SLOT_MS));
+    const c = pack.cards[slot % pack.cards.length];
+    card = { deck: c.deck, q: c.q, a: c.a, ex: c.ex, tr: c.tr, md: c.md };
+  }
+  memory.previewCard = card;
+  return card;
 }
 
 export async function isDeckInWidget(userId, deckId) {
@@ -86,6 +121,7 @@ export async function setDeckInWidget(userId, deck, inWidget) {
     next = decks.map((d) => (d.id === deck.id ? { ...d, name: deck.name } : d));
   }
   await AsyncStorage.setItem(decksKey(userId), JSON.stringify(next));
+  memory.decks[userId] = next;
   prepared = null;
   notify();
   refreshWidgets({ force: true });
@@ -96,7 +132,9 @@ export async function getWidgetSettings(userId) {
   if (!userId) return { ...DEFAULT_SETTINGS };
   try {
     const raw = await AsyncStorage.getItem(settingsKey(userId));
-    return { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : null) };
+    const settings = { ...DEFAULT_SETTINGS, ...(raw ? JSON.parse(raw) : null) };
+    memory.settings[userId] = settings;
+    return settings;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -105,7 +143,8 @@ export async function getWidgetSettings(userId) {
 export async function setWidgetSettings(userId, patch) {
   if (!userId) return;
   const current = await getWidgetSettings(userId);
-  await AsyncStorage.setItem(settingsKey(userId), JSON.stringify({ ...current, ...patch }));
+  memory.settings[userId] = { ...current, ...patch };
+  await AsyncStorage.setItem(settingsKey(userId), JSON.stringify(memory.settings[userId]));
   prepared = null;
   notify();
   refreshWidgets({ force: true });
@@ -188,7 +227,7 @@ async function ensureImages() {
   const uris = {};
   for (const [name, module] of Object.entries(IMAGES)) {
     try {
-      const target = new File(widgetsDirectory, `knowia_${name}_v2.png`);
+      const target = new File(widgetsDirectory, `knowia_${name}_v3.png`);
       if (!target.exists) {
         const asset = Asset.fromModule(module);
         await asset.downloadAsync();
@@ -423,6 +462,7 @@ async function rebuild() {
   const result = await computePack();
   prepared = { userId: result.userId, at: Date.now(), result };
   await applyPack(result);
+  notify(); // previews in the app show the new card
   if (result.userId) pushStreak();
 }
 

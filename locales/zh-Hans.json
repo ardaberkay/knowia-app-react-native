@@ -810,6 +810,7 @@
     "modeFlip": "翻转查看答案",
     "modeNoteIos": "也可以为单个小组件选择不同的样式：按住小组件，然后轻点“编辑小组件”。",
     "allLearned": "全部掌握",
-    "pickDecks": "为小组件选择卡组"
+    "pickDecks": "为小组件选择卡组",
+    "sampleAnswer": "意外之喜"
   }
 }

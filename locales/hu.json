@@ -836,6 +836,7 @@
     "modeFlip": "Fordítsd meg a válaszért",
     "modeNoteIos": "Egy widgethez külön nézetet is választhatsz: tartsd lenyomva, majd koppints a „Widget szerkesztése” elemre.",
     "allLearned": "Minden megtanulva",
-    "pickDecks": "Válassz paklikat a widgethez"
+    "pickDecks": "Válassz paklikat a widgethez",
+    "sampleAnswer": "Szerencsés véletlen"
   }
 }

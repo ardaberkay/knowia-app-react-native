@@ -28,7 +28,15 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
-import { getWidgetDecks, subscribeWidgetChanges } from '../../services/WidgetService';
+import {
+  getWidgetSettings,
+  getWidgetPreviewCard,
+  peekWidgetSettings,
+  peekWidgetPreviewCard,
+  sampleWidgetCard,
+  subscribeWidgetChanges,
+} from '../../services/WidgetService';
+import WidgetPreview from '../../components/ui/WidgetPreview';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -546,12 +554,17 @@ export default function ProfileScreen() {
     }, [authUserId, loadProfile])
   );
 
-  // Decks in the home / lock screen widget (stored on the device).
-  const [widgetDecks, setWidgetDecks] = useState([]);
+  // Widget section: the widget's current card (or an example) in the chosen style.
+  const [widgetCard, setWidgetCard] = useState(() => peekWidgetPreviewCard());
+  const [widgetMode, setWidgetMode] = useState(() => peekWidgetSettings(authUserId)?.mode || 'open');
   useEffect(() => {
     if (!authUserId) return undefined;
     let alive = true;
-    const load = () => getWidgetDecks(authUserId).then((d) => { if (alive) setWidgetDecks(d); });
+    const load = () => Promise.all([getWidgetPreviewCard(authUserId), getWidgetSettings(authUserId)]).then(([card, settings]) => {
+      if (!alive) return;
+      setWidgetCard(card);
+      setWidgetMode(settings.mode);
+    });
     load();
     const unsubscribe = subscribeWidgetChanges(load);
     return () => { alive = false; unsubscribe(); };
@@ -761,14 +774,17 @@ export default function ProfileScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <Text
-              style={[typography.styles.bodyLarge, { color: widgetDecks.length ? colors.text : colors.muted }]}
-              numberOfLines={1}
+            <Pressable
+              onPress={() => {
+                triggerHaptic('selection');
+                navigation.navigate('WidgetSettings');
+              }}
+              style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+              accessibilityRole="button"
+              accessibilityLabel={t('widget.title', 'Widget')}
             >
-              {widgetDecks.length
-                ? widgetDecks.map((d) => d.name).join(', ')
-                : t('widget.pickDecks', 'Widget için deste seç')}
-            </Text>
+              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} size="medium" />
+            </Pressable>
           </View>
 
           {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
