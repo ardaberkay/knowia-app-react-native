@@ -7,11 +7,13 @@
 import { Button, Image, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   buttonStyle,
+  cornerRadius,
   containerBackground,
   font,
   foregroundStyle,
   frame,
   lineLimit,
+  opacity,
   padding,
   resizable,
   widgetURL,
@@ -28,8 +30,26 @@ const KnowiaCardWidget = (props, environment) => {
   const mode = picked && picked !== 'app' ? picked : props.mode || 'open';
   const url = props.url || 'knowia://home';
 
+  // Before the app has sent anything (a widget just added): skeleton bars.
+  const bar = (width, height, color) => (
+    <Rectangle modifiers={[foregroundStyle(color), frame({ width, height }), cornerRadius(height / 2), opacity(0.3)]} />
+  );
+
   // Lock Screen: three lines at most, the system tints them.
   if (family === 'accessoryRectangular') {
+    if (props.state === 'loading') {
+      return (
+        <VStack
+          alignment="leading"
+          spacing={7}
+          modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'leading' }), containerBackground('#00000000', 'widget')]}
+        >
+          {bar(120, 11, '#FFFFFF')}
+          {bar(96, 9, '#FFFFFF')}
+          {bar(70, 9, '#FFFFFF')}
+        </VStack>
+      );
+    }
     if (props.state !== 'card') {
       return (
         <VStack alignment="leading" modifiers={[containerBackground('#00000000', 'widget'), widgetURL(url)]}>
@@ -70,7 +90,23 @@ const KnowiaCardWidget = (props, environment) => {
   ) : null;
 
   let content;
-  if (props.state !== 'card') {
+  if (props.state === 'loading') {
+    content = (
+      <VStack
+        alignment="leading"
+        spacing={8}
+        modifiers={[
+          frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
+          padding({ top: 16, leading: hPad, trailing: hPad, bottom: 12 }),
+        ]}
+      >
+        {bar(48, 7, ORANGE)}
+        {bar(medium ? 200 : 110, 14, '#FFFFFF')}
+        {bar(medium ? 140 : 80, 14, '#FFFFFF')}
+        {bar(medium ? 170 : 96, 10, '#FFFFFF')}
+      </VStack>
+    );
+  } else if (props.state !== 'card') {
     // No deck picked yet, signed out, or every card learned.
     content = (
       <VStack
@@ -148,6 +184,5 @@ const KnowiaCardWidget = (props, environment) => {
 };
 
 export default createWidget('KnowiaCard', KnowiaCardWidget, {
-  state: 'empty',
-  message: 'Knowia',
+  state: 'loading',
 });
