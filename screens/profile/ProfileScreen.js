@@ -38,7 +38,7 @@ import {
   sampleWidgetCard,
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
-import { WidgetThumbnail } from '../../components/ui/WidgetPreview';
+import WidgetPreview from '../../components/ui/WidgetPreview';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -759,41 +759,43 @@ export default function ProfileScreen() {
             />
           </View>
 
-          {/* Widget: a card in the menu cards' style, the widget drawn small in it. */}
+          {/* Widget: a card in the menu cards' style; title row on top, the widget under it. */}
           <Pressable
             onPress={() => {
               triggerHaptic('selection');
               navigation.navigate('WidgetSettings');
             }}
             style={({ pressed }) => [
-              styles.widgetRow,
+              styles.widgetCard,
               { backgroundColor: colors.cardBackground },
               pressed ? { opacity: 0.85 } : null,
             ]}
             accessibilityRole="button"
             accessibilityLabel={t('widget.title', 'Widget')}
           >
-            <WidgetThumbnail card={widgetCard || sampleWidgetCard()} mode={widgetMode} />
-            <View style={styles.widgetRowText}>
-              <Text style={[typography.styles.headline, { color: colors.text }]} numberOfLines={2}>
+            <View style={styles.widgetCardHeader}>
+              <Text style={[typography.styles.headline, { color: colors.text }]} numberOfLines={1}>
                 {t('widget.title', 'Widget')}
               </Text>
-              <View style={styles.widgetRowMeta}>
+              <View style={styles.widgetCardMeta}>
                 {widgetDeckCount > 0 ? (
                   <>
                     <PhosphorIcon icon={ICONS.deck} size={13} color={colors.muted} />
-                    <Text style={[typography.styles.footnote, { color: colors.muted }]} numberOfLines={1}>
+                    <Text style={[typography.styles.footnote, { color: colors.muted, flexShrink: 1 }]} numberOfLines={1}>
                       {`${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Çevirmeli') : t('widget.modeOpenShort', 'Açık kart')}`}
                     </Text>
                   </>
                 ) : (
-                  <Text style={[typography.styles.footnote, { color: colors.muted }]} numberOfLines={1}>
+                  <Text style={[typography.styles.footnote, { color: colors.muted, flexShrink: 1 }]} numberOfLines={1}>
                     {t('widget.pickDecks', 'Widget için deste seç')}
                   </Text>
                 )}
               </View>
+              <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
             </View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
+            <View pointerEvents="none">
+              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} size="medium" />
+            </View>
           </Pressable>
 
           {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
@@ -945,21 +947,22 @@ const styles = StyleSheet.create({
   heatmapSection: {
     paddingBottom: 16,
   },
-  widgetRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  widgetCard: {
     gap: 12,
     padding: 12,
-    paddingRight: 16,
+    paddingTop: 14,
     borderRadius: 26,
     borderCurve: 'continuous',
     marginBottom: 16,
   },
-  widgetRowText: {
-    flex: 1,
-    gap: 4,
+  widgetCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 6,
   },
-  widgetRowMeta: {
+  widgetCardMeta: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
