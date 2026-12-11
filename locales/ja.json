@@ -811,6 +811,8 @@
     "modeNoteIos": "ウィジェットごとに別の表示も選べます。ウィジェットを長押しして「ウィジェットを編集」をタップします。",
     "allLearned": "すべて習得",
     "pickDecks": "ウィジェットに表示するデッキを選択",
-    "sampleAnswer": "思いがけない幸運"
+    "sampleAnswer": "思いがけない幸運",
+    "modeOpenShort": "表示",
+    "modeFlipShort": "めくる"
   }
 }

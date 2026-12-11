@@ -889,6 +889,8 @@
     "modeNoteIos": "Pro jeden widget můžete zvolit i jiný vzhled: podržte ho a klepněte na „Upravit widget“.",
     "allLearned": "Vše naučeno",
     "pickDecks": "Vyberte balíčky pro widget",
-    "sampleAnswer": "Šťastná náhoda"
+    "sampleAnswer": "Šťastná náhoda",
+    "modeOpenShort": "Otevřená",
+    "modeFlipShort": "Otočit"
   }
 }

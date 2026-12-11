@@ -889,6 +889,8 @@
     "modeNoteIos": "Możesz też wybrać inny wygląd dla jednego widżetu: przytrzymaj go i stuknij „Edytuj widżet”.",
     "allLearned": "Wszystko nauczone",
     "pickDecks": "Wybierz talie do widżetu",
-    "sampleAnswer": "Szczęśliwy przypadek"
+    "sampleAnswer": "Szczęśliwy przypadek",
+    "modeOpenShort": "Otwarta",
+    "modeFlipShort": "Do odwrócenia"
   }
 }

@@ -36,7 +36,7 @@ import {
   sampleWidgetCard,
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
-import WidgetPreview from '../../components/ui/WidgetPreview';
+import { WidgetShowcase } from '../../components/ui/WidgetPreview';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -783,7 +783,7 @@ export default function ProfileScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('widget.title', 'Widget')}
             >
-              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} size="medium" />
+              <WidgetShowcase card={widgetCard || sampleWidgetCard()} mode={widgetMode} />
             </Pressable>
           </View>
 

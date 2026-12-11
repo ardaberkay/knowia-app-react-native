@@ -863,6 +863,8 @@
     "modeNoteIos": "Puoi anche scegliere un aspetto diverso per un widget: tienilo premuto e tocca «Modifica widget».",
     "allLearned": "Tutto imparato",
     "pickDecks": "Scegli i mazzi per il widget",
-    "sampleAnswer": "Una felice coincidenza"
+    "sampleAnswer": "Una felice coincidenza",
+    "modeOpenShort": "Aperta",
+    "modeFlipShort": "Da girare"
   }
 }

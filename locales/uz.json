@@ -837,6 +837,8 @@
     "modeNoteIos": "Bitta vidjet uchun alohida koʻrinish ham tanlashingiz mumkin: uni bosib turing va “Vidjetni tahrirlash”ni tanlang.",
     "allLearned": "Hammasi oʻrganildi",
     "pickDecks": "Vidjet uchun toʻplam tanlang",
-    "sampleAnswer": "Baxtli tasodif"
+    "sampleAnswer": "Baxtli tasodif",
+    "modeOpenShort": "Ochiq",
+    "modeFlipShort": "Aylantirish"
   }
 }

@@ -811,6 +811,8 @@
     "modeNoteIos": "也可以為單一小工具選擇不同的樣式：按住小工具，然後點一下「編輯小工具」。",
     "allLearned": "全部學會",
     "pickDecks": "為小工具選擇卡組",
-    "sampleAnswer": "意外之喜"
+    "sampleAnswer": "意外之喜",
+    "modeOpenShort": "展開",
+    "modeFlipShort": "翻轉"
   }
 }

@@ -837,6 +837,8 @@
     "modeNoteIos": "You can also pick a different style for one widget: touch and hold it, then tap \"Edit Widget\".",
     "allLearned": "All learned",
     "pickDecks": "Pick decks for the widget",
-    "sampleAnswer": "A happy accident"
+    "sampleAnswer": "A happy accident",
+    "modeOpenShort": "Open card",
+    "modeFlipShort": "Flip card"
   }
 }

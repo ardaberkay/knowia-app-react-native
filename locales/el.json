@@ -837,6 +837,8 @@
     "modeNoteIos": "Μπορείς να διαλέξεις και άλλη εμφάνιση για ένα widget: κράτησέ το πατημένο και πάτησε «Επεξεργασία widget».",
     "allLearned": "Όλα μαθημένα",
     "pickDecks": "Διάλεξε τράπουλες για το widget",
-    "sampleAnswer": "Μια ευτυχής σύμπτωση"
+    "sampleAnswer": "Μια ευτυχής σύμπτωση",
+    "modeOpenShort": "Ανοιχτή",
+    "modeFlipShort": "Γύρισμα"
   }
 }

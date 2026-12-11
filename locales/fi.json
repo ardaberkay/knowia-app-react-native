@@ -837,6 +837,8 @@
     "modeNoteIos": "Voit valita myös yksittäiselle widgetille oman näkymän: paina widgetiä pitkään ja napauta ”Muokkaa widgetiä”.",
     "allLearned": "Kaikki opittu",
     "pickDecks": "Valitse pakat widgetiin",
-    "sampleAnswer": "Onnekas sattuma"
+    "sampleAnswer": "Onnekas sattuma",
+    "modeOpenShort": "Avoin",
+    "modeFlipShort": "Käännä"
   }
 }

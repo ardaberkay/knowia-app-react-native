@@ -811,6 +811,8 @@
     "modeNoteIos": "위젯마다 다른 보기를 선택할 수도 있습니다. 위젯을 길게 누른 다음 \"위젯 편집\"을 누르세요.",
     "allLearned": "모두 학습 완료",
     "pickDecks": "위젯에 표시할 덱 선택",
-    "sampleAnswer": "뜻밖의 행운"
+    "sampleAnswer": "뜻밖의 행운",
+    "modeOpenShort": "펼침",
+    "modeFlipShort": "뒤집기"
   }
 }

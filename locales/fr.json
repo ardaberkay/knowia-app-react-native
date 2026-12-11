@@ -863,6 +863,8 @@
     "modeNoteIos": "Vous pouvez aussi choisir un affichage différent pour un widget : maintenez-le enfoncé puis touchez « Modifier le widget ».",
     "allLearned": "Tout est appris",
     "pickDecks": "Choisissez des paquets pour le widget",
-    "sampleAnswer": "Un heureux hasard"
+    "sampleAnswer": "Un heureux hasard",
+    "modeOpenShort": "Ouverte",
+    "modeFlipShort": "Retourner"
   }
 }

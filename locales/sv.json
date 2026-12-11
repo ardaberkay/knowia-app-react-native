@@ -837,6 +837,8 @@
     "modeNoteIos": "Du kan också välja en annan vy för en widget: håll ned den och tryck på ”Redigera widget”.",
     "allLearned": "Allt inlärt",
     "pickDecks": "Välj lekar för widgeten",
-    "sampleAnswer": "En lycklig slump"
+    "sampleAnswer": "En lycklig slump",
+    "modeOpenShort": "Öppet",
+    "modeFlipShort": "Vänd"
   }
 }

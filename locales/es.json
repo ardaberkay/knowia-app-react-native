@@ -863,6 +863,8 @@
     "modeNoteIos": "También puedes elegir otra vista para un widget: mantenlo pulsado y toca «Editar widget».",
     "allLearned": "Todo aprendido",
     "pickDecks": "Elige mazos para el widget",
-    "sampleAnswer": "Una feliz casualidad"
+    "sampleAnswer": "Una feliz casualidad",
+    "modeOpenShort": "Abierta",
+    "modeFlipShort": "Girar"
   }
 }

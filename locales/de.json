@@ -837,6 +837,8 @@
     "modeNoteIos": "Du kannst für ein einzelnes Widget auch eine eigene Ansicht wählen: Halte es gedrückt und tippe auf „Widget bearbeiten“.",
     "allLearned": "Alles gelernt",
     "pickDecks": "Stapel für das Widget wählen",
-    "sampleAnswer": "Ein glücklicher Zufall"
+    "sampleAnswer": "Ein glücklicher Zufall",
+    "modeOpenShort": "Offen",
+    "modeFlipShort": "Umdrehen"
   }
 }

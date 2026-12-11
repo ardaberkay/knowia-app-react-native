@@ -1,6 +1,7 @@
 import { View, StyleSheet, Platform } from 'react-native';
 import { Image } from './AppImage';
 import { Text } from './AppText';
+import { LinearGradient } from 'expo-linear-gradient';
 import { fonts } from '../../theme/typography';
 
 const ORANGE = '#F98A21';
@@ -146,5 +147,31 @@ const styles = StyleSheet.create({
   icon: {
     width: 18,
     height: 18,
+  },
+});
+
+/**
+ * The medium widget on a small piece of "wallpaper", so the dark widget
+ * stands out on the app's dark pages.
+ */
+export function WidgetShowcase({ card, mode, style }) {
+  return (
+    <LinearGradient
+      colors={['#F98A21', '#C9512A', '#4A2340']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[showcaseStyles.wallpaper, style]}
+    >
+      <WidgetPreview card={card} mode={mode} size="medium" />
+    </LinearGradient>
+  );
+}
+
+const showcaseStyles = StyleSheet.create({
+  wallpaper: {
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    padding: 16,
   },
 });

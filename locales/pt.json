@@ -863,6 +863,8 @@
     "modeNoteIos": "Você também pode escolher outro visual para um widget: toque e segure nele e toque em \"Editar Widget\".",
     "allLearned": "Tudo aprendido",
     "pickDecks": "Escolha baralhos para o widget",
-    "sampleAnswer": "Um feliz acaso"
+    "sampleAnswer": "Um feliz acaso",
+    "modeOpenShort": "Aberto",
+    "modeFlipShort": "Virar"
   }
 }

@@ -811,6 +811,8 @@
     "modeNoteIos": "Kamu juga bisa memilih tampilan lain untuk satu widget: sentuh dan tahan widget lalu ketuk \"Edit Widget\".",
     "allLearned": "Semua sudah dipelajari",
     "pickDecks": "Pilih dek untuk widget",
-    "sampleAnswer": "Kebetulan yang menyenangkan"
+    "sampleAnswer": "Kebetulan yang menyenangkan",
+    "modeOpenShort": "Terbuka",
+    "modeFlipShort": "Balik"
   }
 }

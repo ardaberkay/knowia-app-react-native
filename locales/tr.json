@@ -819,6 +819,8 @@
     "modeNoteIos": "Bir widget için ayrı bir görünüm de seçebilirsin: widget'a basılı tut ve \"Widget'ı Düzenle\"ye dokun.",
     "allLearned": "Hepsi öğrenildi",
     "pickDecks": "Widget için deste seç",
-    "sampleAnswer": "Hoş bir tesadüf"
+    "sampleAnswer": "Hoş bir tesadüf",
+    "modeOpenShort": "Açık kart",
+    "modeFlipShort": "Çevirmeli"
   }
 }

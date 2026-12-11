@@ -837,6 +837,8 @@
     "modeNoteIos": "Je kunt ook voor één widget een andere weergave kiezen: houd hem ingedrukt en tik op 'Wijzig widget'.",
     "allLearned": "Alles geleerd",
     "pickDecks": "Kies stapels voor de widget",
-    "sampleAnswer": "Een gelukkig toeval"
+    "sampleAnswer": "Een gelukkig toeval",
+    "modeOpenShort": "Open",
+    "modeFlipShort": "Omdraaien"
   }
 }

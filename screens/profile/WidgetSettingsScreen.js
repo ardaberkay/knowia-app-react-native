@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, Switch, Pressable, Platform } from 'react-native';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { View, StyleSheet, ScrollView, Switch, Platform, Animated } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,13 +7,13 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProfileMenuCard } from './ProfileScreen';
-import PhosphorIcon from '../../components/ui/PhosphorIcon';
-import { typography, fonts } from '../../theme/typography';
+import { typography } from '../../theme/typography';
 import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
-import WidgetPreview from '../../components/ui/WidgetPreview';
+import { WidgetShowcase } from '../../components/ui/WidgetPreview';
+import SegmentedControl from '../../components/ui/SegmentedControl';
 import { getDecksByIds, withKnowiaAuthor } from '../../services/DeckService';
 import {
   getWidgetDecks,
@@ -33,7 +33,7 @@ const rowsCache = {};
 
 /**
  * Profile › Settings › Widget (also from the widget section on Profile): the
- * card style, picked on pictures of the widget; the decks the widget shows;
+ * card style, picked with tabs over a picture of the widget; the decks the widget shows;
  * "continue with learned cards". On iOS one widget can still pick its own
  * style (long press › Edit Widget). The widget's "all learned" state opens
  * this screen (knowia://widget-settings).
@@ -94,10 +94,16 @@ export default function WidgetSettingsScreen() {
   });
 
   const previewCard = card || sampleWidgetCard();
-  const modes = [
-    { value: 'open', label: t('widget.modeOpen', 'Soru ve cevap') },
-    { value: 'flip', label: t('widget.modeFlip', 'Cevabı görmek için çevir') },
+  const MODES = ['open', 'flip'];
+  const segments = [
+    { key: 'open', label: t('widget.modeOpenShort', 'Açık kart') },
+    { key: 'flip', label: t('widget.modeFlipShort', 'Çevirmeli') },
   ];
+  const modeIndex = Math.max(0, MODES.indexOf(settings.mode));
+  const modeProgress = useRef(new Animated.Value(modeIndex)).current;
+  useEffect(() => {
+    Animated.spring(modeProgress, { toValue: modeIndex, useNativeDriver: true, speed: 20, bounciness: 0 }).start();
+  }, [modeIndex, modeProgress]);
 
   const sectionTitle = (text) => (
     <Text style={[typography.styles.footnote, styles.sectionTitle, { color: colors.muted }]}>{text}</Text>
@@ -151,41 +157,20 @@ export default function WidgetSettingsScreen() {
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
         {sectionTitle(t('widget.modeTitle', 'Kart görünümü'))}
-        <View style={styles.modes}>
-          {modes.map(({ value, label }) => {
-            const selected = settings.mode === value;
-            return (
-              <Pressable
-                key={value}
-                style={styles.mode}
-                onPress={() => {
-                  triggerHaptic('selection');
-                  update({ mode: value });
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={label}
-              >
-                <View style={[styles.modeFrame, { borderColor: selected ? colors.buttonColor : 'transparent' }]}>
-                  <WidgetPreview card={previewCard} mode={value} size="small" />
-                </View>
-                <View style={styles.modeLabelRow}>
-                  <PhosphorIcon
-                    icon={selected ? ICONS.valid : ICONS.check}
-                    size={16}
-                    color={selected ? colors.buttonColor : 'transparent'}
-                  />
-                  <Text
-                    style={[styles.modeLabel, { color: selected ? colors.text : colors.muted }]}
-                    numberOfLines={2}
-                  >
-                    {label}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl
+          segments={segments}
+          progress={modeProgress}
+          onChange={(index) => {
+            const mode = MODES[index];
+            if (mode && mode !== settings.mode) update({ mode });
+          }}
+          trackColor="rgba(255, 255, 255, 0.08)"
+          thumbColor={colors.buttonColor}
+          inactiveTextColor={colors.muted}
+          activeTextColor="#FFFFFF"
+          style={styles.segmented}
+        />
+        <WidgetShowcase card={previewCard} mode={settings.mode} />
         {Platform.OS === 'ios'
           ? note(t('widget.modeNoteIos', 'Bir widget için ayrı bir görünüm de seçebilirsin: widget\'a basılı tut ve "Widget\'ı Düzenle"ye dokun.'))
           : null}
@@ -240,31 +225,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 8,
   },
-  modes: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  mode: {
-    flex: 1,
-  },
-  // The selection ring sits outside the widget picture.
-  modeFrame: {
-    borderWidth: 2,
-    borderRadius: 26,
-    borderCurve: 'continuous',
-    padding: 3,
-  },
-  modeLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 4,
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  modeLabel: {
-    flex: 1,
-    fontFamily: fonts.semibold,
-    fontSize: 13,
+  segmented: {
+    marginBottom: 12,
   },
   deckCards: {
     marginHorizontal: -8,

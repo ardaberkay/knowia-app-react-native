@@ -863,6 +863,8 @@
     "modeNoteIos": "Poți alege și un aspect diferit pentru un widget: ține apăsat pe el și atinge „Editează widgetul”.",
     "allLearned": "Totul învățat",
     "pickDecks": "Alege pachete pentru widget",
-    "sampleAnswer": "O întâmplare fericită"
+    "sampleAnswer": "O întâmplare fericită",
+    "modeOpenShort": "Deschis",
+    "modeFlipShort": "Întoarce"
   }
 }
