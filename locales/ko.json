@@ -815,6 +815,18 @@
     "modeOpenShort": "펼침",
     "modeFlipShort": "뒤집기",
     "sampleExample": "이 카페를 찾은 건 뜻밖의 행운이었다.",
-    "rowTitle": "홈 화면 위젯"
+    "rowTitle": "홈 화면 위젯",
+    "howToTitle": "위젯 추가 방법",
+    "howHome": "홈 화면",
+    "howLock": "잠금 화면",
+    "iosHome1": "홈 화면의 빈 곳을 길게 누르세요.",
+    "iosHome2": "왼쪽 위의 '편집'을 누른 다음 '위젯 추가'를 누르세요.",
+    "iosHome3": "Knowia를 찾아 크기를 고르고 '위젯 추가'를 누르세요.",
+    "iosLock1": "잠금 화면을 길게 누른 다음 '사용자화'를 누르세요.",
+    "iosLock2": "'잠금 화면'을 선택하고 시계 아래 영역을 누르세요.",
+    "iosLock3": "Knowia를 선택하고 카드 또는 연속 기록 위젯을 추가하세요.",
+    "androidHome1": "홈 화면의 빈 곳을 길게 누르세요.",
+    "androidHome2": "'위젯'을 누르고 목록에서 Knowia를 찾으세요.",
+    "androidHome3": "위젯을 길게 눌러 홈 화면으로 끌어다 놓으세요."
   }
 }

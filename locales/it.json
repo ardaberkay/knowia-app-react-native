@@ -867,6 +867,18 @@
     "modeOpenShort": "Aperta",
     "modeFlipShort": "Da girare",
     "sampleExample": "Trovare questo caffè è stata una felice coincidenza.",
-    "rowTitle": "Widget della schermata Home"
+    "rowTitle": "Widget della schermata Home",
+    "howToTitle": "Come aggiungere il widget",
+    "howHome": "Schermata Home",
+    "howLock": "Schermata di blocco",
+    "iosHome1": "Tieni premuta un'area vuota della schermata Home.",
+    "iosHome2": "Tocca Modifica in alto a sinistra, poi Aggiungi widget.",
+    "iosHome3": "Cerca Knowia, scegli una dimensione e tocca Aggiungi widget.",
+    "iosLock1": "Tieni premuta la schermata di blocco e tocca Personalizza.",
+    "iosLock2": "Scegli Schermata di blocco e tocca l'area sotto l'ora.",
+    "iosLock3": "Scegli Knowia e aggiungi il widget delle carte o della serie.",
+    "androidHome1": "Tieni premuta un'area vuota della schermata Home.",
+    "androidHome2": "Tocca Widget e cerca Knowia nell'elenco.",
+    "androidHome3": "Tieni premuto il widget e trascinalo nella schermata Home."
   }
 }

@@ -1,5 +1,7 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Switch, Platform, Animated } from 'react-native';
+import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
+import { View, StyleSheet, ScrollView, Switch, Platform, Animated, TouchableOpacity } from 'react-native';
+import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +21,8 @@ import {
   getWidgetDecks,
   getWidgetSettings,
   getWidgetPreviewCard,
+  getWidgetPackState,
+  peekWidgetPackState,
   peekWidgetDecks,
   peekWidgetSettings,
   peekWidgetPreviewCard,
@@ -50,13 +54,40 @@ export default function WidgetSettingsScreen() {
   const [deckRows, setDeckRows] = useState(() => rowsCache[userId] ?? null);
   const [settings, setSettings] = useState(() => peekWidgetSettings(userId) || { mode: 'open', useLearned: false });
   const [card, setCard] = useState(() => peekWidgetPreviewCard());
+  const [packState, setPackState] = useState(() => peekWidgetPackState());
+
+  // Header (i): how to put the widget on the home / lock screen.
+  const howToRef = useRef(null);
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => {
+            triggerHaptic('selection');
+            howToRef.current?.present();
+          }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('widget.howToTitle', 'Widget nasıl eklenir?')}
+        >
+          <PhosphorIcon icon={ICONS.info} size={22} color={colors.text} />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, colors.text, t]);
 
   const load = useCallback(async () => {
     if (!userId) return;
-    const [d, s, c] = await Promise.all([getWidgetDecks(userId), getWidgetSettings(userId), getWidgetPreviewCard(userId)]);
+    const [d, s, c, st] = await Promise.all([
+      getWidgetDecks(userId),
+      getWidgetSettings(userId),
+      getWidgetPreviewCard(userId),
+      getWidgetPackState(userId),
+    ]);
     setDecks(d);
     setSettings(s);
     setCard(c);
+    setPackState(st);
     try {
       const rows = await getDecksByIds(d.map((x) => x.id));
       rowsCache[userId] = rows;
@@ -108,9 +139,6 @@ export default function WidgetSettingsScreen() {
   const sectionTitle = (text) => (
     <Text style={[typography.styles.footnote, styles.sectionTitle, { color: colors.muted }]}>{text}</Text>
   );
-  const note = (text) => (
-    <Text style={[typography.styles.footnote, styles.note, { color: colors.muted }]}>{text}</Text>
-  );
 
   // Decks: cards once their rows are here, skeletons of the same size until then.
   let deckSection;
@@ -121,9 +149,11 @@ export default function WidgetSettingsScreen() {
       </View>
     );
   } else if (decks.length === 0) {
+    // Same size as a deck card, so the page doesn't change shape once one is added.
     deckSection = (
-      <View style={[styles.empty, { backgroundColor: colors.cardBackground }]}>
-        <Text style={[typography.styles.subhead, { color: colors.subtext }]}>
+      <View style={[styles.empty, { borderColor: '#4A4A4A' }]}>
+        <PhosphorIcon icon={ICONS.widgetAdd} size={28} color={colors.muted} />
+        <Text style={[typography.styles.subhead, styles.emptyText, { color: colors.muted }]}>
           {t('widget.noDecks', "Henüz deste seçmedin. Bir destenin ⋯ menüsünden \"Widget'ta göster\"e dokun.")}
         </Text>
       </View>
@@ -174,38 +204,39 @@ export default function WidgetSettingsScreen() {
           style={styles.segmented}
         />
         <WidgetShowcase card={previewCard} mode={settings.mode} />
-        {Platform.OS === 'ios'
-          ? note(t('widget.modeNoteIos', 'Bir widget için ayrı bir görünüm de seçebilirsin: widget\'a basılı tut ve "Widget\'ı Düzenle"ye dokun.'))
-          : null}
 
         <View style={styles.gap} />
-        {sectionTitle(t('widget.decksTitle', "Widget'taki desteler"))}
+        {sectionTitle(t('library.decksSection', 'Desteler'))}
         {deckSection}
-        {note(t('widget.decksNote', 'Kartlar seçtiğin destelerden karışık gelir ve 30 dakikada bir değişir. Uygulamadan her çıktığında yeni kartlar hazırlanır.'))}
 
-        <View style={styles.gap} />
-        <ProfileMenuCard
-          colors={colors}
-          items={[
-            {
-              key: 'useLearned',
-              icon: ICONS.answer,
-              label: t('widget.useLearned', 'Öğrenilmiş kartlarla devam et'),
-              right: (
-                <Switch
-                  value={!!settings.useLearned}
-                  onValueChange={(value) => {
-                    triggerHaptic('light');
-                    update({ useLearned: value });
-                  }}
-                  {...switchProps(!!settings.useLearned)}
-                />
-              ),
-            },
-          ]}
-        />
-        {note(t('widget.useLearnedNote', 'Seçtiğin destelerdeki tüm kartları öğrendiğinde widget öğrenilmiş kartları göstermeye devam eder.'))}
+        {/* Only when every card in the decks is learned (or it is already on). */}
+        {packState === 'allLearned' || settings.useLearned ? (
+          <>
+            <View style={styles.gap} />
+            <ProfileMenuCard
+              colors={colors}
+              items={[
+                {
+                  key: 'useLearned',
+                  icon: ICONS.answer,
+                  label: t('widget.useLearned', 'Öğrenilmiş kartlarla devam et'),
+                  right: (
+                    <Switch
+                      value={!!settings.useLearned}
+                      onValueChange={(value) => {
+                        triggerHaptic('light');
+                        update({ useLearned: value });
+                      }}
+                      {...switchProps(!!settings.useLearned)}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </>
+        ) : null}
       </ScrollView>
+      <WidgetHowToSheet sheetRef={howToRef} colors={colors} />
     </SafeAreaView>
   );
 }
@@ -224,10 +255,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textTransform: 'uppercase',
   },
-  note: {
-    marginHorizontal: 16,
-    marginTop: 8,
-  },
+
   segmented: {
     marginBottom: 12,
   },
@@ -235,12 +263,112 @@ const styles = StyleSheet.create({
     marginHorizontal: -8,
   },
   empty: {
-    borderRadius: 26,
+    height: 120,
+    borderRadius: 20,
     borderCurve: 'continuous',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+  },
+  emptyText: {
+    textAlign: 'center',
   },
   gap: {
     height: 24,
+  },
+});
+
+/** How to add the widget: home screen (and lock screen on iOS), per platform. */
+function WidgetHowToSheet({ sheetRef, colors }) {
+  const { t } = useTranslation();
+  const ios = Platform.OS === 'ios';
+  const sections = ios
+    ? [
+        { title: t('widget.howHome', 'Ana ekran'), steps: ['iosHome1', 'iosHome2', 'iosHome3'] },
+        { title: t('widget.howLock', 'Kilit ekranı'), steps: ['iosLock1', 'iosLock2', 'iosLock3'] },
+      ]
+    : [{ title: t('widget.howHome', 'Ana ekran'), steps: ['androidHome1', 'androidHome2', 'androidHome3'] }];
+
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      enablePanDownToClose
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined}
+    >
+      <BottomSheetView style={sheetStyles.content}>
+        <View style={sheetStyles.header}>
+          <Text style={[typography.styles.title2, { color: colors.text, flex: 1 }]} numberOfLines={2}>
+            {t('widget.howToTitle', 'Widget nasıl eklenir?')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => sheetRef.current?.dismiss()}
+            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('cardDetail.close', 'Kapat')}
+            style={sheetStyles.close}
+          >
+            <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+        {sections.map((section) => (
+          <View key={section.title} style={sheetStyles.section}>
+            <Text style={[typography.styles.headline, { color: colors.text }]}>{section.title}</Text>
+            {section.steps.map((key, index) => (
+              <View key={key} style={sheetStyles.step}>
+                <View style={[sheetStyles.number, { backgroundColor: colors.buttonColor }]}>
+                  <Text style={sheetStyles.numberText}>{index + 1}</Text>
+                </View>
+                <Text style={[typography.styles.body, { color: colors.subtext, flex: 1 }]}>{t(`widget.${key}`)}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+}
+
+const sheetStyles = StyleSheet.create({
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 28,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
+  close: {
+    backgroundColor: 'rgba(150, 150, 150, 0.1)',
+    padding: 6,
+    borderRadius: 99,
+  },
+  section: {
+    marginTop: 14,
+    gap: 10,
+  },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  number: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  numberText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

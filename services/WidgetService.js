@@ -74,6 +74,16 @@ export const peekWidgetSettings = (userId) => (userId ? memory.settings[userId] 
 /** The last card the widget showed, without waiting (null if not read yet). */
 export const peekWidgetPreviewCard = () => memory.previewCard;
 
+/** What the widget shows now: 'card', 'allLearned', 'empty', or null if not built yet. */
+export async function getWidgetPackState(userId) {
+  const pack = await readPack();
+  if (!pack || pack.userId !== userId) return null;
+  const state = pack.state || (pack.cards?.length ? 'card' : 'empty');
+  memory.packState = state;
+  return state;
+}
+export const peekWidgetPackState = () => memory.packState ?? null;
+
 /** An example card for previews when the widget has no card yet. */
 export const sampleWidgetCard = () => ({
   deck: 'KNOWIA',
@@ -238,7 +248,7 @@ async function ensureImages() {
   const uris = {};
   for (const [name, module] of Object.entries(IMAGES)) {
     try {
-      const target = new File(widgetsDirectory, `knowia_${name}_v6.png`);
+      const target = new File(widgetsDirectory, `knowia_${name}_v7.png`);
       if (!target.exists) {
         const asset = Asset.fromModule(module);
         await asset.downloadAsync();
@@ -447,7 +457,7 @@ async function applyPack(result) {
   const previous = await readPack();
   const log = shownLog(previous, result.userId, now);
   if (result.state !== 'card') {
-    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId: result.userId, builtAt: now, ids: [], log }));
+    await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId: result.userId, state: result.state, builtAt: now, ids: [], log }));
     pushEmpty(result.state, images);
     return;
   }
@@ -456,6 +466,7 @@ async function applyPack(result) {
     PACK_KEY,
     JSON.stringify({
       userId: result.userId,
+      state: 'card',
       builtAt: now,
       startedAt: now,
       ids: cards.map((c) => c.id),

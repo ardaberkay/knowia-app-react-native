@@ -893,6 +893,18 @@
     "modeOpenShort": "Otwarta",
     "modeFlipShort": "Do odwrócenia",
     "sampleExample": "Znalezienie tej kawiarni to był szczęśliwy przypadek.",
-    "rowTitle": "Widżet na ekranie głównym"
+    "rowTitle": "Widżet na ekranie głównym",
+    "howToTitle": "Jak dodać widżet",
+    "howHome": "Ekran początkowy",
+    "howLock": "Ekran blokady",
+    "iosHome1": "Przytrzymaj puste miejsce na ekranie początkowym.",
+    "iosHome2": "Stuknij Edycja w lewym górnym rogu, a potem Dodaj widżet.",
+    "iosHome3": "Znajdź Knowia, wybierz rozmiar i stuknij Dodaj widżet.",
+    "iosLock1": "Przytrzymaj ekran blokady i stuknij Dostosuj.",
+    "iosLock2": "Wybierz Ekran blokady i stuknij obszar pod zegarem.",
+    "iosLock3": "Wybierz Knowia i dodaj widżet kart lub serii.",
+    "androidHome1": "Przytrzymaj puste miejsce na ekranie głównym.",
+    "androidHome2": "Stuknij Widżety i znajdź Knowia na liście.",
+    "androidHome3": "Przytrzymaj widżet i przeciągnij go na ekran główny."
   }
 }

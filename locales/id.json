@@ -815,6 +815,18 @@
     "modeOpenShort": "Terbuka",
     "modeFlipShort": "Balik",
     "sampleExample": "Menemukan kafe ini adalah kebetulan yang menyenangkan.",
-    "rowTitle": "Widget layar utama"
+    "rowTitle": "Widget layar utama",
+    "howToTitle": "Cara menambahkan widget",
+    "howHome": "Layar Utama",
+    "howLock": "Layar Terkunci",
+    "iosHome1": "Sentuh dan tahan area kosong di Layar Utama.",
+    "iosHome2": "Ketuk Edit di kiri atas, lalu Tambah Widget.",
+    "iosHome3": "Cari Knowia, pilih ukuran, lalu ketuk Tambah Widget.",
+    "iosLock1": "Sentuh dan tahan Layar Terkunci, lalu ketuk Sesuaikan.",
+    "iosLock2": "Pilih Layar Terkunci dan ketuk area di bawah jam.",
+    "iosLock3": "Pilih Knowia dan tambahkan widget kartu atau runtunan.",
+    "androidHome1": "Sentuh dan tahan area kosong di layar utama.",
+    "androidHome2": "Ketuk Widget dan cari Knowia di daftar.",
+    "androidHome3": "Sentuh dan tahan widget lalu seret ke layar utama."
   }
 }

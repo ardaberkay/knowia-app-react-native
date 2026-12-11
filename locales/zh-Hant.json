@@ -815,6 +815,18 @@
     "modeOpenShort": "展開",
     "modeFlipShort": "翻轉",
     "sampleExample": "找到這家咖啡館純屬意外之喜。",
-    "rowTitle": "主畫面小工具"
+    "rowTitle": "主畫面小工具",
+    "howToTitle": "如何加入小工具",
+    "howHome": "主畫面",
+    "howLock": "鎖定畫面",
+    "iosHome1": "按住主畫面上的空白區域。",
+    "iosHome2": "點一下左上角的「編輯」，然後點一下「加入小工具」。",
+    "iosHome3": "找到 Knowia，選擇大小，然後點一下「加入小工具」。",
+    "iosLock1": "按住鎖定畫面，然後點一下「自訂」。",
+    "iosLock2": "選擇「鎖定畫面」，然後點一下時間下方的區域。",
+    "iosLock3": "選擇 Knowia，加入卡片或連續天數小工具。",
+    "androidHome1": "按住主畫面上的空白區域。",
+    "androidHome2": "點一下「小工具」，在列表中找到 Knowia。",
+    "androidHome3": "按住小工具並將它拖到主畫面。"
   }
 }

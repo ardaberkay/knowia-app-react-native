@@ -815,6 +815,18 @@
     "modeOpenShort": "展开",
     "modeFlipShort": "翻转",
     "sampleExample": "找到这家咖啡馆纯属意外之喜。",
-    "rowTitle": "主屏幕小组件"
+    "rowTitle": "主屏幕小组件",
+    "howToTitle": "如何添加小组件",
+    "howHome": "主屏幕",
+    "howLock": "锁定屏幕",
+    "iosHome1": "按住主屏幕上的空白区域。",
+    "iosHome2": "轻点左上角的“编辑”，然后轻点“添加小组件”。",
+    "iosHome3": "找到 Knowia，选择尺寸，然后轻点“添加小组件”。",
+    "iosLock1": "按住锁定屏幕，然后轻点“自定”。",
+    "iosLock2": "选择“锁定屏幕”，然后轻点时间下方的区域。",
+    "iosLock3": "选择 Knowia，添加卡片或连续天数小组件。",
+    "androidHome1": "按住主屏幕上的空白区域。",
+    "androidHome2": "轻点“微件”，在列表中找到 Knowia。",
+    "androidHome3": "按住小组件并将其拖到主屏幕。"
   }
 }

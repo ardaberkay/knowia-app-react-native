@@ -867,6 +867,18 @@
     "modeOpenShort": "Deschis",
     "modeFlipShort": "Întoarce",
     "sampleExample": "Să găsesc această cafenea a fost o întâmplare fericită.",
-    "rowTitle": "Widget pe ecranul principal"
+    "rowTitle": "Widget pe ecranul principal",
+    "howToTitle": "Cum adaugi widgetul",
+    "howHome": "Ecranul principal",
+    "howLock": "Ecranul de blocare",
+    "iosHome1": "Ține apăsat pe o zonă goală a ecranului principal.",
+    "iosHome2": "Atinge Editează din stânga sus, apoi Adaugă un widget.",
+    "iosHome3": "Caută Knowia, alege o mărime și atinge Adaugă un widget.",
+    "iosLock1": "Ține apăsat pe ecranul de blocare și atinge Personalizează.",
+    "iosLock2": "Alege Ecranul de blocare și atinge zona de sub oră.",
+    "iosLock3": "Alege Knowia și adaugă widgetul de carduri sau de serie.",
+    "androidHome1": "Ține apăsat pe o zonă goală a ecranului de pornire.",
+    "androidHome2": "Atinge Widgeturi și caută Knowia în listă.",
+    "androidHome3": "Ține apăsat pe widget și trage-l pe ecranul de pornire."
   }
 }

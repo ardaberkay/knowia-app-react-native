@@ -867,6 +867,18 @@
     "modeOpenShort": "Abierta",
     "modeFlipShort": "Girar",
     "sampleExample": "Encontrar este café fue una feliz casualidad.",
-    "rowTitle": "Widget de la pantalla de inicio"
+    "rowTitle": "Widget de la pantalla de inicio",
+    "howToTitle": "Cómo añadir el widget",
+    "howHome": "Pantalla de inicio",
+    "howLock": "Pantalla de bloqueo",
+    "iosHome1": "Mantén pulsada una zona vacía de la pantalla de inicio.",
+    "iosHome2": "Toca Editar arriba a la izquierda y luego Añadir widget.",
+    "iosHome3": "Busca Knowia, elige un tamaño y toca Añadir widget.",
+    "iosLock1": "Mantén pulsada la pantalla de bloqueo y toca Personalizar.",
+    "iosLock2": "Elige Pantalla de bloqueo y toca la zona bajo la hora.",
+    "iosLock3": "Elige Knowia y añade el widget de tarjetas o de racha.",
+    "androidHome1": "Mantén pulsada una zona vacía de la pantalla de inicio.",
+    "androidHome2": "Toca Widgets y busca Knowia en la lista.",
+    "androidHome3": "Mantén pulsado el widget y arrástralo a la pantalla de inicio."
   }
 }

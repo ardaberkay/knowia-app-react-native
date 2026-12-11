@@ -841,6 +841,18 @@
     "modeOpenShort": "Open",
     "modeFlipShort": "Omdraaien",
     "sampleExample": "Dit café vinden was een gelukkig toeval.",
-    "rowTitle": "Widget op beginscherm"
+    "rowTitle": "Widget op beginscherm",
+    "howToTitle": "Zo voeg je de widget toe",
+    "howHome": "Beginscherm",
+    "howLock": "Toegangsscherm",
+    "iosHome1": "Houd een lege plek op het beginscherm ingedrukt.",
+    "iosHome2": "Tik linksboven op 'Wijzig' en daarna op 'Voeg widget toe'.",
+    "iosHome3": "Zoek Knowia, kies een formaat en tik op 'Voeg widget toe'.",
+    "iosLock1": "Houd het toegangsscherm ingedrukt en tik op 'Pas aan'.",
+    "iosLock2": "Kies 'Toegangsscherm' en tik op het vak onder de klok.",
+    "iosLock3": "Kies Knowia en voeg de kaart- of reekswidget toe.",
+    "androidHome1": "Houd een lege plek op het startscherm ingedrukt.",
+    "androidHome2": "Tik op 'Widgets' en zoek Knowia in de lijst.",
+    "androidHome3": "Houd de widget ingedrukt en sleep hem naar het startscherm."
   }
 }

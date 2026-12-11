@@ -841,6 +841,18 @@
     "modeOpenShort": "Nyitott",
     "modeFlipShort": "Fordítós",
     "sampleExample": "Ezt a kávézót megtalálni szerencsés véletlen volt.",
-    "rowTitle": "Kezdőképernyő-widget"
+    "rowTitle": "Kezdőképernyő-widget",
+    "howToTitle": "Így adhatod hozzá a widgetet",
+    "howHome": "Főképernyő",
+    "howLock": "Zárolási képernyő",
+    "iosHome1": "Tarts lenyomva egy üres helyet a főképernyőn.",
+    "iosHome2": "Koppints a bal felső Szerkesztés, majd a Widget hozzáadása gombra.",
+    "iosHome3": "Keresd meg a Knowiát, válassz méretet, és koppints a Widget hozzáadása gombra.",
+    "iosLock1": "Tartsd lenyomva a zárolási képernyőt, majd koppints a Testreszabás gombra.",
+    "iosLock2": "Válaszd a Zárolási képernyőt, és koppints az óra alatti területre.",
+    "iosLock3": "Válaszd a Knowiát, és add hozzá a kártya- vagy sorozatwidgetet.",
+    "androidHome1": "Tarts lenyomva egy üres helyet a kezdőképernyőn.",
+    "androidHome2": "Koppints a Widgetek elemre, és keresd meg a Knowiát a listában.",
+    "androidHome3": "Tartsd lenyomva a widgetet, és húzd a kezdőképernyőre."
   }
 }

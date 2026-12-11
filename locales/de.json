@@ -841,6 +841,18 @@
     "modeOpenShort": "Offen",
     "modeFlipShort": "Umdrehen",
     "sampleExample": "Dieses Café zu finden war ein glücklicher Zufall.",
-    "rowTitle": "Home-Bildschirm-Widget"
+    "rowTitle": "Home-Bildschirm-Widget",
+    "howToTitle": "So fügst du das Widget hinzu",
+    "howHome": "Home-Bildschirm",
+    "howLock": "Sperrbildschirm",
+    "iosHome1": "Halte eine freie Stelle auf dem Home-Bildschirm gedrückt.",
+    "iosHome2": "Tippe oben links auf „Bearbeiten“ und dann auf „Widget hinzufügen“.",
+    "iosHome3": "Suche Knowia, wähle eine Größe und tippe auf „Widget hinzufügen“.",
+    "iosLock1": "Halte den Sperrbildschirm gedrückt und tippe auf „Anpassen“.",
+    "iosLock2": "Wähle „Sperrbildschirm“ und tippe auf den Bereich unter der Uhr.",
+    "iosLock3": "Wähle Knowia und füge das Karten- oder Serien-Widget hinzu.",
+    "androidHome1": "Halte eine freie Stelle auf dem Startbildschirm gedrückt.",
+    "androidHome2": "Tippe auf „Widgets“ und suche Knowia in der Liste.",
+    "androidHome3": "Halte das Widget gedrückt und ziehe es auf den Startbildschirm."
   }
 }

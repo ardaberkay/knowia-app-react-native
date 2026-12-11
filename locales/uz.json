@@ -841,6 +841,18 @@
     "modeOpenShort": "Ochiq",
     "modeFlipShort": "Aylantirish",
     "sampleExample": "Bu kafeni topish baxtli tasodif boʻldi.",
-    "rowTitle": "Asosiy ekran vidjeti"
+    "rowTitle": "Asosiy ekran vidjeti",
+    "howToTitle": "Vidjet qanday qoʻshiladi",
+    "howHome": "Asosiy ekran",
+    "howLock": "Qulf ekrani",
+    "iosHome1": "Asosiy ekrandagi boʻsh joyni bosib turing.",
+    "iosHome2": "Yuqori chapdagi Tahrirlash, soʻng Vidjet qoʻshishni bosing.",
+    "iosHome3": "Knowia'ni toping, oʻlchamni tanlang va Vidjet qoʻshishni bosing.",
+    "iosLock1": "Qulf ekranini bosib turing va Moslashni bosing.",
+    "iosLock2": "Qulf ekranini tanlang va soat ostidagi joyni bosing.",
+    "iosLock3": "Knowia'ni tanlang va karta yoki seriya vidjetini qoʻshing.",
+    "androidHome1": "Asosiy ekrandagi boʻsh joyni bosib turing.",
+    "androidHome2": "Vidjetlarni bosing va roʻyxatdan Knowia'ni toping.",
+    "androidHome3": "Vidjetni bosib turing va asosiy ekranga suring."
   }
 }

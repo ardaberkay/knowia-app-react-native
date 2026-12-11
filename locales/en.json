@@ -841,6 +841,18 @@
     "modeOpenShort": "Open card",
     "modeFlipShort": "Flip card",
     "sampleExample": "Finding this café was a happy accident.",
-    "rowTitle": "Home screen widget"
+    "rowTitle": "Home screen widget",
+    "howToTitle": "How to add the widget",
+    "howHome": "Home Screen",
+    "howLock": "Lock Screen",
+    "iosHome1": "Touch and hold an empty area of your Home Screen.",
+    "iosHome2": "Tap Edit in the top-left corner, then Add Widget.",
+    "iosHome3": "Find Knowia, pick a size and tap Add Widget.",
+    "iosLock1": "Touch and hold the Lock Screen, then tap Customize.",
+    "iosLock2": "Choose Lock Screen and tap the area under the clock.",
+    "iosLock3": "Choose Knowia and add the card or streak widget.",
+    "androidHome1": "Touch and hold an empty area of your home screen.",
+    "androidHome2": "Tap Widgets and find Knowia in the list.",
+    "androidHome3": "Touch and hold the widget and drag it to your home screen."
   }
 }

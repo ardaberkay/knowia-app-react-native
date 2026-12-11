@@ -841,6 +841,18 @@
     "modeOpenShort": "Öppet",
     "modeFlipShort": "Vänd",
     "sampleExample": "Att hitta det här kaféet var en lycklig slump.",
-    "rowTitle": "Widget på hemskärmen"
+    "rowTitle": "Widget på hemskärmen",
+    "howToTitle": "Så lägger du till widgeten",
+    "howHome": "Hemskärmen",
+    "howLock": "Låsskärmen",
+    "iosHome1": "Håll ned på ett tomt ställe på hemskärmen.",
+    "iosHome2": "Tryck på Redigera uppe till vänster och sedan Lägg till widget.",
+    "iosHome3": "Hitta Knowia, välj storlek och tryck på Lägg till widget.",
+    "iosLock1": "Håll ned på låsskärmen och tryck på Anpassa.",
+    "iosLock2": "Välj Låsskärm och tryck på fältet under klockan.",
+    "iosLock3": "Välj Knowia och lägg till kort- eller sviten-widgeten.",
+    "androidHome1": "Håll ned på ett tomt ställe på hemskärmen.",
+    "androidHome2": "Tryck på Widgetar och hitta Knowia i listan.",
+    "androidHome3": "Håll ned widgeten och dra den till hemskärmen."
   }
 }

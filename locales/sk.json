@@ -893,6 +893,18 @@
     "modeOpenShort": "Otvorená",
     "modeFlipShort": "Otočiť",
     "sampleExample": "Nájsť túto kaviareň bola šťastná náhoda.",
-    "rowTitle": "Widget na ploche"
+    "rowTitle": "Widget na ploche",
+    "howToTitle": "Ako pridať widget",
+    "howHome": "Plocha",
+    "howLock": "Zamknutá obrazovka",
+    "iosHome1": "Podržte prázdne miesto na ploche.",
+    "iosHome2": "Ťuknite vľavo hore na Upraviť a potom na Pridať widget.",
+    "iosHome3": "Nájdite Knowia, zvoľte veľkosť a ťuknite na Pridať widget.",
+    "iosLock1": "Podržte zamknutú obrazovku a ťuknite na Prispôsobiť.",
+    "iosLock2": "Zvoľte Zamknutá obrazovka a ťuknite na oblasť pod hodinami.",
+    "iosLock3": "Zvoľte Knowia a pridajte widget kariet alebo série.",
+    "androidHome1": "Podržte prázdne miesto na domovskej obrazovke.",
+    "androidHome2": "Ťuknite na Widgety a nájdite v zozname Knowia.",
+    "androidHome3": "Podržte widget a presuňte ho na domovskú obrazovku."
   }
 }

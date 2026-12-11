@@ -867,6 +867,18 @@
     "modeOpenShort": "Aberto",
     "modeFlipShort": "Virar",
     "sampleExample": "Encontrar este café foi um feliz acaso.",
-    "rowTitle": "Widget do ecrã principal"
+    "rowTitle": "Widget do ecrã principal",
+    "howToTitle": "Como adicionar o widget",
+    "howHome": "Ecrã principal",
+    "howLock": "Ecrã bloqueado",
+    "iosHome1": "Mantenha premida uma zona vazia do ecrã principal.",
+    "iosHome2": "Toque em Editar no canto superior esquerdo e depois em Adicionar widget.",
+    "iosHome3": "Procure a Knowia, escolha um tamanho e toque em Adicionar widget.",
+    "iosLock1": "Mantenha premido o ecrã bloqueado e toque em Personalizar.",
+    "iosLock2": "Escolha Ecrã bloqueado e toque na zona por baixo do relógio.",
+    "iosLock3": "Escolha a Knowia e adicione o widget de cartões ou de sequência.",
+    "androidHome1": "Mantenha premida uma zona vazia do ecrã principal.",
+    "androidHome2": "Toque em Widgets e procure a Knowia na lista.",
+    "androidHome3": "Mantenha o widget premido e arraste-o para o ecrã principal."
   }
 }

@@ -771,12 +771,12 @@ export default function ProfileScreen() {
               pressed ? { opacity: 0.85 } : null,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={t('widget.rowTitle', 'Ana ekran widget\'ı')}
+            accessibilityLabel={t('widget.title', 'Widget')}
           >
             <WidgetThumbnail card={widgetCard || sampleWidgetCard()} mode={widgetMode} />
             <View style={styles.widgetRowText}>
               <Text style={[typography.styles.headline, { color: colors.text }]} numberOfLines={2}>
-                {t('widget.rowTitle', 'Ana ekran widget\'ı')}
+                {t('widget.title', 'Widget')}
               </Text>
               <View style={styles.widgetRowMeta}>
                 {widgetDeckCount > 0 ? (

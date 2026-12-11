@@ -841,6 +841,18 @@
     "modeOpenShort": "Avoin",
     "modeFlipShort": "Käännä",
     "sampleExample": "Tämän kahvilan löytäminen oli onnekas sattuma.",
-    "rowTitle": "Koti-valikon widget"
+    "rowTitle": "Koti-valikon widget",
+    "howToTitle": "Näin lisäät widgetin",
+    "howHome": "Koti-valikko",
+    "howLock": "Lukitusnäyttö",
+    "iosHome1": "Paina pitkään tyhjää kohtaa Koti-valikossa.",
+    "iosHome2": "Napauta vasemmalta ylhäältä Muokkaa ja sitten Lisää widget.",
+    "iosHome3": "Etsi Knowia, valitse koko ja napauta Lisää widget.",
+    "iosLock1": "Paina lukitusnäyttöä pitkään ja napauta Muokkaa.",
+    "iosLock2": "Valitse Lukitusnäyttö ja napauta kellon alla olevaa aluetta.",
+    "iosLock3": "Valitse Knowia ja lisää kortti- tai putkiwidget.",
+    "androidHome1": "Paina pitkään tyhjää kohtaa aloitusnäytöllä.",
+    "androidHome2": "Napauta Widgetit ja etsi listasta Knowia.",
+    "androidHome3": "Paina widgetiä pitkään ja vedä se aloitusnäytölle."
   }
 }
