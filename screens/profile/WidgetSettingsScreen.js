@@ -164,9 +164,12 @@ export default function WidgetSettingsScreen() {
             const mode = MODES[index];
             if (mode && mode !== settings.mode) update({ mode });
           }}
-          trackColor="rgba(255, 255, 255, 0.08)"
-          thumbColor={colors.buttonColor}
-          inactiveTextColor={colors.muted}
+          // Looks like the search bar: faint fill, thin grey border, round.
+          height={48}
+          trackColor="rgba(255, 255, 255, 0.05)"
+          borderColor="#4A4A4A"
+          thumbColor="rgba(255, 255, 255, 0.14)"
+          inactiveTextColor="#A0A0A0"
           activeTextColor="#FFFFFF"
           style={styles.segmented}
         />
