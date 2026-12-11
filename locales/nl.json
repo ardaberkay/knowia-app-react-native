@@ -840,6 +840,7 @@
     "sampleAnswer": "Een gelukkig toeval",
     "modeOpenShort": "Open",
     "modeFlipShort": "Omdraaien",
-    "sampleExample": "Dit café vinden was een gelukkig toeval."
+    "sampleExample": "Dit café vinden was een gelukkig toeval.",
+    "rowTitle": "Widget op beginscherm"
   }
 }

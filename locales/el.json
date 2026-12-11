@@ -840,6 +840,7 @@
     "sampleAnswer": "Μια ευτυχής σύμπτωση",
     "modeOpenShort": "Ανοιχτή",
     "modeFlipShort": "Γύρισμα",
-    "sampleExample": "Το να βρω αυτό το καφέ ήταν ευτυχής σύμπτωση."
+    "sampleExample": "Το να βρω αυτό το καφέ ήταν ευτυχής σύμπτωση.",
+    "rowTitle": "Widget αρχικής οθόνης"
   }
 }

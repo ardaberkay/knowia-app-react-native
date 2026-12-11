@@ -29,6 +29,8 @@ import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import {
+  getWidgetDecks,
+  peekWidgetDecks,
   getWidgetSettings,
   getWidgetPreviewCard,
   peekWidgetSettings,
@@ -36,7 +38,7 @@ import {
   sampleWidgetCard,
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
-import { WidgetShowcase } from '../../components/ui/WidgetPreview';
+import { WidgetThumbnail } from '../../components/ui/WidgetPreview';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -557,13 +559,19 @@ export default function ProfileScreen() {
   // Widget section: the widget's current card (or an example) in the chosen style.
   const [widgetCard, setWidgetCard] = useState(() => peekWidgetPreviewCard());
   const [widgetMode, setWidgetMode] = useState(() => peekWidgetSettings(authUserId)?.mode || 'open');
+  const [widgetDeckCount, setWidgetDeckCount] = useState(() => peekWidgetDecks(authUserId)?.length ?? 0);
   useEffect(() => {
     if (!authUserId) return undefined;
     let alive = true;
-    const load = () => Promise.all([getWidgetPreviewCard(authUserId), getWidgetSettings(authUserId)]).then(([card, settings]) => {
+    const load = () => Promise.all([
+      getWidgetPreviewCard(authUserId),
+      getWidgetSettings(authUserId),
+      getWidgetDecks(authUserId),
+    ]).then(([card, settings, decks]) => {
       if (!alive) return;
       setWidgetCard(card);
       setWidgetMode(settings.mode);
+      setWidgetDeckCount(decks.length);
     });
     load();
     const unsubscribe = subscribeWidgetChanges(load);
@@ -751,41 +759,42 @@ export default function ProfileScreen() {
             />
           </View>
 
-          {/* Widget: the decks it shows, same plain section as the daily goal. */}
-          <View style={[styles.section, styles.widgetSection]}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleRow}>
-                <PhosphorIcon icon={ICONS.widget} size={16} color={colors.buttonColor} />
-                <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-                  {t('widget.title', 'Widget')}
-                </Text>
+          {/* Widget: a card in the menu cards' style, the widget drawn small in it. */}
+          <Pressable
+            onPress={() => {
+              triggerHaptic('selection');
+              navigation.navigate('WidgetSettings');
+            }}
+            style={({ pressed }) => [
+              styles.widgetRow,
+              { backgroundColor: colors.cardBackground },
+              pressed ? { opacity: 0.85 } : null,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t('widget.rowTitle', 'Ana ekran widget\'ı')}
+          >
+            <WidgetThumbnail card={widgetCard || sampleWidgetCard()} mode={widgetMode} />
+            <View style={styles.widgetRowText}>
+              <Text style={[typography.styles.headline, { color: colors.text }]} numberOfLines={2}>
+                {t('widget.rowTitle', 'Ana ekran widget\'ı')}
+              </Text>
+              <View style={styles.widgetRowMeta}>
+                {widgetDeckCount > 0 ? (
+                  <>
+                    <PhosphorIcon icon={ICONS.deck} size={13} color={colors.muted} />
+                    <Text style={[typography.styles.footnote, { color: colors.muted }]} numberOfLines={1}>
+                      {`${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Çevirmeli') : t('widget.modeOpenShort', 'Açık kart')}`}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={[typography.styles.footnote, { color: colors.muted }]} numberOfLines={1}>
+                    {t('widget.pickDecks', 'Widget için deste seç')}
+                  </Text>
+                )}
               </View>
-              <TouchableOpacity
-                onPress={() => {
-                  triggerHaptic('selection');
-                  navigation.navigate('WidgetSettings');
-                }}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={[styles.changePill, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
-              >
-                <Text style={[typography.styles.headline, { color: colors.text, fontSize: fontSizes.footnote }]}>
-                  {t('profile.activity.change', 'Değiştir')}
-                </Text>
-              </TouchableOpacity>
             </View>
-            <Pressable
-              onPress={() => {
-                triggerHaptic('selection');
-                navigation.navigate('WidgetSettings');
-              }}
-              style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-              accessibilityRole="button"
-              accessibilityLabel={t('widget.title', 'Widget')}
-            >
-              <WidgetShowcase card={widgetCard || sampleWidgetCard()} mode={widgetMode} />
-            </Pressable>
-          </View>
+            <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
+          </Pressable>
 
           {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
           <View style={{ marginTop: 8 }}>
@@ -936,8 +945,24 @@ const styles = StyleSheet.create({
   heatmapSection: {
     paddingBottom: 16,
   },
-  widgetSection: {
-    paddingTop: 0,
+  widgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    paddingRight: 16,
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    marginBottom: 16,
+  },
+  widgetRowText: {
+    flex: 1,
+    gap: 4,
+  },
+  widgetRowMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   sectionLabel: {
     fontSize: fontSizes.caption,

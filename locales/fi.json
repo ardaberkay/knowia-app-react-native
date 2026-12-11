@@ -840,6 +840,7 @@
     "sampleAnswer": "Onnekas sattuma",
     "modeOpenShort": "Avoin",
     "modeFlipShort": "Käännä",
-    "sampleExample": "Tämän kahvilan löytäminen oli onnekas sattuma."
+    "sampleExample": "Tämän kahvilan löytäminen oli onnekas sattuma.",
+    "rowTitle": "Koti-valikon widget"
   }
 }

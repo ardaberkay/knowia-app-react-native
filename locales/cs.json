@@ -892,6 +892,7 @@
     "sampleAnswer": "Šťastná náhoda",
     "modeOpenShort": "Otevřená",
     "modeFlipShort": "Otočit",
-    "sampleExample": "Najít tuhle kavárnu byla šťastná náhoda."
+    "sampleExample": "Najít tuhle kavárnu byla šťastná náhoda.",
+    "rowTitle": "Widget na ploše"
   }
 }

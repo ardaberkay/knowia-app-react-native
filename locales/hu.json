@@ -840,6 +840,7 @@
     "sampleAnswer": "Szerencsés véletlen",
     "modeOpenShort": "Nyitott",
     "modeFlipShort": "Fordítós",
-    "sampleExample": "Ezt a kávézót megtalálni szerencsés véletlen volt."
+    "sampleExample": "Ezt a kávézót megtalálni szerencsés véletlen volt.",
+    "rowTitle": "Kezdőképernyő-widget"
   }
 }

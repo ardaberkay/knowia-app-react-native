@@ -840,6 +840,7 @@
     "sampleAnswer": "A happy accident",
     "modeOpenShort": "Open card",
     "modeFlipShort": "Flip card",
-    "sampleExample": "Finding this café was a happy accident."
+    "sampleExample": "Finding this café was a happy accident.",
+    "rowTitle": "Home screen widget"
   }
 }

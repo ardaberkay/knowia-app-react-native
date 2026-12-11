@@ -822,6 +822,7 @@
     "sampleAnswer": "Hoş bir tesadüf",
     "modeOpenShort": "Açık kart",
     "modeFlipShort": "Çevirmeli",
-    "sampleExample": "Bu kafeyi bulmak tam bir tesadüftü."
+    "sampleExample": "Bu kafeyi bulmak tam bir tesadüftü.",
+    "rowTitle": "Ana ekran widget'ı"
   }
 }

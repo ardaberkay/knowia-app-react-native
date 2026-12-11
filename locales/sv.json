@@ -840,6 +840,7 @@
     "sampleAnswer": "En lycklig slump",
     "modeOpenShort": "Öppet",
     "modeFlipShort": "Vänd",
-    "sampleExample": "Att hitta det här kaféet var en lycklig slump."
+    "sampleExample": "Att hitta det här kaféet var en lycklig slump.",
+    "rowTitle": "Widget på hemskärmen"
   }
 }

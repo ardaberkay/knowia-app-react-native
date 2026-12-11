@@ -866,6 +866,7 @@
     "sampleAnswer": "Um feliz acaso",
     "modeOpenShort": "Aberto",
     "modeFlipShort": "Virar",
-    "sampleExample": "Encontrar este café foi um feliz acaso."
+    "sampleExample": "Encontrar este café foi um feliz acaso.",
+    "rowTitle": "Widget da tela de início"
   }
 }

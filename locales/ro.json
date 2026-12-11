@@ -866,6 +866,7 @@
     "sampleAnswer": "O întâmplare fericită",
     "modeOpenShort": "Deschis",
     "modeFlipShort": "Întoarce",
-    "sampleExample": "Să găsesc această cafenea a fost o întâmplare fericită."
+    "sampleExample": "Să găsesc această cafenea a fost o întâmplare fericită.",
+    "rowTitle": "Widget pe ecranul principal"
   }
 }

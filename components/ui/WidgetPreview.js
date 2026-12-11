@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, StyleSheet, Platform, Pressable } from 'react-native';
 import { Image } from './AppImage';
 import { Text } from './AppText';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { fonts } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 
@@ -196,27 +196,54 @@ const styles = StyleSheet.create({
 });
 
 /**
- * The medium widget on a small piece of "wallpaper", so the dark widget
- * stands out on the app's dark pages.
+ * The medium widget with a soft orange light behind it (Widget settings).
  */
 export function WidgetShowcase({ card, mode, style }) {
   return (
-    <LinearGradient
-      colors={['#4A5A8C', '#2A3358', '#171B30']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[showcaseStyles.wallpaper, style]}
-    >
+    <View style={[showcaseStyles.stage, style]}>
+      <View pointerEvents="none" style={showcaseStyles.glow}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <RadialGradient id="widgetGlow" cx="50%" cy="50%" rx="55%" ry="55%" fx="50%" fy="50%">
+              <Stop offset="0" stopColor={ORANGE} stopOpacity={0.3} />
+              <Stop offset="0.55" stopColor={ORANGE} stopOpacity={0.09} />
+              <Stop offset="1" stopColor={ORANGE} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#widgetGlow)" />
+        </Svg>
+      </View>
       <WidgetPreview card={card} mode={mode} size="medium" />
-    </LinearGradient>
+    </View>
   );
 }
 
+/**
+ * The medium widget drawn small (Profile row), exactly as the big one,
+ * scaled down. Not interactive.
+ */
+export function WidgetThumbnail({ card, mode, width = 118 }) {
+  const scale = width / THUMB_BASE;
+  return (
+    <View pointerEvents="none" style={{ width, height: (width * 158) / 338, overflow: 'hidden', borderRadius: 22 * scale }}>
+      <View style={{ width: THUMB_BASE, transform: [{ scale }], transformOrigin: 'top left' }}>
+        <WidgetPreview card={card} mode={mode} size="medium" />
+      </View>
+    </View>
+  );
+}
+
+const THUMB_BASE = 338;
+
 const showcaseStyles = StyleSheet.create({
-  wallpaper: {
-    borderRadius: 26,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    padding: 16,
+  stage: {
+    paddingVertical: 20,
+  },
+  glow: {
+    position: 'absolute',
+    top: -10,
+    bottom: -10,
+    left: -14,
+    right: -14,
   },
 });

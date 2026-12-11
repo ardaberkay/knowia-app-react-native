@@ -866,6 +866,7 @@
     "sampleAnswer": "Un heureux hasard",
     "modeOpenShort": "Ouverte",
     "modeFlipShort": "Retourner",
-    "sampleExample": "Trouver ce café a été un heureux hasard."
+    "sampleExample": "Trouver ce café a été un heureux hasard.",
+    "rowTitle": "Widget de l'écran d'accueil"
   }
 }

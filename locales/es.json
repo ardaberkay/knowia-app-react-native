@@ -866,6 +866,7 @@
     "sampleAnswer": "Una feliz casualidad",
     "modeOpenShort": "Abierta",
     "modeFlipShort": "Girar",
-    "sampleExample": "Encontrar este café fue una feliz casualidad."
+    "sampleExample": "Encontrar este café fue una feliz casualidad.",
+    "rowTitle": "Widget de la pantalla de inicio"
   }
 }
