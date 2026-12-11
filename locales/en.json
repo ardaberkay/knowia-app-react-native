@@ -839,6 +839,7 @@
     "pickDecks": "Pick decks for the widget",
     "sampleAnswer": "A happy accident",
     "modeOpenShort": "Open card",
-    "modeFlipShort": "Flip card"
+    "modeFlipShort": "Flip card",
+    "sampleExample": "Finding this café was a happy accident."
   }
 }

@@ -865,6 +865,7 @@
     "pickDecks": "Escolha baralhos para o widget",
     "sampleAnswer": "Um feliz acaso",
     "modeOpenShort": "Aberto",
-    "modeFlipShort": "Virar"
+    "modeFlipShort": "Virar",
+    "sampleExample": "Encontrar este café foi um feliz acaso."
   }
 }

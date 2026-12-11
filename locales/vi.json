@@ -813,6 +813,7 @@
     "pickDecks": "Chọn bộ thẻ cho tiện ích",
     "sampleAnswer": "Một sự tình cờ may mắn",
     "modeOpenShort": "Mở sẵn",
-    "modeFlipShort": "Lật thẻ"
+    "modeFlipShort": "Lật thẻ",
+    "sampleExample": "Tìm được quán cà phê này là một sự tình cờ may mắn."
   }
 }

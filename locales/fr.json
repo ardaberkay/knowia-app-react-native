@@ -865,6 +865,7 @@
     "pickDecks": "Choisissez des paquets pour le widget",
     "sampleAnswer": "Un heureux hasard",
     "modeOpenShort": "Ouverte",
-    "modeFlipShort": "Retourner"
+    "modeFlipShort": "Retourner",
+    "sampleExample": "Trouver ce café a été un heureux hasard."
   }
 }

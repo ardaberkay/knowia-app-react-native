@@ -821,6 +821,7 @@
     "pickDecks": "Widget için deste seç",
     "sampleAnswer": "Hoş bir tesadüf",
     "modeOpenShort": "Açık kart",
-    "modeFlipShort": "Çevirmeli"
+    "modeFlipShort": "Çevirmeli",
+    "sampleExample": "Bu kafeyi bulmak tam bir tesadüftü."
   }
 }

@@ -839,6 +839,7 @@
     "pickDecks": "Vidjet uchun toʻplam tanlang",
     "sampleAnswer": "Baxtli tasodif",
     "modeOpenShort": "Ochiq",
-    "modeFlipShort": "Aylantirish"
+    "modeFlipShort": "Aylantirish",
+    "sampleExample": "Bu kafeni topish baxtli tasodif boʻldi."
   }
 }

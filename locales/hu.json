@@ -839,6 +839,7 @@
     "pickDecks": "Válassz paklikat a widgethez",
     "sampleAnswer": "Szerencsés véletlen",
     "modeOpenShort": "Nyitott",
-    "modeFlipShort": "Fordítós"
+    "modeFlipShort": "Fordítós",
+    "sampleExample": "Ezt a kávézót megtalálni szerencsés véletlen volt."
   }
 }

@@ -839,6 +839,7 @@
     "pickDecks": "Välj lekar för widgeten",
     "sampleAnswer": "En lycklig slump",
     "modeOpenShort": "Öppet",
-    "modeFlipShort": "Vänd"
+    "modeFlipShort": "Vänd",
+    "sampleExample": "Att hitta det här kaféet var en lycklig slump."
   }
 }

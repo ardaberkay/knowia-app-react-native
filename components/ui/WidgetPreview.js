@@ -1,8 +1,10 @@
-import { View, StyleSheet, Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, StyleSheet, Platform, Pressable } from 'react-native';
 import { Image } from './AppImage';
 import { Text } from './AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { fonts } from '../../theme/typography';
+import { triggerHaptic } from '../../lib/hapticManager';
 
 const ORANGE = '#F98A21';
 const BG = '#1E1E1E';
@@ -21,9 +23,20 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
   const medium = size === 'medium';
   const android = Platform.OS === 'android';
   const hPad = medium ? 18 : 14;
-  const flip = mode === 'flip';
+  // Flip style: the flip button shows the answer, as on the widget. A new
+  // card or style hides it again.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => setRevealed(false), [card?.q, card?.a, mode]);
+  const showAnswer = mode !== 'flip' || revealed;
   const fit = card?.md || { q: 2, a: 2, ex: false };
   const qLines = medium ? Math.min(fit.q, 2) : 2;
+  const showExample = medium && showAnswer && fit.ex && !!card?.ex;
+  const flipButton = mode === 'flip' && !revealed;
+
+  const reveal = () => {
+    triggerHaptic('light');
+    setRevealed(true);
+  };
 
   return (
     <View
@@ -39,24 +52,37 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
       <Text
         allowFontScaling={false}
         style={[styles.q, { fontSize: medium ? 21 : 17, lineHeight: medium ? 25 : 21 }]}
-        numberOfLines={qLines}
+        numberOfLines={showExample ? 1 : qLines}
       >
         {card?.q || ''}
       </Text>
-      {!flip ? (
-        <Text allowFontScaling={false} style={styles.a} numberOfLines={medium ? 2 : 2}>
+      {showAnswer ? (
+        <Text allowFontScaling={false} style={styles.a} numberOfLines={showExample ? 1 : 2}>
           {card?.a || ''}
         </Text>
+      ) : null}
+      {showExample ? (
+        <>
+          <View style={styles.divider} />
+          <Text allowFontScaling={false} style={[styles.ex, { marginRight: android ? 96 : 30 }]} numberOfLines={1}>
+            {card.ex}
+          </Text>
+          {card.tr ? (
+            <Text allowFontScaling={false} style={[styles.ex, styles.tr, { marginRight: android ? 96 : 30 }]} numberOfLines={1}>
+              {card.tr}
+            </Text>
+          ) : null}
+        </>
       ) : null}
 
       <Image source={require('../../assets/widget/fold.png')} style={styles.fold} />
 
       {android ? (
         <View style={[styles.buttons, { right: hPad - 4, bottom: 12 }]}>
-          {flip ? (
-            <View style={[styles.circle, { backgroundColor: '#2C2C2C' }]}>
+          {flipButton ? (
+            <Pressable onPress={reveal} hitSlop={8} style={[styles.circle, { backgroundColor: '#2C2C2C' }]}>
               <Image source={require('../../assets/widget/flip.png')} style={styles.icon} />
-            </View>
+            </Pressable>
           ) : null}
           {medium ? (
             <View style={[styles.circle, { backgroundColor: ORANGE }]}>
@@ -66,8 +92,10 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
         </View>
       ) : (
         <>
-          {flip ? (
-            <Image source={require('../../assets/widget/flip.png')} style={[styles.iosFlip, { left: hPad }]} />
+          {flipButton ? (
+            <Pressable onPress={reveal} hitSlop={12} style={[styles.iosFlip, { left: hPad }]}>
+              <Image source={require('../../assets/widget/flip.png')} style={styles.iosFlipIcon} />
+            </Pressable>
           ) : null}
           <Image
             source={require('../../assets/widget/logo.png')}
@@ -129,8 +157,25 @@ const styles = StyleSheet.create({
   iosFlip: {
     position: 'absolute',
     bottom: 14,
+  },
+  iosFlipIcon: {
     width: 20,
     height: 20,
+  },
+  divider: {
+    width: 24,
+    height: 2,
+    backgroundColor: ORANGE,
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  ex: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    lineHeight: 15,
+  },
+  tr: {
+    color: '#BDBDBD',
   },
   buttons: {
     position: 'absolute',
@@ -157,7 +202,7 @@ const styles = StyleSheet.create({
 export function WidgetShowcase({ card, mode, style }) {
   return (
     <LinearGradient
-      colors={['#F98A21', '#C9512A', '#4A2340']}
+      colors={['#4A5A8C', '#2A3358', '#171B30']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[showcaseStyles.wallpaper, style]}

@@ -839,6 +839,7 @@
     "pickDecks": "Kies stapels voor de widget",
     "sampleAnswer": "Een gelukkig toeval",
     "modeOpenShort": "Open",
-    "modeFlipShort": "Omdraaien"
+    "modeFlipShort": "Omdraaien",
+    "sampleExample": "Dit café vinden was een gelukkig toeval."
   }
 }

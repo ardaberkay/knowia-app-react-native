@@ -79,6 +79,9 @@ export const sampleWidgetCard = () => ({
   deck: 'KNOWIA',
   q: 'Serendipity',
   a: i18n.t('widget.sampleAnswer', 'Hoş bir tesadüf'),
+  ex: 'Finding this café was pure serendipity.',
+  tr: i18n.t('widget.sampleExample', 'Bu kafeyi bulmak tam bir tesadüftü.'),
+  md: { q: 1, a: 1, ex: true },
 });
 
 /**
@@ -145,6 +148,14 @@ export async function setWidgetSettings(userId, patch) {
   const current = await getWidgetSettings(userId);
   memory.settings[userId] = { ...current, ...patch };
   await AsyncStorage.setItem(settingsKey(userId), JSON.stringify(memory.settings[userId]));
+  const onlyMode = Object.keys(patch).every((key) => key === 'mode');
+  if (onlyMode) {
+    // Same cards, only shown differently: re-send the current pack.
+    if (prepared?.result?.settings) prepared.result.settings = { ...prepared.result.settings, mode: patch.mode };
+    notify();
+    resendPack({ mode: patch.mode }).catch((e) => console.warn('Widget güncellenemedi:', e?.message || e));
+    return;
+  }
   prepared = null;
   notify();
   refreshWidgets({ force: true });
@@ -530,6 +541,15 @@ export async function clearWidgets() {
 }
 
 // ─── Background: next card on Android, a longer timeline on iOS ───
+
+/** Re-sends the stored pack with a new style; the cards and their order stay. */
+async function resendPack({ mode }) {
+  const pack = await readPack();
+  if (!pack?.cards?.length || !pack.startedAt) return;
+  const images = await ensureImages();
+  pushCards(pack.cards, pack.startedAt, { mode }, images);
+  await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ ...pack, mode, pushedAt: Date.now() }));
+}
 
 async function rotateFromStoredPack() {
   const pack = await readPack();

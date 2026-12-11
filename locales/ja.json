@@ -813,6 +813,7 @@
     "pickDecks": "ウィジェットに表示するデッキを選択",
     "sampleAnswer": "思いがけない幸運",
     "modeOpenShort": "表示",
-    "modeFlipShort": "めくる"
+    "modeFlipShort": "めくる",
+    "sampleExample": "このカフェを見つけたのは思いがけない幸運だった。"
   }
 }
