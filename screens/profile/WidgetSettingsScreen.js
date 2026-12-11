@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
-import { View, StyleSheet, ScrollView, Switch, Platform, Animated, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, Switch, Platform, TouchableOpacity } from 'react-native';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { useNavigation } from '@react-navigation/native';
@@ -9,13 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProfileMenuCard } from './ProfileScreen';
-import { typography } from '../../theme/typography';
+import { typography, fonts } from '../../theme/typography';
 import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
 import { WidgetShowcase } from '../../components/ui/WidgetPreview';
-import SegmentedControl from '../../components/ui/SegmentedControl';
 import { getDecksByIds, withKnowiaAuthor } from '../../services/DeckService';
 import {
   getWidgetDecks,
@@ -36,8 +35,8 @@ import {
 const rowsCache = {};
 
 /**
- * Profile › Settings › Widget (also from the widget section on Profile): the
- * card style, picked with tabs over a picture of the widget; the decks the widget shows;
+ * Widget page (from the widget card on Profile): the
+ * card style, picked in rows under a picture of the widget; the decks the widget shows;
  * "continue with learned cards". On iOS one widget can still pick its own
  * style (long press › Edit Widget). The widget's "all learned" state opens
  * this screen (knowia://widget-settings).
@@ -125,19 +124,17 @@ export default function WidgetSettingsScreen() {
   });
 
   const previewCard = card || sampleWidgetCard();
-  const MODES = ['open', 'flip'];
-  const segments = [
-    { key: 'open', label: t('widget.modeOpenShort', 'Açık kart') },
-    { key: 'flip', label: t('widget.modeFlipShort', 'Çevirmeli') },
+  const MODES = [
+    { key: 'open', title: t('widget.modeOpenShort', 'Açık kart'), desc: t('widget.modeOpen', 'Soru ve cevap') },
+    { key: 'flip', title: t('widget.modeFlipShort', 'Çevirmeli'), desc: t('widget.modeFlip', 'Cevabı görmek için çevir') },
   ];
-  const modeIndex = Math.max(0, MODES.indexOf(settings.mode));
-  const modeProgress = useRef(new Animated.Value(modeIndex)).current;
-  useEffect(() => {
-    Animated.spring(modeProgress, { toValue: modeIndex, useNativeDriver: true, speed: 20, bounciness: 0 }).start();
-  }, [modeIndex, modeProgress]);
 
-  const sectionTitle = (text) => (
-    <Text style={[typography.styles.footnote, styles.sectionTitle, { color: colors.muted }]}>{text}</Text>
+  // Section header as on Home / Kitaplığım: orange icon and title.
+  const sectionHeader = (icon, text) => (
+    <View style={styles.sectionHeader}>
+      <PhosphorIcon icon={icon} size={22} color={colors.buttonColor} />
+      <Text style={[typography.styles.title3, { color: colors.text, flex: 1 }]} numberOfLines={1}>{text}</Text>
+    </View>
   );
 
   // Decks: cards once their rows are here, skeletons of the same size until then.
@@ -186,27 +183,43 @@ export default function WidgetSettingsScreen() {
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
-        {sectionTitle(t('widget.modeTitle', 'Kart görünümü'))}
-        <SegmentedControl
-          segments={segments}
-          progress={modeProgress}
-          onChange={(index) => {
-            const mode = MODES[index];
-            if (mode && mode !== settings.mode) update({ mode });
-          }}
-          // Looks like the search bar: faint fill, thin grey border, round.
-          height={48}
-          trackColor="rgba(255, 255, 255, 0.05)"
-          borderColor="#4A4A4A"
-          thumbColor="rgba(255, 255, 255, 0.14)"
-          inactiveTextColor="#A0A0A0"
-          activeTextColor="#FFFFFF"
-          style={styles.segmented}
-        />
+        {sectionHeader(ICONS.widget, t('widget.modeTitle', 'Kart görünümü'))}
         <WidgetShowcase card={previewCard} mode={settings.mode} />
-
+        {/* The two styles as rows, like the daily goal choices: title, one line, a check. */}
+        <View style={[styles.modeCard, { backgroundColor: colors.cardBackground }]}>
+          {MODES.map((mode, index) => {
+            const selected = settings.mode === mode.key;
+            return (
+              <TouchableOpacity
+                key={mode.key}
+                activeOpacity={0.6}
+                onPress={() => {
+                  if (selected) return;
+                  triggerHaptic('selection');
+                  update({ mode: mode.key });
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[
+                  styles.modeRow,
+                  index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.styles.headline, { color: selected ? colors.buttonColor : colors.text }]}>
+                    {mode.title}
+                  </Text>
+                  <Text style={[typography.styles.subhead, { color: colors.muted }]} numberOfLines={1}>
+                    {mode.desc}
+                  </Text>
+                </View>
+                {selected ? <PhosphorIcon icon={ICONS.check} size={22} color={colors.buttonColor} /> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
         <View style={styles.gap} />
-        {sectionTitle(t('library.decksSection', 'Desteler'))}
+        {sectionHeader(ICONS.deck, t('library.decksSection', 'Desteler'))}
         {deckSection}
 
         {/* Only when every card in the decks is learned (or it is already on). */}
@@ -250,14 +263,24 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 40,
   },
-  sectionTitle: {
-    marginLeft: 16,
-    marginBottom: 8,
-    textTransform: 'uppercase',
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 4,
+    marginBottom: 4,
   },
-
-  segmented: {
-    marginBottom: 12,
+  modeCard: {
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  modeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   deckCards: {
     marginHorizontal: -8,
@@ -301,7 +324,7 @@ function WidgetHowToSheet({ sheetRef, colors }) {
     >
       <BottomSheetView style={sheetStyles.content}>
         <View style={sheetStyles.header}>
-          <Text style={[typography.styles.title2, { color: colors.text, flex: 1 }]} numberOfLines={2}>
+          <Text style={[typography.styles.title2, { color: colors.text, flex: 1, fontFamily: fonts.bold }]} numberOfLines={2}>
             {t('widget.howToTitle', 'Widget nasıl eklenir?')}
           </Text>
           <TouchableOpacity
@@ -319,8 +342,8 @@ function WidgetHowToSheet({ sheetRef, colors }) {
             <Text style={[typography.styles.headline, { color: colors.text }]}>{section.title}</Text>
             {section.steps.map((key, index) => (
               <View key={key} style={sheetStyles.step}>
-                <View style={[sheetStyles.number, { backgroundColor: colors.buttonColor }]}>
-                  <Text style={sheetStyles.numberText}>{index + 1}</Text>
+                <View style={[sheetStyles.number, { backgroundColor: colors.buttonColor + '22' }]}>
+                  <Text style={[sheetStyles.numberText, { color: colors.buttonColor }]}>{index + 1}</Text>
                 </View>
                 <Text style={[typography.styles.body, { color: colors.subtext, flex: 1 }]}>{t(`widget.${key}`)}</Text>
               </View>
@@ -367,8 +390,7 @@ const sheetStyles = StyleSheet.create({
     marginTop: 1,
   },
   numberText: {
-    color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
   },
 });

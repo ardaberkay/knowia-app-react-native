@@ -39,6 +39,8 @@ import {
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
 import WidgetPreview from '../../components/ui/WidgetPreview';
+import { MenuView } from '@expo/ui/community/menu';
+import { menuIcon } from '../../theme/menuIcons';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -636,11 +638,13 @@ export default function ProfileScreen() {
     [scrollY]
   );
 
+  // Account / Settings / Info: a menu on the gear button next to the edit button.
   const pages = [
-    { key: 'account', icon: ICONS.user, label: t('profile.account', 'Hesap'), chevron: true, onPress: () => navigation.navigate('ProfileAccount') },
-    { key: 'settings', icon: ICONS.settings, label: t('profile.settings', 'Ayarlar'), chevron: true, onPress: () => navigation.navigate('ProfileSettings') },
-    { key: 'info', icon: ICONS.info, label: t('profile.info', 'Bilgi ve destek'), chevron: true, onPress: () => navigation.navigate('ProfileInfo') },
+    { id: 'account', title: t('profile.account', 'Hesap'), image: menuIcon('account') },
+    { id: 'settings', title: t('profile.settings', 'Ayarlar'), image: menuIcon('settings') },
+    { id: 'info', title: t('profile.info', 'Bilgi ve destek'), image: menuIcon('info') },
   ];
+  const PAGE_ROUTES = { account: 'ProfileAccount', settings: 'ProfileSettings', info: 'ProfileInfo' };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -677,6 +681,22 @@ export default function ProfileScreen() {
                 >
                   <PhosphorIcon icon={ICONS.edit} size={18} color={colors.text} />
                 </TouchableOpacity>
+                <MenuView
+                  actions={pages}
+                  onOpenMenu={() => triggerHaptic('selection')}
+                  onPressAction={({ nativeEvent }) => {
+                    const route = PAGE_ROUTES[nativeEvent.event];
+                    if (route) navigation.navigate(route);
+                  }}
+                >
+                  <View
+                    accessibilityRole="button"
+                    accessibilityLabel={t('profile.settings', 'Ayarlar')}
+                    style={[styles.headerButton, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
+                  >
+                    <PhosphorIcon icon={ICONS.settings} size={18} color={colors.text} />
+                  </View>
+                </MenuView>
               </View>
               <Text style={[styles.email, { color: colors.muted }]} numberOfLines={1}>{profile?.email || ' '}</Text>
             </View>
@@ -774,34 +794,25 @@ export default function ProfileScreen() {
             accessibilityLabel={t('widget.title', 'Widget')}
           >
             <View style={styles.widgetCardHeader}>
-              <Text style={[typography.styles.headline, { color: colors.text }]} numberOfLines={1}>
-                {t('widget.title', 'Widget')}
-              </Text>
-              <View style={styles.widgetCardMeta}>
-                {widgetDeckCount > 0 ? (
-                  <>
-                    <PhosphorIcon icon={ICONS.deck} size={13} color={colors.muted} />
-                    <Text style={[typography.styles.footnote, { color: colors.muted, flexShrink: 1 }]} numberOfLines={1}>
-                      {`${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Çevirmeli') : t('widget.modeOpenShort', 'Açık kart')}`}
-                    </Text>
-                  </>
-                ) : (
-                  <Text style={[typography.styles.footnote, { color: colors.muted, flexShrink: 1 }]} numberOfLines={1}>
-                    {t('widget.pickDecks', 'Widget için deste seç')}
-                  </Text>
-                )}
+              {/* Same label as the daily goal section. */}
+              <View style={styles.sectionTitleRow}>
+                <PhosphorIcon icon={ICONS.widget} size={16} color={colors.buttonColor} />
+                <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('widget.title', 'Widget')}</Text>
               </View>
+              <Text
+                style={[typography.styles.footnote, { color: colors.muted, flex: 1, textAlign: 'right' }]}
+                numberOfLines={1}
+              >
+                {widgetDeckCount > 0
+                  ? `${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Çevirmeli') : t('widget.modeOpenShort', 'Açık kart')}`
+                  : t('widget.pickDecks', 'Widget için deste seç')}
+              </Text>
               <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
             </View>
             <View pointerEvents="none">
               <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} size="medium" />
             </View>
           </Pressable>
-
-          {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
-          <View style={{ marginTop: 8 }}>
-            <ProfileMenuCard items={pages} colors={colors} />
-          </View>
 
           <View style={styles.footer}>
             <Text style={styles.footerApp}>{`Knowia v${APP_VERSION}`}</Text>
@@ -886,6 +897,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: 'auto',
   },
+  headerButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   email: {
     marginTop: 2,
     fontSize: fontSizes.footnote,
@@ -951,6 +969,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     paddingTop: 14,
+    marginTop: 12,
     borderRadius: 26,
     borderCurve: 'continuous',
     marginBottom: 16,
@@ -960,12 +979,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 6,
-  },
-  widgetCardMeta: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   sectionLabel: {
     fontSize: fontSizes.caption,
