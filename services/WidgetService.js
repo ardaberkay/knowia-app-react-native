@@ -248,7 +248,7 @@ async function ensureImages() {
   const uris = {};
   for (const [name, module] of Object.entries(IMAGES)) {
     try {
-      const target = new File(widgetsDirectory, `knowia_${name}_v13.png`);
+      const target = new File(widgetsDirectory, `knowia_${name}_v14.png`);
       if (!target.exists) {
         const asset = Asset.fromModule(module);
         await asset.downloadAsync();
