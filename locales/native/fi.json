@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Kortteja pakoistasi, uusi 30 minuutin välein.",
       "Knowia streak": "Knowia-putki",
       "Your study streak.": "Opiskeluputkesi.",
-      "Card style Configuration": "Kortin näkymä",
-      "Card style": "Kortin näkymä",
-      "Question and answer": "Kysymys ja vastaus",
-      "Flip to see the answer": "Käännä nähdäksesi vastauksen",
-      "Same as in the app": "Kuten sovelluksessa"
+      "Same as in the app": "Kuten sovelluksessa",
+      "Widget style Configuration": "Widgetin näkymä",
+      "Widget style": "Widgetin näkymä",
+      "Open": "Avoin",
+      "Tap to see": "Napauta nähdäksesi"
     }
   },
   "android": {

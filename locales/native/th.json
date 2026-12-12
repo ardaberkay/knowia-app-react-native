@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "การ์ดจากสำรับของคุณ ใบใหม่ทุก 30 นาที",
       "Knowia streak": "สถิติต่อเนื่อง Knowia",
       "Your study streak.": "สถิติการเรียนต่อเนื่องของคุณ",
-      "Card style Configuration": "รูปแบบการ์ด",
-      "Card style": "รูปแบบการ์ด",
-      "Question and answer": "คำถามและคำตอบ",
-      "Flip to see the answer": "พลิกเพื่อดูคำตอบ",
-      "Same as in the app": "ตามที่ตั้งในแอป"
+      "Same as in the app": "ตามที่ตั้งในแอป",
+      "Widget style Configuration": "รูปแบบวิดเจ็ต",
+      "Widget style": "รูปแบบวิดเจ็ต",
+      "Open": "เปิด",
+      "Tap to see": "แตะเพื่อดู"
     }
   },
   "android": {

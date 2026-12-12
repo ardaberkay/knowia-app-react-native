@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState, useCallback, useLayoutEffect } from 'react';
 import { View, StyleSheet, ScrollView, Switch, Platform, TouchableOpacity } from 'react-native';
-import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import HowToGuideSheet from '../../components/modals/HowToGuideSheet';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '../../components/ui/AppText';
@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../theme/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProfileMenuCard } from './ProfileScreen';
-import { typography, fonts } from '../../theme/typography';
+import { typography } from '../../theme/typography';
 import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
@@ -57,14 +57,14 @@ export default function WidgetSettingsScreen() {
   const [packState, setPackState] = useState(() => peekWidgetPackState());
 
   // Header (i): how to put the widget on the home / lock screen.
-  const howToRef = useRef(null);
+  const [howToVisible, setHowToVisible] = useState(false);
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity
           onPress={() => {
             triggerHaptic('selection');
-            howToRef.current?.present();
+            setHowToVisible(true);
           }}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityRole="button"
@@ -126,8 +126,8 @@ export default function WidgetSettingsScreen() {
 
   const previewCard = card || sampleWidgetCard();
   const MODES = [
-    { key: 'open', title: t('widget.modeOpenShort', 'Açık kart'), desc: t('widget.modeOpen', 'Soru ve cevap') },
-    { key: 'flip', title: t('widget.modeFlipShort', 'Çevirmeli'), desc: t('widget.modeFlip', 'Cevabı görmek için çevir') },
+    { key: 'open', title: t('widget.modeOpenShort', 'Açık'), desc: t('widget.modeOpen', 'Soru ve cevap') },
+    { key: 'flip', title: t('widget.modeFlipShort', 'Tıkla gör'), desc: t('widget.modeFlip', 'Cevabı görmek için dokun') },
   ];
 
   // Section header as on Home / Kitaplığım: orange icon and title.
@@ -154,12 +154,14 @@ export default function WidgetSettingsScreen() {
         <Text style={[typography.styles.subhead, styles.emptyText, { color: colors.muted }]}>
           {t('widget.noDecksHint', 'Bir destenin ⋯ menüsünden ekle')}
         </Text>
-        {/* The menu item to look for, drawn like one (not a button). */}
+        {/* The menu item to look for, drawn like the real one (not a button):
+            iOS menus put the SF Symbol after the title, Android the icon first. */}
         <View style={[styles.menuItemHint, { backgroundColor: colors.cardBackground }]} pointerEvents="none">
-          <PhosphorIcon icon={ICONS.widgetAdd} size={16} color={colors.text} />
-          <Text style={[typography.styles.subhead, { color: colors.text }]} numberOfLines={1}>
+          {Platform.OS === 'ios' ? null : <PhosphorIcon icon={ICONS.widgetAdd} size={18} color={colors.text} />}
+          <Text style={[typography.styles.body, { color: colors.text }]} numberOfLines={1}>
             {t('widget.showInWidget', "Widget'ta göster")}
           </Text>
+          {Platform.OS === 'ios' ? <MenuSymbol name="rectangle.stack.badge.plus" color={colors.text} /> : null}
         </View>
         <TouchableOpacity
           onPress={() => {
@@ -206,7 +208,7 @@ export default function WidgetSettingsScreen() {
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
-        {sectionHeader(ICONS.widget, t('widget.modeTitle', 'Kart görünümü'))}
+        {sectionHeader(ICONS.widget, t('widget.modeTitle', 'Widget görünümü'))}
         <WidgetShowcase card={previewCard} mode={settings.mode} color={settings.color} />
         {/* The two styles as rows, like the daily goal choices: title, one line, a check. */}
         <View style={[styles.modeCard, { backgroundColor: colors.cardBackground }]}>
@@ -299,7 +301,7 @@ export default function WidgetSettingsScreen() {
           </>
         ) : null}
       </ScrollView>
-      <WidgetHowToSheet sheetRef={howToRef} colors={colors} />
+      <WidgetHowToSheet isVisible={howToVisible} onClose={() => setHowToVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -382,9 +384,9 @@ const styles = StyleSheet.create({
   menuItemHint: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 12,
     borderCurve: 'continuous',
   },
@@ -399,92 +401,49 @@ const styles = StyleSheet.create({
   },
 });
 
-/** How to add the widget: home screen (and lock screen on iOS), per platform. */
-function WidgetHowToSheet({ sheetRef, colors }) {
-  const { t } = useTranslation();
-  const ios = Platform.OS === 'ios';
-  const sections = ios
-    ? [
-        { title: t('widget.howHome', 'Ana ekran'), steps: ['iosHome1', 'iosHome2', 'iosHome3'] },
-        { title: t('widget.howLock', 'Kilit ekranı'), steps: ['iosLock1', 'iosLock2', 'iosLock3'] },
-      ]
-    : [{ title: t('widget.howHome', 'Ana ekran'), steps: ['androidHome1', 'androidHome2', 'androidHome3'] }];
-
+/** An SF Symbol as the native iOS menu draws it (same name as theme/menuIcons.js). */
+function MenuSymbol({ name, color }) {
+  const { Host, Image: SymbolImage } = require('@expo/ui/swift-ui');
   return (
-    <BottomSheetModal
-      ref={sheetRef}
-      enablePanDownToClose
-      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined}
-    >
-      <BottomSheetView style={sheetStyles.content}>
-        <View style={sheetStyles.header}>
-          <Text style={[typography.styles.title2, { color: colors.text, flex: 1, fontFamily: fonts.bold }]} numberOfLines={2}>
-            {t('widget.howToTitle', 'Widget nasıl eklenir?')}
-          </Text>
-          <TouchableOpacity
-            onPress={() => sheetRef.current?.dismiss()}
-            hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-            accessibilityRole="button"
-            accessibilityLabel={t('cardDetail.close', 'Kapat')}
-            style={sheetStyles.close}
-          >
-            <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
-          </TouchableOpacity>
-        </View>
-        {sections.map((section) => (
-          <View key={section.title} style={sheetStyles.section}>
-            <Text style={[typography.styles.headline, { color: colors.text }]}>{section.title}</Text>
-            {section.steps.map((key, index) => (
-              <View key={key} style={sheetStyles.step}>
-                <View style={[sheetStyles.number, { backgroundColor: colors.buttonColor + '22' }]}>
-                  <Text style={[sheetStyles.numberText, { color: colors.buttonColor }]}>{index + 1}</Text>
-                </View>
-                <Text style={[typography.styles.body, { color: colors.subtext, flex: 1 }]}>{t(`widget.${key}`)}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
-      </BottomSheetView>
-    </BottomSheetModal>
+    <Host matchContents>
+      <SymbolImage systemName={name} size={17} color={color} />
+    </Host>
   );
 }
 
-const sheetStyles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 28,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-  close: {
-    backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: 6,
-    borderRadius: 99,
-  },
-  section: {
-    marginTop: 14,
-    gap: 10,
-  },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  number: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  numberText: {
-    fontSize: 13,
-    fontFamily: fonts.bold,
-  },
-});
+/**
+ * How to add the widget, in the same guide sheet as the deck and card forms:
+ * home screen (and lock screen on iOS), then picking decks.
+ */
+function WidgetHowToSheet({ isVisible, onClose }) {
+  const { t } = useTranslation();
+  const ios = Platform.OS === 'ios';
+  const decksStep = {
+    icon: ICONS.deck,
+    title: t('widget.guide.decksTitle', 'Destelerini seç'),
+    description: t('widget.guide.decksDesc', "Widget'ın göstereceği desteleri bir destenin ⋯ menüsündeki Widget'ta göster ile ekle."),
+  };
+  const steps = ios
+    ? [
+        { icon: ICONS.edit, title: t('widget.guide.homeEditTitle', 'Düzenleme moduna geç'), description: t('widget.guide.homeEditDesc') },
+        { icon: ICONS.add, title: t('widget.guide.homeAddTitle', "Widget'ı ekle"), description: t('widget.guide.homeAddDesc') },
+        { icon: ICONS.locked, title: t('widget.guide.lockTitle', 'Kilit ekranına ekle'), description: t('widget.guide.lockDesc') },
+        decksStep,
+      ]
+    : [
+        { icon: ICONS.widget, title: t('widget.guide.androidListTitle', 'Widget listesini aç'), description: t('widget.guide.androidListDesc') },
+        { icon: ICONS.add, title: t('widget.guide.androidAddTitle', "Widget'ı ekle"), description: t('widget.guide.androidAddDesc') },
+        decksStep,
+      ];
+
+  return (
+    <HowToGuideSheet
+      isVisible={isVisible}
+      onClose={onClose}
+      title={t('widget.howToTitle', 'Widget nasıl eklenir?')}
+      intro={t('widget.guide.intro', 'Kartların ana ekranında dursun, uygulamayı açmadan tekrar et.')}
+      steps={steps}
+      tip={ios ? t('widget.guide.tipIos') : t('widget.guide.tipAndroid')}
+    />
+  );
+}

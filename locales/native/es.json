@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Tarjetas de tus mazos, una nueva cada 30 minutos.",
       "Knowia streak": "Racha de Knowia",
       "Your study streak.": "Tu racha de estudio.",
-      "Card style Configuration": "Vista de tarjeta",
-      "Card style": "Vista de tarjeta",
-      "Question and answer": "Pregunta y respuesta",
-      "Flip to see the answer": "Girar para ver la respuesta",
-      "Same as in the app": "Igual que en la app"
+      "Same as in the app": "Igual que en la app",
+      "Widget style Configuration": "Vista del widget",
+      "Widget style": "Vista del widget",
+      "Open": "Abierta",
+      "Tap to see": "Toca para ver"
     }
   },
   "android": {

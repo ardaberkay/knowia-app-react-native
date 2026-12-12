@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Картки з ваших колод, нова кожні 30 хвилин.",
       "Knowia streak": "Серія Knowia",
       "Your study streak.": "Ваша серія занять.",
-      "Card style Configuration": "Вигляд картки",
-      "Card style": "Вигляд картки",
-      "Question and answer": "Питання і відповідь",
-      "Flip to see the answer": "Переверніть, щоб побачити відповідь",
-      "Same as in the app": "Як у застосунку"
+      "Same as in the app": "Як у застосунку",
+      "Widget style Configuration": "Вигляд віджета",
+      "Widget style": "Вигляд віджета",
+      "Open": "Відкрита",
+      "Tap to see": "Торкнись, щоб побачити"
     }
   },
   "android": {

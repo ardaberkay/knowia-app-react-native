@@ -174,16 +174,16 @@ export default {
                 supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
                 contentMarginsDisabled: true,
                 configuration: {
-                  title: "Card style",
+                  title: "Widget style",
                   parameters: {
                     mode: {
-                      title: "Card style",
+                      title: "Widget style",
                       type: "enum",
                       default: "app",
                       values: [
                         { name: "Same as in the app", value: "app" },
-                        { name: "Question and answer", value: "open" },
-                        { name: "Flip to see the answer", value: "flip" },
+                        { name: "Open", value: "open" },
+                        { name: "Tap to see", value: "flip" },
                       ],
                     },
                   },

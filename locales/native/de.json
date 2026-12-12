@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Karten aus deinen Stapeln, alle 30 Minuten eine neue.",
       "Knowia streak": "Knowia-Serie",
       "Your study streak.": "Deine Lernserie.",
-      "Card style Configuration": "Kartenansicht",
-      "Card style": "Kartenansicht",
-      "Question and answer": "Frage und Antwort",
-      "Flip to see the answer": "Umdrehen für die Antwort",
-      "Same as in the app": "Wie in der App"
+      "Same as in the app": "Wie in der App",
+      "Widget style Configuration": "Widget-Ansicht",
+      "Widget style": "Widget-Ansicht",
+      "Open": "Offen",
+      "Tap to see": "Antippen"
     }
   },
   "android": {

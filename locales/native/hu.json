@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Kártyák a paklijaidból, 30 percenként új.",
       "Knowia streak": "Knowia-sorozat",
       "Your study streak.": "A tanulási sorozatod.",
-      "Card style Configuration": "Kártyanézet",
-      "Card style": "Kártyanézet",
-      "Question and answer": "Kérdés és válasz",
-      "Flip to see the answer": "Fordítsd meg a válaszért",
-      "Same as in the app": "Ahogy az appban"
+      "Same as in the app": "Ahogy az appban",
+      "Widget style Configuration": "Widget nézet",
+      "Widget style": "Widget nézet",
+      "Open": "Nyitott",
+      "Tap to see": "Koppints a megnézéshez"
     }
   },
   "android": {

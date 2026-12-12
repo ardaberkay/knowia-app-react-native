@@ -785,7 +785,7 @@ export default function ProfileScreen() {
                 numberOfLines={1}
               >
                 {widgetDeckCount > 0
-                  ? `${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Çevirmeli') : t('widget.modeOpenShort', 'Açık kart')}`
+                  ? `${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Tıkla gör') : t('widget.modeOpenShort', 'Açık')}`
                   : t('widget.pickDecks', 'Widget için deste seç')}
               </Text>
               <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />

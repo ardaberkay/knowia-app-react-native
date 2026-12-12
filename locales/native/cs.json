@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Karty z vašich balíčků, nová každých 30 minut.",
       "Knowia streak": "Série Knowia",
       "Your study streak.": "Vaše série učení.",
-      "Card style Configuration": "Vzhled karty",
-      "Card style": "Vzhled karty",
-      "Question and answer": "Otázka a odpověď",
-      "Flip to see the answer": "Otočit pro odpověď",
-      "Same as in the app": "Jako v aplikaci"
+      "Same as in the app": "Jako v aplikaci",
+      "Widget style Configuration": "Vzhled widgetu",
+      "Widget style": "Vzhled widgetu",
+      "Open": "Otevřená",
+      "Tap to see": "Klepnutím zobrazit"
     }
   },
   "android": {

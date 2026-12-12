@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "デッキのカードを30分ごとに新しく表示。",
       "Knowia streak": "Knowia連続記録",
       "Your study streak.": "学習の連続記録。",
-      "Card style Configuration": "カードの表示",
-      "Card style": "カードの表示",
-      "Question and answer": "問題と答え",
-      "Flip to see the answer": "めくって答えを見る",
-      "Same as in the app": "アプリの設定と同じ"
+      "Same as in the app": "アプリの設定と同じ",
+      "Widget style Configuration": "ウィジェットの表示",
+      "Widget style": "ウィジェットの表示",
+      "Open": "表示",
+      "Tap to see": "タップで表示"
     }
   },
   "android": {

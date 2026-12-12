@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "來自你的卡組的卡片，每 30 分鐘換一張。",
       "Knowia streak": "Knowia 連續天數",
       "Your study streak.": "你的連續學習天數。",
-      "Card style Configuration": "卡片樣式",
-      "Card style": "卡片樣式",
-      "Question and answer": "問題與答案",
-      "Flip to see the answer": "翻面查看答案",
-      "Same as in the app": "與 App 中相同"
+      "Same as in the app": "與 App 中相同",
+      "Widget style Configuration": "小工具樣式",
+      "Widget style": "小工具樣式",
+      "Open": "展開",
+      "Tap to see": "點一下查看"
     }
   },
   "android": {

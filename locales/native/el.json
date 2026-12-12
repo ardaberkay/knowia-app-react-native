@@ -6,11 +6,11 @@
       "Cards from your decks, a new one every 30 minutes.": "Κάρτες από τις τράπουλές σου, μία νέα κάθε 30 λεπτά.",
       "Knowia streak": "Σερί Knowia",
       "Your study streak.": "Το σερί μελέτης σου.",
-      "Card style Configuration": "Εμφάνιση κάρτας",
-      "Card style": "Εμφάνιση κάρτας",
-      "Question and answer": "Ερώτηση και απάντηση",
-      "Flip to see the answer": "Γύρισε για την απάντηση",
-      "Same as in the app": "Όπως στην εφαρμογή"
+      "Same as in the app": "Όπως στην εφαρμογή",
+      "Widget style Configuration": "Εμφάνιση widget",
+      "Widget style": "Εμφάνιση widget",
+      "Open": "Ανοιχτή",
+      "Tap to see": "Πάτα για να δεις"
     }
   },
   "android": {
