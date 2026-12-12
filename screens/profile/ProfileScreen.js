@@ -559,6 +559,7 @@ export default function ProfileScreen() {
   // Widget section: the widget's current card (or an example) in the chosen style.
   const [widgetCard, setWidgetCard] = useState(() => peekWidgetPreviewCard());
   const [widgetMode, setWidgetMode] = useState(() => peekWidgetSettings(authUserId)?.mode || 'open');
+  const [widgetColor, setWidgetColor] = useState(() => peekWidgetSettings(authUserId)?.color || 'dark');
   const [widgetDeckCount, setWidgetDeckCount] = useState(() => peekWidgetDecks(authUserId)?.length ?? 0);
   useEffect(() => {
     if (!authUserId) return undefined;
@@ -571,6 +572,7 @@ export default function ProfileScreen() {
       if (!alive) return;
       setWidgetCard(card);
       setWidgetMode(settings.mode);
+      setWidgetColor(settings.color);
       setWidgetDeckCount(decks.length);
     });
     load();
@@ -789,7 +791,7 @@ export default function ProfileScreen() {
               <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
             </View>
             <View pointerEvents="none">
-              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} size="medium" />
+              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} color={widgetColor} size="medium" />
             </View>
           </Pressable>
 

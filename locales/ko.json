@@ -829,6 +829,14 @@
     "androidHome2": "'위젯'을 누르고 목록에서 Knowia를 찾으세요.",
     "androidHome3": "위젯을 길게 눌러 홈 화면으로 끌어다 놓으세요.",
     "noDecksHint": "덱의 ⋯ 메뉴에서 추가하세요",
-    "goToDecks": "내 덱으로 가기"
+    "goToDecks": "내 덱으로 가기",
+    "colorTitle": "색상",
+    "colors": {
+      "dark": "다크",
+      "navy": "미드나잇 블루",
+      "plum": "플럼",
+      "forest": "포레스트",
+      "cream": "크림"
+    }
   }
 }

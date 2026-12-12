@@ -9,17 +9,30 @@ import { triggerHaptic } from '../../lib/hapticManager';
 const ORANGE = '#F98A21';
 const BG = '#1E1E1E';
 
+// Same colours as the palette in widgets/KnowiaCardWidget.* (keys are
+// WIDGET_COLORS in services/WidgetService.js).
+const TEXT_LIGHT = { q: '#FFFFFF', a: '#E0E0E0', ex: '#FFFFFF', tr: '#BDBDBD', button: '#2C2C2C' };
+export const WIDGET_PALETTE = {
+  dark: { ...TEXT_LIGHT, bg: '#1E1E1E' },
+  navy: { ...TEXT_LIGHT, bg: '#1B2333' },
+  plum: { ...TEXT_LIGHT, bg: '#2A1E2B' },
+  forest: { ...TEXT_LIGHT, bg: '#1C2A24' },
+  cream: { bg: '#F4F1EA', q: '#1E1E1E', a: '#3A3A3A', ex: '#1E1E1E', tr: '#6A6A6A', button: '#E4DFD3' },
+};
+
 /**
  * The home screen card widget drawn in the app (Profile, Widget settings),
- * looking like widgets/KnowiaCardWidget.*: same colours, folded corner, logo,
- * and the flip style (answer hidden, flip button).
+ * looking like widgets/KnowiaCardWidget.*: same colours, folded corner, corner
+ * light, faded logo, and the flip style (answer hidden, flip button).
  *
  * card: { deck, q, a, ex, tr, md? } (deck already in capitals)
  * mode: 'open' | 'flip'
+ * color: a WIDGET_PALETTE key
  * size: 'medium' (wide, like the medium widget) | 'small' (square)
  * Fixed proportions, so swapping the card never moves the layout.
  */
-export default function WidgetPreview({ card, mode = 'open', size = 'medium', style }) {
+export default function WidgetPreview({ card, mode = 'open', color = 'dark', size = 'medium', style }) {
+  const theme = WIDGET_PALETTE[color] || WIDGET_PALETTE.dark;
   const medium = size === 'medium';
   const android = Platform.OS === 'android';
   const hPad = medium ? 18 : 14;
@@ -40,35 +53,36 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
 
   return (
     <View
-      style={[styles.widget, { aspectRatio: medium ? 338 / 158 : 1, paddingHorizontal: hPad }, style]}
+      style={[styles.widget, { aspectRatio: medium ? 338 / 158 : 1, paddingHorizontal: hPad, backgroundColor: theme.bg }, style]}
       accessible={false}
     >
+      <Image source={require('../../assets/widget/glow.png')} style={styles.glow} />
+      <Image source={require('../../assets/widget/mark.png')} style={styles.mark} />
       <View style={styles.deckRow}>
-        {android ? <Image source={require('../../assets/widget/logo.png')} style={styles.rowLogo} /> : null}
         <Text allowFontScaling={false} style={styles.deck} numberOfLines={1}>
           {card?.deck || ''}
         </Text>
       </View>
       <Text
         allowFontScaling={false}
-        style={[styles.q, { fontSize: medium ? 21 : 17, lineHeight: medium ? 25 : 21 }]}
+        style={[styles.q, { color: theme.q, fontSize: medium ? 21 : 17, lineHeight: medium ? 25 : 21 }]}
         numberOfLines={showExample ? 1 : qLines}
       >
         {card?.q || ''}
       </Text>
       {showAnswer ? (
-        <Text allowFontScaling={false} style={styles.a} numberOfLines={showExample ? 1 : 2}>
+        <Text allowFontScaling={false} style={[styles.a, { color: theme.a }]} numberOfLines={showExample ? 1 : 2}>
           {card?.a || ''}
         </Text>
       ) : null}
       {showExample ? (
         <>
           <View style={styles.divider} />
-          <Text allowFontScaling={false} style={[styles.ex, { marginRight: android ? 96 : 30 }]} numberOfLines={1}>
+          <Text allowFontScaling={false} style={[styles.ex, { color: theme.ex, marginRight: android ? 96 : 30 }]} numberOfLines={1}>
             {card.ex}
           </Text>
           {card.tr ? (
-            <Text allowFontScaling={false} style={[styles.ex, styles.tr, { marginRight: android ? 96 : 30 }]} numberOfLines={1}>
+            <Text allowFontScaling={false} style={[styles.ex, { color: theme.tr, marginRight: android ? 96 : 30 }]} numberOfLines={1}>
               {card.tr}
             </Text>
           ) : null}
@@ -80,7 +94,7 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
       {android ? (
         <View style={[styles.buttons, { right: hPad - 4, bottom: 12 }]}>
           {flipButton ? (
-            <Pressable onPress={reveal} hitSlop={8} style={[styles.circle, { backgroundColor: '#2C2C2C' }]}>
+            <Pressable onPress={reveal} hitSlop={8} style={[styles.circle, { backgroundColor: theme.button }]}>
               <Image source={require('../../assets/widget/flip.png')} style={styles.icon} />
             </Pressable>
           ) : null}
@@ -97,10 +111,6 @@ export default function WidgetPreview({ card, mode = 'open', size = 'medium', st
               <Image source={require('../../assets/widget/flip.png')} style={styles.iosFlipIcon} />
             </Pressable>
           ) : null}
-          <Image
-            source={require('../../assets/widget/logo.png')}
-            style={[styles.logo, { right: hPad, bottom: medium ? 16 : 14 }]}
-          />
         </>
       )}
     </View>
@@ -122,10 +132,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingRight: 24,
-  },
-  rowLogo: {
-    width: 16,
-    height: 16,
   },
   deck: {
     color: ORANGE,
@@ -149,10 +155,20 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
   },
-  logo: {
+  // Corner light (top right) and faded logo (bottom right), as on the widget.
+  glow: {
     position: 'absolute',
-    width: 22,
-    height: 22,
+    top: 0,
+    right: 0,
+    width: 240,
+    height: 170,
+  },
+  mark: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 87,
+    height: 83,
   },
   iosFlip: {
     position: 'absolute',
@@ -173,9 +189,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     lineHeight: 15,
-  },
-  tr: {
-    color: '#BDBDBD',
   },
   buttons: {
     position: 'absolute',
@@ -198,7 +211,7 @@ const styles = StyleSheet.create({
 /**
  * The medium widget with a soft orange light behind it (Widget settings).
  */
-export function WidgetShowcase({ card, mode, style }) {
+export function WidgetShowcase({ card, mode, color, style }) {
   return (
     <View style={[showcaseStyles.stage, style]}>
       <View pointerEvents="none" style={showcaseStyles.glow}>
@@ -213,27 +226,10 @@ export function WidgetShowcase({ card, mode, style }) {
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#widgetGlow)" />
         </Svg>
       </View>
-      <WidgetPreview card={card} mode={mode} size="medium" />
+      <WidgetPreview card={card} mode={mode} color={color} size="medium" />
     </View>
   );
 }
-
-/**
- * The medium widget drawn small (Profile row), exactly as the big one,
- * scaled down. Not interactive.
- */
-export function WidgetThumbnail({ card, mode, width = 118 }) {
-  const scale = width / THUMB_BASE;
-  return (
-    <View pointerEvents="none" style={{ width, height: (width * 158) / 338, overflow: 'hidden', borderRadius: 22 * scale }}>
-      <View style={{ width: THUMB_BASE, transform: [{ scale }], transformOrigin: 'top left' }}>
-        <WidgetPreview card={card} mode={mode} size="medium" />
-      </View>
-    </View>
-  );
-}
-
-const THUMB_BASE = 338;
 
 const showcaseStyles = StyleSheet.create({
   stage: {

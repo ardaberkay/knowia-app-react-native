@@ -855,6 +855,14 @@
     "androidHome2": "Napauta Widgetit ja etsi listasta Knowia.",
     "androidHome3": "Paina widgetiä pitkään ja vedä se aloitusnäytölle.",
     "noDecksHint": "Lisää pakan ⋯-valikosta",
-    "goToDecks": "Omiin pakkoihin"
+    "goToDecks": "Omiin pakkoihin",
+    "colorTitle": "Väri",
+    "colors": {
+      "dark": "Tumma",
+      "navy": "Yönsininen",
+      "plum": "Luumu",
+      "forest": "Metsä",
+      "cream": "Kerma"
+    }
   }
 }

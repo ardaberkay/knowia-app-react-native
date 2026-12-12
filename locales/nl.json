@@ -855,6 +855,14 @@
     "androidHome2": "Tik op 'Widgets' en zoek Knowia in de lijst.",
     "androidHome3": "Houd de widget ingedrukt en sleep hem naar het startscherm.",
     "noDecksHint": "Voeg er een toe via het ⋯-menu van een deck",
-    "goToDecks": "Naar mijn decks"
+    "goToDecks": "Naar mijn decks",
+    "colorTitle": "Kleur",
+    "colors": {
+      "dark": "Donker",
+      "navy": "Nachtblauw",
+      "plum": "Pruim",
+      "forest": "Bos",
+      "cream": "Crème"
+    }
   }
 }

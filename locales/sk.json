@@ -907,6 +907,14 @@
     "androidHome2": "Ťuknite na Widgety a nájdite v zozname Knowia.",
     "androidHome3": "Podržte widget a presuňte ho na domovskú obrazovku.",
     "noDecksHint": "Pridaj z ponuky ⋯ balíčka",
-    "goToDecks": "Prejsť na moje balíčky"
+    "goToDecks": "Prejsť na moje balíčky",
+    "colorTitle": "Farba",
+    "colors": {
+      "dark": "Tmavá",
+      "navy": "Nočná modrá",
+      "plum": "Slivková",
+      "forest": "Lesná",
+      "cream": "Krémová"
+    }
   }
 }

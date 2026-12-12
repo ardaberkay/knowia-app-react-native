@@ -855,6 +855,14 @@
     "androidHome2": "Tap Widgets and find Knowia in the list.",
     "androidHome3": "Touch and hold the widget and drag it to your home screen.",
     "noDecksHint": "Add one from a deck's ⋯ menu",
-    "goToDecks": "Go to my decks"
+    "goToDecks": "Go to my decks",
+    "colorTitle": "Color",
+    "colors": {
+      "dark": "Dark",
+      "navy": "Midnight blue",
+      "plum": "Plum",
+      "forest": "Forest",
+      "cream": "Cream"
+    }
   }
 }

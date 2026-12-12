@@ -855,6 +855,14 @@
     "androidHome2": "Vidjetlarni bosing va roʻyxatdan Knowia'ni toping.",
     "androidHome3": "Vidjetni bosib turing va asosiy ekranga suring.",
     "noDecksHint": "Dasta ⋯ menyusidan qo'shing",
-    "goToDecks": "Dastalarimga o'tish"
+    "goToDecks": "Dastalarimga o'tish",
+    "colorTitle": "Rang",
+    "colors": {
+      "dark": "Toʻq",
+      "navy": "Tungi koʻk",
+      "plum": "Olxoʻri",
+      "forest": "Oʻrmon",
+      "cream": "Krem"
+    }
   }
 }

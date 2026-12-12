@@ -881,6 +881,14 @@
     "androidHome2": "Atinge Widgeturi și caută Knowia în listă.",
     "androidHome3": "Ține apăsat pe widget și trage-l pe ecranul de pornire.",
     "noDecksHint": "Adaugă din meniul ⋯ al unui pachet",
-    "goToDecks": "Mergi la pachetele mele"
+    "goToDecks": "Mergi la pachetele mele",
+    "colorTitle": "Culoare",
+    "colors": {
+      "dark": "Închis",
+      "navy": "Albastru noapte",
+      "plum": "Prună",
+      "forest": "Pădure",
+      "cream": "Crem"
+    }
   }
 }

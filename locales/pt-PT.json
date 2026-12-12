@@ -881,6 +881,14 @@
     "androidHome2": "Toque em Widgets e procure a Knowia na lista.",
     "androidHome3": "Mantenha o widget premido e arraste-o para o ecrã principal.",
     "noDecksHint": "Adiciona pelo menu ⋯ de um baralho",
-    "goToDecks": "Ir para os meus baralhos"
+    "goToDecks": "Ir para os meus baralhos",
+    "colorTitle": "Cor",
+    "colors": {
+      "dark": "Escuro",
+      "navy": "Azul-noite",
+      "plum": "Ameixa",
+      "forest": "Floresta",
+      "cream": "Creme"
+    }
   }
 }

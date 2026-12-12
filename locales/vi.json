@@ -829,6 +829,14 @@
     "androidHome2": "Chạm Tiện ích và tìm Knowia trong danh sách.",
     "androidHome3": "Chạm và giữ tiện ích rồi kéo nó vào màn hình chính.",
     "noDecksHint": "Thêm từ menu ⋯ của một bộ thẻ",
-    "goToDecks": "Đến bộ thẻ của tôi"
+    "goToDecks": "Đến bộ thẻ của tôi",
+    "colorTitle": "Màu",
+    "colors": {
+      "dark": "Tối",
+      "navy": "Xanh nửa đêm",
+      "plum": "Mận",
+      "forest": "Rừng",
+      "cream": "Kem"
+    }
   }
 }

@@ -21,7 +21,19 @@ import { createWidget } from 'expo-widgets';
 const KnowiaCardWidget = (props) => {
   'widget';
   const ORANGE = '#F98A21';
-  const BG = '#1E1E1E';
+  // Colours picked in the app (props.color). Text is dark on the light one.
+  const PALETTE = {
+    dark: { bg: '#1E1E1E' },
+    navy: { bg: '#1B2333' },
+    plum: { bg: '#2A1E2B' },
+    forest: { bg: '#1C2A24' },
+    cream: { bg: '#F4F1EA', q: '#1E1E1E', a: '#3A3A3A', ex: '#1E1E1E', tr: '#6A6A6A', button: '#E4DFD3' },
+  };
+  const theme = Object.assign(
+    { q: '#FFFFFF', a: '#E0E0E0', ex: '#FFFFFF', tr: '#BDBDBD', button: '#2C2C2C' },
+    PALETTE[props.color] || PALETTE.dark
+  );
+  const BG = theme.bg;
   const cards = props.cards || [];
   const count = cards.length;
   const index = count > 0 ? (props.index || 0) % count : 0;
@@ -35,9 +47,23 @@ const KnowiaCardWidget = (props) => {
     </Box>
   ) : null;
 
+  // Soft orange light from the folded corner, and the big faded logo cut off
+  // by the bottom-right corner (both drawn behind the text).
+  const glow = props.glow ? (
+    <Box modifiers={[fillMaxSize()]} contentAlignment="topEnd">
+      <Image source={{ uri: props.glow }} contentDescription={null} modifiers={[size(240, 170)]} />
+    </Box>
+  ) : null;
+  const mark = props.mark ? (
+    <Box modifiers={[fillMaxSize()]} contentAlignment="bottomEnd">
+      <Image source={{ uri: props.mark }} contentDescription={null} modifiers={[size(87, 83)]} />
+    </Box>
+  ) : null;
+
   if (!card || props.state !== 'card') {
     return (
       <Box modifiers={[fillMaxSize(), background(BG), cornerRadius(22)]}>
+        {glow}
         <Column
           modifiers={[fillMaxSize(), padding(18, 16, 18, 16)]}
           verticalArrangement="center"
@@ -47,7 +73,7 @@ const KnowiaCardWidget = (props) => {
             <Image source={{ uri: props.logo }} contentDescription={null} modifiers={[size(28, 28)]} />
           ) : null}
           <Spacer modifiers={[height(8)]} />
-          <Text color="#FFFFFF" maxLines={2} style={{ fontSize: 15, fontWeight: 'bold', textAlign: 'center' }}>
+          <Text color={theme.q} maxLines={2} style={{ fontSize: 15, fontWeight: 'bold', textAlign: 'center' }}>
             {props.message || 'Knowia'}
           </Text>
         </Column>
@@ -58,22 +84,20 @@ const KnowiaCardWidget = (props) => {
 
   return (
     <Box modifiers={[fillMaxSize(), background(BG), cornerRadius(22)]}>
+      {glow}
+      {mark}
       <Column modifiers={[fillMaxSize(), padding(18, 14, 18, 12)]}>
         <Row verticalAlignment="center" modifiers={[fillMaxWidth(), padding(0, 0, 30, 0)]}>
-          {props.logo ? (
-            <Image source={{ uri: props.logo }} contentDescription={null} modifiers={[size(16, 16)]} />
-          ) : null}
-          {props.logo ? <Spacer modifiers={[width(6)]} /> : null}
           <Text color={ORANGE} maxLines={1} style={{ fontSize: 10, fontWeight: 'bold' }}>
             {card.deck}
           </Text>
         </Row>
         <Spacer modifiers={[height(4)]} />
-        <Text color="#FFFFFF" maxLines={fit.q} style={{ fontSize: 20, fontWeight: 'bold' }}>
+        <Text color={theme.q} maxLines={fit.q} style={{ fontSize: 20, fontWeight: 'bold' }}>
           {card.q}
         </Text>
         {showAnswer ? (
-          <Text color="#E0E0E0" maxLines={fit.a} style={{ fontSize: 15 }}>
+          <Text color={theme.a} maxLines={fit.a} style={{ fontSize: 15 }}>
             {card.a}
           </Text>
         ) : null}
@@ -81,12 +105,12 @@ const KnowiaCardWidget = (props) => {
         {showAnswer && fit.ex ? <Box modifiers={[size(24, 2), background(ORANGE)]} /> : null}
         {showAnswer && fit.ex ? <Spacer modifiers={[height(4)]} /> : null}
         {showAnswer && fit.ex ? (
-          <Text color="#FFFFFF" maxLines={1} style={{ fontSize: 12 }} modifiers={[padding(0, 0, 56, 0)]}>
+          <Text color={theme.ex} maxLines={1} style={{ fontSize: 12 }} modifiers={[padding(0, 0, 56, 0)]}>
             {card.ex}
           </Text>
         ) : null}
         {showAnswer && fit.ex && card.tr ? (
-          <Text color="#BDBDBD" maxLines={1} style={{ fontSize: 12 }} modifiers={[padding(0, 0, 56, 0)]}>
+          <Text color={theme.tr} maxLines={1} style={{ fontSize: 12 }} modifiers={[padding(0, 0, 56, 0)]}>
             {card.tr}
           </Text>
         ) : null}
@@ -98,7 +122,7 @@ const KnowiaCardWidget = (props) => {
             <Button
               target="flip"
               onClick={() => Object.assign({}, props, { revealed: true })}
-              colors={{ containerColor: '#2C2C2C' }}
+              colors={{ containerColor: theme.button }}
               modifiers={[size(44, 44), cornerRadius(22)]}
             >
               <Image source={{ uri: props.flipIcon }} contentDescription={null} modifiers={[size(22, 22)]} />

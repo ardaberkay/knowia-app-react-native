@@ -881,6 +881,14 @@
     "androidHome2": "Toca Widgets y busca Knowia en la lista.",
     "androidHome3": "Mantén pulsado el widget y arrástralo a la pantalla de inicio.",
     "noDecksHint": "Añade uno desde el menú ⋯ de un mazo",
-    "goToDecks": "Ir a mis mazos"
+    "goToDecks": "Ir a mis mazos",
+    "colorTitle": "Color",
+    "colors": {
+      "dark": "Oscuro",
+      "navy": "Azul noche",
+      "plum": "Ciruela",
+      "forest": "Bosque",
+      "cream": "Crema"
+    }
   }
 }

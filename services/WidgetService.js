@@ -36,7 +36,11 @@ const decksKey = (userId) => `widget_decks_${userId}`;
 const settingsKey = (userId) => `widget_settings_${userId}`;
 const PACK_KEY = 'widget_pack'; // { userId, builtAt, startedAt, ids, log, cards (Android) }
 
-const DEFAULT_SETTINGS = { mode: 'open', useLearned: false };
+const DEFAULT_SETTINGS = { mode: 'open', color: 'dark', useLearned: false };
+/** Widget colours (keys of the palette in widgets/KnowiaCardWidget.*). */
+export const WIDGET_COLORS = ['dark', 'navy', 'plum', 'forest', 'cream'];
+// Settings that only change how the same cards look (no new pack needed).
+const LOOK_KEYS = ['mode', 'color'];
 
 // ─── Listeners (Settings screen, deck detail menu) ───
 
@@ -158,12 +162,13 @@ export async function setWidgetSettings(userId, patch) {
   const current = await getWidgetSettings(userId);
   memory.settings[userId] = { ...current, ...patch };
   await AsyncStorage.setItem(settingsKey(userId), JSON.stringify(memory.settings[userId]));
-  const onlyMode = Object.keys(patch).every((key) => key === 'mode');
-  if (onlyMode) {
+  const onlyLook = Object.keys(patch).every((key) => LOOK_KEYS.includes(key));
+  if (onlyLook) {
     // Same cards, only shown differently: re-send the current pack.
-    if (prepared?.result?.settings) prepared.result.settings = { ...prepared.result.settings, mode: patch.mode };
+    const look = { mode: memory.settings[userId].mode, color: memory.settings[userId].color };
+    if (prepared?.result?.settings) prepared.result.settings = { ...prepared.result.settings, ...look };
     notify();
-    resendPack({ mode: patch.mode }).catch((e) => console.warn('Widget güncellenemedi:', e?.message || e));
+    resendPack(look).catch((e) => console.warn('Widget güncellenemedi:', e?.message || e));
     return;
   }
   prepared = null;
@@ -239,6 +244,8 @@ const IMAGES = {
   logo: require('../assets/widget/logo.png'),
   next: require('../assets/widget/next.png'),
   flip: require('../assets/widget/flip.png'),
+  glow: require('../assets/widget/glow.png'),
+  mark: require('../assets/widget/mark.png'),
 };
 let imageUris = null;
 
@@ -248,7 +255,7 @@ async function ensureImages() {
   const uris = {};
   for (const [name, module] of Object.entries(IMAGES)) {
     try {
-      const target = new File(widgetsDirectory, `knowia_${name}_v14.png`);
+      const target = new File(widgetsDirectory, `knowia_${name}_v15.png`);
       if (!target.exists) {
         const asset = Asset.fromModule(module);
         await asset.downloadAsync();
@@ -312,13 +319,16 @@ function message(key) {
   return i18n.t('widget.pickDecks', 'Widget için deste seç');
 }
 
-function pushEmpty(state, images) {
+function pushEmpty(state, images, color) {
   const props = {
     state,
     message: message(state),
     url: 'knowia://widget-settings',
+    color: color || 'dark',
     fold: images.fold,
     logo: images.logo,
+    glow: images.glow,
+    mark: images.mark,
   };
   if (Platform.OS === 'android') {
     KnowiaCardWidget.updateSnapshot({ ...props, cards: [], index: 0 });
@@ -335,9 +345,11 @@ function pushCards(cards, startedAt, settings, images) {
       cards: cards.map(({ q, a, ex, tr, deck, md }) => ({ q, a, ex, tr, deck, md })),
       index,
       mode: settings.mode,
+      color: settings.color || 'dark',
       revealed: false,
       fold: images.fold,
-      logo: images.logo,
+      glow: images.glow,
+      mark: images.mark,
       nextIcon: images.next,
       flipIcon: images.flip,
     });
@@ -364,8 +376,10 @@ function pushCards(cards, startedAt, settings, images) {
         lk: card.lk,
         url: 'knowia://home',
         mode: settings.mode,
+        color: settings.color || 'dark',
         fold: images.fold,
-        logo: images.logo,
+        glow: images.glow,
+        mark: images.mark,
       },
     });
   }
@@ -458,7 +472,7 @@ async function applyPack(result) {
   const log = shownLog(previous, result.userId, now);
   if (result.state !== 'card') {
     await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ userId: result.userId, state: result.state, builtAt: now, ids: [], log }));
-    pushEmpty(result.state, images);
+    pushEmpty(result.state, images, result.settings?.color);
     return;
   }
   const { cards, settings } = result;
@@ -475,6 +489,7 @@ async function applyPack(result) {
       // a timeline that goes on from now).
       cards: cards.map(({ q, a, ex, tr, deck, sm, md, lk }) => ({ q, a, ex, tr, deck, sm, md, lk })),
       mode: settings.mode,
+      color: settings.color || 'dark',
     })
   );
   pushCards(cards, now, settings, images);
@@ -553,13 +568,17 @@ export async function clearWidgets() {
 
 // ─── Background: next card on Android, a longer timeline on iOS ───
 
-/** Re-sends the stored pack with a new style; the cards and their order stay. */
-async function resendPack({ mode }) {
+/** Re-sends the stored pack with a new style or colour; the cards and their order stay. */
+async function resendPack({ mode, color }) {
   const pack = await readPack();
-  if (!pack?.cards?.length || !pack.startedAt) return;
   const images = await ensureImages();
-  pushCards(pack.cards, pack.startedAt, { mode }, images);
-  await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ ...pack, mode, pushedAt: Date.now() }));
+  if (pack && pack.state && pack.state !== 'card') {
+    pushEmpty(pack.state, images, color);
+    return;
+  }
+  if (!pack?.cards?.length || !pack.startedAt) return;
+  pushCards(pack.cards, pack.startedAt, { mode, color }, images);
+  await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ ...pack, mode, color, pushedAt: Date.now() }));
 }
 
 async function rotateFromStoredPack() {
@@ -569,7 +588,7 @@ async function rotateFromStoredPack() {
   // days, so the widget's daily reload budget isn't spent.
   if (Platform.OS === 'ios' && Date.now() - (pack.pushedAt || pack.startedAt) < 3 * 24 * 60 * 60 * 1000) return;
   const images = await ensureImages();
-  const settings = { mode: pack.mode || 'open' };
+  const settings = { mode: pack.mode || 'open', color: pack.color || 'dark' };
   pushCards(pack.cards, pack.startedAt, settings, images);
   await AsyncStorage.setItem(PACK_KEY, JSON.stringify({ ...pack, pushedAt: Date.now() }));
 }

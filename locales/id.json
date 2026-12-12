@@ -829,6 +829,14 @@
     "androidHome2": "Ketuk Widget dan cari Knowia di daftar.",
     "androidHome3": "Sentuh dan tahan widget lalu seret ke layar utama.",
     "noDecksHint": "Tambahkan dari menu ⋯ dek",
-    "goToDecks": "Ke dek saya"
+    "goToDecks": "Ke dek saya",
+    "colorTitle": "Warna",
+    "colors": {
+      "dark": "Gelap",
+      "navy": "Biru malam",
+      "plum": "Plum",
+      "forest": "Hutan",
+      "cream": "Krem"
+    }
   }
 }

@@ -829,6 +829,14 @@
     "androidHome2": "「ウィジェット」をタップし、一覧からKnowiaを探します。",
     "androidHome3": "ウィジェットを長押しして、ホーム画面にドラッグします。",
     "noDecksHint": "デッキの ⋯ メニューから追加",
-    "goToDecks": "マイデッキへ"
+    "goToDecks": "マイデッキへ",
+    "colorTitle": "カラー",
+    "colors": {
+      "dark": "ダーク",
+      "navy": "ミッドナイトブルー",
+      "plum": "プラム",
+      "forest": "フォレスト",
+      "cream": "クリーム"
+    }
   }
 }

@@ -829,6 +829,14 @@
     "androidHome2": "轻点“微件”，在列表中找到 Knowia。",
     "androidHome3": "按住小组件并将其拖到主屏幕。",
     "noDecksHint": "从卡组的 ⋯ 菜单中添加",
-    "goToDecks": "前往我的卡组"
+    "goToDecks": "前往我的卡组",
+    "colorTitle": "颜色",
+    "colors": {
+      "dark": "深色",
+      "navy": "午夜蓝",
+      "plum": "梅紫",
+      "forest": "森林绿",
+      "cream": "奶油色"
+    }
   }
 }

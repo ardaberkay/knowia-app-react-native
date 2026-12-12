@@ -23,7 +23,16 @@ import { createWidget } from 'expo-widgets';
 const KnowiaCardWidget = (props, environment) => {
   'widget';
   const ORANGE = '#F98A21';
-  const BG = '#1E1E1E';
+  // Colours picked in the app (props.color). Text is dark on the light one.
+  const PALETTE = {
+    dark: { bg: '#1E1E1E' },
+    navy: { bg: '#1B2333' },
+    plum: { bg: '#2A1E2B' },
+    forest: { bg: '#1C2A24' },
+    cream: { bg: '#F4F1EA', q: '#1E1E1E', a: '#3A3A3A', ex: '#1E1E1E', tr: '#6A6A6A' },
+  };
+  const theme = Object.assign({ q: '#FFFFFF', a: '#E0E0E0', ex: '#FFFFFF', tr: '#BDBDBD' }, PALETTE[props.color] || PALETTE.dark);
+  const BG = theme.bg;
   const family = environment.widgetFamily;
   // "app" (default): the style picked in the app's Widget settings, sent in props.
   const picked = environment.configuration && environment.configuration.mode;
@@ -83,9 +92,14 @@ const KnowiaCardWidget = (props, environment) => {
   const fold = props.fold ? (
     <Image uiImage={props.fold} modifiers={[resizable(), frame({ width: 34, height: 34 })]} />
   ) : null;
-  const logo = props.logo ? (
-    <VStack modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'bottomTrailing' }), padding({ bottom: medium ? 16 : 14, trailing: hPad })]}>
-      <Image uiImage={props.logo} modifiers={[resizable(), frame({ width: 22, height: 22 })]} />
+  // Soft orange light from the folded corner, and the big faded logo cut off
+  // by the bottom-right corner (both drawn behind the text).
+  const glow = props.glow ? (
+    <Image uiImage={props.glow} modifiers={[resizable(), frame({ width: 240, height: 170 })]} />
+  ) : null;
+  const mark = props.mark ? (
+    <VStack modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'bottomTrailing' })]}>
+      <Image uiImage={props.mark} modifiers={[resizable(), frame({ width: 87, height: 83 })]} />
     </VStack>
   ) : null;
 
@@ -101,9 +115,9 @@ const KnowiaCardWidget = (props, environment) => {
         ]}
       >
         {bar(48, 7, ORANGE)}
-        {bar(medium ? 200 : 110, 14, '#FFFFFF')}
-        {bar(medium ? 140 : 80, 14, '#FFFFFF')}
-        {bar(medium ? 170 : 96, 10, '#FFFFFF')}
+        {bar(medium ? 200 : 110, 14, theme.q)}
+        {bar(medium ? 140 : 80, 14, theme.q)}
+        {bar(medium ? 170 : 96, 10, theme.q)}
       </VStack>
     );
   } else if (props.state !== 'card') {
@@ -116,7 +130,7 @@ const KnowiaCardWidget = (props, environment) => {
         {props.state === 'allLearned' ? (
           <Image systemName="checkmark.circle" size={30} color="#27AE60" />
         ) : null}
-        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle('#FFFFFF'), lineLimit(2)]}>
+        <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(theme.q), lineLimit(2)]}>
           {props.message || ''}
         </Text>
       </VStack>
@@ -134,22 +148,22 @@ const KnowiaCardWidget = (props, environment) => {
         <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(ORANGE), lineLimit(1), padding({ trailing: 24 })]}>
           {props.deck}
         </Text>
-        <Text modifiers={[font({ size: medium ? 21 : 18, weight: 'bold' }), foregroundStyle('#FFFFFF'), lineLimit(fit.q)]}>
+        <Text modifiers={[font({ size: medium ? 21 : 18, weight: 'bold' }), foregroundStyle(theme.q), lineLimit(fit.q)]}>
           {props.q}
         </Text>
         {showAnswer ? (
-          <Text modifiers={[font({ size: 15 }), foregroundStyle('#E0E0E0'), lineLimit(fit.a)]}>{props.a}</Text>
+          <Text modifiers={[font({ size: 15 }), foregroundStyle(theme.a), lineLimit(fit.a)]}>{props.a}</Text>
         ) : null}
         {showAnswer && fit.ex ? (
           <Rectangle modifiers={[foregroundStyle(ORANGE), frame({ width: 24, height: 2 }), padding({ top: 4, bottom: 2 })]} />
         ) : null}
         {showAnswer && fit.ex ? (
-          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#FFFFFF'), lineLimit(1), padding({ trailing: 30 })]}>
+          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle(theme.ex), lineLimit(1), padding({ trailing: 30 })]}>
             {props.ex}
           </Text>
         ) : null}
         {showAnswer && fit.ex && props.tr ? (
-          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle('#BDBDBD'), lineLimit(1), padding({ trailing: 30 })]}>
+          <Text modifiers={[font({ size: medium ? 12 : 11 }), foregroundStyle(theme.tr), lineLimit(1), padding({ trailing: 30 })]}>
             {props.tr}
           </Text>
         ) : null}
@@ -176,9 +190,10 @@ const KnowiaCardWidget = (props, environment) => {
         widgetURL(url),
       ]}
     >
+      {glow}
+      {mark}
       {content}
       {fold}
-      {logo}
     </ZStack>
   );
 };

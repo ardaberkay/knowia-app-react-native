@@ -829,6 +829,14 @@
     "androidHome2": "點一下「小工具」，在列表中找到 Knowia。",
     "androidHome3": "按住小工具並將它拖到主畫面。",
     "noDecksHint": "從牌組的 ⋯ 選單中新增",
-    "goToDecks": "前往我的牌組"
+    "goToDecks": "前往我的牌組",
+    "colorTitle": "顏色",
+    "colors": {
+      "dark": "深色",
+      "navy": "午夜藍",
+      "plum": "梅紫",
+      "forest": "森林綠",
+      "cream": "奶油色"
+    }
   }
 }

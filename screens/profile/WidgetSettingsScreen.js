@@ -14,7 +14,7 @@ import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
-import { WidgetShowcase } from '../../components/ui/WidgetPreview';
+import { WidgetShowcase, WIDGET_PALETTE } from '../../components/ui/WidgetPreview';
 import { getDecksByIds, withKnowiaAuthor } from '../../services/DeckService';
 import {
   getWidgetDecks,
@@ -29,6 +29,7 @@ import {
   setDeckInWidget,
   setWidgetSettings,
   subscribeWidgetChanges,
+  WIDGET_COLORS,
 } from '../../services/WidgetService';
 
 // Deck rows of the last visit, so coming back draws the cards at once.
@@ -206,7 +207,7 @@ export default function WidgetSettingsScreen() {
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
         {sectionHeader(ICONS.widget, t('widget.modeTitle', 'Kart görünümü'))}
-        <WidgetShowcase card={previewCard} mode={settings.mode} />
+        <WidgetShowcase card={previewCard} mode={settings.mode} color={settings.color} />
         {/* The two styles as rows, like the daily goal choices: title, one line, a check. */}
         <View style={[styles.modeCard, { backgroundColor: colors.cardBackground }]}>
           {MODES.map((mode, index) => {
@@ -236,6 +237,33 @@ export default function WidgetSettingsScreen() {
                   </Text>
                 </View>
                 {selected ? <PhosphorIcon icon={ICONS.check} size={22} color={colors.buttonColor} /> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {/* Colour: one row of swatches, the picked one ringed in orange. */}
+        <View style={[styles.colorCard, { backgroundColor: colors.cardBackground }]}>
+          <Text style={[typography.styles.headline, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+            {t('widget.colorTitle', 'Renk')}
+          </Text>
+          {WIDGET_COLORS.map((key) => {
+            const selected = (settings.color || 'dark') === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}
+                onPress={() => {
+                  if (selected) return;
+                  triggerHaptic('selection');
+                  update({ color: key });
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={t(`widget.colors.${key}`)}
+                style={[styles.swatchRing, { borderColor: selected ? colors.buttonColor : 'transparent' }]}
+              >
+                <View style={[styles.swatch, { backgroundColor: WIDGET_PALETTE[key].bg }]} />
               </TouchableOpacity>
             );
           })}
@@ -291,6 +319,32 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
     marginBottom: 8,
+  },
+  colorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    paddingLeft: 16,
+    paddingRight: 10,
+    paddingVertical: 10,
+    borderRadius: 26,
+    borderCurve: 'continuous',
+  },
+  swatchRing: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatch: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   decksHeader: {
     marginBottom: 16,

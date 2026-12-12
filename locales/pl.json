@@ -907,6 +907,14 @@
     "androidHome2": "Stuknij Widżety i znajdź Knowia na liście.",
     "androidHome3": "Przytrzymaj widżet i przeciągnij go na ekran główny.",
     "noDecksHint": "Dodaj z menu ⋯ talii",
-    "goToDecks": "Przejdź do moich talii"
+    "goToDecks": "Przejdź do moich talii",
+    "colorTitle": "Kolor",
+    "colors": {
+      "dark": "Ciemny",
+      "navy": "Granatowy",
+      "plum": "Śliwkowy",
+      "forest": "Leśny",
+      "cream": "Kremowy"
+    }
   }
 }
