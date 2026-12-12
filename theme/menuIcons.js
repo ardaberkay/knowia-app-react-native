@@ -29,6 +29,8 @@ const MENU_ICONS = {
   photo: { sf: 'photo', name: 'image' },
   favorite: { sf: 'heart', name: 'heart' },
   favorited: { sf: 'heart.fill', name: 'heart', weight: 'fill' },
+  widgetAdd: { sf: 'rectangle.stack.badge.plus', name: 'stack-plus' },
+  widgetRemove: { sf: 'rectangle.stack.badge.minus', name: 'stack-minus' },
 };
 
 const androidImages = {};

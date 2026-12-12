@@ -1,7 +1,17 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowiaは音声を録音しません。この許可が求められることはありません。"
+    "NSMicrophoneUsageDescription": "Knowiaは音声を録音しません。この許可が求められることはありません。",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "デッキのカードを30分ごとに新しく表示。",
+      "Knowia streak": "Knowia連続記録",
+      "Your study streak.": "学習の連続記録。",
+      "Same as in the app": "アプリの設定と同じ",
+      "Widget style Configuration": "ウィジェットの表示",
+      "Widget style": "ウィジェットの表示",
+      "Open": "表示",
+      "Tap to see": "タップで表示"
+    }
   },
   "android": {
     "app_name": "Knowia"

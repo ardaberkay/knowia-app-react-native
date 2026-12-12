@@ -23,6 +23,7 @@ import * as Notifications from 'expo-notifications';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistOptions } from './lib/queryClient';
 import { getDeckById } from './services/DeckService';
+import { startWidgetUpdates, refreshWidgets } from './services/WidgetService';
 import * as Sentry from '@sentry/react-native';
 import { captureConsoleIntegration } from '@sentry/core';
 
@@ -184,6 +185,23 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
     if (data?.kind === 'study_reminder') openStudyReminder(data);
     Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
   }, [navReady, session, isRecoveryMode, lastResponse]);
+
+  // Widgets: rebuilt when the user leaves the app, and when the signed-in
+  // user changes (a signed-out widget asks to pick decks).
+  const widgetUserId = session?.user?.id ?? null;
+  const widgetUserRef = useRef(undefined);
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (widgetUserRef.current === undefined) {
+      widgetUserRef.current = widgetUserId;
+      startWidgetUpdates();
+      return;
+    }
+    if (widgetUserRef.current !== widgetUserId) {
+      widgetUserRef.current = widgetUserId;
+      refreshWidgets({ force: true });
+    }
+  }, [isAuthLoading, widgetUserId]);
   // All fonts (Inter, Phosphor regular / fill / bold) are embedded at build
   // time (expo-font plugin, app.config.js): nothing to load at runtime.
   const isReady = !isAuthLoading;
@@ -254,6 +272,7 @@ function AppContent() {
           },
         },
         DeckDetail: 'deck/:id',
+        WidgetSettings: 'widget-settings',
         SwipeDeck: 'swipe/:deckId',
         Login: 'login',
         Register: 'register',

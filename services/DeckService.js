@@ -141,6 +141,15 @@ export const getDeckById = async (deckId, forceRefresh = false) => cachedQuery(`
   return data;
 }, { staleTime: STALE.SHARED, force: forceRefresh });
 
+/** Decks by id, in the given order, for lists (adds chapter_count). Missing ones are left out. */
+export const getDecksByIds = async (deckIds) => {
+  if (!deckIds?.length) return [];
+  const { data, error } = await supabase.from('decks').select(DECK_LIST_SELECT).in('id', deckIds);
+  if (error) throw error;
+  const byId = new Map((data || []).map((d) => [d.id, { ...d, chapter_count: d.chapters?.[0]?.count ?? 0 }]));
+  return deckIds.map((id) => byId.get(id)).filter(Boolean);
+};
+
 export const deleteDeck = async (deckId) => {
   try {
     // 1. Desteye ait kartların sadece 'image' sütununu çekiyoruz.

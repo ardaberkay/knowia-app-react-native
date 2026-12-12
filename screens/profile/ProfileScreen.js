@@ -28,6 +28,17 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import {
+  getWidgetDecks,
+  peekWidgetDecks,
+  getWidgetSettings,
+  getWidgetPreviewCard,
+  peekWidgetSettings,
+  peekWidgetPreviewCard,
+  sampleWidgetCard,
+  subscribeWidgetChanges,
+} from '../../services/WidgetService';
+import WidgetPreview from '../../components/ui/WidgetPreview';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -545,6 +556,30 @@ export default function ProfileScreen() {
     }, [authUserId, loadProfile])
   );
 
+  // Widget section: the widget's current card (or an example) in the chosen style.
+  const [widgetCard, setWidgetCard] = useState(() => peekWidgetPreviewCard());
+  const [widgetMode, setWidgetMode] = useState(() => peekWidgetSettings(authUserId)?.mode || 'open');
+  const [widgetColor, setWidgetColor] = useState(() => peekWidgetSettings(authUserId)?.color || 'dark');
+  const [widgetDeckCount, setWidgetDeckCount] = useState(() => peekWidgetDecks(authUserId)?.length ?? 0);
+  useEffect(() => {
+    if (!authUserId) return undefined;
+    let alive = true;
+    const load = () => Promise.all([
+      getWidgetPreviewCard(authUserId),
+      getWidgetSettings(authUserId),
+      getWidgetDecks(authUserId),
+    ]).then(([card, settings, decks]) => {
+      if (!alive) return;
+      setWidgetCard(card);
+      setWidgetMode(settings.mode);
+      setWidgetColor(settings.color);
+      setWidgetDeckCount(decks.length);
+    });
+    load();
+    const unsubscribe = subscribeWidgetChanges(load);
+    return () => { alive = false; unsubscribe(); };
+  }, [authUserId]);
+
   const dailyGoal = activity?.daily_goal ?? DEFAULT_DAILY_GOAL;
   const todaySwipes = activity?.today_swipes ?? 0;
 
@@ -603,11 +638,6 @@ export default function ProfileScreen() {
     [scrollY]
   );
 
-  const pages = [
-    { key: 'account', icon: ICONS.user, label: t('profile.account', 'Hesap'), chevron: true, onPress: () => navigation.navigate('ProfileAccount') },
-    { key: 'settings', icon: ICONS.settings, label: t('profile.settings', 'Ayarlar'), chevron: true, onPress: () => navigation.navigate('ProfileSettings') },
-    { key: 'info', icon: ICONS.info, label: t('profile.info', 'Bilgi ve destek'), chevron: true, onPress: () => navigation.navigate('ProfileInfo') },
-  ];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -635,14 +665,18 @@ export default function ProfileScreen() {
             <View style={{ flex: 1 }}>
               <View style={styles.nameRow}>
                 <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{profile?.username || ' '}</Text>
+                {/* Settings page: Account (profile editing is there), preferences, info. */}
                 <TouchableOpacity
-                  onPress={() => navigation.navigate('EditProfile')}
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    navigation.navigate('ProfileSettings');
+                  }}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityRole="button"
-                  accessibilityLabel={t('profile.edit', 'Profili düzenle')}
+                  accessibilityLabel={t('profile.settings', 'Ayarlar')}
                   style={[styles.editButton, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
                 >
-                  <PhosphorIcon icon={ICONS.edit} size={18} color={colors.text} />
+                  <PhosphorIcon icon={ICONS.settings} size={18} color={colors.text} />
                 </TouchableOpacity>
               </View>
               <Text style={[styles.email, { color: colors.muted }]} numberOfLines={1}>{profile?.email || ' '}</Text>
@@ -726,10 +760,40 @@ export default function ProfileScreen() {
             />
           </View>
 
-          {/* Account / Settings / Info pages: a grouped menu stays in a card. */}
-          <View style={{ marginTop: 8 }}>
-            <ProfileMenuCard items={pages} colors={colors} />
-          </View>
+          {/* Widget: a card in the menu cards' style; title row on top, the widget under it. */}
+          <Pressable
+            onPress={() => {
+              triggerHaptic('selection');
+              navigation.navigate('WidgetSettings');
+            }}
+            style={({ pressed }) => [
+              styles.widgetCard,
+              { backgroundColor: colors.cardBackground },
+              pressed ? { opacity: 0.85 } : null,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t('widget.title', 'Widget')}
+          >
+            <View style={styles.widgetCardHeader}>
+              {/* Same label as the daily goal section. */}
+              <View style={styles.sectionTitleRow}>
+                <PhosphorIcon icon={ICONS.widget} size={16} color={colors.buttonColor} />
+                <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('widget.title', 'Widget')}</Text>
+              </View>
+              <Text
+                style={[typography.styles.footnote, { color: colors.muted, flex: 1, textAlign: 'right' }]}
+                numberOfLines={1}
+              >
+                {widgetDeckCount > 0
+                  ? `${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Tıkla gör') : t('widget.modeOpenShort', 'Açık')}`
+                  : t('widget.pickDecks', 'Widget için deste seç')}
+              </Text>
+              <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
+            </View>
+            <View pointerEvents="none">
+              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} color={widgetColor} size="medium" />
+            </View>
+          </Pressable>
 
           <View style={styles.footer}>
             <Text style={styles.footerApp}>{`Knowia v${APP_VERSION}`}</Text>
@@ -874,6 +938,21 @@ const styles = StyleSheet.create({
   },
   heatmapSection: {
     paddingBottom: 16,
+  },
+  widgetCard: {
+    gap: 12,
+    padding: 12,
+    paddingTop: 14,
+    marginTop: 12,
+    borderRadius: 26,
+    borderCurve: 'continuous',
+    marginBottom: 16,
+  },
+  widgetCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 6,
   },
   sectionLabel: {
     fontSize: fontSizes.caption,

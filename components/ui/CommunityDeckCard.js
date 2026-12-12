@@ -17,7 +17,8 @@ const ROW_HEIGHT = 24; // creator row and counts row
  * top, counts at the bottom (both 24 high), the title centred in the space
  * between (name, to_name under it; without a to_name the name may take two
  * lines). The heart is pinned to the top-right corner and takes no room in
- * the layout.
+ * the layout. `cornerAction` ({ icon, onPress, label }) puts another button
+ * there instead of the heart (Widget settings: remove from the widget).
  */
 const CommunityDeckCard = ({
     deck,
@@ -25,6 +26,7 @@ const CommunityDeckCard = ({
     onPress,
     onToggleFavorite,
     isFavorite = false,
+    cornerAction = null,
 }) => {
     const { t } = useTranslation();
     const [localFavorite, setLocalFavorite] = useState(isFavorite);
@@ -103,7 +105,22 @@ const CommunityDeckCard = ({
                     </View>
                 </View>
 
-                {/* heart: pinned to the corner, outside the layout */}
+                {/* heart (or cornerAction): pinned to the corner, outside the layout */}
+                {cornerAction ? (
+                    <TouchableOpacity
+                        style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        onPress={() => {
+                            triggerHaptic('light');
+                            cornerAction.onPress(deck);
+                        }}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={cornerAction.label}
+                    >
+                        <PhosphorIcon icon={cornerAction.icon} size={18} color={colors.headText} />
+                    </TouchableOpacity>
+                ) : (
                 <TouchableOpacity
                     style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -116,6 +133,7 @@ const CommunityDeckCard = ({
                         color={localFavorite ? '#F98A21' : colors.headText}
                     />
                 </TouchableOpacity>
+                )}
             </LinearGradient>
         </TouchableOpacity>
     );

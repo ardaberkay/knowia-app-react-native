@@ -1,7 +1,17 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia ไม่บันทึกเสียง และจะไม่ขอสิทธิ์นี้"
+    "NSMicrophoneUsageDescription": "Knowia ไม่บันทึกเสียง และจะไม่ขอสิทธิ์นี้",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "การ์ดจากสำรับของคุณ ใบใหม่ทุก 30 นาที",
+      "Knowia streak": "สถิติต่อเนื่อง Knowia",
+      "Your study streak.": "สถิติการเรียนต่อเนื่องของคุณ",
+      "Same as in the app": "ตามที่ตั้งในแอป",
+      "Widget style Configuration": "รูปแบบวิดเจ็ต",
+      "Widget style": "รูปแบบวิดเจ็ต",
+      "Open": "เปิด",
+      "Tap to see": "แตะเพื่อดู"
+    }
   },
   "android": {
     "app_name": "Knowia"

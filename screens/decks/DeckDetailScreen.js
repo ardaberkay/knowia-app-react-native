@@ -30,6 +30,7 @@ import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
 import { prefetchSwipeStart } from '../../services/SwipeStartLoader';
+import { isDeckInWidget, peekWidgetDecks, setDeckInWidget, subscribeWidgetChanges, WIDGET_MAX_DECKS } from '../../services/WidgetService';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
@@ -171,6 +172,8 @@ export default function DeckDetailScreen({ route, navigation }) {
     initialUserId ? deck?.user_id === initialUserId : false
   );
   const [isShared, setIsShared] = useState(deck?.is_shared || false);
+  // Known at once when the widget's decks were read before (no badge pop-in).
+  const [inWidget, setInWidget] = useState(() => !!peekWidgetDecks(initialUserId)?.some((d) => d.id === deck?.id));
   const [shareLoading, setShareLoading] = useState(false);
   const [categoryInfo, setCategoryInfo] = useState(deck?.categories || null);
   const { t } = useTranslation();
@@ -913,6 +916,32 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Widget: is this deck one of the decks the home/lock screen widget shows?
+  useEffect(() => {
+    if (!currentUserId || !deck?.id) return undefined;
+    let alive = true;
+    const load = () => isDeckInWidget(currentUserId, deck.id).then((v) => { if (alive) setInWidget(v); });
+    load();
+    const unsubscribe = subscribeWidgetChanges(load);
+    return () => { alive = false; unsubscribe(); };
+  }, [currentUserId, deck?.id]);
+
+  const handleToggleWidget = async () => {
+    const next = !inWidget;
+    try {
+      const ok = await setDeckInWidget(currentUserId, { id: deck.id, name: deck.name }, next);
+      if (!ok) {
+        showError(t('widget.tooManyDecks', { count: WIDGET_MAX_DECKS, defaultValue: 'Widget en fazla {{count}} deste gösterebilir' }));
+        return;
+      }
+      setInWidget(next);
+      showSuccess(next ? t('widget.addedToWidget', "Deste widget'a eklendi") : t('widget.removedFromWidget', "Deste widget'tan kaldırıldı"));
+    } catch (e) {
+      console.error('Widget deck toggle error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
+    }
+  };
+
   // A native menu runs its action as it closes; wait for that before
   // presenting a sheet so the two animations don't overlap.
   moreMenuActionsRef.current = {
@@ -925,6 +954,7 @@ export default function DeckDetailScreen({ route, navigation }) {
     share: () => setTimeout(() => handleToggleShare(!isShared), 250),
     report: () => setTimeout(openReportDeckModal, 250),
     hide: handleHideDeck,
+    widget: handleToggleWidget,
   };
 
   // Scrolled past the hero: a strip in the hero's colours fades in behind the
@@ -940,6 +970,9 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Header'a ikonları ekle
   React.useLayoutEffect(() => {
     if (!isFocused) return;
+    const widgetAction = inWidget
+      ? { id: 'widget', title: t('widget.removeFromWidget', "Widget'tan kaldır"), image: menuIcon('widgetRemove') }
+      : { id: 'widget', title: t('widget.showInWidget', "Widget'ta göster"), image: menuIcon('widgetAdd') };
     navigation.setOptions({
       headerTitle: () => (
         <Animated.Text
@@ -987,6 +1020,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
+                        widgetAction,
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
@@ -994,6 +1028,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
+                        widgetAction,
                         { id: 'report', title: t('moderation.reportDeck'), image: menuIcon('report') },
                         { id: 'hide', title: t('moderation.hideDeck'), image: menuIcon('hide'), attributes: { destructive: true } },
                       ]
@@ -1011,7 +1046,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         </View>
       ),
     });
-  }, [navigation, colors.text, isFavorite, isShared, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
+  }, [navigation, colors.text, isFavorite, isShared, inWidget, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {
@@ -1331,13 +1366,23 @@ export default function DeckDetailScreen({ route, navigation }) {
                 </View>
               )
             )}
-            {shareComponentVisible && isShared ? (
-              <View
-                style={styles.sharedBadge}
-                accessible
-                accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
-              >
-                <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+            {/* Badges on the right: in the widget, shared in the community. */}
+            {inWidget || (shareComponentVisible && isShared) ? (
+              <View style={styles.badges}>
+                {inWidget ? (
+                  <View style={styles.sharedBadge} accessible accessibilityLabel={t('widget.title', 'Widget')}>
+                    <PhosphorIcon icon={ICONS.widget} size={16} color="#fff" />
+                  </View>
+                ) : null}
+                {shareComponentVisible && isShared ? (
+                  <View
+                    style={styles.sharedBadge}
+                    accessible
+                    accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
+                  >
+                    <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+                  </View>
+                ) : null}
               </View>
             ) : null}
             </View>
@@ -1760,12 +1805,16 @@ const styles = StyleSheet.create({
   creatorChipSlot: {
     flexShrink: 1,
   },
+  badges: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 'auto',
+  },
   // Same look as the creator chip, icon only.
   sharedBadge: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    marginLeft: 'auto',
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',

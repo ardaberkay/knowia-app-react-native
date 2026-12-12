@@ -1,7 +1,17 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia spelar inte in ljud. Den här behörigheten efterfrågas aldrig."
+    "NSMicrophoneUsageDescription": "Knowia spelar inte in ljud. Den här behörigheten efterfrågas aldrig.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Kort från dina lekar, ett nytt var 30:e minut.",
+      "Knowia streak": "Knowia-svit",
+      "Your study streak.": "Din studiesvit.",
+      "Same as in the app": "Som i appen",
+      "Widget style Configuration": "Widgetvy",
+      "Widget style": "Widgetvy",
+      "Open": "Öppen",
+      "Tap to see": "Tryck för att se"
+    }
   },
   "android": {
     "app_name": "Knowia"

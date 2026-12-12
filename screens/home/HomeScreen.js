@@ -420,7 +420,8 @@ export default function HomeScreen() {
       });
     };
 
-    const showEndIcon = hasMoreDecks;
+    // Community shows 3 decks in a column: no end link (the header opens the list).
+    const showEndIcon = hasMoreDecks && !isCommunityDecksSection;
     const SectionWrapper = isInProgressSection ? AnimatedPressable : View;
     const HeaderWrapper = isInProgressSection ? View : TouchableOpacity;
     return (
