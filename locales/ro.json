@@ -879,6 +879,8 @@
     "iosLock3": "Alege Knowia și adaugă widgetul de carduri sau de serie.",
     "androidHome1": "Ține apăsat pe o zonă goală a ecranului de pornire.",
     "androidHome2": "Atinge Widgeturi și caută Knowia în listă.",
-    "androidHome3": "Ține apăsat pe widget și trage-l pe ecranul de pornire."
+    "androidHome3": "Ține apăsat pe widget și trage-l pe ecranul de pornire.",
+    "noDecksHint": "Adaugă din meniul ⋯ al unui pachet",
+    "goToDecks": "Mergi la pachetele mele"
   }
 }

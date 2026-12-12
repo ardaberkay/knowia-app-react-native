@@ -853,6 +853,8 @@
     "iosLock3": "Valitse Knowia ja lisää kortti- tai putkiwidget.",
     "androidHome1": "Paina pitkään tyhjää kohtaa aloitusnäytöllä.",
     "androidHome2": "Napauta Widgetit ja etsi listasta Knowia.",
-    "androidHome3": "Paina widgetiä pitkään ja vedä se aloitusnäytölle."
+    "androidHome3": "Paina widgetiä pitkään ja vedä se aloitusnäytölle.",
+    "noDecksHint": "Lisää pakan ⋯-valikosta",
+    "goToDecks": "Omiin pakkoihin"
   }
 }

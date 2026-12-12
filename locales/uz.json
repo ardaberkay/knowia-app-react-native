@@ -853,6 +853,8 @@
     "iosLock3": "Knowia'ni tanlang va karta yoki seriya vidjetini qoʻshing.",
     "androidHome1": "Asosiy ekrandagi boʻsh joyni bosib turing.",
     "androidHome2": "Vidjetlarni bosing va roʻyxatdan Knowia'ni toping.",
-    "androidHome3": "Vidjetni bosib turing va asosiy ekranga suring."
+    "androidHome3": "Vidjetni bosib turing va asosiy ekranga suring.",
+    "noDecksHint": "Dasta ⋯ menyusidan qo'shing",
+    "goToDecks": "Dastalarimga o'tish"
   }
 }

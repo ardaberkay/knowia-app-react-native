@@ -827,6 +827,8 @@
     "iosLock3": "Chọn Knowia và thêm tiện ích thẻ hoặc chuỗi ngày.",
     "androidHome1": "Chạm và giữ một vùng trống trên màn hình chính.",
     "androidHome2": "Chạm Tiện ích và tìm Knowia trong danh sách.",
-    "androidHome3": "Chạm và giữ tiện ích rồi kéo nó vào màn hình chính."
+    "androidHome3": "Chạm và giữ tiện ích rồi kéo nó vào màn hình chính.",
+    "noDecksHint": "Thêm từ menu ⋯ của một bộ thẻ",
+    "goToDecks": "Đến bộ thẻ của tôi"
   }
 }

@@ -853,6 +853,8 @@
     "iosLock3": "Wähle Knowia und füge das Karten- oder Serien-Widget hinzu.",
     "androidHome1": "Halte eine freie Stelle auf dem Startbildschirm gedrückt.",
     "androidHome2": "Tippe auf „Widgets“ und suche Knowia in der Liste.",
-    "androidHome3": "Halte das Widget gedrückt und ziehe es auf den Startbildschirm."
+    "androidHome3": "Halte das Widget gedrückt und ziehe es auf den Startbildschirm.",
+    "noDecksHint": "Über das ⋯-Menü eines Decks hinzufügen",
+    "goToDecks": "Zu meinen Decks"
   }
 }

@@ -827,6 +827,8 @@
     "iosLock3": "Knowia를 선택하고 카드 또는 연속 기록 위젯을 추가하세요.",
     "androidHome1": "홈 화면의 빈 곳을 길게 누르세요.",
     "androidHome2": "'위젯'을 누르고 목록에서 Knowia를 찾으세요.",
-    "androidHome3": "위젯을 길게 눌러 홈 화면으로 끌어다 놓으세요."
+    "androidHome3": "위젯을 길게 눌러 홈 화면으로 끌어다 놓으세요.",
+    "noDecksHint": "덱의 ⋯ 메뉴에서 추가하세요",
+    "goToDecks": "내 덱으로 가기"
   }
 }

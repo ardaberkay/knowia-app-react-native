@@ -151,8 +151,30 @@ export default function WidgetSettingsScreen() {
       <View style={[styles.empty, { borderColor: '#4A4A4A' }]}>
         <PhosphorIcon icon={ICONS.widgetAdd} size={28} color={colors.muted} />
         <Text style={[typography.styles.subhead, styles.emptyText, { color: colors.muted }]}>
-          {t('widget.noDecks', "Henüz deste seçmedin. Bir destenin ⋯ menüsünden \"Widget'ta göster\"e dokun.")}
+          {t('widget.noDecksHint', 'Bir destenin ⋯ menüsünden ekle')}
         </Text>
+        {/* The menu item to look for, drawn like one (not a button). */}
+        <View style={[styles.menuItemHint, { backgroundColor: colors.cardBackground }]} pointerEvents="none">
+          <PhosphorIcon icon={ICONS.widgetAdd} size={16} color={colors.text} />
+          <Text style={[typography.styles.subhead, { color: colors.text }]} numberOfLines={1}>
+            {t('widget.showInWidget', "Widget'ta göster")}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => {
+            triggerHaptic('selection');
+            navigation.navigate('MainTabs', { screen: 'Library' });
+          }}
+          activeOpacity={0.6}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          style={styles.goToDecks}
+        >
+          <Text style={[typography.styles.headline, { color: colors.buttonColor }]}>
+            {t('widget.goToDecks', 'Destelerime git')}
+          </Text>
+          <PhosphorIcon icon={ICONS.chevronRight} size={14} color={colors.buttonColor} />
+        </TouchableOpacity>
       </View>
     );
   } else {
@@ -268,7 +290,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 4,
-    marginBottom: 4,
+    marginBottom: 8,
   },
   modeCard: {
     borderRadius: 26,
@@ -286,7 +308,8 @@ const styles = StyleSheet.create({
     marginHorizontal: -8,
   },
   empty: {
-    height: 120,
+    marginTop: 8,
+    paddingVertical: 20,
     borderRadius: 20,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -299,6 +322,21 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     textAlign: 'center',
+  },
+  menuItemHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+  },
+  goToDecks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
   },
   gap: {
     height: 24,

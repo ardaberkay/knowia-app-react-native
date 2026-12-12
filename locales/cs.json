@@ -905,6 +905,8 @@
     "iosLock3": "Zvolte Knowia a přidejte widget karet nebo série.",
     "androidHome1": "Podržte prázdné místo na domovské obrazovce.",
     "androidHome2": "Klepněte na Widgety a najděte v seznamu Knowia.",
-    "androidHome3": "Podržte widget a přetáhněte ho na domovskou obrazovku."
+    "androidHome3": "Podržte widget a přetáhněte ho na domovskou obrazovku.",
+    "noDecksHint": "Přidej z nabídky ⋯ balíčku",
+    "goToDecks": "Přejít na mé balíčky"
   }
 }

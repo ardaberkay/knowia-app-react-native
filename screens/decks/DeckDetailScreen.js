@@ -30,7 +30,7 @@ import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
 import { prefetchSwipeStart } from '../../services/SwipeStartLoader';
-import { isDeckInWidget, setDeckInWidget, subscribeWidgetChanges, WIDGET_MAX_DECKS } from '../../services/WidgetService';
+import { isDeckInWidget, peekWidgetDecks, setDeckInWidget, subscribeWidgetChanges, WIDGET_MAX_DECKS } from '../../services/WidgetService';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
@@ -172,7 +172,8 @@ export default function DeckDetailScreen({ route, navigation }) {
     initialUserId ? deck?.user_id === initialUserId : false
   );
   const [isShared, setIsShared] = useState(deck?.is_shared || false);
-  const [inWidget, setInWidget] = useState(false);
+  // Known at once when the widget's decks were read before (no badge pop-in).
+  const [inWidget, setInWidget] = useState(() => !!peekWidgetDecks(initialUserId)?.some((d) => d.id === deck?.id));
   const [shareLoading, setShareLoading] = useState(false);
   const [categoryInfo, setCategoryInfo] = useState(deck?.categories || null);
   const { t } = useTranslation();
@@ -1365,13 +1366,23 @@ export default function DeckDetailScreen({ route, navigation }) {
                 </View>
               )
             )}
-            {shareComponentVisible && isShared ? (
-              <View
-                style={styles.sharedBadge}
-                accessible
-                accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
-              >
-                <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+            {/* Badges on the right: in the widget, shared in the community. */}
+            {inWidget || (shareComponentVisible && isShared) ? (
+              <View style={styles.badges}>
+                {inWidget ? (
+                  <View style={styles.sharedBadge} accessible accessibilityLabel={t('widget.title', 'Widget')}>
+                    <PhosphorIcon icon={ICONS.widget} size={16} color="#fff" />
+                  </View>
+                ) : null}
+                {shareComponentVisible && isShared ? (
+                  <View
+                    style={styles.sharedBadge}
+                    accessible
+                    accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
+                  >
+                    <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+                  </View>
+                ) : null}
               </View>
             ) : null}
             </View>
@@ -1794,12 +1805,16 @@ const styles = StyleSheet.create({
   creatorChipSlot: {
     flexShrink: 1,
   },
+  badges: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 'auto',
+  },
   // Same look as the creator chip, icon only.
   sharedBadge: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    marginLeft: 'auto',
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',

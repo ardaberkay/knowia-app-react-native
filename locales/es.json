@@ -879,6 +879,8 @@
     "iosLock3": "Elige Knowia y añade el widget de tarjetas o de racha.",
     "androidHome1": "Mantén pulsada una zona vacía de la pantalla de inicio.",
     "androidHome2": "Toca Widgets y busca Knowia en la lista.",
-    "androidHome3": "Mantén pulsado el widget y arrástralo a la pantalla de inicio."
+    "androidHome3": "Mantén pulsado el widget y arrástralo a la pantalla de inicio.",
+    "noDecksHint": "Añade uno desde el menú ⋯ de un mazo",
+    "goToDecks": "Ir a mis mazos"
   }
 }

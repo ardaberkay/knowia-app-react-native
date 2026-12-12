@@ -827,6 +827,8 @@
     "iosLock3": "选择 Knowia，添加卡片或连续天数小组件。",
     "androidHome1": "按住主屏幕上的空白区域。",
     "androidHome2": "轻点“微件”，在列表中找到 Knowia。",
-    "androidHome3": "按住小组件并将其拖到主屏幕。"
+    "androidHome3": "按住小组件并将其拖到主屏幕。",
+    "noDecksHint": "从卡组的 ⋯ 菜单中添加",
+    "goToDecks": "前往我的卡组"
   }
 }

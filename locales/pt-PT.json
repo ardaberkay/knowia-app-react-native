@@ -879,6 +879,8 @@
     "iosLock3": "Escolha a Knowia e adicione o widget de cartões ou de sequência.",
     "androidHome1": "Mantenha premida uma zona vazia do ecrã principal.",
     "androidHome2": "Toque em Widgets e procure a Knowia na lista.",
-    "androidHome3": "Mantenha o widget premido e arraste-o para o ecrã principal."
+    "androidHome3": "Mantenha o widget premido e arraste-o para o ecrã principal.",
+    "noDecksHint": "Adiciona pelo menu ⋯ de um baralho",
+    "goToDecks": "Ir para os meus baralhos"
   }
 }

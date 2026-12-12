@@ -853,6 +853,8 @@
     "iosLock3": "Välj Knowia och lägg till kort- eller sviten-widgeten.",
     "androidHome1": "Håll ned på ett tomt ställe på hemskärmen.",
     "androidHome2": "Tryck på Widgetar och hitta Knowia i listan.",
-    "androidHome3": "Håll ned widgeten och dra den till hemskärmen."
+    "androidHome3": "Håll ned widgeten och dra den till hemskärmen.",
+    "noDecksHint": "Lägg till via en leks ⋯-meny",
+    "goToDecks": "Till mina lekar"
   }
 }

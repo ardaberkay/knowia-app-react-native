@@ -827,6 +827,8 @@
     "iosLock3": "Pilih Knowia dan tambahkan widget kartu atau runtunan.",
     "androidHome1": "Sentuh dan tahan area kosong di layar utama.",
     "androidHome2": "Ketuk Widget dan cari Knowia di daftar.",
-    "androidHome3": "Sentuh dan tahan widget lalu seret ke layar utama."
+    "androidHome3": "Sentuh dan tahan widget lalu seret ke layar utama.",
+    "noDecksHint": "Tambahkan dari menu ⋯ dek",
+    "goToDecks": "Ke dek saya"
   }
 }

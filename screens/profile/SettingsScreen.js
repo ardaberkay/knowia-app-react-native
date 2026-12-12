@@ -17,10 +17,11 @@ import { ICONS } from '../../theme/icons';
 import { appLanguageName } from '../../lib/i18n';
 
 /**
- * Profile › Settings: language, haptics, notifications.
+ * Profile › Settings (the gear on Profile): Account, then language, haptics,
+ * notifications, then Info & support.
  * (The dark mode switch is hidden while the app is dark-only; see theme.js.)
  */
-export default function SettingsScreen() {
+export default function SettingsScreen({ navigation }) {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
   const { session } = useAuth();
@@ -140,7 +141,21 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
+        <ProfileMenuCard
+          colors={colors}
+          items={[
+            { key: 'account', icon: ICONS.user, label: t('profile.account', 'Hesap'), chevron: true, onPress: () => navigation.navigate('ProfileAccount') },
+          ]}
+        />
+        <View style={styles.gap} />
         <ProfileMenuCard items={items} colors={colors} />
+        <View style={styles.gap} />
+        <ProfileMenuCard
+          colors={colors}
+          items={[
+            { key: 'info', icon: ICONS.info, label: t('profile.info', 'Bilgi ve destek'), chevron: true, onPress: () => navigation.navigate('ProfileInfo') },
+          ]}
+        />
       </ScrollView>
       <LanguageSelector
         isVisible={languageModalVisible}
@@ -159,6 +174,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 16,
     paddingBottom: 40,
+  },
+  gap: {
+    height: 20,
   },
   languageRow: {
     flexDirection: 'row',

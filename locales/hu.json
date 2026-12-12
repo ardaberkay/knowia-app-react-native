@@ -853,6 +853,8 @@
     "iosLock3": "Válaszd a Knowiát, és add hozzá a kártya- vagy sorozatwidgetet.",
     "androidHome1": "Tarts lenyomva egy üres helyet a kezdőképernyőn.",
     "androidHome2": "Koppints a Widgetek elemre, és keresd meg a Knowiát a listában.",
-    "androidHome3": "Tartsd lenyomva a widgetet, és húzd a kezdőképernyőre."
+    "androidHome3": "Tartsd lenyomva a widgetet, és húzd a kezdőképernyőre.",
+    "noDecksHint": "Adj hozzá egy pakli ⋯ menüjéből",
+    "goToDecks": "Ugrás a paklijaimhoz"
   }
 }

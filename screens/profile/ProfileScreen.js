@@ -39,8 +39,6 @@ import {
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
 import WidgetPreview from '../../components/ui/WidgetPreview';
-import { MenuView } from '@expo/ui/community/menu';
-import { menuIcon } from '../../theme/menuIcons';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
@@ -638,13 +636,6 @@ export default function ProfileScreen() {
     [scrollY]
   );
 
-  // Account / Settings / Info: a menu on the gear button next to the edit button.
-  const pages = [
-    { id: 'account', title: t('profile.account', 'Hesap'), image: menuIcon('account') },
-    { id: 'settings', title: t('profile.settings', 'Ayarlar'), image: menuIcon('settings') },
-    { id: 'info', title: t('profile.info', 'Bilgi ve destek'), image: menuIcon('info') },
-  ];
-  const PAGE_ROUTES = { account: 'ProfileAccount', settings: 'ProfileSettings', info: 'ProfileInfo' };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -672,31 +663,19 @@ export default function ProfileScreen() {
             <View style={{ flex: 1 }}>
               <View style={styles.nameRow}>
                 <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{profile?.username || ' '}</Text>
+                {/* Settings page: Account (profile editing is there), preferences, info. */}
                 <TouchableOpacity
-                  onPress={() => navigation.navigate('EditProfile')}
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    navigation.navigate('ProfileSettings');
+                  }}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityRole="button"
-                  accessibilityLabel={t('profile.edit', 'Profili düzenle')}
+                  accessibilityLabel={t('profile.settings', 'Ayarlar')}
                   style={[styles.editButton, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
                 >
-                  <PhosphorIcon icon={ICONS.edit} size={18} color={colors.text} />
+                  <PhosphorIcon icon={ICONS.settings} size={18} color={colors.text} />
                 </TouchableOpacity>
-                <MenuView
-                  actions={pages}
-                  onOpenMenu={() => triggerHaptic('selection')}
-                  onPressAction={({ nativeEvent }) => {
-                    const route = PAGE_ROUTES[nativeEvent.event];
-                    if (route) navigation.navigate(route);
-                  }}
-                >
-                  <View
-                    accessibilityRole="button"
-                    accessibilityLabel={t('profile.settings', 'Ayarlar')}
-                    style={[styles.headerButton, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
-                  >
-                    <PhosphorIcon icon={ICONS.settings} size={18} color={colors.text} />
-                  </View>
-                </MenuView>
               </View>
               <Text style={[styles.email, { color: colors.muted }]} numberOfLines={1}>{profile?.email || ' '}</Text>
             </View>
@@ -896,13 +875,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 'auto',
-  },
-  headerButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   email: {
     marginTop: 2,

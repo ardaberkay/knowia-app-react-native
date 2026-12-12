@@ -853,6 +853,8 @@
     "iosLock3": "Choose Knowia and add the card or streak widget.",
     "androidHome1": "Touch and hold an empty area of your home screen.",
     "androidHome2": "Tap Widgets and find Knowia in the list.",
-    "androidHome3": "Touch and hold the widget and drag it to your home screen."
+    "androidHome3": "Touch and hold the widget and drag it to your home screen.",
+    "noDecksHint": "Add one from a deck's ⋯ menu",
+    "goToDecks": "Go to my decks"
   }
 }

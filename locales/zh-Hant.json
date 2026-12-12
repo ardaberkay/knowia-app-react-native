@@ -827,6 +827,8 @@
     "iosLock3": "選擇 Knowia，加入卡片或連續天數小工具。",
     "androidHome1": "按住主畫面上的空白區域。",
     "androidHome2": "點一下「小工具」，在列表中找到 Knowia。",
-    "androidHome3": "按住小工具並將它拖到主畫面。"
+    "androidHome3": "按住小工具並將它拖到主畫面。",
+    "noDecksHint": "從牌組的 ⋯ 選單中新增",
+    "goToDecks": "前往我的牌組"
   }
 }

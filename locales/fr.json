@@ -879,6 +879,8 @@
     "iosLock3": "Choisissez Knowia et ajoutez le widget de cartes ou de série.",
     "androidHome1": "Maintenez le doigt sur une zone vide de l'écran d'accueil.",
     "androidHome2": "Touchez Widgets et cherchez Knowia dans la liste.",
-    "androidHome3": "Maintenez le widget et faites-le glisser sur l'écran d'accueil."
+    "androidHome3": "Maintenez le widget et faites-le glisser sur l'écran d'accueil.",
+    "noDecksHint": "Ajoute-en un depuis le menu ⋯ d'un paquet",
+    "goToDecks": "Aller à mes paquets"
   }
 }

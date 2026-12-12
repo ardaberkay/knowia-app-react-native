@@ -905,6 +905,8 @@
     "iosLock3": "Wybierz Knowia i dodaj widżet kart lub serii.",
     "androidHome1": "Przytrzymaj puste miejsce na ekranie głównym.",
     "androidHome2": "Stuknij Widżety i znajdź Knowia na liście.",
-    "androidHome3": "Przytrzymaj widżet i przeciągnij go na ekran główny."
+    "androidHome3": "Przytrzymaj widżet i przeciągnij go na ekran główny.",
+    "noDecksHint": "Dodaj z menu ⋯ talii",
+    "goToDecks": "Przejdź do moich talii"
   }
 }

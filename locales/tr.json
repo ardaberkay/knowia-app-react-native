@@ -835,6 +835,8 @@
     "iosLock3": "Knowia'yı seç; kart ya da seri widget'ını ekle.",
     "androidHome1": "Ana ekranda boş bir yere basılı tut.",
     "androidHome2": "Widget'lar'a dokun ve listede Knowia'yı bul.",
-    "androidHome3": "Widget'a basılı tut ve ana ekrana sürükle."
+    "androidHome3": "Widget'a basılı tut ve ana ekrana sürükle.",
+    "noDecksHint": "Bir destenin ⋯ menüsünden ekle",
+    "goToDecks": "Destelerime git"
   }
 }
