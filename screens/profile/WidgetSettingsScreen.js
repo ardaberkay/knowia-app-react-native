@@ -130,8 +130,8 @@ export default function WidgetSettingsScreen() {
   ];
 
   // Section header as on Home / Kitaplığım: orange icon and title.
-  const sectionHeader = (icon, text) => (
-    <View style={styles.sectionHeader}>
+  const sectionHeader = (icon, text, style) => (
+    <View style={[styles.sectionHeader, style]}>
       <PhosphorIcon icon={icon} size={22} color={colors.buttonColor} />
       <Text style={[typography.styles.title3, { color: colors.text, flex: 1 }]} numberOfLines={1}>{text}</Text>
     </View>
@@ -241,7 +241,7 @@ export default function WidgetSettingsScreen() {
           })}
         </View>
         <View style={styles.gap} />
-        {sectionHeader(ICONS.deck, t('library.decksSection', 'Desteler'))}
+        {sectionHeader(ICONS.deck, t('library.decksSection', 'Desteler'), styles.decksHeader)}
         {deckSection}
 
         {/* Only when every card in the decks is learned (or it is already on). */}
@@ -292,6 +292,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     marginBottom: 8,
   },
+  decksHeader: {
+    marginBottom: 16,
+  },
   modeCard: {
     borderRadius: 26,
     borderCurve: 'continuous',
@@ -308,7 +311,6 @@ const styles = StyleSheet.create({
     marginHorizontal: -8,
   },
   empty: {
-    marginTop: 8,
     paddingVertical: 20,
     borderRadius: 20,
     borderCurve: 'continuous',
