@@ -472,7 +472,7 @@ export default function HomeScreen() {
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View>
+            <View style={styles.communityDecks}>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -564,6 +564,7 @@ export default function HomeScreen() {
             contentContainerStyle={[
               styles.decksContainer,
               { paddingLeft: isInProgressSection || isCommunityDecksSection ? 0 : 10, paddingRight: 0 },
+              isCommunityDecksSection && styles.communityDecks,
             ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
@@ -694,6 +695,10 @@ const styles = StyleSheet.create({
   },
   decksContainer: {
     paddingBottom: 8,
+  },
+  // same side margins as the community list page (DeckList horizontalRow: 4 + card 8)
+  communityDecks: {
+    paddingHorizontal: 4,
   },
   inProgressMetaText: {
     marginTop: 2,

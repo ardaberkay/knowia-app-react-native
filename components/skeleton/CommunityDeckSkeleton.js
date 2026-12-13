@@ -98,12 +98,12 @@ const styles = StyleSheet.create({
         flex: 1,
         paddingTop: 11,
         paddingLeft: 15,
-        paddingRight: 52,
+        paddingRight: 14,
     },
     usernameSkeleton: {
         width: 80,
         height: 12,
-        marginLeft: 54,
+        marginLeft: 52,
     },
     titleBlock: {
         flex: 1,
@@ -120,8 +120,8 @@ const styles = StyleSheet.create({
     },
     favoriteButtonSkeleton: {
         position: 'absolute',
-        top: 10,
-        right: 10,
+        top: 7,
+        right: 7,
         width: 30,
         height: 30,
     },

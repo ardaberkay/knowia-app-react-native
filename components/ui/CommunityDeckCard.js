@@ -25,7 +25,7 @@ const AVATAR_SIZE = 46;
 const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
 const WHITE = '#FFFFFF';
 const ORANGE = '#F98A21';
-const CORNER_LIGHT = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0)'];
+const CORNER_LIGHT = ['rgba(255, 255, 255, 0.28)', 'rgba(255, 255, 255, 0)'];
 
 // Initial circles for creators without a photo; the colour follows the name.
 const INITIAL_COLORS = ['#F98A21', '#6B82C4', '#8CAE6C', '#DE8FA5', '#7AA3A3', '#A691B8', '#D2B45E', '#6F8EAD'];
@@ -147,9 +147,9 @@ const CommunityDeckCard = ({
                     {/* soft light in the top-left corner (a second native gradient: cheaper than SVG in long lists) */}
                     <LinearGradient
                         colors={CORNER_LIGHT}
-                        locations={[0, 0.55]}
+                        locations={[0, 0.6]}
                         start={{ x: 0, y: 0 }}
-                        end={{ x: 0.7, y: 1 }}
+                        end={{ x: 0.3, y: 1 }}
                         style={StyleSheet.absoluteFill}
                         pointerEvents="none"
                     />
@@ -273,11 +273,12 @@ const styles = StyleSheet.create({
         flex: 1,
         paddingTop: 7,
         paddingLeft: 15,
-        paddingRight: 52, // room for the corner button
+        paddingRight: 14,
     },
     creatorRow: {
         height: 20,
-        marginLeft: AVATAR_SIZE + 8,
+        marginLeft: AVATAR_SIZE + 6,
+        marginRight: 34, // room for the corner button
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -304,6 +305,7 @@ const styles = StyleSheet.create({
     titleArea: {
         flex: 1,
         justifyContent: 'center',
+        paddingTop: 2,
     },
     title: {
         fontFamily: fonts.bold,
@@ -325,8 +327,8 @@ const styles = StyleSheet.create({
         paddingLeft: 15,
         paddingRight: 13,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(255, 255, 255, 0.3)',
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
+        borderTopColor: 'rgba(255, 255, 255, 0.32)',
+        backgroundColor: 'rgba(255, 255, 255, 0.26)',
     },
     stripIcon: {
         marginRight: 4,
@@ -361,8 +363,8 @@ const styles = StyleSheet.create({
     },
     cornerButton: {
         position: 'absolute',
-        top: 10,
-        right: 10,
+        top: 7,
+        right: 7,
         width: 30,
         height: 30,
         borderRadius: 15,
