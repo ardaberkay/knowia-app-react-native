@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
@@ -113,6 +113,9 @@ const DeckCard = ({
   const categoryIcon = getCategoryIcon(deck.categories?.sort_order);
   const bgIconSize = isFeatured ? 170 : 120;
   const isInProgressVariant = variant === 'inProgress';
+  // Default cards: counts and heart in a nearly opaque strip at the bottom
+  // (same surface as the community card's strip).
+  const hasStrip = !isInProgressVariant && !isFeatured;
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
   const isProgressCompleted = progressPercent >= 100;
@@ -145,23 +148,29 @@ const DeckCard = ({
       >
         <LinearGradient
           colors={gradientColors}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.deckCardGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.deckCardGradient, hasStrip && styles.deckCardGradientWithStrip]}
         >
-          {/* Background Category Icon */}
-          {/* icon centre on the card's left edge: half of it shows, on every card size */}
-          <View
+          {/* soft light in the top-left corner */}
+          <LinearGradient
+            colors={CARD_CORNER_LIGHT}
+            locations={[0, 0.6]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.9, y: 0.7 }}
+            style={StyleSheet.absoluteFill}
             pointerEvents="none"
-            style={[styles.backgroundCategoryIcon, { left: -bgIconSize / 2 }]}
-          >
-            <PhosphorIcon
-              icon={categoryIcon}
-              size={bgIconSize}
-              color="rgba(0, 0, 0, 0.1)"
-              style={styles.categoryIconStyle}
-            />
-          </View>
+          />
+          {/* category icon, large and tilted, a third of it past the right edge */}
+          <PhosphorIcon
+            icon={categoryIcon}
+            size={bgIconSize}
+            color="rgba(255, 255, 255, 0.18)"
+            style={[
+              styles.backgroundCategoryIcon,
+              { right: -bgIconSize * 0.34, top: DECK_CARD_HEIGHT * 0.16 },
+            ]}
+          />
           <View style={styles.deckCardContentModern}>
             {/* Featured (favourites carousel): the same row as the list pages'
                 vertical cards (32 photo, 14 name). */}
@@ -203,24 +212,41 @@ const DeckCard = ({
                 )}
               </View>
             </View>
-            {!isInProgressVariant && !isFeatured ? (
-              <View style={styles.deckStatsModern}>
-                {/* Popularity Badge */}
-                {showPopularityBadge && deck.popularity_score && deck.popularity_score > 0 && (
-                  <View style={[styles.popularityBadge, { backgroundColor: 'rgba(255, 255, 255, 0.25)' }]}>
-                    <PhosphorIcon icon={ICONS.trending} size={12} color="#fff" style={{ marginRight: 3 }} />
-                    <Text style={[styles.popularityBadgeText, { color: '#fff' }]}>
-                      {Math.round(deck.popularity_score)}
-                    </Text>
-                  </View>
-                )}
-                <View style={styles.deckCountBadge}>
-                  <PhosphorIcon icon={ICONS.stack} size={13} color="#fff" style={{ marginRight: 3 }} />
-                  <Text style={styles.deckCountBadgeText}>{deck.card_count || 0}</Text>
-                </View>
-              </View>
-            ) : null}
           </View>
+
+          {hasStrip ? (
+            <LinearGradient
+              // the card gradient runs corner to corner: under the strip's left
+              // end of a portrait card it is about two thirds along
+              colors={cardStripColors(gradientColors, 0.67)}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.strip}
+            >
+              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={styles.stripIcon} />
+              <Text style={styles.stripText}>{deck.card_count || 0}</Text>
+              {showPopularityBadge && deck.popularity_score > 0 ? (
+                <>
+                  <View style={styles.stripDot} />
+                  <PhosphorIcon icon={ICONS.trending} size={13} color="#fff" style={styles.stripIcon} />
+                  <Text style={styles.stripText}>{Math.round(deck.popularity_score)}</Text>
+                </>
+              ) : null}
+              <View style={styles.stripSpacer} />
+              <TouchableOpacity
+                style={[styles.stripFavoriteButton, { backgroundColor: colors.iconBackground }]}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                onPress={handleFavoritePress}
+                activeOpacity={0.7}
+              >
+                <PhosphorIcon
+                  icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                  size={17}
+                  color={localFavorite ? '#F98A21' : colors.headText}
+                />
+              </TouchableOpacity>
+            </LinearGradient>
+          ) : null}
 
           {isFeatured ? (
             <View style={styles.featuredCountBadge} pointerEvents="none">
@@ -277,7 +303,7 @@ const DeckCard = ({
               </View>
             </View>
           )}
-          {!isFeatured ? (
+          {isInProgressVariant ? (
             <TouchableOpacity
               style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
               onPress={handleFavoritePress} // YENİ FONKSİYONUMUZA BAĞLADIK
@@ -356,6 +382,47 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 8,
     justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  // the strip runs edge to edge at the bottom
+  deckCardGradientWithStrip: {
+    paddingBottom: 0,
+  },
+  strip: {
+    height: 38,
+    marginHorizontal: -8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 11,
+    paddingRight: 5,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.32)',
+  },
+  stripIcon: {
+    marginRight: 4,
+  },
+  stripText: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.caption,
+    color: '#fff',
+  },
+  stripDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    marginHorizontal: 6,
+  },
+  stripSpacer: {
+    flex: 1,
+  },
+  stripFavoriteButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   deckCardContentModern: {
     flex: 1,
@@ -400,13 +467,6 @@ const styles = StyleSheet.create({
     maxWidth: '95%',
     textAlign: 'center',
   },
-  deckStatsModern: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: -18,
-    left: 2,
-    bottom: 1,
-  },
   deckCountBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -414,25 +474,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
-  },
-  deckCountBadgeText: {
-    color: '#fff',
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.footnote,
-  },
-  popularityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginRight: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  popularityBadgeText: {
-    color: '#fff',
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.caption,
   },
   deckProfileRow: {
     position: 'absolute',
@@ -494,15 +535,7 @@ const styles = StyleSheet.create({
   },
   backgroundCategoryIcon: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
-    zIndex: 0, // En altta kalması için
-  },
-  categoryIconStyle: {
-    // Subtle background effect için
-    opacity: 0.8,
+    transform: [{ rotate: '-10deg' }],
   },
   // Fade efekti için stiller
   maskedView: {

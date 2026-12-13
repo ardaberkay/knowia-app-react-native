@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
@@ -19,36 +19,12 @@ const compactCount = (value, lang) => {
     return lang?.startsWith('tr') ? `${short.replace('.', ',')}B` : `${short}K`;
 };
 
-// Strip colour: the card colour under it, lightened, nearly opaque (only a
-// faint glimpse of the icon shows through), like frosted glass without blur.
-const hexToRgb = (hex) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
-    if (!m) return null;
-    const n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-const frosted = (rgb, alpha) => {
-    const [r, g, b] = rgb.map((v) => Math.round(v + (255 - v) * 0.22));
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-const STRIP_FALLBACK = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0.26)'];
-const stripColors = (gradient) => {
-    const a = hexToRgb(gradient[0]);
-    const b = hexToRgb(gradient[gradient.length - 1]);
-    if (!a || !b) return STRIP_FALLBACK;
-    // the card gradient runs corner to corner of a wide card, so under the
-    // strip's left end it is still near the start colour (~10% along)
-    const left = a.map((v, i) => v + (b[i] - v) * 0.1);
-    return [frosted(left, 0.94), frosted(b, 0.94)];
-};
-
 const CARD_HEIGHT = 120;
 const STRIP_HEIGHT = 36;
 const AVATAR_SIZE = 46;
 const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
 const WHITE = '#FFFFFF';
 const ORANGE = '#F98A21';
-const CORNER_LIGHT = ['rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0)'];
 
 // Initial circles for creators without a photo; the colour follows the name.
 const INITIAL_COLORS = ['#F98A21', '#6B82C4', '#8CAE6C', '#DE8FA5', '#7AA3A3', '#A691B8', '#D2B45E', '#6F8EAD'];
@@ -169,7 +145,7 @@ const CommunityDeckCard = ({
                     />
                     {/* soft light in the top-left corner (a second native gradient: cheaper than SVG in long lists) */}
                     <LinearGradient
-                        colors={CORNER_LIGHT}
+                        colors={CARD_CORNER_LIGHT}
                         locations={[0, 0.6]}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 0.3, y: 1 }}
@@ -204,7 +180,7 @@ const CommunityDeckCard = ({
 
                     {/* bottom strip: counts left, languages right */}
                     <LinearGradient
-                        colors={stripColors(gradientColors)}
+                        colors={cardStripColors(gradientColors, 0.1) /* wide card: ~10% along the gradient at the strip's left end */}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 0 }}
                         style={styles.strip}

@@ -141,6 +141,36 @@ const DEFAULT_CATEGORY_COLORS = ['#6F8EAD', '#3F5E78'];
 /** Gradient pair of a category, from the active theme's colors. */
 export const getCategoryColors = (colors, sortOrder) =>
     colors?.categoryColors?.[sortOrder] || DEFAULT_CATEGORY_COLORS;
+
+// --- Deck card surface: soft top-left light and the bottom strip ---
+/** Soft white light from a deck card's top-left corner (a LinearGradient overlay). */
+export const CARD_CORNER_LIGHT = ['rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0)'];
+
+const hexToRgb = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const frosted = (rgb, alpha) => {
+    const [r, g, b] = rgb.map((v) => Math.round(v + (255 - v) * 0.22));
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+const STRIP_FALLBACK = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0.26)'];
+/**
+ * Bottom strip of a deck card: the card colour under it, lightened and
+ * nearly opaque (only a faint glimpse of the icon shows through), like
+ * frosted glass without blur. `leftAt` = how far along the card gradient
+ * (0..1) the strip's left end sits; its right end is at the end colour.
+ */
+export const cardStripColors = (gradient, leftAt) => {
+    const a = hexToRgb(gradient?.[0]);
+    const b = hexToRgb(gradient?.[gradient.length - 1]);
+    if (!a || !b) return STRIP_FALLBACK;
+    const left = a.map((v, i) => v + (b[i] - v) * leftAt);
+    return [frosted(left, 0.94), frosted(b, 0.94)];
+};
+
 // --- Card study status colors (progress bars, chapter rows, stats) ---
 export const STATUS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
 // Bar segments: a light-to-base gradient of each status colour.
