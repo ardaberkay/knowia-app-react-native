@@ -48,7 +48,7 @@ const AVATAR_SIZE = 46;
 const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
 const WHITE = '#FFFFFF';
 const ORANGE = '#F98A21';
-const CORNER_LIGHT = ['rgba(255, 255, 255, 0.28)', 'rgba(255, 255, 255, 0)'];
+const CORNER_LIGHT = ['rgba(255, 255, 255, 0.18)', 'rgba(255, 255, 255, 0)'];
 
 // Initial circles for creators without a photo; the colour follows the name.
 const INITIAL_COLORS = ['#F98A21', '#6B82C4', '#8CAE6C', '#DE8FA5', '#7AA3A3', '#A691B8', '#D2B45E', '#6F8EAD'];
