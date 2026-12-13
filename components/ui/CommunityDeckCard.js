@@ -19,6 +19,29 @@ const compactCount = (value, lang) => {
     return lang?.startsWith('tr') ? `${short.replace('.', ',')}B` : `${short}K`;
 };
 
+// Strip colour: the card colour under it, lightened, nearly opaque (only a
+// faint glimpse of the icon shows through), like frosted glass without blur.
+const hexToRgb = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const frosted = (rgb, alpha) => {
+    const [r, g, b] = rgb.map((v) => Math.round(v + (255 - v) * 0.22));
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+const STRIP_FALLBACK = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0.26)'];
+const stripColors = (gradient) => {
+    const a = hexToRgb(gradient[0]);
+    const b = hexToRgb(gradient[gradient.length - 1]);
+    if (!a || !b) return STRIP_FALLBACK;
+    // the card gradient runs corner to corner of a wide card, so under the
+    // strip's left end it is still near the start colour (~10% along)
+    const left = a.map((v, i) => v + (b[i] - v) * 0.1);
+    return [frosted(left, 0.94), frosted(b, 0.94)];
+};
+
 const CARD_HEIGHT = 120;
 const STRIP_HEIGHT = 36;
 const AVATAR_SIZE = 46;
@@ -86,7 +109,7 @@ const deckLanguageCodes = (deck, codes) => {
  * Wide deck card (community decks). Category gradient with a soft light in
  * the top-left corner and the category icon large and tilted at the right.
  * The creator photo rises above the card's top edge, the name sits next to
- * it. Title and subtitle in the middle; a translucent strip at the bottom
+ * it. Title and subtitle in the middle; a nearly opaque strip at the bottom
  * holds card + chapter counts and the deck's languages. The heart is pinned
  * to the top-right corner. `cornerAction` ({ icon, onPress, label }) puts
  * another button there instead of the heart (Widget settings: remove from
@@ -168,7 +191,7 @@ const CommunityDeckCard = ({
                             ) : null}
                         </View>
                         <View style={styles.titleArea}>
-                            <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
+                            <Text style={[styles.title, { color: colors.headText }]} numberOfLines={1} ellipsizeMode="tail">
                                 {deck.name}
                             </Text>
                             {subtitle ? (
@@ -180,15 +203,20 @@ const CommunityDeckCard = ({
                     </View>
 
                     {/* bottom strip: counts left, languages right */}
-                    <View style={styles.strip}>
+                    <LinearGradient
+                        colors={stripColors(gradientColors)}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.strip}
+                    >
                         <PhosphorIcon icon={ICONS.stack} size={13} color={WHITE} style={styles.stripIcon} />
                         <Text style={styles.stripText} numberOfLines={1}>
-                            {compactCount(deck.card_count, i18n.language)} {t('home.cardCount', 'Kart')}
+                            {compactCount(deck.card_count, i18n.language)}
                         </Text>
                         <View style={styles.stripDot} />
                         <PhosphorIcon icon={ICONS.chapter} size={13} color={WHITE} style={styles.stripIcon} />
                         <Text style={styles.stripText} numberOfLines={1}>
-                            {compactCount(deck.chapter_count, i18n.language)} {t('home.chapterCount', 'Bölüm')}
+                            {compactCount(deck.chapter_count, i18n.language)}
                         </Text>
                         <View style={styles.spacer} />
                         {languages.length ? (
@@ -199,7 +227,7 @@ const CommunityDeckCard = ({
                                 </Text>
                             </View>
                         ) : null}
-                    </View>
+                    </LinearGradient>
                 </View>
 
                 {/* heart (or cornerAction): pinned to the corner, outside the layout */}
@@ -283,11 +311,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 6,
     },
+    // same as the vertical deck cards' username: 12 semibold
     username: {
         flexShrink: 1,
-        fontFamily: fonts.bold,
-        fontSize: fontSizes.footnote,
-        color: WHITE,
+        fontFamily: fonts.semibold,
+        fontSize: fontSizes.caption,
+        color: 'rgba(255, 255, 255, 0.8)',
     },
     officialBadge: {
         paddingHorizontal: 6,
@@ -307,18 +336,17 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         paddingBottom: 4, // a little higher: same visual gap above (photo) and below (strip)
     },
+    // same as the vertical deck cards' title: 15 semibold
     title: {
-        fontFamily: fonts.bold,
-        fontSize: fontSizes.bodyLarge,
-        lineHeight: 22,
-        letterSpacing: -0.2,
-        color: WHITE,
+        fontFamily: fonts.semibold,
+        fontSize: fontSizes.body,
+        lineHeight: 20,
     },
     subtitle: {
         fontFamily: fonts.medium,
-        fontSize: fontSizes.footnote,
-        lineHeight: 18,
-        color: 'rgba(255, 255, 255, 0.84)',
+        fontSize: fontSizes.subhead,
+        lineHeight: 19,
+        color: 'rgba(255, 255, 255, 0.78)',
     },
     strip: {
         height: STRIP_HEIGHT,
@@ -328,7 +356,6 @@ const styles = StyleSheet.create({
         paddingRight: 13,
         borderTopWidth: 1,
         borderTopColor: 'rgba(255, 255, 255, 0.32)',
-        backgroundColor: 'rgba(255, 255, 255, 0.26)',
     },
     stripIcon: {
         marginRight: 4,

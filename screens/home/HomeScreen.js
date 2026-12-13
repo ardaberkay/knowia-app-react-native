@@ -563,8 +563,10 @@ export default function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[
               styles.decksContainer,
-              { paddingLeft: isInProgressSection || isCommunityDecksSection ? 0 : 10, paddingRight: 0 },
-              isCommunityDecksSection && styles.communityDecks,
+              // paddingLeft/Right win over paddingHorizontal, so set the sides directly
+              isCommunityDecksSection
+                ? styles.communityDecks
+                : { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: 0 },
             ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
@@ -698,7 +700,8 @@ const styles = StyleSheet.create({
   },
   // same side margins as the community list page (DeckList horizontalRow: 4 + card 8)
   communityDecks: {
-    paddingHorizontal: 4,
+    paddingLeft: 4,
+    paddingRight: 4,
   },
   inProgressMetaText: {
     marginTop: 2,
