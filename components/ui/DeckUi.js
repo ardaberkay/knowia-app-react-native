@@ -198,7 +198,7 @@ const DeckCard = ({
                 />
               )}
             </View>
-            <View style={styles.centerContentContainer}>
+            <View style={[styles.centerContentContainer, hasStrip && styles.centerContentWithStrip]}>
               {/* single-line titles here, so the group is centred as a whole */}
               <View style={styles.deckHeaderModern}>
                 {deck.to_name ? (
@@ -434,6 +434,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
     paddingBottom: 8,
+  },
+  // with the strip: centre the titles on the card (the space between the
+  // creator row and the strip), not on the area above the strip
+  centerContentWithStrip: {
+    paddingTop: 32,
+    paddingBottom: 4,
   },
   deckHeaderModern: {
     alignItems: 'center',
