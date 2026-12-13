@@ -44,7 +44,7 @@ export const useDeckGridCardHeight = () => {
 };
 
 
-// 1234 → "1,2B" (TR) / "1.2K": the corner badge and the counts pill keep a fixed size.
+// 1234 → "1,2B" (TR) / "1.2K": the counts keep a short, fixed width.
 const compactCount = (value, lang) => {
   const n = Number(value) || 0;
   if (n < 1000) return String(n);
@@ -52,32 +52,55 @@ const compactCount = (value, lang) => {
   return lang?.startsWith("tr") ? `${short.replace(".", ",")}B` : `${short}K`;
 };
 
-// Frosted look shared by the counts pill and the ranking circle.
-const FROSTED = {
-  backgroundColor: "rgba(255, 255, 255, 0.22)",
-  borderColor: "rgba(255, 255, 255, 0.35)",
+// Discover: a ribbon hanging from the card's top edge with the deck's place
+// in the list (1-50). Gold / silver / bronze for the first three; the rest in
+// the bottom strip's surface. 'likes' / 'people' lists skip decks at 0.
+const RANK_MEDALS = {
+  1: { body: ["#F5D16A", "#E2AE35"], text: "#4A3300" },
+  2: { body: ["#E3E8EC", "#BFC7CF"], text: "#2E3640" },
+  3: { body: ["#E8B07F", "#C98450"], text: "#3D1F08" },
 };
 
-// Badge in the card's top-right corner showing what Discover sorts by.
-// Returns { icon, value } or null (counts of 0 show no badge).
-function getRankingBadge(mode, deck) {
-  if (!mode) return null;
-  if (mode === true || mode === "trend") {
-    return {
-      icon: ICONS.trending,
-      value: Math.max(1, Math.round(Number(deck?.popularity_score) || 0)),
-    };
+function getRank(mode, deck) {
+  if (!mode || !deck?.rank) return null;
+  if (mode === "likes" || mode === "people") {
+    const count =
+      Number(
+        mode === "likes" ? deck.favorite_count : deck.unique_started_count,
+      ) || 0;
+    if (count <= 0) return null;
   }
-  const count =
-    Number(
-      mode === "likes" ? deck?.favorite_count : deck?.unique_started_count,
-    ) || 0;
-  if (count <= 0) return null;
-  return {
-    icon: mode === "likes" ? ICONS.favorite : ICONS.community,
-    value: count,
-  };
+  return deck.rank;
 }
+
+const RankRibbon = ({ rank, gradientColors }) => {
+  const medal = RANK_MEDALS[rank];
+  // the card gradient under the ribbon (top-right) is about a third along
+  const plain = cardStripColors(gradientColors, 0.31)[0];
+  const tail = medal ? medal.body[1] : plain;
+  return (
+    <View style={styles.rankRibbon} pointerEvents="none">
+      <LinearGradient
+        colors={medal ? medal.body : [plain, plain]}
+        style={styles.rankRibbonBody}
+      >
+        <Text
+          style={[
+            styles.rankRibbonText,
+            { color: medal ? medal.text : "#fff" },
+          ]}
+        >
+          {rank}
+        </Text>
+      </LinearGradient>
+      {/* forked end: two triangles */}
+      <View style={styles.rankRibbonTail}>
+        <View style={[styles.rankTailLeft, { borderTopColor: tail }]} />
+        <View style={[styles.rankTailRight, { borderTopColor: tail }]} />
+      </View>
+    </View>
+  );
+};
 
 const DeckCard = React.memo(
   ({
@@ -97,9 +120,9 @@ const DeckCard = React.memo(
   }) => {
     const [localFavorite, setLocalFavorite] = useState(isInitiallyFavorite);
 
-    // showPopularityBadge: true / 'trend' = popularity score, 'likes' =
-    // favourite count, 'people' = how many people studied it.
-    const badge = getRankingBadge(showPopularityBadge, deck);
+    // showPopularityBadge: true / 'trend' / 'likes' / 'people' (the list's
+    // sort): the deck's place in the list on a ribbon.
+    const rank = getRank(showPopularityBadge, deck);
 
     const progressValue = Math.max(
       0,
@@ -255,7 +278,7 @@ const DeckCard = React.memo(
                 style={{
                   flex: 1,
                   marginRight: 4,
-                  paddingRight: badge ? 40 : 0,
+                  paddingRight: rank ? 44 : 0,
                 }}
               >
                 <Text
@@ -269,16 +292,9 @@ const DeckCard = React.memo(
             </View>
           )}
 
-          {/* Ranking badge: fixed 40 circle in the top-right (what the list is
-              sorted by: trend / people / likes icon + the number). */}
-          {badge && (
-            <View style={styles.cornerBadge} pointerEvents="none">
-              <PhosphorIcon icon={badge.icon} size={12} color="#fff" />
-              <Text style={styles.cornerBadgeText}>
-                {compactCount(badge.value, i18n.language)}
-              </Text>
-            </View>
-          )}
+          {rank ? (
+            <RankRibbon rank={rank} gradientColors={gradientColors} />
+          ) : null}
           {/* Own decks: cards | chapters, one bold row at the top centre */}
           {showCardCount && (
             <View style={[styles.cardCountContainer, styles.cardCountTopLeft]}>
@@ -464,8 +480,11 @@ const DeckList = ({
       return [];
     }
 
-    const prepareDeck = (deck) => ({
+    const prepareDeck = (deck, index) => ({
       ...deck,
+
+      // place in the list (Discover's ranking ribbon)
+      rank: index + 1,
 
       gradientColors: getCategoryColors(colors, deck.categories?.sort_order),
 
@@ -494,8 +513,8 @@ const DeckList = ({
     }
 
     // 'horizontal': one wide card per row (community decks)
-    decks.forEach((deck) =>
-      builtRows.push({ type: "horizontal", items: [prepareDeck(deck)] }),
+    decks.forEach((deck, index) =>
+      builtRows.push({ type: "horizontal", items: [prepareDeck(deck, index)] }),
     );
 
     return builtRows;
@@ -850,26 +869,46 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.8)",
   },
 
-  // 44 circle centred on the card's corner arc (radius 18): it spills out of
-  // the corner and the card cuts it with a concentric curve
-  cornerBadge: {
+  // Discover place ribbon: 32 wide, 38 body + 8 forked end, 12 from the right
+  rankRibbon: {
     position: "absolute",
-    top: -4,
-    right: -4,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    ...FROSTED,
-    alignItems: "center",
-    justifyContent: "center",
+    top: 0,
+    right: 12,
+    width: 32,
     zIndex: 20,
+    // iOS draws the shadow from the ribbon's shape
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.16,
+    shadowRadius: 2,
   },
-  cornerBadgeText: {
-    color: "#fff",
-    fontSize: fontSizes.caption,
+  rankRibbonBody: {
+    height: 38,
+    alignItems: "center",
+    paddingTop: 6,
+  },
+  rankRibbonText: {
     fontFamily: fonts.bold,
-    lineHeight: 14,
+    fontSize: 16,
+    lineHeight: 19,
+    letterSpacing: -0.3,
+  },
+  rankRibbonTail: {
+    flexDirection: "row",
+  },
+  rankTailLeft: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 8,
+    borderRightWidth: 16,
+    borderRightColor: "transparent",
+  },
+  rankTailRight: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 8,
+    borderLeftWidth: 16,
+    borderLeftColor: "transparent",
   },
   noDecksEmpty: {
     height: 200,
