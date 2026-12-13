@@ -26,6 +26,7 @@ import { typography, fontSizes, fonts, lineHeightFor  } from '../../theme/typogr
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { STUDY_CORNER_LIGHT } from '../../theme/colors';
 
 const PERSPECTIVE = 1200;
 const ENTRANCE_OFFSET = 8;
@@ -354,6 +355,15 @@ function SwipeFlipCard({
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
         />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, contentEntranceStyle]}>
           <View style={styles.frontPressable}>
@@ -410,6 +420,15 @@ function SwipeFlipCard({
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
+        />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
         />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, backContentStyle]}>

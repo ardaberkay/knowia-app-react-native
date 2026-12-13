@@ -145,6 +145,8 @@ export const getCategoryColors = (colors, sortOrder) =>
 // --- Deck card surface: soft top-left light and the bottom strip ---
 /** Soft white light from a deck card's top-left corner (a LinearGradient overlay). */
 export const CARD_CORNER_LIGHT = ['rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0)'];
+/** A quieter light for the big study cards (quiz question, swipe cards). */
+export const STUDY_CORNER_LIGHT = ['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0)'];
 
 const hexToRgb = (hex) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());

@@ -75,7 +75,7 @@ const DeckCard = ({
   isFavorite = false,
   showPopularityBadge = false,
   // 'default' | 'inProgress' | 'featured' (large card in DeckStackCarousel:
-  // given width/height, bigger title, no heart button).
+  // given width/height, bigger title, a fixed filled heart).
   variant = 'default',
   width,
   height,
@@ -109,7 +109,9 @@ const DeckCard = ({
   // Bottom strip (same surface as the community card's strip) with the heart
   // on the right; on the left the card count, or for decks in progress the
   // percent, with the progress drawn along the strip's top edge.
-  const hasStrip = !isFeatured;
+  // The favourites carousel's featured cards get it too (a bit taller); their
+  // heart is only a mark, as every deck there is a favourite.
+  const hasStrip = true;
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
 
@@ -187,7 +189,7 @@ const DeckCard = ({
                 />
               )}
             </View>
-            <View style={[styles.centerContentContainer, hasStrip && styles.centerContentWithStrip]}>
+            <View style={[styles.centerContentContainer, hasStrip && styles.centerContentWithStrip, isFeatured && styles.centerContentFeatured]}>
               {/* single-line titles here, so the group is centred as a whole */}
               <View style={styles.deckHeaderModern}>
                 {deck.to_name ? (
@@ -210,7 +212,7 @@ const DeckCard = ({
               colors={cardStripColors(gradientColors, 0.67)}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.strip}
+              style={[styles.strip, isFeatured && styles.stripFeatured]}
             >
               {isInProgressVariant ? (
                 <>
@@ -225,8 +227,8 @@ const DeckCard = ({
                 </>
               ) : (
                 <>
-                  <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={styles.stripIcon} />
-                  <Text style={styles.stripText}>{deck.card_count || 0}</Text>
+                  <PhosphorIcon icon={ICONS.stack} size={isFeatured ? 16 : 14} color="#fff" style={styles.stripIcon} />
+                  <Text style={[styles.stripText, isFeatured && styles.stripTextFeatured]}>{deck.card_count || 0}</Text>
                 </>
               )}
               {!isInProgressVariant && showPopularityBadge && deck.popularity_score > 0 ? (
@@ -237,27 +239,30 @@ const DeckCard = ({
                 </>
               ) : null}
               <View style={styles.stripSpacer} />
-              <TouchableOpacity
-                style={[styles.stripFavoriteButton, { backgroundColor: colors.iconBackground }]}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                onPress={handleFavoritePress}
-                activeOpacity={0.7}
-              >
-                <PhosphorIcon
-                  icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                  size={17}
-                  color={localFavorite ? '#F98A21' : colors.headText}
-                />
-              </TouchableOpacity>
+              {isFeatured ? (
+                <View
+                  style={[styles.stripFavoriteButton, styles.stripFavoriteFeatured, { backgroundColor: colors.iconBackground }]}
+                  pointerEvents="none"
+                >
+                  <PhosphorIcon icon={ICONS.favorite} size={19} color="#F98A21" />
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.stripFavoriteButton, { backgroundColor: colors.iconBackground }]}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  onPress={handleFavoritePress}
+                  activeOpacity={0.7}
+                >
+                  <PhosphorIcon
+                    icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                    size={17}
+                    color={localFavorite ? '#F98A21' : colors.headText}
+                  />
+                </TouchableOpacity>
+              )}
             </LinearGradient>
           ) : null}
 
-          {isFeatured ? (
-            <View style={styles.featuredCountBadge} pointerEvents="none">
-              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={{ marginRight: 3 }} />
-              <Text style={styles.featuredCountText}>{deck.card_count || 0}</Text>
-            </View>
-          ) : null}
 
         </LinearGradient>
       </TouchableOpacity>
@@ -342,6 +347,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.32)',
   },
+  // featured (favourites carousel): taller strip, like the list cards
+  stripFeatured: {
+    height: 44,
+    paddingLeft: 13,
+    paddingRight: 6,
+  },
+  stripTextFeatured: {
+    fontSize: fontSizes.subhead,
+  },
+  stripFavoriteFeatured: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
   stripIcon: {
     marginRight: 4,
   },
@@ -409,6 +428,10 @@ const styles = StyleSheet.create({
     paddingTop: 32,
     paddingBottom: 4,
   },
+  // featured: 32 photo and a 44 strip
+  centerContentFeatured: {
+    paddingTop: 36,
+  },
   deckHeaderModern: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -436,7 +459,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
     maxWidth: 120,
   },
-  // Featured card = the list pages' vertical card: profile row and count badge
+  // Featured card = the list pages' vertical card: profile row and strip
   deckProfileRowFeatured: {
     maxWidth: undefined,
     left: 0,
@@ -455,23 +478,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.subhead,
     fontFamily: fonts.semibold,
     color: 'rgba(255, 255, 255, 0.8)',
-  },
-  featuredCountBadge: {
-    position: 'absolute',
-    left: 12,
-    bottom: 12,
-    zIndex: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F98A21',
-    borderRadius: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  featuredCountText: {
-    color: '#fff',
-    fontSize: fontSizes.subhead,
-    fontFamily: fonts.semibold,
   },
   deckProfileAvatar: {
     width: 26,
