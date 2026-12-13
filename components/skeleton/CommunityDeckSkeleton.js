@@ -55,164 +55,113 @@ export default function CommunityDeckSkeleton() {
         </View>
     );
 
+    // Same shape as CommunityDeckCard: photo rising above the card, name next
+    // to it, title + subtitle, bottom strip with counts and languages.
     return (
-        <View style={[styles.touchableWrapper, { backgroundColor: bgColor }]}>
-            <View style={[styles.cardGradient, { backgroundColor: bgColor }]}>
-                
-                {/* SOL: Rozet / İkon Skeleton */}
-                <ShimmerBox
-                    style={styles.iconBadgeContainer}
-                    borderRadius={14}
-                />
-
-                {/* SAĞ: İçerik Alanı Skeleton */}
-                <View style={styles.contentContainer}>
-                    
-                    {/* Üst Satır: Profil Avatar, Kullanıcı Adı ve Favori Butonu */}
-                    <View style={styles.topRow}>
-                        <View style={styles.userBlock}>
-                            <ShimmerBox
-                                style={styles.userAvatar}
-                                borderRadius={99}
-                            />
-
-                            <ShimmerBox
-                                style={styles.usernameSkeleton}
-                                borderRadius={6}
-                            />
-                        </View>
-
-                        {/* Favori Butonu */}
-                        <ShimmerBox
-                            style={styles.favoriteButtonSkeleton}
-                            borderRadius={999}
-                        />
-                    </View>
-
-                    {/* Orta Satır: Başlık Alanı Skeleton */}
+        <View style={styles.wrapper}>
+            <View style={[styles.card, { backgroundColor: bgColor }]}>
+                <View style={styles.body}>
+                    <ShimmerBox style={styles.usernameSkeleton} borderRadius={6} />
                     <View style={styles.titleBlock}>
-                        <ShimmerBox
-                            style={styles.titleSkeleton}
-                            borderRadius={6}
-                        />
+                        <ShimmerBox style={styles.titleSkeleton} borderRadius={6} />
+                        <ShimmerBox style={styles.subtitleSkeleton} borderRadius={5} />
                     </View>
-
-                    {/* Alt Satır: Metrikler */}
-                    <View style={styles.bottomRow}>
-                        <ShimmerBox
-                            style={styles.metricSkeletonShort}
-                            borderRadius={4}
-                        />
-
-                        <View style={[styles.separatorDot, { backgroundColor: lineColor }]} />
-
-                        <ShimmerBox
-                            style={styles.metricSkeletonLong}
-                            borderRadius={4}
-                        />
-                    </View>
-
                 </View>
+                <ShimmerBox style={styles.favoriteButtonSkeleton} borderRadius={999} />
+                <View style={[styles.strip, { borderTopColor: lineColor }]}>
+                    <ShimmerBox style={styles.metricSkeletonShort} borderRadius={4} />
+                    <View style={[styles.separatorDot, { backgroundColor: lineColor }]} />
+                    <ShimmerBox style={styles.metricSkeletonLong} borderRadius={4} />
+                    <View style={{ flex: 1 }} />
+                    <ShimmerBox style={styles.languageSkeleton} borderRadius={7} />
+                </View>
+            </View>
+            <View style={[styles.avatarRing, { borderColor: isDarkMode ? '#1C1C1C' : '#FFFDF9' }]}>
+                <ShimmerBox style={styles.avatar} borderRadius={99} />
             </View>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    touchableWrapper: {
-        borderRadius: 20,
+    wrapper: {
+        paddingTop: 16,
         marginHorizontal: 8,
-        marginBottom: 10,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.12,
-        shadowRadius: 6,
-        elevation: 3,
+        marginBottom: 8,
     },
-
-    cardGradient: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderRadius: 20,
-        paddingHorizontal: 12,
-        paddingVertical: 7,
+    card: {
         height: 120,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.15)',
+        borderRadius: 22,
+        overflow: 'hidden',
     },
-
-    iconBadgeContainer: {
-        width: 60,
-        height: 60,
-    },
-
-    contentContainer: {
+    body: {
         flex: 1,
-        marginLeft: 12,
-        height: '100%',
-        justifyContent: 'space-between',
+        paddingTop: 11,
+        paddingLeft: 15,
+        paddingRight: 52,
     },
-
-    topRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-
-    userBlock: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-        marginRight: 10,
-    },
-
-    userAvatar: {
-        width: 24,
-        height: 24,
-        marginRight: 5,
-    },
-
     usernameSkeleton: {
         width: 80,
         height: 12,
+        marginLeft: 54,
     },
-
-    favoriteButtonSkeleton: {
-        width: 30,
-        height: 30,
-    },
-
     titleBlock: {
-        height: 22,
+        flex: 1,
         justifyContent: 'center',
-        width: '100%',
-        transform: [{ translateY: -5 }],
+        gap: 8,
     },
-
     titleSkeleton: {
         width: '70%',
         height: 16,
     },
-
-    bottomRow: {
+    subtitleSkeleton: {
+        width: '45%',
+        height: 12,
+    },
+    favoriteButtonSkeleton: {
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        width: 30,
+        height: 30,
+    },
+    strip: {
+        height: 36,
         flexDirection: 'row',
         alignItems: 'center',
+        paddingLeft: 15,
+        paddingRight: 13,
+        borderTopWidth: 1,
     },
-
     metricSkeletonShort: {
         width: 45,
         height: 12,
     },
-
     metricSkeletonLong: {
         width: 55,
         height: 12,
     },
-
+    languageSkeleton: {
+        width: 56,
+        height: 20,
+    },
     separatorDot: {
         width: 4,
         height: 4,
         borderRadius: 2,
         marginHorizontal: 8,
+    },
+    avatarRing: {
+        position: 'absolute',
+        top: 0,
+        left: 14,
+        width: 46,
+        height: 46,
+        borderRadius: 23,
+        borderWidth: 3,
+        overflow: 'hidden',
+    },
+    avatar: {
+        flex: 1,
     },
 });

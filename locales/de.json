@@ -202,7 +202,8 @@
     "example": "Beispiel",
     "cancel": "Abbrechen",
     "clear": "Leeren",
-    "user": "Nutzer"
+    "user": "Nutzer",
+    "official": "Offiziell"
   },
   "tabs": {
     "discover": "Entdecken",
