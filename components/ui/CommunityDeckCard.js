@@ -10,15 +10,21 @@ import { getCategoryColors } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 
-const ROW_HEIGHT = 24; // creator row and counts row
+// 1234 → "1,2B" (TR) / "1.2K": matches Library "Destelerim" countsPill.
+const compactCount = (value, lang) => {
+    const n = Number(value) || 0;
+    if (n < 1000) return String(n);
+    const short = (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '');
+    return lang?.startsWith('tr') ? `${short.replace('.', ',')}B` : `${short}K`;
+};
 
 /**
- * Wide deck card (community decks). Left: category tile. Right: creator on
- * top, counts at the bottom (both 24 high), the title centred in the space
- * between (name, to_name under it; without a to_name the name may take two
- * lines). The heart is pinned to the top-right corner and takes no room in
- * the layout. `cornerAction` ({ icon, onPress, label }) puts another button
- * there instead of the heart (Widget settings: remove from the widget).
+ * Wide deck card (community decks). Top row: creator on the left, clean
+ * background-free cards | chapters counts on the right. Bottom row: category
+ * tile on the left with the title block vertically centred beside it, and the
+ * favourite heart pinned to the bottom-right corner (matching DeckUi / DeckList).
+ * `cornerAction` ({ icon, onPress, label }) puts another button there instead
+ * of the heart (Widget settings: remove from the widget).
  */
 const CommunityDeckCard = ({
     deck,
@@ -28,7 +34,7 @@ const CommunityDeckCard = ({
     isFavorite = false,
     cornerAction = null,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [localFavorite, setLocalFavorite] = useState(isFavorite);
     useEffect(() => {
         setLocalFavorite(isFavorite);
@@ -56,13 +62,8 @@ const CommunityDeckCard = ({
                 end={{ x: 0.5, y: 1 }}
                 style={styles.cardGradient}
             >
-                {/* left: category tile */}
-                <View style={styles.iconBadgeContainer}>
-                    <PhosphorIcon icon={categoryIcon} size={34} color="#FFFFFF" />
-                </View>
-
-                <View style={styles.contentContainer}>
-                    {/* top: creator */}
+                {/* top row: creator on the left, clean background-free cards | chapters on the right */}
+                <View style={styles.topRow}>
                     <View style={styles.userRow}>
                         <Image
                             source={
@@ -79,33 +80,46 @@ const CommunityDeckCard = ({
                         </Text>
                     </View>
 
-                    {/* middle: name, to_name under it; both in the vertical cards' title style */}
+                    <View style={styles.countsRow}>
+                        <View style={styles.countsItem}>
+                            <PhosphorIcon icon={ICONS.stack} size={12} color="rgba(255, 255, 255, 0.76)" />
+                            <Text style={styles.countsText} numberOfLines={1}>
+                                {compactCount(deck.card_count, i18n.language)}
+                            </Text>
+                        </View>
+                        <View style={styles.countsDivider} />
+                        <View style={styles.countsItem}>
+                            <PhosphorIcon icon={ICONS.chapter} size={12} color="rgba(255, 255, 255, 0.76)" />
+                            <Text style={styles.countsText} numberOfLines={1}>
+                                {compactCount(deck.chapter_count, i18n.language)}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+
+                {/* bottom row: category tile + vertically centred title */}
+                <View style={styles.bottomRow}>
+                    <View style={styles.iconBadgeContainer}>
+                        <PhosphorIcon icon={categoryIcon} size={28} color="rgba(255, 255, 255, 0.94)" />
+                    </View>
+
                     <View style={styles.titleArea}>
-                        <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={deck.to_name ? 1 : 2} ellipsizeMode="tail">
+                        <Text
+                            style={styles.deckTitle}
+                            numberOfLines={deck.to_name ? 1 : 2}
+                            ellipsizeMode="tail"
+                        >
                             {deck.name}
                         </Text>
                         {deck.to_name ? (
-                            <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={1} ellipsizeMode="tail">
+                            <Text style={styles.deckSubtitle} numberOfLines={1} ellipsizeMode="tail">
                                 {deck.to_name}
                             </Text>
                         ) : null}
                     </View>
-
-                    {/* bottom: counts */}
-                    <View style={styles.bottomRow}>
-                        <PhosphorIcon icon={ICONS.stack} size={13} color="rgba(255, 255, 255, 0.9)" style={{ marginRight: 4 }} />
-                        <Text style={styles.metaText} numberOfLines={1}>
-                            {deck.card_count || 0} {t('home.cardCount', 'Kart')}
-                        </Text>
-                        <View style={styles.metaDot} />
-                        <PhosphorIcon icon={ICONS.chapter} size={13} color="rgba(255, 255, 255, 0.9)" style={{ marginRight: 4 }} />
-                        <Text style={styles.metaText} numberOfLines={1}>
-                            {deck.chapter_count || 0} {t('home.chapterCount', 'Bölüm')}
-                        </Text>
-                    </View>
                 </View>
 
-                {/* heart (or cornerAction): pinned to the corner, outside the layout */}
+                {/* heart (or cornerAction): pinned to bottom-right, matching DeckUi & DeckList */}
                 {cornerAction ? (
                     <TouchableOpacity
                         style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
@@ -153,84 +167,98 @@ const styles = StyleSheet.create({
         elevation: 3,
     },
     cardGradient: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        justifyContent: 'space-between',
         borderRadius: 20,
         paddingHorizontal: 12,
-        paddingVertical: 12,
-        height: 120,
+        paddingVertical: 10,
+        height: 112,
         borderWidth: 1,
         borderColor: 'rgba(255, 255, 255, 0.15)',
     },
-    iconBadgeContainer: {
-        width: 60,
-        height: 60,
-        borderRadius: 14,
-        backgroundColor: 'rgba(255, 255, 255, 0.18)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.25)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    contentContainer: {
-        flex: 1,
-        marginLeft: 12,
-        height: '100%',
-    },
-    userRow: {
+    topRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        height: ROW_HEIGHT,
-        paddingRight: 40, // room for the pinned heart
+        justifyContent: 'space-between',
+        height: 26,
+        gap: 10,
+    },
+    userRow: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: 2,
     },
     userAvatar: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        marginRight: 8,
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        marginRight: 5,
         borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.4)',
+        borderColor: 'rgba(255, 255, 255, 0.35)',
     },
     usernameText: {
         flexShrink: 1,
+        fontFamily: fonts.medium,
+        fontSize: fontSizes.caption,
+        color: 'rgba(255, 255, 255, 0.78)',
+    },
+    // Quiet background-free cards | chapters counts
+    countsRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    countsItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    countsText: {
+        color: 'rgba(255, 255, 255, 0.78)',
         fontFamily: fonts.semibold,
         fontSize: fontSizes.caption,
-        color: 'rgba(255, 255, 255, 0.8)',
     },
-    // the space between the two rows; the title is centred in it
-    titleArea: {
-        flex: 1,
-        justifyContent: 'center',
-        gap: 2,
-        paddingRight: 8,
-    },
-    // same as the vertical deck cards' title (typography headline: 15 semibold)
-    deckTitle: {
-        ...typography.styles.headline,
-        lineHeight: 20,
+    countsDivider: {
+        width: 1,
+        height: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.25)',
     },
     bottomRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        height: ROW_HEIGHT,
+        paddingRight: 36, // room for the bottom-right heart
     },
-    metaDot: {
-        width: 3,
-        height: 3,
-        borderRadius: 2,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
-        marginHorizontal: 8,
+    iconBadgeContainer: {
+        width: 52,
+        height: 52,
+        borderRadius: 14,
+        backgroundColor: 'rgba(255, 255, 255, 0.14)',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
-    metaText: {
-        fontSize: fontSizes.micro,
-        fontFamily: fonts.semibold,
-        color: 'rgba(255, 255, 255, 0.9)',
+    titleArea: {
+        flex: 1,
+        marginLeft: 12,
+        justifyContent: 'center',
     },
-    // same size as the vertical cards' heart
+    deckTitle: {
+        fontSize: fontSizes.body,
+        fontFamily: fonts.bold,
+        color: '#FFFFFF',
+        lineHeight: 20,
+    },
+    deckSubtitle: {
+        fontSize: fontSizes.footnote,
+        fontFamily: fonts.medium,
+        color: 'rgba(255, 255, 255, 0.74)',
+        lineHeight: 17,
+        marginTop: 2,
+    },
+    // bottom-right corner matching DeckUi & DeckList
     favoriteButton: {
         position: 'absolute',
-        top: 8,
-        right: 8,
+        bottom: 10,
+        right: 12,
         width: 28,
         height: 28,
         borderRadius: 14,

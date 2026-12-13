@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     width: 27,
     height: 27, // height'ı da scale yaptım ki avatar tam yuvarlak/kare kalsın
     borderRadius: 11,
-    marginRight: 8,
+    marginRight: 5,
   },
   usernameLine: {
     width: 75,

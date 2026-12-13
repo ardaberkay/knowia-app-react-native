@@ -1,0 +1,16 @@
+{
+  "supabase-and-expo-write-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "call_mcp_tool|run_command|mcp_supabase.*|mcp_expo.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/supabase-write-guard.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

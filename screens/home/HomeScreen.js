@@ -561,7 +561,10 @@ export default function HomeScreen() {
           <ScrollView
             horizontal={!isCommunityDecksSection}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: isInProgressSection ? 0 : 0 }]}
+            contentContainerStyle={[
+              styles.decksContainer,
+              { paddingLeft: isInProgressSection || isCommunityDecksSection ? 0 : 10, paddingRight: 0 },
+            ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"

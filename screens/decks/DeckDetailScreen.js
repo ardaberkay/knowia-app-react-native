@@ -433,6 +433,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         if (canApplyDetailState()) {
           setDeck(withKnowiaAuthor(deckData));
           setCategoryInfo(deckData.categories);
+          setIsShared(deckData.is_shared || false);
           setIsFavorite(uid ? favDeckIds.includes(deck.id) : false);
         }
       }
@@ -1367,14 +1368,14 @@ export default function DeckDetailScreen({ route, navigation }) {
               )
             )}
             {/* Badges on the right: in the widget, shared in the community. */}
-            {inWidget || (shareComponentVisible && isShared) ? (
+            {inWidget || (isShared && !deck?.is_admin_created) ? (
               <View style={styles.badges}>
                 {inWidget ? (
                   <View style={styles.sharedBadge} accessible accessibilityLabel={t('widget.title', 'Widget')}>
                     <PhosphorIcon icon={ICONS.widget} size={16} color="#fff" />
                   </View>
                 ) : null}
-                {shareComponentVisible && isShared ? (
+                {isShared && !deck?.is_admin_created ? (
                   <View
                     style={styles.sharedBadge}
                     accessible
@@ -1823,7 +1824,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 8,
+    gap: 6,
     paddingVertical: 6,
     paddingLeft: 6,
     paddingRight: 12,
