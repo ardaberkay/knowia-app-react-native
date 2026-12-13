@@ -7,7 +7,7 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
 import { fontSizes, fonts } from '../../theme/typography';
 import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
 
@@ -113,7 +113,7 @@ const CommunityDeckCard = ({
     };
 
     const gradientColors = getCategoryColors(colors, deck.categories?.sort_order);
-    const categoryIcon = getCategoryIcon(deck.categories?.sort_order);
+    const categoryIcon = getCategoryDecorIcon(deck.categories?.sort_order);
     const isOfficial = !!deck.is_admin_created;
     const username = isOfficial ? 'Knowia' : deck.profiles?.username || t('common.user', 'Kullanıcı');
     const subtitle = deck.to_name || deck.description || '';

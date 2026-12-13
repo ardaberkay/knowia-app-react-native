@@ -23,9 +23,9 @@ import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { menuIcon } from '../../theme/menuIcons';
-import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import { STATUS_COLORS, STATUS_GRADIENTS, CARD_CORNER_LIGHT } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
@@ -1261,16 +1261,22 @@ export default function DeckDetailScreen({ route, navigation }) {
             style={[styles.heroGradient, { paddingTop: insets.top + 60 }]}
             onLayout={onHeroLayout}
           >
-            {/* Decor. Nothing touches the hero's top edge, so the
-                pull-to-refresh stretch never reveals a clipped shape: the
-                category watermark bleeds off the right edge, balanced by a
-                circle bleeding off the bottom-left. */}
+            {/* Decor, same language as the deck cards: a soft light from the
+                top-left corner and the category icon large and tilted,
+                bleeding off the right edge. Nothing touches the hero's top
+                edge, so the pull-to-refresh stretch never reveals a clipped
+                shape. */}
             <View style={styles.heroDecor} pointerEvents="none">
+              <LinearGradient
+                colors={CARD_CORNER_LIGHT}
+                locations={[0, 0.6]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.7, y: 0.8 }}
+                style={StyleSheet.absoluteFill}
+              />
               <View style={styles.heroDecorIcon}>
-                <PhosphorIcon icon={getCategoryIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.08)" />
+                <PhosphorIcon icon={getCategoryDecorIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.14)" />
               </View>
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleSmall]} />
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
             <Text style={[styles.heroTitle, { lineHeight: lineHeightFor(deck.name, 32) }]}>{deck.name}</Text>
@@ -1329,7 +1335,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                       }
                       style={styles.creatorAvatar}
                     />
-                    <Text style={styles.creatorName} numberOfLines={1}>
+                    <Text style={styles.creatorName}>
                       {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                     </Text>
                     <PhosphorIcon icon={ICONS.dropdown} size={12} color="rgba(255,255,255,0.9)" />
@@ -1361,7 +1367,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                     }
                     style={styles.creatorAvatar}
                   />
-                  <Text style={styles.creatorName} numberOfLines={1}>
+                  <Text style={styles.creatorName}>
                     {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                   </Text>
                 </View>
@@ -1731,35 +1737,16 @@ const styles = StyleSheet.create({
   heroDecor: {
     ...StyleSheet.absoluteFillObject,
   },
-  // Category watermark: ~47% off the right edge, a little below the centre.
+  // Category watermark: tilted like the cards' icon, ~45% off the right
+  // edge, a little below the centre.
   heroDecorIcon: {
     position: 'absolute',
     width: HERO_ICON_SIZE,
     height: HERO_ICON_SIZE,
-    right: -HERO_ICON_SIZE * 0.6,
+    right: -HERO_ICON_SIZE * 0.45,
     top: '50%',
     marginTop: -HERO_ICON_SIZE / 2 + 30,
-  },
-  heroDecorCircle: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  // Bottom-left counterweight to the watermark. The hero is short, so both
-  // circles hug the bottom-left corner: the big one mostly below the edge.
-  heroDecorCircleBig: {
-    width: 110,
-    height: 110,
-    bottom: -66,
-    left: -34,
-  },
-  // Small partner, right of the big one, just above the bottom edge.
-  heroDecorCircleSmall: {
-    width: 32,
-    height: 32,
-    bottom: 16,
-    left: 84,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    transform: [{ rotate: '-10deg' }],
   },
   heroTitle: {
     ...typography.styles.title1,
@@ -1830,7 +1817,8 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.18)',
-    maxWidth: '80%',
+    // the whole username shows; a very long one wraps instead of cutting
+    flexShrink: 1,
   },
   creatorAvatar: {
     width: 24,

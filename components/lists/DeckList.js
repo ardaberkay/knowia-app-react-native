@@ -25,7 +25,7 @@ import i18n from "i18next";
 import { triggerHaptic } from "../../lib/hapticManager";
 import CommunityDeckCard from "../ui/CommunityDeckCard";
 import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from "../../theme/colors";
-import { getCategoryIcon, ICONS } from "../../theme/icons";
+import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
 import { ListEmptyState } from "../skeleton/DeckSkeleton";
 
@@ -537,7 +537,7 @@ const DeckList = ({
 
       gradientColors: getCategoryColors(colors, deck.categories?.sort_order),
 
-      categoryIcon: getCategoryIcon(deck.categories?.sort_order),
+      categoryIcon: getCategoryDecorIcon(deck.categories?.sort_order),
     });
 
     const builtRows = [];

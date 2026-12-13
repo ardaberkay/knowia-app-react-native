@@ -7,7 +7,7 @@ import MaskedView from '@react-native-masked-view/masked-view';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { fontSizes, fonts } from '../../theme/typography';
 import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
 
@@ -110,7 +110,7 @@ const DeckCard = ({
 
 
   const gradientColors = getCategoryColors(colors, deck.categories?.sort_order);
-  const categoryIcon = getCategoryIcon(deck.categories?.sort_order);
+  const categoryIcon = getCategoryDecorIcon(deck.categories?.sort_order);
   const bgIconSize = isFeatured ? 170 : 120;
   const isInProgressVariant = variant === 'inProgress';
   // Default cards: counts and heart in a nearly opaque strip at the bottom

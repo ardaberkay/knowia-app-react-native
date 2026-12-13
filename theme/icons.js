@@ -146,3 +146,11 @@ const DEFAULT_CATEGORY_ICON = CATEGORY_ICONS[1];
 
 /** Icon of a category as <PhosphorIcon> props: { name, weight }. */
 export const getCategoryIcon = (sortOrder) => CATEGORY_ICONS[sortOrder] || DEFAULT_CATEGORY_ICON;
+
+// The large tilted icon behind deck cards and the deck hero is cut by the
+// card's right edge: for Geography its western face reads better there.
+const CATEGORY_DECOR_ICONS = {
+  5: { name: 'globe-hemisphere-west', weight: 'fill' },
+};
+/** Category icon for the large background decor of cards and the deck hero. */
+export const getCategoryDecorIcon = (sortOrder) => CATEGORY_DECOR_ICONS[sortOrder] || getCategoryIcon(sortOrder);
