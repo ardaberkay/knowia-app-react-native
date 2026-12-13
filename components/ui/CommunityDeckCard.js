@@ -387,9 +387,13 @@ const styles = StyleSheet.create({
         zIndex: 20,
         elevation: 6, // above the card's shadow on Android
     },
+    // thin light edge inside the ring, like the vertical deck cards' avatar
     avatarImage: {
         width: '100%',
         height: '100%',
+        borderRadius: AVATAR_SIZE / 2,
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.4)',
     },
     avatarInitial: {
         alignItems: 'center',
