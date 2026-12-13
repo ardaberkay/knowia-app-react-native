@@ -65,13 +65,6 @@ const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
   );
 };
 
-// Progress yüzdesine göre chip gradient'ı — açıktan %100 (tik) paletine (#FFCC70 / #FF7505 / #D74400) doğru.
-// En alt kademe daha açıktır ama tamamen soluk/krem değil; turuncu doygunluğu korunur.
-// Progress chip: a soft orange in the bar's own hue while in progress; the
-// deep orange + ✓ at 100 %.
-const PROGRESS_CHIP_GRADIENT = ['#FFCC70', '#FF7505', '#D74400'];
-const PROGRESS_CHIP_SOFT = ['#FFB466', '#FF9A3D', '#F7852A'];
-
 // Fonksiyonu React.memo ile sarmak için const yapısına çevirdik
 const DeckCard = ({
   deck,
@@ -113,16 +106,12 @@ const DeckCard = ({
   const categoryIcon = getCategoryDecorIcon(deck.categories?.sort_order);
   const bgIconSize = isFeatured ? 170 : 120;
   const isInProgressVariant = variant === 'inProgress';
-  // Default cards: counts and heart in a nearly opaque strip at the bottom
-  // (same surface as the community card's strip).
-  const hasStrip = !isInProgressVariant && !isFeatured;
+  // Bottom strip (same surface as the community card's strip) with the heart
+  // on the right; on the left the card count, or for decks in progress the
+  // percent, with the progress drawn along the strip's top edge.
+  const hasStrip = !isFeatured;
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
-  const isProgressCompleted = progressPercent >= 100;
-  // Space before the bar, so it starts right at the percent circle's edge
-  // (circle 34 at left -8: its edge is 26 in, the bar row starts at 24).
-  const progressChipOverlap = 5;
-  const progressFillMinWidth = progressPercent > 0 ? 4 : 0;
 
   const renderDeckTitle = (text) => {
     if (!text) return null;
@@ -223,9 +212,24 @@ const DeckCard = ({
               end={{ x: 1, y: 0 }}
               style={styles.strip}
             >
-              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={styles.stripIcon} />
-              <Text style={styles.stripText}>{deck.card_count || 0}</Text>
-              {showPopularityBadge && deck.popularity_score > 0 ? (
+              {isInProgressVariant ? (
+                <>
+                  {/* progress along the strip's top edge */}
+                  <View style={styles.stripProgressTrack} pointerEvents="none">
+                    <View style={[styles.stripProgressFill, { width: `${progressPercent}%` }]} />
+                  </View>
+                  <Text style={styles.stripPercent}>
+                    {progressPercent}
+                    <Text style={styles.stripPercentSign}>%</Text>
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={styles.stripIcon} />
+                  <Text style={styles.stripText}>{deck.card_count || 0}</Text>
+                </>
+              )}
+              {!isInProgressVariant && showPopularityBadge && deck.popularity_score > 0 ? (
                 <>
                   <View style={styles.stripDot} />
                   <PhosphorIcon icon={ICONS.trending} size={13} color="#fff" style={styles.stripIcon} />
@@ -255,67 +259,6 @@ const DeckCard = ({
             </View>
           ) : null}
 
-          {/* Progress */}
-          {isInProgressVariant && (
-            <View style={styles.progressBadgeContainer}>
-              <View style={[styles.deckCountBadge, styles.progressBottomBadge]}>
-                <View style={[
-                  styles.progressPercentChip,
-                  isProgressCompleted && styles.progressPercentChipCompleted,
-                ]}>
-                  <LinearGradient
-                    colors={isProgressCompleted ? PROGRESS_CHIP_GRADIENT : PROGRESS_CHIP_SOFT}
-                    locations={[0, 0.45, 1]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.progressPercentChipGradient}
-                  />
-                  <View style={styles.progressPercentChipInner}>
-                    {isProgressCompleted ? (
-                      <PhosphorIcon
-                        icon={ICONS.check}
-                        size={16}
-                        color="#FFFFFF"
-                      />
-                    ) : (
-                      <>
-                        <Text style={styles.progressPercentChipNumber}>{progressPercent}</Text>
-                        <Text style={styles.progressPercentSign}>%</Text>
-                      </>
-                    )}
-                  </View>
-                </View>
-                <View style={styles.progressBarRow}>
-                  <View style={{ width: progressChipOverlap }} />
-                  <View style={styles.progressBottomTrack}>
-                    <View
-                      style={[
-                        styles.progressBottomFill,
-                        isProgressCompleted && styles.progressBottomFillCompleted,
-                        {
-                          width: `${progressPercent}%`,
-                          minWidth: progressFillMinWidth,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              </View>
-            </View>
-          )}
-          {isInProgressVariant ? (
-            <TouchableOpacity
-              style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
-              onPress={handleFavoritePress} // YENİ FONKSİYONUMUZA BAĞLADIK
-              activeOpacity={0.7}
-            >
-              <PhosphorIcon
-                icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff} // ARTIK LOKAL STATE'İ DİNLİYOR
-                size={18}
-                color={localFavorite ? '#F98A21' : colors.headText} // ARTIK LOKAL STATE'İ DİNLİYOR
-              />
-            </TouchableOpacity>
-          ) : null}
         </LinearGradient>
       </TouchableOpacity>
     </View>
@@ -417,6 +360,31 @@ const styles = StyleSheet.create({
   stripSpacer: {
     flex: 1,
   },
+  // decks in progress: the strip's top edge is the progress bar
+  stripProgressTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: -1,
+    height: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  stripProgressFill: {
+    height: '100%',
+    borderTopRightRadius: 3,
+    borderBottomRightRadius: 3,
+    backgroundColor: '#F98A21',
+  },
+  stripPercent: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.subhead,
+    letterSpacing: -0.3,
+    color: '#fff',
+  },
+  // a little smaller, so the number leads
+  stripPercentSign: {
+    fontSize: fontSizes.micro - 1,
+  },
   stripFavoriteButton: {
     width: 28,
     height: 28,
@@ -447,18 +415,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   titleDivider: { width: 60, height: 2, borderRadius: 1, marginVertical: 10 },
-  // same size as the wide (community) card's heart
-  favoriteButton: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
   deckCardFeatured: {
     marginRight: 0,
     marginBottom: 0,
@@ -472,14 +428,6 @@ const styles = StyleSheet.create({
     color: '#F98A21',
     maxWidth: '95%',
     textAlign: 'center',
-  },
-  deckCountBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F98A21',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
   },
   deckProfileRow: {
     position: 'absolute',
@@ -550,105 +498,6 @@ const styles = StyleSheet.create({
   maskGradient: {
     flexDirection: 'row',
     height: '100%',
-  },
-  progressBadgeContainer: {
-    position: 'absolute',
-    left: 16,
-    right: 46,
-    bottom: 14,
-    zIndex: 10,
-  },
-  progressBottomBadge: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    borderRadius: 999,
-    paddingLeft: 24,
-    paddingRight: 6,
-    paddingVertical: 6,
-    overflow: 'visible',
-  },
-  progressBarRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: 0,
-  },
-  progressPercentChip: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
-    backgroundColor: '#F98A21',
-    position: 'absolute',
-    left: -8,
-    top: '50%',
-    transform: [{ translateY: -17 }],
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 2,
-    overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.38)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.22,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  progressPercentChipGradient: {
-    position: 'absolute',
-    top: -2,
-    left: -2,
-    right: -2,
-    bottom: -2,
-    borderRadius: 999,
-  },
-  progressPercentChipInner: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    zIndex: 1,
-  },
-  progressPercentChipNumber: {
-    color: '#FFFFFF',
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.footnote,
-    letterSpacing: -0.38,
-  },
-  // a little smaller than the number's other text, so the number leads
-  progressPercentSign: {
-    fontSize: fontSizes.micro - 2,
-    fontFamily: fonts.bold,
-    color: 'rgba(255, 255, 255, 0.92)',
-    marginLeft: 0,
-    marginBottom: 2,
-  },
-  progressBottomTrack: {
-    flex: 1,
-    minWidth: 0,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    overflow: 'hidden',
-    marginRight: 2,
-  },
-  progressBottomFill: {
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-  },
-  progressBottomFillCompleted: {
-    backgroundColor: '#FFFFFF',
-  },
-  progressPercentChipCompleted: {
-    shadowColor: '#FF7505',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 12,
-    elevation: 7,
-    borderColor: 'rgba(255, 255, 255, 0.6)',
   },
 });
 

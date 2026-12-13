@@ -43,10 +43,6 @@ export const useDeckGridCardHeight = () => {
   }, [width]);
 };
 
-// Progress chip: a soft orange in the bar's own hue while in progress; the
-// deep orange + ✓ at 100 %.
-const PROGRESS_CHIP_GRADIENT = ["#FFCC70", "#FF7505", "#D74400"];
-const PROGRESS_CHIP_SOFT = ["#FFB466", "#FF9A3D", "#F7852A"];
 
 // 1234 → "1,2B" (TR) / "1.2K": the corner badge and the counts pill keep a fixed size.
 const compactCount = (value, lang) => {
@@ -111,12 +107,6 @@ const DeckCard = React.memo(
     );
 
     const progressPercent = Math.round(progressValue * 100);
-
-    const isProgressCompleted = progressPercent >= 100;
-
-    const progressChipOverlap = 11;
-
-    const progressFillMinWidth = progressPercent > 0 ? 4 : 0;
 
     useEffect(() => {
       setLocalFavorite(isInitiallyFavorite);
@@ -196,68 +186,14 @@ const DeckCard = React.memo(
       </View>
     );
 
-    const renderProgressBadge = () => (
-      <View style={[styles.deckCountBadge, styles.progressBottomBadge]}>
-        <View
-          style={[
-            styles.progressPercentChip,
-            isProgressCompleted && styles.progressPercentChipCompleted,
-          ]}
-        >
-          <LinearGradient
-            colors={
-              isProgressCompleted ? PROGRESS_CHIP_GRADIENT : PROGRESS_CHIP_SOFT
-            }
-            locations={[0, 0.45, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.progressPercentChipGradient}
-          />
-
-          <View style={styles.progressPercentChipInner}>
-            {isProgressCompleted ? (
-              <PhosphorIcon icon={ICONS.check} size={16} color="#FFFFFF" />
-            ) : (
-              <>
-                <Text style={styles.progressPercentChipNumber}>
-                  {progressPercent}
-                </Text>
-
-                <Text style={styles.progressPercentSign}>%</Text>
-              </>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.progressBarRow}>
-          <View
-            style={{
-              width: progressChipOverlap,
-            }}
-          />
-
-          <View style={styles.progressBottomTrack}>
-            <View
-              style={[
-                styles.progressBottomFill,
-                isProgressCompleted && styles.progressBottomFillCompleted,
-                {
-                  width: `${progressPercent}%`,
-                  minWidth: progressFillMinWidth,
-                },
-              ]}
-            />
-          </View>
-        </View>
-      </View>
-    );
     const showProfile = variant === "inProgress" || variant === "favorite";
 
     const showProgress = variant === "inProgress" || variant === "myDecks";
 
-    // Plain list cards (ready decks, favourites, Discover): counts and heart
-    // in a nearly opaque strip at the bottom, like the home cards.
-    const hasStrip = variant === "favorite";
+    // Every card has a nearly opaque strip at the bottom, like the home
+    // cards: the heart on the right; on the left the card count, or for
+    // decks with progress the percent, with the progress drawn along the
+    // strip's top edge.
 
     const showCardCount = variant === "myDecks";
 
@@ -347,80 +283,71 @@ const DeckCard = React.memo(
               </Text>
             </View>
           )}
-          {/* Bottom Left - Progress */}
-          {showProgress && (
-            <View style={styles.progressContainer}>
-              {renderProgressBadge()}
-            </View>
-          )}
-
-          {/* Bottom Left - Card Count */}
+          {/* Own decks: cards | chapters at the top centre */}
           {showCardCount && (
             <View style={[styles.cardCountContainer, styles.cardCountTopLeft]}>
               {renderCardCountBadge()}
             </View>
           )}
 
-          {/* Favorite (in the strip when there is one) */}
-          {!hasStrip && (
+          <LinearGradient
+            // the card gradient runs corner to corner: under the strip's
+            // left end of a portrait card it is about two thirds along
+            colors={cardStripColors(gradientColors, 0.67)}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.strip}
+          >
+            {showProgress ? (
+              <>
+                {/* progress along the strip's top edge */}
+                <View style={styles.stripProgressTrack} pointerEvents="none">
+                  <View
+                    style={[
+                      styles.stripProgressFill,
+                      { width: `${progressPercent}%` },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.stripPercent}>
+                  {progressPercent}
+                  <Text style={styles.stripPercentSign}>%</Text>
+                </Text>
+              </>
+            ) : (
+              <>
+                <PhosphorIcon
+                  icon={ICONS.stack}
+                  size={15}
+                  color="#fff"
+                  style={styles.stripIcon}
+                />
+                <Text style={styles.stripText}>
+                  {compactCount(deck.card_count, i18n.language)}
+                </Text>
+              </>
+            )}
+            <View style={styles.stripSpacer} />
             <TouchableOpacity
               style={[
-                styles.favoriteButton,
-                {
-                  backgroundColor: colors.iconBackground,
-                },
+                styles.stripFavoriteButton,
+                { backgroundColor: colors.iconBackground },
               ]}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               onPress={handleFavoritePress}
               activeOpacity={0.7}
             >
               <PhosphorIcon
                 icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                size={20}
+                size={19}
                 color={localFavorite ? "#F98A21" : colors.headText}
               />
             </TouchableOpacity>
-          )}
-
-          {hasStrip && (
-            <LinearGradient
-              // the card gradient runs corner to corner: under the strip's
-              // left end of a portrait card it is about two thirds along
-              colors={cardStripColors(gradientColors, 0.67)}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.strip}
-            >
-              <PhosphorIcon
-                icon={ICONS.stack}
-                size={15}
-                color="#fff"
-                style={styles.stripIcon}
-              />
-              <Text style={styles.stripText}>
-                {compactCount(deck.card_count, i18n.language)}
-              </Text>
-              <View style={styles.stripSpacer} />
-              <TouchableOpacity
-                style={[
-                  styles.stripFavoriteButton,
-                  { backgroundColor: colors.iconBackground },
-                ]}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                onPress={handleFavoritePress}
-                activeOpacity={0.7}
-              >
-                <PhosphorIcon
-                  icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                  size={19}
-                  color={localFavorite ? "#F98A21" : colors.headText}
-                />
-              </TouchableOpacity>
-            </LinearGradient>
-          )}
+          </LinearGradient>
 
           {/* Deck name: with a to_name the divider sits exactly in the middle
               (name above it, to_name below), whatever their line counts. */}
-          <View style={[styles.titleArea, hasStrip && styles.titleAreaWithStrip]}>
+          <View style={[styles.titleArea, styles.titleAreaWithStrip]}>
             {deck.to_name ? (
               <>
                 <View style={styles.titleHalfTop}>
@@ -794,6 +721,31 @@ const styles = StyleSheet.create({
   stripSpacer: {
     flex: 1,
   },
+  // decks with progress: the strip's top edge is the progress bar
+  stripProgressTrack: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: -1,
+    height: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.25)",
+  },
+  stripProgressFill: {
+    height: "100%",
+    borderTopRightRadius: 3,
+    borderBottomRightRadius: 3,
+    backgroundColor: "#F98A21",
+  },
+  stripPercent: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.body,
+    letterSpacing: -0.3,
+    color: "#fff",
+  },
+  // a little smaller, so the number leads
+  stripPercentSign: {
+    fontSize: fontSizes.caption - 1,
+  },
   stripFavoriteButton: {
     width: 32,
     height: 32,
@@ -807,15 +759,6 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
 
-  deckCountBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F98A21",
-    borderRadius: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginRight: 2,
-  },
   // own decks: cards | chapters, fixed size, top centre
   countsPill: {
     width: 112,
@@ -864,14 +807,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   titleDivider: { width: 60, height: 2, borderRadius: 1, marginVertical: 8 },
-  progressContainer: {
-    position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 60,
-    zIndex: 10,
-  },
-
   cardCountContainer: {
     position: "absolute",
     zIndex: 10,
@@ -882,119 +817,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-  },
-
-  progressBottomBadge: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-    borderRadius: 999,
-    paddingLeft: 24,
-    paddingRight: 6,
-    paddingVertical: 6,
-    overflow: "visible",
-  },
-
-  progressBarRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    minWidth: 0,
-  },
-
-  progressPercentChip: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: "#F98A21",
-    position: "absolute",
-    left: -8,
-    top: "50%",
-    transform: [
-      {
-        translateY: -20,
-      },
-    ],
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 2,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 255, 255, 0.38)",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.22,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-
-  progressPercentChipGradient: {
-    position: "absolute",
-    top: -2,
-    left: -2,
-    right: -2,
-    bottom: -2,
-    borderRadius: 999,
-  },
-
-  progressPercentChipInner: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "center",
-    zIndex: 1,
-  },
-
-  progressPercentChipNumber: {
-    color: "#FFFFFF",
-    fontFamily: fonts.bold,
-    fontSize: fontSizes.body,
-    letterSpacing: -0.38,
-  },
-
-  // a little smaller, so the number leads
-  progressPercentSign: {
-    fontSize: fontSizes.micro - 2,
-    fontFamily: fonts.bold,
-    color: "rgba(255, 255, 255, 0.92)",
-    marginLeft: 0,
-    marginBottom: 2,
-  },
-
-  progressBottomTrack: {
-    flex: 1,
-    minWidth: 0,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.22)",
-    overflow: "hidden",
-    marginRight: 2,
-  },
-
-  progressBottomFill: {
-    height: "100%",
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-  },
-
-  progressBottomFillCompleted: {
-    backgroundColor: "#FFFFFF",
-  },
-
-  progressPercentChipCompleted: {
-    shadowColor: "#FF7505",
-    shadowOffset: {
-      width: 0,
-      height: 0,
-    },
-    shadowOpacity: 0.9,
-    shadowRadius: 12,
-    elevation: 7,
-    borderColor: "rgba(255, 255, 255, 0.6)",
   },
 
   backgroundCategoryIcon: {
@@ -1025,18 +847,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.subhead,
     fontFamily: fonts.semibold,
     color: "rgba(255, 255, 255, 0.8)",
-  },
-
-  favoriteButton: {
-    position: "absolute",
-    bottom: 8,
-    right: 8,
-    zIndex: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   // 44 circle centred on the card's corner arc (radius 18): it spills out of
