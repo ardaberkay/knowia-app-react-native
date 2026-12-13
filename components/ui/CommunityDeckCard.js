@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     wrapper: {
         paddingTop: AVATAR_OVERHANG,
         marginHorizontal: 8,
-        marginBottom: 8,
+        marginBottom: 6,
     },
     card: {
         height: CARD_HEIGHT,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     },
     creatorRow: {
         height: 20,
-        marginLeft: AVATAR_SIZE + 6,
+        marginLeft: AVATAR_SIZE + 4,
         marginRight: 34, // room for the corner button
         flexDirection: 'row',
         alignItems: 'center',

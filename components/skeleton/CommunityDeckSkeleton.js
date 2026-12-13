@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     wrapper: {
         paddingTop: 16,
         marginHorizontal: 8,
-        marginBottom: 8,
+        marginBottom: 6,
     },
     card: {
         height: 120,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     usernameSkeleton: {
         width: 80,
         height: 12,
-        marginLeft: 52,
+        marginLeft: 50,
     },
     titleBlock: {
         flex: 1,
