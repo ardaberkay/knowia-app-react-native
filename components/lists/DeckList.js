@@ -24,7 +24,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { triggerHaptic } from "../../lib/hapticManager";
 import CommunityDeckCard from "../ui/CommunityDeckCard";
-import { getCategoryColors } from "../../theme/colors";
+import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from "../../theme/colors";
 import { getCategoryIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
 import { ListEmptyState } from "../skeleton/DeckSkeleton";
@@ -177,52 +177,24 @@ const DeckCard = React.memo(
       );
     };
 
-    const renderCardCountBadge = () => {
-      if (variant === "myDecks") {
-        // fixed-size pill, top centre: cards | chapters
-        return (
-          <View style={styles.countsPill}>
-            <View style={styles.countsHalf}>
-              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" />
-              <Text style={styles.countsText}>
-                {compactCount(deck.card_count, i18n.language)}
-              </Text>
-            </View>
-            <View style={styles.countsDivider} />
-            <View style={styles.countsHalf}>
-              <PhosphorIcon icon={ICONS.chapter} size={14} color="#fff" />
-              <Text style={styles.countsText}>
-                {compactCount(deck.chapter_count, i18n.language)}
-              </Text>
-            </View>
-          </View>
-        );
-      }
-      return (
-        <View style={styles.deckCountBadge}>
-          <View style={styles.cardCountContent}>
-            <PhosphorIcon
-              icon={ICONS.stack}
-              size={14}
-              color="#fff"
-              style={{ marginRight: 3 }}
-            />
-
-            <Text
-              style={[
-                typography.styles.subhead,
-                {
-                  color: "#fff",
-                  fontFamily: fonts.semibold,
-                },
-              ]}
-            >
-              {deck.card_count || 0}
-            </Text>
-          </View>
+    // own decks: fixed-size pill, top centre: cards | chapters
+    const renderCardCountBadge = () => (
+      <View style={styles.countsPill}>
+        <View style={styles.countsHalf}>
+          <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" />
+          <Text style={styles.countsText}>
+            {compactCount(deck.card_count, i18n.language)}
+          </Text>
         </View>
-      );
-    };
+        <View style={styles.countsDivider} />
+        <View style={styles.countsHalf}>
+          <PhosphorIcon icon={ICONS.chapter} size={14} color="#fff" />
+          <Text style={styles.countsText}>
+            {compactCount(deck.chapter_count, i18n.language)}
+          </Text>
+        </View>
+      </View>
+    );
 
     const renderProgressBadge = () => (
       <View style={[styles.deckCountBadge, styles.progressBottomBadge]}>
@@ -283,12 +255,12 @@ const DeckCard = React.memo(
 
     const showProgress = variant === "inProgress" || variant === "myDecks";
 
-    const showCardCount = variant === "myDecks" || variant === "favorite";
+    // Plain list cards (ready decks, favourites, Discover): counts and heart
+    // in a nearly opaque strip at the bottom, like the home cards.
+    const hasStrip = variant === "favorite";
 
-    const cardCountPositionStyle =
-      variant === "myDecks"
-        ? styles.cardCountTopLeft
-        : styles.cardCountBottomLeft;
+    const showCardCount = variant === "myDecks";
+
 
     return (
       <TouchableOpacity
@@ -304,26 +276,32 @@ const DeckCard = React.memo(
       >
         <LinearGradient
           colors={gradientColors}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.deckGradient}
         >
-          {/* Background Category Icon */}
-          <View
+          {/* soft light in the top-left corner */}
+          <LinearGradient
+            colors={CARD_CORNER_LIGHT}
+            locations={[0, 0.6]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.9, y: 0.7 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          {/* category icon, large and tilted, a third of it past the right edge */}
+          <PhosphorIcon
+            icon={categoryIcon}
+            size={iconDimensions.verticalIconSize}
+            color="rgba(255, 255, 255, 0.18)"
             style={[
               styles.backgroundCategoryIcon,
               {
-                left: iconDimensions.verticalIconLeft,
+                right: -iconDimensions.verticalIconSize * 0.34,
+                top: height * 0.16,
               },
             ]}
-          >
-            <PhosphorIcon
-              icon={categoryIcon}
-              size={iconDimensions.verticalIconSize}
-              color="rgba(0, 0, 0, 0.1)"
-              style={styles.categoryIconStyle}
-            />
-          </View>
+          />
 
           {/* Profile */}
           {showProfile && (
@@ -378,32 +356,71 @@ const DeckCard = React.memo(
 
           {/* Bottom Left - Card Count */}
           {showCardCount && (
-            <View style={[styles.cardCountContainer, cardCountPositionStyle]}>
+            <View style={[styles.cardCountContainer, styles.cardCountTopLeft]}>
               {renderCardCountBadge()}
             </View>
           )}
 
-          {/* Favorite */}
-          <TouchableOpacity
-            style={[
-              styles.favoriteButton,
-              {
-                backgroundColor: colors.iconBackground,
-              },
-            ]}
-            onPress={handleFavoritePress}
-            activeOpacity={0.7}
-          >
-            <PhosphorIcon
-              icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-              size={20}
-              color={localFavorite ? "#F98A21" : colors.headText}
-            />
-          </TouchableOpacity>
+          {/* Favorite (in the strip when there is one) */}
+          {!hasStrip && (
+            <TouchableOpacity
+              style={[
+                styles.favoriteButton,
+                {
+                  backgroundColor: colors.iconBackground,
+                },
+              ]}
+              onPress={handleFavoritePress}
+              activeOpacity={0.7}
+            >
+              <PhosphorIcon
+                icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                size={20}
+                color={localFavorite ? "#F98A21" : colors.headText}
+              />
+            </TouchableOpacity>
+          )}
+
+          {hasStrip && (
+            <LinearGradient
+              // the card gradient runs corner to corner: under the strip's
+              // left end of a portrait card it is about two thirds along
+              colors={cardStripColors(gradientColors, 0.67)}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.strip}
+            >
+              <PhosphorIcon
+                icon={ICONS.stack}
+                size={15}
+                color="#fff"
+                style={styles.stripIcon}
+              />
+              <Text style={styles.stripText}>
+                {compactCount(deck.card_count, i18n.language)}
+              </Text>
+              <View style={styles.stripSpacer} />
+              <TouchableOpacity
+                style={[
+                  styles.stripFavoriteButton,
+                  { backgroundColor: colors.iconBackground },
+                ]}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                onPress={handleFavoritePress}
+                activeOpacity={0.7}
+              >
+                <PhosphorIcon
+                  icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                  size={19}
+                  color={localFavorite ? "#F98A21" : colors.headText}
+                />
+              </TouchableOpacity>
+            </LinearGradient>
+          )}
 
           {/* Deck name: with a to_name the divider sits exactly in the middle
               (name above it, to_name below), whatever their line counts. */}
-          <View style={styles.titleArea}>
+          <View style={[styles.titleArea, hasStrip && styles.titleAreaWithStrip]}>
             {deck.to_name ? (
               <>
                 <View style={styles.titleHalfTop}>
@@ -460,11 +477,8 @@ const DeckList = ({
   const categoryIconDimensions = useMemo(() => {
     const verticalIconSize = 150;
 
-    const verticalIconLeft = -75;
-
     return {
       verticalIconSize,
-      verticalIconLeft,
     };
   }, []);
 
@@ -750,6 +764,47 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+  },
+
+  // bottom strip of plain list cards (counts left, heart right)
+  strip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 14,
+    paddingRight: 7,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.32)",
+    zIndex: 10,
+  },
+  stripIcon: {
+    marginRight: 5,
+  },
+  stripText: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.footnote,
+    color: "#fff",
+  },
+  stripSpacer: {
+    flex: 1,
+  },
+  stripFavoriteButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // titles centred between the creator row (ends at 40) and the strip (44)
+  titleAreaWithStrip: {
+    paddingTop: 24,
+    paddingBottom: 28,
   },
 
   deckCountBadge: {
@@ -760,10 +815,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     marginRight: 2,
-  },
-  cardCountContent: {
-    flexDirection: "row",
-    alignItems: "center",
   },
   // own decks: cards | chapters, fixed size, top centre
   countsPill: {
@@ -831,11 +882,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-  },
-
-  cardCountBottomLeft: {
-    bottom: 12,
-    left: 12,
   },
 
   progressBottomBadge: {
@@ -953,16 +999,7 @@ const styles = StyleSheet.create({
 
   backgroundCategoryIcon: {
     position: "absolute",
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "flex-start",
-    zIndex: 0,
-    overflow: "hidden",
-  },
-
-  categoryIconStyle: {
-    opacity: 0.8,
+    transform: [{ rotate: "-10deg" }],
   },
 
   deckProfileRow: {
