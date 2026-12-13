@@ -167,22 +167,18 @@ const DeckCard = React.memo(
       );
     };
 
-    // own decks: fixed-size pill, top centre: cards | chapters
+    // own decks: one bold row, top centre: cards | chapters (no labels)
     const renderCardCountBadge = () => (
-      <View style={styles.countsPill}>
-        <View style={styles.countsHalf}>
-          <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" />
-          <Text style={styles.countsText}>
-            {compactCount(deck.card_count, i18n.language)}
-          </Text>
-        </View>
+      <View style={styles.countsRow}>
+        <PhosphorIcon icon={ICONS.stack} size={17} color="#fff" />
+        <Text style={styles.countsText}>
+          {compactCount(deck.card_count, i18n.language)}
+        </Text>
         <View style={styles.countsDivider} />
-        <View style={styles.countsHalf}>
-          <PhosphorIcon icon={ICONS.chapter} size={14} color="#fff" />
-          <Text style={styles.countsText}>
-            {compactCount(deck.chapter_count, i18n.language)}
-          </Text>
-        </View>
+        <PhosphorIcon icon={ICONS.chapter} size={16} color="#fff" />
+        <Text style={styles.countsText}>
+          {compactCount(deck.chapter_count, i18n.language)}
+        </Text>
       </View>
     );
 
@@ -283,7 +279,7 @@ const DeckCard = React.memo(
               </Text>
             </View>
           )}
-          {/* Own decks: cards | chapters at the top centre */}
+          {/* Own decks: cards | chapters, one bold row at the top centre */}
           {showCardCount && (
             <View style={[styles.cardCountContainer, styles.cardCountTopLeft]}>
               {renderCardCountBadge()}
@@ -328,6 +324,15 @@ const DeckCard = React.memo(
               </>
             )}
             <View style={styles.stripSpacer} />
+            {/* own deck shared in the community */}
+            {showCardCount && deck.is_shared && (
+              <PhosphorIcon
+                icon={ICONS.community}
+                size={16}
+                color="rgba(255, 255, 255, 0.9)"
+                style={styles.stripSharedIcon}
+              />
+            )}
             <TouchableOpacity
               style={[
                 styles.stripFavoriteButton,
@@ -759,32 +764,28 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
 
-  // own decks: cards | chapters, fixed size, top centre
-  countsPill: {
-    width: 112,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    ...FROSTED,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  countsHalf: {
-    flex: 1,
+  // own decks: cards | chapters, one bold row at the top centre
+  countsRow: {
+    height: 30,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 6,
   },
   countsText: {
     color: "#fff",
     fontFamily: fonts.bold,
-    fontSize: fontSizes.footnote,
+    fontSize: 16,
+    letterSpacing: -0.3,
   },
   countsDivider: {
     width: 1,
-    height: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
+    height: 16,
+    marginHorizontal: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
+  },
+  stripSharedIcon: {
+    marginRight: 8,
   },
 
   titleArea: {
