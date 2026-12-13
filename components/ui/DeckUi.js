@@ -111,6 +111,7 @@ const DeckCard = ({
 
   const gradientColors = getCategoryColors(colors, deck.categories?.sort_order);
   const categoryIcon = getCategoryIcon(deck.categories?.sort_order);
+  const bgIconSize = isFeatured ? 170 : 120;
   const isInProgressVariant = variant === 'inProgress';
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
@@ -150,10 +151,13 @@ const DeckCard = ({
         >
           {/* Background Category Icon */}
           {/* icon centre on the card's left edge: half of it shows, on every card size */}
-          <View style={[styles.backgroundCategoryIcon, { left: -DECK_CARD_WIDTH / 2 }]}>
+          <View
+            pointerEvents="none"
+            style={[styles.backgroundCategoryIcon, { left: -bgIconSize / 2 }]}
+          >
             <PhosphorIcon
               icon={categoryIcon}
-              size={isFeatured ? 170 : 120}
+              size={bgIconSize}
               color="rgba(0, 0, 0, 0.1)"
               style={styles.categoryIconStyle}
             />
@@ -220,7 +224,7 @@ const DeckCard = ({
 
           {isFeatured ? (
             <View style={styles.featuredCountBadge} pointerEvents="none">
-              <PhosphorIcon icon={ICONS.stack} size={18} color="#fff" style={{ marginRight: 3 }} />
+              <PhosphorIcon icon={ICONS.stack} size={14} color="#fff" style={{ marginRight: 3 }} />
               <Text style={styles.featuredCountText}>{deck.card_count || 0}</Text>
             </View>
           ) : null}
@@ -447,7 +451,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    marginRight: 8,
+    marginRight: 5,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.4)',
   },
@@ -478,7 +482,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    marginRight: 8,
+    marginRight: 5,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.4)',
   },
@@ -490,13 +494,11 @@ const styles = StyleSheet.create({
   },
   backgroundCategoryIcon: {
     position: 'absolute',
-    width: '100%',
-    height: '100%',
+    top: 0,
+    bottom: 0,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     zIndex: 0, // En altta kalması için
-    overflow: 'hidden', // Taşan kısmı gizle
-    top: 5
   },
   categoryIconStyle: {
     // Subtle background effect için

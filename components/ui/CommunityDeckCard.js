@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { Image } from './AppImage';
 import { Text } from './AppText';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,12 +11,21 @@ import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
 
+// 1234 → "1,2B" (TR) / "1.2K": matches Library "Destelerim" countsPill.
+const compactCount = (value, lang) => {
+    const n = Number(value) || 0;
+    if (n < 1000) return String(n);
+    const short = (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '');
+    return lang?.startsWith('tr') ? `${short.replace('.', ',')}B` : `${short}K`;
+};
+
 const CARD_HEIGHT = 120;
 const STRIP_HEIGHT = 36;
 const AVATAR_SIZE = 46;
 const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
 const WHITE = '#FFFFFF';
 const ORANGE = '#F98A21';
+const CORNER_LIGHT = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0)'];
 
 // Initial circles for creators without a photo; the colour follows the name.
 const INITIAL_COLORS = ['#F98A21', '#6B82C4', '#8CAE6C', '#DE8FA5', '#7AA3A3', '#A691B8', '#D2B45E', '#6F8EAD'];
@@ -92,7 +100,7 @@ const CommunityDeckCard = ({
     isFavorite = false,
     cornerAction = null,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [localFavorite, setLocalFavorite] = useState(isFavorite);
     useEffect(() => {
         setLocalFavorite(isFavorite);
@@ -136,16 +144,15 @@ const CommunityDeckCard = ({
                         end={{ x: 1, y: 1 }}
                         style={StyleSheet.absoluteFill}
                     />
-                    {/* soft light in the top-left corner */}
-                    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-                        <Defs>
-                            <RadialGradient id="cornerLight" cx="0%" cy="0%" rx="90%" ry="130%" fx="0%" fy="0%">
-                                <Stop offset="0" stopColor={WHITE} stopOpacity="0.3" />
-                                <Stop offset="0.6" stopColor={WHITE} stopOpacity="0" />
-                            </RadialGradient>
-                        </Defs>
-                        <Rect x="0" y="0" width="100%" height="100%" fill="url(#cornerLight)" />
-                    </Svg>
+                    {/* soft light in the top-left corner (a second native gradient: cheaper than SVG in long lists) */}
+                    <LinearGradient
+                        colors={CORNER_LIGHT}
+                        locations={[0, 0.55]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0.7, y: 1 }}
+                        style={StyleSheet.absoluteFill}
+                        pointerEvents="none"
+                    />
                     {/* category icon, large and tilted */}
                     <PhosphorIcon icon={categoryIcon} size={140} color="rgba(255, 255, 255, 0.2)" style={styles.bigIcon} />
 
@@ -176,12 +183,12 @@ const CommunityDeckCard = ({
                     <View style={styles.strip}>
                         <PhosphorIcon icon={ICONS.stack} size={13} color={WHITE} style={styles.stripIcon} />
                         <Text style={styles.stripText} numberOfLines={1}>
-                            {deck.card_count || 0} {t('home.cardCount', 'Kart')}
+                            {compactCount(deck.card_count, i18n.language)} {t('home.cardCount', 'Kart')}
                         </Text>
                         <View style={styles.stripDot} />
                         <PhosphorIcon icon={ICONS.chapter} size={13} color={WHITE} style={styles.stripIcon} />
                         <Text style={styles.stripText} numberOfLines={1}>
-                            {deck.chapter_count || 0} {t('home.chapterCount', 'Bölüm')}
+                            {compactCount(deck.chapter_count, i18n.language)} {t('home.chapterCount', 'Bölüm')}
                         </Text>
                         <View style={styles.spacer} />
                         {languages.length ? (
