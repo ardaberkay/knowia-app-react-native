@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     titleArea: {
         flex: 1,
         justifyContent: 'center',
-        paddingTop: 2,
+        paddingBottom: 4, // a little higher: same visual gap above (photo) and below (strip)
     },
     title: {
         fontFamily: fonts.bold,

@@ -452,7 +452,8 @@ export default function CategoryDeckListScreen({ route }) {
         progressViewOffset={insets.top}
         showPopularityBadge={false}
         loadingMore={loadingMore}
-        contentPaddingTop={heroHeight + HERO_LIST_GAP}
+        // community cards: the creator photo already rises 16 above the card
+        contentPaddingTop={heroHeight + HERO_LIST_GAP - (category === 'communityDecks' ? 10 : 0)}
         contentPaddingBottom={listBottomInset}
       />
 
