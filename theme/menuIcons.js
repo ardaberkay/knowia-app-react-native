@@ -17,7 +17,7 @@ const ANDROID_MENU_ICON_SIZE = 20;
 // all in the bold (outline) weight, like the outline SF Symbols on iOS; only a
 // filled state (favorited) is fill.
 const MENU_ICONS = {
-  edit: { sf: 'pencil', name: 'pencil-simple' },
+  edit: { sf: 'square.and.pencil', name: 'note-pencil' },
   delete: { sf: 'trash', name: 'trash' },
   share: { sf: 'person.2', name: 'users-three' },
   unshare: { sf: 'person.2.slash', name: 'user-minus' },

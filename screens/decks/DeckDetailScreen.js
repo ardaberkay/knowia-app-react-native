@@ -1035,11 +1035,11 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
-                        widgetAction,
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
                           : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
+                        widgetAction,
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
