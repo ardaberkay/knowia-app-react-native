@@ -53,8 +53,10 @@ const compactCount = (value, lang) => {
 };
 
 // Discover: a ribbon hanging from the card's top edge with the deck's place
-// in the list (1-50). Gold / silver / bronze for the first three; the rest in
-// the bottom strip's surface. 'likes' / 'people' lists skip decks at 0.
+// in the list (1-50). Gold / silver / bronze for the first three. Trend: the
+// rest in the bottom strip's surface. Popular ('people') and liked ('likes'):
+// the tab's icon above the number and the rest in the tab's colour; those
+// lists skip decks at 0.
 const RANK_MEDALS = {
   1: { body: ["#F5D16A", "#E2AE35"], text: "#4A3300" },
   2: { body: ["#E3E8EC", "#BFC7CF"], text: "#2E3640" },
@@ -73,21 +75,31 @@ function getRank(mode, deck) {
   return deck.rank;
 }
 
-const RankRibbon = ({ rank, gradientColors }) => {
+const RANK_TABS = {
+  people: { icon: ICONS.community, color: "#FF6B35" },
+  likes: { icon: ICONS.favorite, color: "#F5576C" },
+};
+
+const RankRibbon = ({ rank, mode, gradientColors }) => {
   const medal = RANK_MEDALS[rank];
+  const tab = RANK_TABS[mode];
   // the card gradient under the ribbon (top-right) is about a third along
-  const plain = cardStripColors(gradientColors, 0.31)[0];
+  const plain = tab ? tab.color : cardStripColors(gradientColors, 0.31)[0];
   const tail = medal ? medal.body[1] : plain;
+  const textColor = medal ? medal.text : "#fff";
   return (
     <View style={styles.rankRibbon} pointerEvents="none">
       <LinearGradient
         colors={medal ? medal.body : [plain, plain]}
-        style={styles.rankRibbonBody}
+        style={[styles.rankRibbonBody, tab && styles.rankRibbonBodyWithIcon]}
       >
+        {tab ? (
+          <PhosphorIcon icon={tab.icon} size={11} color={textColor} />
+        ) : null}
         <Text
           style={[
             styles.rankRibbonText,
-            { color: medal ? medal.text : "#fff" },
+            { color: textColor },
           ]}
         >
           {rank}
@@ -293,7 +305,11 @@ const DeckCard = React.memo(
           )}
 
           {rank ? (
-            <RankRibbon rank={rank} gradientColors={gradientColors} />
+            <RankRibbon
+              rank={rank}
+              mode={showPopularityBadge}
+              gradientColors={gradientColors}
+            />
           ) : null}
           {/* Own decks: cards | chapters, one bold row at the top centre */}
           {showCardCount && (
@@ -869,7 +885,8 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.8)",
   },
 
-  // Discover place ribbon: 32 wide, 38 body + 8 forked end, 12 from the right
+  // Discover place ribbon: 32 wide, 38 body (44 with an icon) + 8 forked end,
+  // 12 from the right
   rankRibbon: {
     position: "absolute",
     top: 0,
@@ -886,6 +903,11 @@ const styles = StyleSheet.create({
     height: 38,
     alignItems: "center",
     paddingTop: 6,
+  },
+  // popular / liked: the tab's icon above the number
+  rankRibbonBodyWithIcon: {
+    height: 44,
+    paddingTop: 5,
   },
   rankRibbonText: {
     fontFamily: fonts.bold,
