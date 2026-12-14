@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -61,6 +62,7 @@ function SwipeFlipCard({
   entranceProgress: externalEntranceProgress = null,
   entranceOpacity: externalEntranceOpacity = null,
   onBackOverflowChange,
+  onFrontOverflowChange,
   reversed = false,
 }) {
   const { t } = useTranslation();
@@ -72,14 +74,64 @@ function SwipeFlipCard({
   // Back face is not scrollable (scrolling fights the swipe/tap gestures).
   // Instead we measure whether the content fits and let the parent show a
   // "see more" affordance that opens the full content.
-  const [backViewportHeight, setBackViewportHeight] = useState(0);
-  const [backContentHeight, setBackContentHeight] = useState(0);
-  const isBackOverflowing = backViewportHeight > 0 && backContentHeight > backViewportHeight + 1;
+  // The measured heights live in refs and only the outcome is state, so a
+  // card whose content fits (nearly all of them) is not rendered again after
+  // it has been measured.
+  const backHeightsRef = useRef({ viewport: 0, content: 0 });
+  const [isBackOverflowing, setIsBackOverflowing] = useState(false);
+  const measureBack = useCallback((key, height) => {
+    const heights = backHeightsRef.current;
+    heights[key] = height;
+    setIsBackOverflowing(heights.viewport > 0 && heights.content > heights.viewport + 1);
+  }, []);
+  const handleBackViewportLayout = useCallback((e) => measureBack('viewport', e.nativeEvent.layout.height), [measureBack]);
+  const handleBackContentLayout = useCallback((e) => measureBack('content', e.nativeEvent.layout.height), [measureBack]);
 
   useEffect(() => {
     if (isPlaceholder || !cardId) return;
     onBackOverflowChange?.(cardId, isBackOverflowing);
   }, [cardId, isBackOverflowing, isPlaceholder, onBackOverflowChange]);
+
+  // Front face, same idea in two steps: text that doesn't fit first drops to
+  // a smaller size; if it still doesn't fit, the parent shows "see more".
+  // The content's height is kept with the text size it was measured at: a
+  // height from the other size must not decide anything.
+  const frontHeightsRef = useRef({ viewport: 0, content: 0, contentCompact: false });
+  const frontCompactRef = useRef(false);
+  const [frontCompact, setFrontCompact] = useState(false);
+  const [isFrontOverflowing, setIsFrontOverflowing] = useState(false);
+  const judgeFront = useCallback(() => {
+    const heights = frontHeightsRef.current;
+    if (heights.contentCompact !== frontCompactRef.current) return; // measured at the other size
+    const doesNotFit = heights.viewport > 0 && heights.content > heights.viewport + 1;
+    if (frontCompactRef.current) {
+      setIsFrontOverflowing(doesNotFit);
+    } else if (doesNotFit) {
+      frontCompactRef.current = true;
+      setFrontCompact(true);
+    }
+  }, []);
+  const handleFrontViewportLayout = useCallback((e) => {
+    frontHeightsRef.current.viewport = e.nativeEvent.layout.height;
+    judgeFront();
+  }, [judgeFront]);
+  const handleFrontContentLayout = useCallback((e) => {
+    frontHeightsRef.current.content = e.nativeEvent.layout.height;
+    frontHeightsRef.current.contentCompact = frontCompact;
+    judgeFront();
+  }, [frontCompact, judgeFront]);
+
+  // Other text or another card size: measure again from the normal size.
+  useEffect(() => {
+    frontCompactRef.current = false;
+    setFrontCompact(false);
+    setIsFrontOverflowing(false);
+  }, [frontText, frontImage, cardWidth, cardHeight]);
+
+  useEffect(() => {
+    if (isPlaceholder || !cardId) return;
+    onFrontOverflowChange?.(cardId, isFrontOverflowing);
+  }, [cardId, isFrontOverflowing, isPlaceholder, onFrontOverflowChange]);
 
   const backFadeColors = useMemo(() => {
     const base = gradientColors?.[gradientColors.length - 1] || '#7A5F3A';
@@ -291,7 +343,8 @@ function SwipeFlipCard({
       marginBottom: frontImage ? 16 : 0,
       textAlign: 'center',
     },
-  ], [frontImage, textColor]);
+    frontCompact ? { fontSize: fontSizes.bodyLarge, lineHeight: lineHeightFor(frontText, 23) } : null,
+  ], [frontCompact, frontImage, frontText, textColor]);
 
   const answerTextStyle = useMemo(() => [
     typography.styles.title2,
@@ -370,8 +423,13 @@ function SwipeFlipCard({
               <View
                 style={[
                   styles.frontContent,
-                  { justifyContent: frontImage ? 'flex-start' : 'center' },
+                  { justifyContent: frontImage || isFrontOverflowing ? 'flex-start' : 'center' },
                 ]}
+                onLayout={handleFrontViewportLayout}
+              >
+              <View
+                style={styles.frontInner}
+                onLayout={handleFrontContentLayout}
               >
                 {frontImage ? (
                   <View
@@ -397,7 +455,16 @@ function SwipeFlipCard({
                   {frontText}
                 </Text>
               </View>
+              </View>
           </View>
+          {isFrontOverflowing ? (
+            <LinearGradient
+              pointerEvents="none"
+              colors={backFadeColors}
+              locations={[0, 0.6, 1]}
+              style={styles.backFade}
+            />
+          ) : null}
         </Reanimated.View>
 
         <Reanimated.View
@@ -438,11 +505,11 @@ function SwipeFlipCard({
               styles.backViewport,
               { justifyContent: isBackOverflowing ? 'flex-start' : 'center' },
             ]}
-            onLayout={(e) => setBackViewportHeight(e.nativeEvent.layout.height)}
+            onLayout={handleBackViewportLayout}
           >
             <View
               style={styles.backContent}
-              onLayout={(e) => setBackContentHeight(e.nativeEvent.layout.height)}
+              onLayout={handleBackContentLayout}
             >
               <View style={styles.answerSection}>
                 <Pill
@@ -570,6 +637,7 @@ function areEqual(prev, next) {
   if (prev.cardBackground !== next.cardBackground) return false;
   if (prev.textColor !== next.textColor) return false;
   if (prev.onBackOverflowChange !== next.onBackOverflowChange) return false;
+  if (prev.onFrontOverflowChange !== next.onFrontOverflowChange) return false;
   if (prev.reversed !== next.reversed) return false;
   if (prev.swipeX !== next.swipeX) return false;
   if (prev.leftSwipeAccentColor !== next.leftSwipeAccentColor) return false;
@@ -617,6 +685,8 @@ export const SwipeCardActions = memo(function SwipeCardActions({
   flipProgress,
   entranceProgress,
   entranceOpacity,
+  // "See more" per face: the front (question) and the back (answer).
+  showMoreFront = false,
   showMore = false,
   showMoreLabel,
   onShowMorePress,
@@ -680,19 +750,25 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       [1, 0],
       'clamp'
     );
-    const flipVisible = interpolate(flipProgress?.value ?? 0, [0.5, 1], [0, 1], 'clamp');
-    return { opacity: flipVisible * swipeFade * (entranceOpacity?.value ?? 1) };
+    const flip = flipProgress?.value ?? 0;
+    // each face's button fades with its own half of the flip
+    const frontVisible = showMoreFront ? interpolate(flip, [0, 0.5], [1, 0], 'clamp') : 0;
+    const backVisible = showMore ? interpolate(flip, [0.5, 1], [0, 1], 'clamp') : 0;
+    return { opacity: Math.max(frontVisible, backVisible) * swipeFade * (entranceOpacity?.value ?? 1) };
   });
 
-  // "See more" only takes touches on the back face. This small row learns the
-  // side from flipProgress when the flip passes halfway; nothing else renders.
+  // "See more" only takes touches on a face that has it. This small row
+  // learns the side from flipProgress when the flip passes halfway; nothing
+  // else renders.
+  const hasShowMore = showMore || showMoreFront;
   const [backShowing, setBackShowing] = useState(false);
   useAnimatedReaction(
     () => (flipProgress?.value ?? 0) >= 0.5,
     (isBack, wasBack) => {
-      if (showMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
+      if (hasShowMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
     }
   );
+  const showMoreTouchable = backShowing ? showMore : showMoreFront;
 
   const handleShowMorePress = useCallback(() => {
     triggerHaptic('light');
@@ -793,9 +869,9 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       </AnimatedActionPressable>
     </View>
 
-      {showMore ? (
+      {hasShowMore ? (
         <View
-          pointerEvents={backShowing ? 'box-none' : 'none'}
+          pointerEvents={showMoreTouchable ? 'box-none' : 'none'}
           style={styles.showMoreRow}
         >
           <AnimatedActionPressable
@@ -974,6 +1050,11 @@ const styles = StyleSheet.create({
   },
   frontContent: {
     flex: 1,
+    alignItems: 'center',
+    width: '100%',
+    overflow: 'hidden',
+  },
+  frontInner: {
     alignItems: 'center',
     width: '100%',
   },
