@@ -58,8 +58,8 @@ export const lightColors = {
         3: ['#A691B8', '#7B5F90'], // Matematik
         4: ['#A88D6B', '#7A5F3A'], // Tarih
         5: ['#8CAE6C', '#5F7F1F'], // Coğrafya
-        6: ['#D27790', '#B34E61'], // Sanat ve Kültür
-        7: ['#C2A140', '#98782B'], // Kişisel Gelişim
+        6: ['#D27790', '#B34E61'], // Sanat ve Edebiyat
+        7: ['#C2A140', '#98782B'], // Zihin ve Gelişim
         8: ['#7AA3A3', '#4F7C7C'], // Genel Kültür
     },
 };
@@ -125,8 +125,8 @@ export const darkColors = {
         3: ['#A691B8', '#7B5F90'], // Matematik
         4: ['#A88D6B', '#7A5F3A'], // Tarih
         5: ['#8CAE6C', '#5F7F1F'], // Coğrafya
-        6: ['#D27790', '#B34E61'], // Sanat ve Kültür
-        7: ['#C2A140', '#98782B'], // Kişisel Gelişim
+        6: ['#D27790', '#B34E61'], // Sanat ve Edebiyat
+        7: ['#C2A140', '#98782B'], // Zihin ve Gelişim
         8: ['#7AA3A3', '#4F7C7C'], // Genel Kültür
     },
 
