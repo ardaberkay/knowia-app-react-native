@@ -34,7 +34,7 @@ import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
+import { CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 
 const MY_DECKS_SEARCH_THRESHOLD = 10;
 // Favorilerim overview: newest decks in the carousel, newest cards in the list.
@@ -897,6 +897,7 @@ const createCardStyles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 16,
     color: '#FFFFFF',
+    ...CARD_TITLE_SHADOW,
     textAlign: 'center',
   },
   subtitle: {
@@ -905,6 +906,7 @@ const createCardStyles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.85)',
     textAlign: 'center',
     marginTop: 3,
+    ...CARD_TITLE_SHADOW,
   },
   // bottom strip, as on the deck cards: "Oluştur" and an arrow
   strip: {

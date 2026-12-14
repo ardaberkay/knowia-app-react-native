@@ -58,8 +58,8 @@ export const lightColors = {
         3: ['#A691B8', '#7B5F90'], // Matematik
         4: ['#A88D6B', '#7A5F3A'], // Tarih
         5: ['#8CAE6C', '#5F7F1F'], // Coğrafya
-        6: ['#DE8FA5', '#BF5E70'], // Sanat ve Kültür
-        7: ['#D2B45E', '#B8902D'], // Kişisel Gelişim
+        6: ['#D27790', '#B34E61'], // Sanat ve Kültür
+        7: ['#C2A140', '#98782B'], // Kişisel Gelişim
         8: ['#7AA3A3', '#4F7C7C'], // Genel Kültür
     },
 };
@@ -125,8 +125,8 @@ export const darkColors = {
         3: ['#A691B8', '#7B5F90'], // Matematik
         4: ['#A88D6B', '#7A5F3A'], // Tarih
         5: ['#8CAE6C', '#5F7F1F'], // Coğrafya
-        6: ['#DE8FA5', '#BF5E70'], // Sanat ve Kültür
-        7: ['#D2B45E', '#B8902D'], // Kişisel Gelişim
+        6: ['#D27790', '#B34E61'], // Sanat ve Kültür
+        7: ['#C2A140', '#98782B'], // Kişisel Gelişim
         8: ['#7AA3A3', '#4F7C7C'], // Genel Kültür
     },
 
@@ -154,8 +154,17 @@ const hexToRgb = (hex) => {
     const n = parseInt(m[1], 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
+
+// Soft shadow under titles on coloured deck cards, so white text stays
+// readable on the lighter category colours.
+export const CARD_TITLE_SHADOW = {
+    textShadowColor: 'rgba(0, 0, 0, 0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+};
+
 const frosted = (rgb, alpha) => {
-    const [r, g, b] = rgb.map((v) => Math.round(v + (255 - v) * 0.22));
+    const [r, g, b] = rgb.map((v) => Math.round(v + (255 - v) * 0.18));
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 const STRIP_FALLBACK = ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0.26)'];

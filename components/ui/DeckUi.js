@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
@@ -451,6 +451,7 @@ const styles = StyleSheet.create({
     color: '#F98A21',
     maxWidth: '95%',
     textAlign: 'center',
+    ...CARD_TITLE_SHADOW,
   },
   deckProfileRow: {
     position: 'absolute',

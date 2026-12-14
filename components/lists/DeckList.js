@@ -24,7 +24,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { triggerHaptic } from "../../lib/hapticManager";
 import CommunityDeckCard from "../ui/CommunityDeckCard";
-import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from "../../theme/colors";
+import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from "../../theme/colors";
 import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
 import { ListEmptyState, GridDeckSkeletonCard } from "../skeleton/DeckSkeleton";
@@ -177,6 +177,7 @@ const DeckCard = React.memo(
                 color: colors.headText,
                 textAlign: "center",
               },
+              CARD_TITLE_SHADOW,
             ]}
           >
             {text}
@@ -196,6 +197,7 @@ const DeckCard = React.memo(
               textAlign: "center",
               width: "100%",
             },
+            CARD_TITLE_SHADOW,
           ]}
         >
           {text}

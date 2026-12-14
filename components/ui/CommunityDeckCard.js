@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
@@ -317,12 +317,14 @@ const styles = StyleSheet.create({
         fontFamily: fonts.semibold,
         fontSize: fontSizes.body,
         lineHeight: 20,
+        ...CARD_TITLE_SHADOW,
     },
     subtitle: {
         fontFamily: fonts.medium,
         fontSize: fontSizes.subhead,
         lineHeight: 19,
         color: 'rgba(255, 255, 255, 0.78)',
+        ...CARD_TITLE_SHADOW,
     },
     strip: {
         height: STRIP_HEIGHT,
