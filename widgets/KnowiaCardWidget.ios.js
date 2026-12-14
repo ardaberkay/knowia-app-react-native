@@ -92,11 +92,7 @@ const KnowiaCardWidget = (props, environment) => {
   const fold = props.fold ? (
     <Image uiImage={props.fold} modifiers={[resizable(), frame({ width: 34, height: 34 })]} />
   ) : null;
-  // Soft orange light from the folded corner, and the big faded logo cut off
-  // by the bottom-right corner (both drawn behind the text).
-  const glow = props.glow ? (
-    <Image uiImage={props.glow} modifiers={[resizable(), frame({ width: 240, height: 170 })]} />
-  ) : null;
+  // The big faded logo, cut off by the bottom-right corner (behind the text).
   const mark = props.mark ? (
     <VStack modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'bottomTrailing' })]}>
       <Image uiImage={props.mark} modifiers={[resizable(), frame({ width: 87, height: 83 })]} />
@@ -190,7 +186,6 @@ const KnowiaCardWidget = (props, environment) => {
         widgetURL(url),
       ]}
     >
-      {glow}
       {mark}
       {content}
       {fold}
