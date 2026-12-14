@@ -37,7 +37,7 @@ const KnowiaCardWidget = (props, environment) => {
   // "app" (default): the style picked in the app's Widget settings, sent in props.
   const picked = environment.configuration && environment.configuration.mode;
   const mode = picked && picked !== 'app' ? picked : props.mode || 'open';
-  const url = props.url || 'knowia://home';
+  const url = props.url || 'knowia://widget-settings';
 
   // Before the app has sent anything (a widget just added): skeleton bars.
   const bar = (width, height, color) => (
