@@ -450,7 +450,7 @@ function SwipeFlipCard({
                   icon={
                     <PhosphorIcon
                       icon={ICONS.answer}
-                      size={18}
+                      size={14}
                       color="#fff"
                     />
                   }
@@ -477,7 +477,7 @@ function SwipeFlipCard({
                   <View style={styles.answerSection}>
                     <Pill
                       label={t('swipeDeck.example', 'Example')}
-                      icon={<PhosphorIcon icon={ICONS.hint} size={18} color="#fff" />}
+                      icon={<PhosphorIcon icon={ICONS.hint} size={14} color="#fff" />}
                     />
                     <Text maxFontSizeMultiplier={1}
                       style={[subTextStyle, { lineHeight: lineHeightFor(card.cards.example, 22) }]}
@@ -497,7 +497,7 @@ function SwipeFlipCard({
                       icon={
                         <PhosphorIcon
                           icon={ICONS.note}
-                          size={18}
+                          size={14}
                           color="#fff"
                         />
                       }
@@ -999,21 +999,21 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   pillIcon: {
-    marginRight: 8,
+    marginRight: 6,
   },
   pillText: {
     color: '#fff',
     fontFamily: fonts.bold,
-    fontSize: fontSizes.subhead,
+    fontSize: fontSizes.caption,
     letterSpacing: 0.5,
   },
   sectionDivider: {
