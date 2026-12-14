@@ -184,7 +184,7 @@ function SwipeFlipCard({
         },
       ],
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // The back face skips the entrance spring: it is hidden while a new card
   // arrives, and a quick flip would otherwise show its text still scaling and
@@ -200,7 +200,7 @@ function SwipeFlipCard({
         'clamp'
       ),
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // Precompute all scaling outside UI-thread worklets. These helpers are regular
   // JavaScript functions and must never be called from useAnimatedStyle.
@@ -222,7 +222,7 @@ function SwipeFlipCard({
       opacity: interpolate(accentProgress, [0, 1], [0, 0.18]),
       backgroundColor: accentColor,
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   const swipeBorderStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -240,7 +240,7 @@ function SwipeFlipCard({
           ['rgba(0, 0, 0, 0)', accentColor]
         ),
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   // Direction-aware labels. A single style is used so there is no JS-side
   // state change during the gesture.
@@ -256,7 +256,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const rightSwipeLabelStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -270,7 +270,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const containerStyle = useMemo(() => ({
     width: cardWidth,
@@ -651,7 +651,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
         { scale: 0.96 + (0.04 * entrance) },
       ],
     };
-  }, [cardWidth, entranceOpacity, entranceProgress, swipeX]);
+  });
 
   // The action row itself never participates in the card content ScrollView.
   // Only the visual heart faces use the same Y-axis flip timeline as the card.
@@ -660,14 +660,14 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       { perspective: 1200 },
       { rotateY: `${180 * (flipProgress?.value ?? 0)}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
   const backFlipStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: 1200 },
       { rotateY: `${180 + (180 * (flipProgress?.value ?? 0))}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
   // "See more" lives on the back face only: fade it in with the second half
   // of the flip so it never shows on the question side.
@@ -682,7 +682,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
     );
     const flipVisible = interpolate(flipProgress?.value ?? 0, [0.5, 1], [0, 1], 'clamp');
     return { opacity: flipVisible * swipeFade * (entranceOpacity?.value ?? 1) };
-  }, [cardWidth, entranceOpacity, flipProgress, swipeX]);
+  });
 
   // "See more" only takes touches on the back face. This small row learns the
   // side from flipProgress when the flip passes halfway; nothing else renders.
@@ -691,8 +691,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
     () => (flipProgress?.value ?? 0) >= 0.5,
     (isBack, wasBack) => {
       if (showMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
-    },
-    [flipProgress, showMore]
+    }
   );
 
   const handleShowMorePress = useCallback(() => {

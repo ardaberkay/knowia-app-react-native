@@ -287,6 +287,8 @@
     "modeMatch": "Zoek het paar",
     "modeMatchDesc": "Koppel vragen aan antwoorden",
     "gameNeedsCards": "Voor deze modus heeft het deck minstens {{count}} kaarten nodig.",
+    "shareNeedsCards": "Om te delen met de community heeft het deck minstens {{count}} kaarten nodig.",
+    "shareCardCount": "Kaarten in het deck: {{current}}",
     "deleteConfirmMessage": "Weet je zeker dat je dit deck wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deleteError": "Deck verwijderen mislukt.",
     "deleteSuccess": "Deck verwijderd."
@@ -660,8 +662,8 @@
     "3": "Wiskunde",
     "4": "Geschiedenis",
     "5": "Geografie",
-    "6": "Kunst & cultuur",
-    "7": "Persoonlijke groei",
+    "6": "Kunst & literatuur",
+    "7": "Geest & groei",
     "8": "Algemene kennis"
   },
   "categorySelector": {

@@ -135,8 +135,8 @@ export const CATEGORY_ICONS = {
   3: { name: 'compass-tool', weight: 'fill' }, // Matematik
   4: { name: 'castle-turret', weight: 'fill' }, // Tarih
   5: { name: 'globe-hemisphere-east', weight: 'fill' }, // Coğrafya
-  6: { name: 'mask-happy', weight: 'fill' }, // Sanat ve Kültür
-  7: { name: 'flower-lotus', weight: 'fill' }, // Kişisel Gelişim
+  6: { name: 'mask-happy', weight: 'fill' }, // Sanat ve Edebiyat
+  7: { name: 'flower-lotus', weight: 'fill' }, // Zihin ve Gelişim
   8: { name: 'lightbulb-filament', weight: 'fill' }, // Genel Kültür (trying; fallbacks: lightbulb, star-four)
 };
 // Used when the category isn't known (e.g. card lists don't load the deck's

@@ -67,6 +67,9 @@ const swipeChapterParam = (chapter) => (chapter?.id === 'action' ? undefined : c
 const PENDING_START_FALLBACK_MS = 400;
 // Both games need at least 4 cards (a question has 3 wrong answers from other cards).
 const GAME_MIN_CARDS = 4;
+// A deck can be shared with the community only from this many cards on.
+// The database checks the same limit (decks trigger enforce_min_cards_to_share).
+const SHARE_MIN_CARDS = 10;
 // Status colours (learned / learning / new) are shared: theme/colors.js.
 const PROGRESS_COLORS = STATUS_COLORS;
 const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
@@ -739,6 +742,16 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Too few cards to share: say how many are needed and how many there are.
+  const showShareNeedsCards = (current) => {
+    triggerHaptic('warning');
+    const needs = t('deckDetail.shareNeedsCards', { count: SHARE_MIN_CARDS, defaultValue: 'Toplulukta paylaşmak için destede en az {{count}} kart olmalı.' });
+    const now = current != null
+      ? `\n\n${t('deckDetail.shareCardCount', { current, defaultValue: 'Destedeki kart sayısı: {{current}}' })}`
+      : '';
+    Alert.alert(t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), `${needs}${now}`);
+  };
+
   const updateShareSetting = async (newValue) => {
     if (shareLoading) return;
     setShareLoading(true);
@@ -748,8 +761,13 @@ export default function DeckDetailScreen({ route, navigation }) {
       setIsShared(newValue);
       setDeck((prev) => (prev ? { ...prev, is_shared: newValue } : prev));
       Alert.alert(t('common.success', 'Success'), t('deckDetail.shareUpdated', 'Sharing settings updated'));
-    } catch {
-      Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+    } catch (e) {
+      // The database refused: the deck has fewer cards than it may be shared with.
+      if (String(e?.message || '').includes('min_cards_to_share')) {
+        showShareNeedsCards(null);
+      } else {
+        Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+      }
     } finally {
       setShareLoading(false);
     }
@@ -758,6 +776,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   // From the ⋯ menu. Nothing changes until the user confirms.
   const handleToggleShare = (nextValue) => {
     if (shareLoading) return;
+    if (nextValue) {
+      const cardCount = progressLoading ? deck?.card_count : deckStats.total;
+      if (cardCount != null && cardCount < SHARE_MIN_CARDS) {
+        showShareNeedsCards(cardCount);
+        return;
+      }
+    }
     triggerHaptic('medium');
     if (nextValue) {
       Alert.alert(
@@ -1010,11 +1035,11 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
-                        widgetAction,
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
                           : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
+                        widgetAction,
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [

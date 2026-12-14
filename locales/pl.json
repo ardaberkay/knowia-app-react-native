@@ -297,6 +297,8 @@
     "modeMatch": "Znajdź parę",
     "modeMatchDesc": "Połącz pytania z odpowiedziami",
     "gameNeedsCards": "Ten tryb wymaga min. {{count}} fiszek w talii.",
+    "shareNeedsCards": "Aby udostępnić talię społeczności, potrzeba min. {{count}} fiszek.",
+    "shareCardCount": "Liczba fiszek w talii: {{current}}",
     "deleteConfirmMessage": "Na pewno usunąć tę talię? Tej operacji nie można cofnąć.",
     "deleteError": "Nie udało się usunąć talii.",
     "deleteSuccess": "Talia usunięta."
@@ -706,8 +708,8 @@
     "3": "Matematyka",
     "4": "Historia",
     "5": "Geografia",
-    "6": "Sztuka i kultura",
-    "7": "Rozwój osobisty",
+    "6": "Sztuka i literatura",
+    "7": "Umysł i rozwój",
     "8": "Wiedza ogólna"
   },
   "categorySelector": {

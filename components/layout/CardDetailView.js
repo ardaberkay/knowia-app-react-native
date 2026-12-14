@@ -155,8 +155,7 @@ const FlipCard = memo(({ card, index, width, height, progress, registerFlip, sor
     () => Math.abs(progress.value - index) > 0.5,
     (away, wasAway) => {
       if (away && !wasAway && flip.value > 0) flip.value = withTiming(0, FLIP_TIMING);
-    },
-    [index]
+    }
   );
 
   // At rest (0 or 1) a flat transform; 3D only mid-turn.

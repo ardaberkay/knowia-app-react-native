@@ -266,6 +266,8 @@
     "modeMatch": "Encontre o par",
     "modeMatchDesc": "Ligue as perguntas às respostas",
     "gameNeedsCards": "Este modo precisa de pelo menos {{count}} cartões no baralho.",
+    "shareNeedsCards": "Para partilhar com a comunidade, o baralho precisa de pelo menos {{count}} cartões.",
+    "shareCardCount": "Cartões no baralho: {{current}}",
     "deleteConfirmMessage": "Tem a certeza de que quer eliminar este baralho? Não é possível anular.",
     "deleteError": "Não foi possível eliminar o baralho.",
     "deleteSuccess": "O baralho foi eliminado."
@@ -613,8 +615,8 @@
     "3": "Matemática",
     "4": "História",
     "5": "Geografia",
-    "6": "Arte e cultura",
-    "7": "Desenvolvimento pessoal",
+    "6": "Arte e literatura",
+    "7": "Mente e crescimento",
     "8": "Cultura geral"
   },
   "categorySelector": {

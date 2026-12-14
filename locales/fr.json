@@ -266,6 +266,8 @@
     "modeMatch": "Trouve la paire",
     "modeMatchDesc": "Associe les questions à leurs réponses",
     "gameNeedsCards": "Ce mode nécessite au moins {{count}} cartes dans le deck.",
+    "shareNeedsCards": "Pour partager avec la communauté, le deck doit contenir au moins {{count}} cartes.",
+    "shareCardCount": "Cartes dans le deck : {{current}}",
     "deleteConfirmMessage": "Veux-tu vraiment supprimer ce deck ? Cette action est irréversible.",
     "deleteError": "Le deck n'a pas pu être supprimé.",
     "deleteSuccess": "Le deck a été supprimé."
@@ -613,8 +615,8 @@
     "3": "Maths",
     "4": "Histoire",
     "5": "Géographie",
-    "6": "Art et Culture",
-    "7": "Développement Personnel",
+    "6": "Art et Littérature",
+    "7": "Esprit et Développement",
     "8": "Culture Générale"
   },
   "categorySelector": {

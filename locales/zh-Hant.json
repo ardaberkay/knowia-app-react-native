@@ -282,6 +282,8 @@
     "modeMatch": "找配對",
     "modeMatchDesc": "把問題和答案配成對",
     "gameNeedsCards": "此模式需要牌組中至少有 {{count}} 張卡片。",
+    "shareNeedsCards": "要分享到社群，牌組中至少需要 {{count}} 張卡片。",
+    "shareCardCount": "牌組中的卡片：{{current}}",
     "deleteConfirmMessage": "確定要刪除這個牌組嗎？此操作無法復原。",
     "deleteError": "無法刪除牌組。",
     "deleteSuccess": "牌組已刪除。"
@@ -637,8 +639,8 @@
     "3": "數學",
     "4": "歷史",
     "5": "地理",
-    "6": "藝術與文化",
-    "7": "個人成長",
+    "6": "藝術與文學",
+    "7": "心智與成長",
     "8": "常識"
   },
   "categorySelector": {

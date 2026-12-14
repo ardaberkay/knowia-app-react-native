@@ -287,6 +287,8 @@
     "modeMatch": "Párkereső",
     "modeMatchDesc": "Párosítsd a kérdést a válasszal",
     "gameNeedsCards": "Ehhez a módhoz legalább {{count}} kártya kell a pakliban.",
+    "shareNeedsCards": "A közösséggel való megosztáshoz legalább {{count}} kártya kell a pakliban.",
+    "shareCardCount": "Kártyák a pakliban: {{current}}",
     "deleteConfirmMessage": "Biztosan törlöd a paklit? Ez nem vonható vissza.",
     "deleteError": "A paklit nem sikerült törölni.",
     "deleteSuccess": "Pakli törölve."
@@ -660,8 +662,8 @@
     "3": "Matematika",
     "4": "Történelem",
     "5": "Földrajz",
-    "6": "Művészet",
-    "7": "Önfejlesztés",
+    "6": "Művészet és irodalom",
+    "7": "Elme és fejlődés",
     "8": "Általános műveltség"
   },
   "categorySelector": {

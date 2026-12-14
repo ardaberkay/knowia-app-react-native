@@ -282,6 +282,8 @@
     "modeMatch": "짝 찾기",
     "modeMatchDesc": "질문과 답 짝짓기",
     "gameNeedsCards": "이 모드는 덱에 카드가 {{count}}장 이상 있어야 해요.",
+    "shareNeedsCards": "커뮤니티에 공유하려면 덱에 카드가 {{count}}장 이상 있어야 해요.",
+    "shareCardCount": "덱의 카드 수: {{current}}",
     "deleteConfirmMessage": "이 덱을 삭제할까요? 되돌릴 수 없어요.",
     "deleteError": "덱을 삭제하지 못했어요.",
     "deleteSuccess": "덱을 삭제했어요."
@@ -637,8 +639,8 @@
     "3": "수학",
     "4": "역사",
     "5": "지리",
-    "6": "예술과 문화",
-    "7": "자기계발",
+    "6": "예술과 문학",
+    "7": "마음과 성장",
     "8": "일반 상식"
   },
   "categorySelector": {

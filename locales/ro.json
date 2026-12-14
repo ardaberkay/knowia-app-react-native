@@ -292,6 +292,8 @@
     "modeMatch": "Perechi",
     "modeMatchDesc": "Potrivește întrebări și răspunsuri",
     "gameNeedsCards": "Modul cere minim {{count}} carduri în pachet.",
+    "shareNeedsCards": "Pentru a distribui comunității, pachetul are nevoie de minim {{count}} carduri.",
+    "shareCardCount": "Carduri în pachet: {{current}}",
     "deleteConfirmMessage": "Sigur ștergi acest pachet? Acțiunea nu poate fi anulată.",
     "deleteError": "Pachetul nu s-a șters.",
     "deleteSuccess": "Pachet șters."
@@ -683,8 +685,8 @@
     "3": "Matematică",
     "4": "Istorie",
     "5": "Geografie",
-    "6": "Artă și cultură",
-    "7": "Dezvoltare personală",
+    "6": "Artă și literatură",
+    "7": "Minte și dezvoltare",
     "8": "Cultură generală"
   },
   "categorySelector": {

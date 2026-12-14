@@ -8,9 +8,8 @@ import i18n from '../lib/i18n';
 export async function getCurrentUserProfile(userId) {
   if (!userId) throw new Error('getCurrentUserProfile: no user');
 
-  // The own e-mail comes from the signed-in session, not from profiles.email:
-  // that column is to be closed to reads once 1.2.0 is gone (it exposes every
-  // user's address).
+  // The own e-mail comes from the signed-in session: profiles.email is closed
+  // to reads (it would expose every user's address).
   const [{ data, error }, { data: sessionData }] = await Promise.all([
     supabase
       .from('profiles')

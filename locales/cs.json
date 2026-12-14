@@ -297,6 +297,8 @@
     "modeMatch": "Najdi pár",
     "modeMatchDesc": "Spoj otázky s odpověďmi",
     "gameNeedsCards": "Tento režim vyžaduje v balíčku min. {{count}} kart.",
+    "shareNeedsCards": "Ke sdílení s komunitou potřebuje balíček alespoň {{count}} kart.",
+    "shareCardCount": "Počet karet v balíčku: {{current}}",
     "deleteConfirmMessage": "Opravdu smazat tento balíček? Tuto akci nelze vrátit.",
     "deleteError": "Balíček se nepodařilo smazat.",
     "deleteSuccess": "Balíček smazán."
@@ -706,8 +708,8 @@
     "3": "Matematika",
     "4": "Dějepis",
     "5": "Zeměpis",
-    "6": "Umění a kultura",
-    "7": "Osobní rozvoj",
+    "6": "Umění a literatura",
+    "7": "Mysl a rozvoj",
     "8": "Všeobecné znalosti"
   },
   "categorySelector": {
