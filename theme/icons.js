@@ -72,11 +72,11 @@ export const ICONS = {
   favorite: { name: 'heart', weight: 'fill' },
   favoriteOff: { name: 'heart', weight: 'bold' },
   fire: { name: 'fire', weight: 'fill' }, // learning, streak
-  learned: { name: 'graduation-cap', weight: 'fill' },
+  learned: { name: 'trophy', weight: 'fill' }, // card status: learned (same shape as the card rows' 3D trophy)
   trending: { name: 'trend-up', weight: 'bold' }, // trend tab, popularity score
   popular: { name: 'crown-simple', weight: 'fill' },
   newDecks: { name: 'sparkle', weight: 'fill' }, // decks published recently (Keşfet 'Yeni')
-  statusNew: { name: 'star-four', weight: 'fill' }, // card status: not studied yet
+  statusNew: { name: 'sparkle', weight: 'fill' }, // card status: not studied yet (same as the card rows' 3D sparkle)
   calendar: { name: 'calendar-blank', weight: 'fill' },
   time: { name: 'clock', weight: 'fill' },
   trophy: { name: 'trophy', weight: 'fill' },

@@ -660,7 +660,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
             <Text style={styles.heroPercent}>{t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' })}</Text>
             <Text style={styles.heroPercentLabel}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
-          <View style={styles.heroTrack}>
+          <View style={[styles.heroTrack, chapterStats.total > 0 && styles.heroTrackFilled]}>
             {chapterStats.total > 0
               ? ['learned', 'learning', 'new'].filter((k) => chapterStats[k] > 0).map((k) => (
                 <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroSegment, { flex: chapterStats[k] }]} />
@@ -961,6 +961,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
+  // segments cover the whole track: no light track between them
+  heroTrackFilled: { backgroundColor: 'transparent' },
   heroSegment: {
     borderRadius: 5,
   },

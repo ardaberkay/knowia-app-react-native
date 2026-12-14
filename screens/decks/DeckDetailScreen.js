@@ -1394,7 +1394,13 @@ export default function DeckDetailScreen({ route, navigation }) {
             <Text style={[styles.progressPercentLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
           {/* Rounded segments with a small gap; empty ones are left out */}
-          <View style={[styles.progressTrack, { backgroundColor: colors.progressBar || 'rgba(255,255,255,0.08)' }]}>
+          <View
+            style={[
+              styles.progressTrack,
+              // the grey track only while there is nothing to fill it, so it never shows between the segments
+              { backgroundColor: !progressLoading && deckStats.total > 0 ? 'transparent' : (colors.progressBar || 'rgba(255,255,255,0.08)') },
+            ]}
+          >
             {!progressLoading && deckStats.total > 0
               ? ['learned', 'learning', 'new'].filter((key) => deckStats[key] > 0).map((key) => (
                 <LinearGradient
