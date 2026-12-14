@@ -34,7 +34,7 @@ import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBa
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
+import { CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, CATEGORY_DECOR_COLOR, cardStripColors } from '../../theme/colors';
 
 const MY_DECKS_SEARCH_THRESHOLD = 10;
 // Favorilerim overview: newest decks in the carousel, newest cards in the list.
@@ -524,7 +524,7 @@ export default function LibraryScreen() {
         <PhosphorIcon
           icon={ICONS.deck}
           size={CREATE_DECOR_SIZE}
-          color="rgba(255, 255, 255, 0.18)"
+          color={CATEGORY_DECOR_COLOR}
           style={createCardStyles.decorIcon}
         />
         <View style={createCardStyles.body}>
