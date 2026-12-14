@@ -319,7 +319,7 @@ import React, {
         // elevation, so the cards cannot visually float relative to each other.
         elevation: 10,
       };
-    }, [cardWidth, layerZIndex, maxRotation]);
+    });
   
     const stackStyle = useMemo(() => ({
       // Every card uses the exact same x/y/size/scale. Only the stable absolute
@@ -720,7 +720,7 @@ import React, {
           { scale: 1 - 0.06 * open },
         ],
       };
-    }, [width]);
+    });
     const rightStyle = useAnimatedStyle(() => {
       const open = 1 - gather.value;
       return {
@@ -730,7 +730,7 @@ import React, {
           { scale: 1 - 0.06 * open },
         ],
       };
-    }, [width]);
+    });
 
     const gradient = colors?.length ? colors : PLACEHOLDER_FALLBACK_COLORS;
     const cardStyle = [styles.placeholderCard, { width, height }];

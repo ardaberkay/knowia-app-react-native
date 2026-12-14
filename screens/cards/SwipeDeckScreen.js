@@ -945,7 +945,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return {
       backgroundColor: interpolateColor(v, [0, 1], [leftInactiveColor, leftActiveColor]),
     };
-  }, [cardWidthValue, leftActiveColor, leftInactiveColor]);
+  });
 
   const animatedRightCounter = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
@@ -953,21 +953,21 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return {
       backgroundColor: interpolateColor(v, [0, 1], [rightInactiveColor, rightActiveColor]),
     };
-  }, [cardWidthValue, rightActiveColor, rightInactiveColor]);
+  });
 
   const animatedLeftCount = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
     return {
       opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
     };
-  }, [cardWidthValue]);
+  });
 
   const animatedRightCount = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
     return {
       opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
     };
-  }, [cardWidthValue]);
+  });
 
   const animatedLeftIcon = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
@@ -976,7 +976,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
       transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
     };
-  }, [cardWidthValue]);
+  });
 
   const animatedRightIcon = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
@@ -985,7 +985,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
       transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
     };
-  }, [cardWidthValue]);
+  });
 
   // The middle number and the bar run over the whole chapter: the cards dealt
   // with before this session come first (offset), then the session's own

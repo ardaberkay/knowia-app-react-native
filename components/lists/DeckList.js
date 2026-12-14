@@ -14,6 +14,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   useWindowDimensions,
+  Platform,
 } from "react-native";
 import { Image } from "../ui/AppImage";
 import { Text } from "../ui/AppText";
@@ -24,7 +25,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { triggerHaptic } from "../../lib/hapticManager";
 import CommunityDeckCard from "../ui/CommunityDeckCard";
-import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from "../../theme/colors";
+import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors, cardStripSolidColor } from "../../theme/colors";
 import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
 import { ListEmptyState, GridDeckSkeletonCard } from "../skeleton/DeckSkeleton";
@@ -81,35 +82,55 @@ const RANK_TABS = {
   likes: { icon: ICONS.favorite, color: "#F5576C" },
 };
 
+const RibbonTail = ({ color, style }) => (
+  <View style={[styles.rankRibbonTail, style]}>
+    <View style={[styles.rankTailLeft, { borderTopColor: color }]} />
+    <View style={[styles.rankTailRight, { borderTopColor: color }]} />
+  </View>
+);
+
 const RankRibbon = ({ rank, mode, gradientColors }) => {
   const medal = RANK_MEDALS[rank];
   const tab = RANK_TABS[mode];
-  // the card gradient under the ribbon (top-right) is about a third along
-  const plain = tab ? tab.color : cardStripColors(gradientColors, 0.31)[0];
+  // the card gradient under the ribbon (top-right) is about a third along;
+  // opaque so iOS can draw the shadow from the bounds
+  const plain = tab
+    ? tab.color
+    : cardStripSolidColor(gradientColors, 0.31) ??
+      cardStripColors(gradientColors, 0.31)[0];
   const tail = medal ? medal.body[1] : plain;
   const textColor = medal ? medal.text : "#fff";
   return (
     <View style={styles.rankRibbon} pointerEvents="none">
-      <LinearGradient
-        colors={medal ? medal.body : [plain, plain]}
-        style={[styles.rankRibbonBody, tab && styles.rankRibbonBodyWithIcon]}
-      >
-        {tab ? (
-          <PhosphorIcon icon={tab.icon} size={11} color={textColor} />
-        ) : null}
-        <Text
-          style={[
-            styles.rankRibbonText,
-            { color: textColor },
-          ]}
+      {/* solid base under the gradient: iOS draws the shadow from the bounds */}
+      <View style={[styles.rankRibbonBodyBase, { backgroundColor: tail }]}>
+        <LinearGradient
+          colors={medal ? medal.body : [plain, plain]}
+          style={[styles.rankRibbonBody, tab && styles.rankRibbonBodyWithIcon]}
         >
-          {rank}
-        </Text>
-      </LinearGradient>
-      {/* forked end: two triangles */}
-      <View style={styles.rankRibbonTail}>
-        <View style={[styles.rankTailLeft, { borderTopColor: tail }]} />
-        <View style={[styles.rankTailRight, { borderTopColor: tail }]} />
+          {tab ? (
+            <PhosphorIcon icon={tab.icon} size={11} color={textColor} />
+          ) : null}
+          <Text
+            style={[
+              styles.rankRibbonText,
+              { color: textColor },
+            ]}
+          >
+            {rank}
+          </Text>
+        </LinearGradient>
+      </View>
+      {/* forked end: two triangles. A shadow can't follow their shape
+          cheaply, so on iOS two faint copies below stand in for it. */}
+      <View>
+        {Platform.OS === "ios" ? (
+          <>
+            <RibbonTail color="rgba(0, 0, 0, 0.06)" style={styles.rankTailShadowNear} />
+            <RibbonTail color="rgba(0, 0, 0, 0.09)" style={styles.rankTailShadowFar} />
+          </>
+        ) : null}
+        <RibbonTail color={tail} />
       </View>
     </View>
   );
@@ -945,7 +966,8 @@ const styles = StyleSheet.create({
     right: 12,
     width: 32,
     zIndex: 20,
-    // iOS draws the shadow from the ribbon's shape
+  },
+  rankRibbonBodyBase: {
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.16,
@@ -969,6 +991,16 @@ const styles = StyleSheet.create({
   },
   rankRibbonTail: {
     flexDirection: "row",
+  },
+  rankTailShadowNear: {
+    position: "absolute",
+    top: 1,
+    left: 0,
+  },
+  rankTailShadowFar: {
+    position: "absolute",
+    top: 2,
+    left: 0,
   },
   rankTailLeft: {
     width: 0,

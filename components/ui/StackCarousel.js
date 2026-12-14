@@ -264,7 +264,7 @@ export default function StackCarousel({
   const targetIndex = useSharedValue(startIndex);
   const dragStart = useSharedValue(0);
   const lastMoveAt = useSharedValue(0); // when a swipe last moved to another item
-  const progress = useDerivedValue(() => (step > 0 ? offset.value / step : 0), [step]);
+  const progress = useDerivedValue(() => (step > 0 ? offset.value / step : 0));
 
   const handleLayout = useCallback((e) => {
     const nextWidth = e.nativeEvent.layout.width;
@@ -318,8 +318,7 @@ export default function StackCarousel({
     () => Math.round(progress.value),
     (index, previous) => {
       if (previous !== null && index !== previous) runOnJS(handleFrontCross)(index);
-    },
-    [handleFrontCross]
+    }
   );
 
   // Settled: move the render window and report onFrontChange (once per

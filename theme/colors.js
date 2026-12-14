@@ -182,6 +182,20 @@ export const cardStripColors = (gradient, leftAt) => {
     return [frosted(left, 0.94), frosted(b, 0.94)];
 };
 
+/**
+ * The strip's left colour as it looks over the card, fully opaque (the 6%
+ * of card colour mixed in). For small shapes that need a solid background
+ * such as the Discover ribbon; null if the gradient isn't hex.
+ */
+export const cardStripSolidColor = (gradient, leftAt) => {
+    const a = hexToRgb(gradient?.[0]);
+    const b = hexToRgb(gradient?.[gradient.length - 1]);
+    if (!a || !b) return null;
+    const card = a.map((v, i) => v + (b[i] - v) * leftAt);
+    const [r, g, bl] = card.map((v) => Math.round((v + (255 - v) * 0.18) * 0.94 + v * 0.06));
+    return `rgb(${r}, ${g}, ${bl})`;
+};
+
 // --- Card study status colors (progress bars, chapter rows, stats) ---
 export const STATUS_COLORS = { learned: '#27AE60', learning: '#F98A21', new: '#4DA3FF' };
 // Bar segments: a light-to-base gradient of each status colour.

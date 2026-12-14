@@ -202,8 +202,9 @@ function DecksVisual() {
       {decks.map((deck) => (
         <View
           key={deck.order}
-          style={[styles.deckTile, { transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
+          style={[styles.deckTile, { backgroundColor: getCategoryColors(colors, deck.order)[1], transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
         >
+          {/* backgroundColor: solid base under the gradient, cheap iOS shadow */}
           <LinearGradient colors={getCategoryColors(colors, deck.order)} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           <View style={styles.deckWatermark}>
             <PhosphorIcon icon={getCategoryIcon(deck.order)} size={96} color="rgba(0, 0, 0, 0.1)" />
