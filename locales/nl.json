@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Bewaar decks die je leuk vindt met het hartje, dan staan ze hier.",
     "favoriteCardsEmptyHint": "Tik tijdens het leren op het hartje van een kaart, dan staat die hier.",
     "myDecksHeroText": "Begin met leren met je eigen decks.",
-    "favoritesHeroText": "Decks en kaarten die je leuk vindt.",
-    "summaryDecks_one": "{{count}} deck",
-    "summaryDecks_other": "{{count}} decks",
-    "summaryCards_one": "{{count}} kaart",
-    "summaryCards_other": "{{count}} kaarten"
+    "favoritesHeroText": "Decks en kaarten die je leuk vindt."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Versterk je kennis met de decks waar je mee bezig bent",
     "defaultDecksDescription": "Begin snel met startdecks",
     "communityDecksDescription": "Ontdek en deel communitydecks",
-    "cardCount": "kaarten",
-    "chapterCount": "lessen",
     "emptyHeadTitle": "Begin nu!",
     "emptySubtitle": "Kies een kant-en-klaar deck of een communitydeck, of maak je eigen deck. Begin nu met leren!",
     "allDecks": "Alle decks",

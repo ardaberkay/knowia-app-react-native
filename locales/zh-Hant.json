@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "用愛心收藏喜歡的牌組，它們會出現在這裡。",
     "favoriteCardsEmptyHint": "學習時點卡片上的愛心，它就會出現在這裡。",
     "myDecksHeroText": "用你自己的牌組開始學習。",
-    "favoritesHeroText": "你喜歡的牌組和卡片。",
-    "summaryDecks_other": "{{count}} 個牌組",
-    "summaryCards_other": "{{count}} 張卡片"
+    "favoritesHeroText": "你喜歡的牌組和卡片。"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "用正在學習的牌組鞏固知識",
     "defaultDecksDescription": "用現成的牌組快速開始學習",
     "communityDecksDescription": "發現並分享社群牌組",
-    "cardCount": "張",
-    "chapterCount": "章",
     "emptyHeadTitle": "現在開始！",
     "emptySubtitle": "從官方牌組或社群牌組中挑選，或者建立你自己的牌組。現在就開始學習吧！",
     "allDecks": "全部牌組",

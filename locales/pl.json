@@ -101,15 +101,7 @@
     "favoriteDecksEmptyHint": "Dotknij serca na talii, którą lubisz, a pojawi się tutaj.",
     "favoriteCardsEmptyHint": "Podczas nauki dotknij serca na fiszce, a pojawi się tutaj.",
     "myDecksHeroText": "Zacznij naukę z własnymi taliami.",
-    "favoritesHeroText": "Talie i fiszki, które lubisz.",
-    "summaryDecks_one": "{{count}} talia",
-    "summaryDecks_few": "{{count}} talie",
-    "summaryDecks_many": "{{count}} talii",
-    "summaryDecks_other": "{{count}} talie",
-    "summaryCards_one": "{{count}} fiszka",
-    "summaryCards_few": "{{count}} fiszki",
-    "summaryCards_many": "{{count}} fiszek",
-    "summaryCards_other": "{{count}} fiszki"
+    "favoritesHeroText": "Talie i fiszki, które lubisz."
   },
   "home": {
     "activity": {
@@ -133,8 +125,6 @@
     "inProgressDecksDescription": "Utrwalaj wiedzę z taliami, z których się uczysz",
     "defaultDecksDescription": "Zacznij szybko z gotowymi taliami",
     "communityDecksDescription": "Odkrywaj i udostępniaj talie społeczności",
-    "cardCount": "Fisz.",
-    "chapterCount": "Rozdz.",
     "emptyHeadTitle": "Zaczynaj!",
     "emptySubtitle": "Wybierz gotową talię lub talię społeczności albo utwórz własną. Zacznij naukę już teraz!",
     "allDecks": "Wszystkie",

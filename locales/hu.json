@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Koppints a szívre a tetsző paklikon, és itt lesznek.",
     "favoriteCardsEmptyHint": "Tanulás közben koppints a kártyán a szívre, és itt lesz.",
     "myDecksHeroText": "Kezdj el tanulni a saját paklijaiddal.",
-    "favoritesHeroText": "Paklik és kártyák, amik tetszenek.",
-    "summaryDecks_one": "{{count}} pakli",
-    "summaryDecks_other": "{{count}} pakli",
-    "summaryCards_one": "{{count}} kártya",
-    "summaryCards_other": "{{count}} kártya"
+    "favoritesHeroText": "Paklik és kártyák, amik tetszenek."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Erősítsd a tudásod a paklikkal, amiket tanulsz",
     "defaultDecksDescription": "Kezdj gyorsan kész paklikkal",
     "communityDecksDescription": "Fedezz fel és ossz meg közösségi paklikat",
-    "cardCount": "Kártya",
-    "chapterCount": "Fejezet",
     "emptyHeadTitle": "Kezdd el most!",
     "emptySubtitle": "Válassz egy kész vagy közösségi paklit, vagy hozd létre a sajátodat. Kezdj el tanulni most!",
     "allDecks": "Összes pakli",

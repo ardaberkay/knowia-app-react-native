@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Speichere Decks, die dir gefallen, mit dem Herz – sie erscheinen dann hier.",
     "favoriteCardsEmptyHint": "Tippe beim Lernen auf das Herz einer Karte – sie erscheint dann hier.",
     "myDecksHeroText": "Lerne mit deinen eigenen Decks.",
-    "favoritesHeroText": "Decks und Karten, die dir gefallen.",
-    "summaryDecks_one": "{{count}} Deck",
-    "summaryDecks_other": "{{count}} Decks",
-    "summaryCards_one": "{{count}} Karte",
-    "summaryCards_other": "{{count}} Karten"
+    "favoritesHeroText": "Decks und Karten, die dir gefallen."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Festige dein Wissen mit aktiven Decks",
     "defaultDecksDescription": "Schnell starten mit fertigen Decks",
     "communityDecksDescription": "Community Decks entdecken und teilen",
-    "cardCount": "Karte",
-    "chapterCount": "Kapitel",
     "emptyHeadTitle": "Jetzt starten!",
     "emptySubtitle": "Wähle ein fertiges oder Community-Deck oder erstelle dein eigenes. Starte jetzt!",
     "allDecks": "Alle Decks",

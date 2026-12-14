@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Spara kortlekar du gillar med hjärtat så visas de här.",
     "favoriteCardsEmptyHint": "Tryck på hjärtat på ett kort när du övar så visas det här.",
     "myDecksHeroText": "Börja lära dig med egna kortlekar.",
-    "favoritesHeroText": "Kortlekar och kort du gillat.",
-    "summaryDecks_one": "{{count}} kortlek",
-    "summaryDecks_other": "{{count}} kortlekar",
-    "summaryCards_one": "{{count}} kort",
-    "summaryCards_other": "{{count}} kort"
+    "favoritesHeroText": "Kortlekar och kort du gillat."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Befäst dina kunskaper med lekarna du övar på",
     "defaultDecksDescription": "Kom snabbt igång med färdiga kortlekar",
     "communityDecksDescription": "Upptäck och dela kortlekar i communityn",
-    "cardCount": "kort",
-    "chapterCount": "kapitel",
     "emptyHeadTitle": "Kom igång!",
     "emptySubtitle": "Välj en färdig kortlek eller en från communityn, eller skapa din egen. Börja lära dig nu!",
     "allDecks": "Alla kortlekar",

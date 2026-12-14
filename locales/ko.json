@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "마음에 드는 덱을 하트로 저장하면 여기에 표시돼요.",
     "favoriteCardsEmptyHint": "학습할 때 카드의 하트를 누르면 여기에 표시돼요.",
     "myDecksHeroText": "나만의 덱으로 학습을 시작하세요.",
-    "favoritesHeroText": "마음에 든 덱과 카드.",
-    "summaryDecks_other": "덱 {{count}}개",
-    "summaryCards_other": "카드 {{count}}장"
+    "favoritesHeroText": "마음에 든 덱과 카드."
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "학습 중인 덱으로 지식을 다져 보세요",
     "defaultDecksDescription": "준비된 덱으로 바로 학습을 시작하세요",
     "communityDecksDescription": "커뮤니티 덱을 둘러보고 공유하세요",
-    "cardCount": "카드",
-    "chapterCount": "챕터",
     "emptyHeadTitle": "지금 시작!",
     "emptySubtitle": "기본 덱이나 커뮤니티 덱 중에 고르거나 직접 덱을 만들어 보세요. 지금 학습을 시작하세요!",
     "allDecks": "전체 덱",

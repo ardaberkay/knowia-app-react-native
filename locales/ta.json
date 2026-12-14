@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "பிடித்த டெக்குகளை இதயம் மூலம் சேமியுங்கள், இங்கே தெரியும்.",
     "favoriteCardsEmptyHint": "படிக்கும்போது கார்டில் உள்ள இதயத்தைத் தட்டுங்கள், இங்கே தெரியும்.",
     "myDecksHeroText": "உங்கள் டெக்குகளுடன் கற்கத் தொடங்குங்கள்.",
-    "favoritesHeroText": "உங்களுக்குப் பிடித்த டெக்குகள், கார்டுகள்.",
-    "summaryDecks_one": "{{count}} டெக்",
-    "summaryDecks_other": "{{count}} டெக்குகள்",
-    "summaryCards_one": "{{count}} கார்டு",
-    "summaryCards_other": "{{count}} கார்டுகள்"
+    "favoritesHeroText": "உங்களுக்குப் பிடித்த டெக்குகள், கார்டுகள்."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "படிக்கும் டெக்குகளால் அறிவை உறுதியாக்குங்கள்",
     "defaultDecksDescription": "தயார் டெக்குகளுடன் விரைவாகத் தொடங்குங்கள்",
     "communityDecksDescription": "சமூக டெக்குகளைக் கண்டறிந்து பகிருங்கள்",
-    "cardCount": "கார்டு",
-    "chapterCount": "பாடம்",
     "emptyHeadTitle": "தொடங்குங்கள்!",
     "emptySubtitle": "தயார் அல்லது சமூக டெக்கைத் தேர்ந்தெடுங்கள், அல்லது உங்கள் டெக்கை உருவாக்குங்கள். இப்போதே கற்கத் தொடங்குங்கள்!",
     "allDecks": "எல்லா டெக்குகள்",

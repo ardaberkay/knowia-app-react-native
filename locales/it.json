@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Salva i mazzi che ti piacciono con il cuore e li troverai qui.",
     "favoriteCardsEmptyHint": "Mentre studi, tocca il cuore su una carta e la troverai qui.",
     "myDecksHeroText": "Inizia a imparare con i tuoi mazzi.",
-    "favoritesHeroText": "Mazzi e carte che ti piacciono.",
-    "summaryDecks_one": "{{count}} mazzo",
-    "summaryDecks_many": "{{count}} mazzi",
-    "summaryDecks_other": "{{count}} mazzi",
-    "summaryCards_one": "{{count}} carta",
-    "summaryCards_many": "{{count}} carte",
-    "summaryCards_other": "{{count}} carte"
+    "favoritesHeroText": "Mazzi e carte che ti piacciono."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Consolida ciò che sai con i mazzi che stai studiando",
     "defaultDecksDescription": "Inizia subito a imparare con i mazzi pronti",
     "communityDecksDescription": "Scopri e condividi mazzi della community",
-    "cardCount": "Carte",
-    "chapterCount": "Capitoli",
     "emptyHeadTitle": "Inizia ora!",
     "emptySubtitle": "Scegli un mazzo pronto o della community, oppure crea il tuo. Inizia a imparare ora!",
     "allDecks": "Tutti",

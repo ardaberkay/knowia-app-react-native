@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Tallenna pitämäsi pakat sydämellä, niin ne näkyvät täällä.",
     "favoriteCardsEmptyHint": "Napauta kortin sydäntä harjoitellessa, niin se näkyy täällä.",
     "myDecksHeroText": "Aloita oppiminen omilla pakoillasi.",
-    "favoritesHeroText": "Pakat ja kortit, joista pidit.",
-    "summaryDecks_one": "{{count}} pakka",
-    "summaryDecks_other": "{{count}} pakkaa",
-    "summaryCards_one": "{{count}} kortti",
-    "summaryCards_other": "{{count}} korttia"
+    "favoritesHeroText": "Pakat ja kortit, joista pidit."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Vahvista osaamistasi pakoilla, joita harjoittelet",
     "defaultDecksDescription": "Aloita nopeasti valmiilla pakoilla",
     "communityDecksDescription": "Löydä ja jaa yhteisön pakkoja",
-    "cardCount": "korttia",
-    "chapterCount": "osiota",
     "emptyHeadTitle": "Aloita nyt!",
     "emptySubtitle": "Valitse valmis pakka tai yhteisön pakka, tai luo oma. Aloita oppiminen nyt!",
     "allDecks": "Kaikki pakat",

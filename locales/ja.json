@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "気に入ったデッキをハートで保存すると、ここに表示されます。",
     "favoriteCardsEmptyHint": "学習中にカードのハートをタップすると、ここに表示されます。",
     "myDecksHeroText": "自分のデッキで学習を始めよう。",
-    "favoritesHeroText": "お気に入りのデッキとカード。",
-    "summaryDecks_other": "{{count}}デッキ",
-    "summaryCards_other": "{{count}}枚"
+    "favoritesHeroText": "お気に入りのデッキとカード。"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "学習中のデッキで知識を定着させよう",
     "defaultDecksDescription": "公式デッキですぐに学習を始めよう",
     "communityDecksDescription": "みんなのデッキを探して共有しよう",
-    "cardCount": "枚",
-    "chapterCount": "章",
     "emptyHeadTitle": "始めよう！",
     "emptySubtitle": "公式デッキやみんなのデッキから選ぶか、自分のデッキを作りましょう。今すぐ学習を始めよう！",
     "allDecks": "全デッキ",

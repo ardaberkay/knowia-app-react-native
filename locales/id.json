@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "Simpan dek yang kamu suka dengan ikon hati, nanti muncul di sini.",
     "favoriteCardsEmptyHint": "Saat belajar, ketuk hati di kartu, nanti muncul di sini.",
     "myDecksHeroText": "Mulai belajar dengan dekmu sendiri.",
-    "favoritesHeroText": "Dek dan kartu yang kamu suka.",
-    "summaryDecks_other": "{{count}} dek",
-    "summaryCards_other": "{{count}} kartu"
+    "favoritesHeroText": "Dek dan kartu yang kamu suka."
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "Perkuat pengetahuan dengan dek yang sedang kamu pelajari",
     "defaultDecksDescription": "Mulai belajar cepat dengan dek siap pakai",
     "communityDecksDescription": "Temukan dan bagikan dek komunitas",
-    "cardCount": "Kartu",
-    "chapterCount": "Bab",
     "emptyHeadTitle": "Ayo mulai!",
     "emptySubtitle": "Pilih dek siap pakai atau dek komunitas, atau buat dekmu sendiri. Mulai belajar sekarang!",
     "allDecks": "Semua dek",

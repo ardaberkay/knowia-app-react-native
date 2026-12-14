@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Enregistre les decks que tu aimes avec le cœur, ils apparaîtront ici.",
     "favoriteCardsEmptyHint": "Touche le cœur d’une carte pendant tes révisions, elle apparaîtra ici.",
     "myDecksHeroText": "Commence à apprendre avec tes propres decks.",
-    "favoritesHeroText": "Les decks et cartes que tu as aimés.",
-    "summaryDecks_one": "{{count}} deck",
-    "summaryDecks_many": "{{count}} decks",
-    "summaryDecks_other": "{{count}} decks",
-    "summaryCards_one": "{{count}} carte",
-    "summaryCards_many": "{{count}} cartes",
-    "summaryCards_other": "{{count}} cartes"
+    "favoritesHeroText": "Les decks et cartes que tu as aimés."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Renforce tes connaissances avec les decks que tu étudies",
     "defaultDecksDescription": "Commence vite à apprendre avec des decks prêts",
     "communityDecksDescription": "Découvre et partage les decks de la communauté",
-    "cardCount": "Carte",
-    "chapterCount": "Chapitre",
     "emptyHeadTitle": "C'est parti !",
     "emptySubtitle": "Choisis un deck prêt à l'emploi ou de la communauté, ou crée le tien. Commence à apprendre maintenant !",
     "allDecks": "Tous",

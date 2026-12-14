@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Αποθήκευσε τράπουλες που σου αρέσουν με την καρδιά και θα εμφανίζονται εδώ.",
     "favoriteCardsEmptyHint": "Πάτησε την καρδιά σε μια κάρτα όταν μελετάς και θα εμφανιστεί εδώ.",
     "myDecksHeroText": "Ξεκίνα με τις δικές σου τράπουλες.",
-    "favoritesHeroText": "Τράπουλες και κάρτες που σου άρεσαν.",
-    "summaryDecks_one": "{{count}} τράπουλα",
-    "summaryDecks_other": "{{count}} τράπουλες",
-    "summaryCards_one": "{{count}} κάρτα",
-    "summaryCards_other": "{{count}} κάρτες"
+    "favoritesHeroText": "Τράπουλες και κάρτες που σου άρεσαν."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Εμπέδωσε όσα μαθαίνεις με τις τράπουλες που μελετάς",
     "defaultDecksDescription": "Ξεκίνα γρήγορα με έτοιμες τράπουλες",
     "communityDecksDescription": "Ανακάλυψε και μοιράσου τράπουλες",
-    "cardCount": "Κάρτες",
-    "chapterCount": "Ενότητες",
     "emptyHeadTitle": "Ξεκίνα τώρα!",
     "emptySubtitle": "Διάλεξε μια έτοιμη τράπουλα ή μια της κοινότητας, ή φτιάξε τη δική σου. Ξεκίνα τη μάθηση τώρα!",
     "allDecks": "Όλες οι τράπουλες",

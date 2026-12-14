@@ -101,15 +101,7 @@
     "favoriteDecksEmptyHint": "Зберігай улюблені колоди сердечком — вони з'являться тут.",
     "favoriteCardsEmptyHint": "Під час навчання натисни сердечко на картці — вона з'явиться тут.",
     "myDecksHeroText": "Почни навчання зі своїми колодами.",
-    "favoritesHeroText": "Улюблені колоди й картки.",
-    "summaryDecks_one": "{{count}} колода",
-    "summaryDecks_few": "{{count}} колоди",
-    "summaryDecks_many": "{{count}} колод",
-    "summaryDecks_other": "{{count}} колоди",
-    "summaryCards_one": "{{count}} картка",
-    "summaryCards_few": "{{count}} картки",
-    "summaryCards_many": "{{count}} карток",
-    "summaryCards_other": "{{count}} картки"
+    "favoritesHeroText": "Улюблені колоди й картки."
   },
   "home": {
     "activity": {
@@ -133,8 +125,6 @@
     "inProgressDecksDescription": "Закріплюй знання з колодами, які вивчаєш",
     "defaultDecksDescription": "Почни одразу з готовими колодами",
     "communityDecksDescription": "Знаходь колоди спільноти й ділися ними",
-    "cardCount": "Карт.",
-    "chapterCount": "Розд.",
     "emptyHeadTitle": "Почни!",
     "emptySubtitle": "Обери готову колоду чи колоду спільноти або створи свою. Почни навчання просто зараз!",
     "allDecks": "Усі колоди",

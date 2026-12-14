@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "กดหัวใจเพื่อบันทึกชุดการ์ดที่ชอบ แล้วจะแสดงที่นี่",
     "favoriteCardsEmptyHint": "กดหัวใจบนการ์ดขณะทบทวน แล้วจะแสดงที่นี่",
     "myDecksHeroText": "เริ่มเรียนด้วยชุดการ์ดของคุณเอง",
-    "favoritesHeroText": "ชุดการ์ดและการ์ดที่คุณชอบ",
-    "summaryDecks_other": "{{count}} ชุด",
-    "summaryCards_other": "{{count}} การ์ด"
+    "favoritesHeroText": "ชุดการ์ดและการ์ดที่คุณชอบ"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "ทบทวนความรู้ด้วยชุดการ์ดที่คุณกำลังเรียน",
     "defaultDecksDescription": "เริ่มเรียนได้ทันทีด้วยชุดการ์ดสำเร็จรูป",
     "communityDecksDescription": "ค้นพบและแบ่งปันชุดการ์ดจากชุมชน",
-    "cardCount": "การ์ด",
-    "chapterCount": "บท",
     "emptyHeadTitle": "เริ่มเลย!",
     "emptySubtitle": "เลือกชุดการ์ดสำเร็จรูปหรือจากชุมชน หรือสร้างชุดของคุณเอง เริ่มเรียนตอนนี้เลย!",
     "allDecks": "ชุดการ์ดทั้งหมด",

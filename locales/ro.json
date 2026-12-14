@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Salvează cu inimioara pachetele care îți plac și apar aici.",
     "favoriteCardsEmptyHint": "Când înveți, atinge inimioara de pe card și cardul apare aici.",
     "myDecksHeroText": "Începe să înveți cu pachetele tale.",
-    "favoritesHeroText": "Pachete și carduri care îți plac.",
-    "summaryDecks_one": "{{count}} pachet",
-    "summaryDecks_few": "{{count}} pachete",
-    "summaryDecks_other": "{{count}} de pachete",
-    "summaryCards_one": "{{count}} card",
-    "summaryCards_few": "{{count}} carduri",
-    "summaryCards_other": "{{count}} de carduri"
+    "favoritesHeroText": "Pachete și carduri care îți plac."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Consolidează-ți cunoștințele cu pachetele pe care le studiezi",
     "defaultDecksDescription": "Începe rapid cu pachete gata făcute",
     "communityDecksDescription": "Descoperă și distribuie pachete",
-    "cardCount": "Carduri",
-    "chapterCount": "Capitole",
     "emptyHeadTitle": "Începe acum!",
     "emptySubtitle": "Alege un pachet gata făcut sau din comunitate ori creează-ți propriul pachet. Începe să înveți acum!",
     "allDecks": "Toate pachetele",
