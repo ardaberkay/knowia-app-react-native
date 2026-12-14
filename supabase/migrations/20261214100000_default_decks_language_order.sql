@@ -1,6 +1,7 @@
 -- Hazır desteler için dil önceliği.
 -- Hazır desteler: önce kullanıcının uygulama dilindeki desteler (profiles.language,
--- destenin ön ya da arka yüzü), sonra alfabetik. Diğer listeler aynı kalır.
+-- destenin ön ya da arka yüzü), sonra İngilizce desteler, sonra diğerleri; her grup
+-- kendi içinde alfabetik. Profilde dil yoksa İngilizce sayılır. Diğer listeler aynı kalır.
 -- Dil rozeti için eklenen ön/arka bilgisi de korunur.
 -- SQL editöründe tek seferde çalıştır.
 
@@ -14,8 +15,8 @@ CREATE OR REPLACE FUNCTION public.list_decks(p_category text, p_search text DEFA
 AS $function$
   with q as (
     select public.norm_search(p_search) as s, auth.uid() as uid,
-           -- profilde kayıtlı uygulama dili (tr, en, ...)
-           (select split_part(lower(p.language), '-', 1) from public.profiles p where p.id = auth.uid()) as lang
+           -- profilde kayıtlı uygulama dili (tr, en, ...); yoksa İngilizce
+           coalesce(nullif((select split_part(lower(p.language), '-', 1) from public.profiles p where p.id = auth.uid()), ''), 'en') as lang
   )
   select jsonb_build_object(
     'id', d.id,
@@ -76,14 +77,17 @@ AS $function$
     )
   order by
     public.search_rank(d.name, d.to_name, q.s),
-    -- hazır desteler: önce kullanıcının uygulama dilindeki desteler (ön ya da arka yüz)
-    case when p_category = 'defaultDecks' then
-      case when exists (
-        select 1 from public.decks_languages dl3
-        join public.languages l on l.id = dl3.language_id
-        where dl3.deck_id = d.id and split_part(lower(l.language_code), '-', 1) = q.lang
-      ) then 0 else 1 end
-    end asc nulls last,
+    -- hazır desteler: 0 = kullanıcının dilinde, 1 = İngilizce, 2 = diğerleri
+    -- (destenin ön ya da arka yüzü; kullanıcının dilinde deste yoksa İngilizceler en üstte)
+    case when p_category = 'defaultDecks' then (
+      select coalesce(min(case split_part(lower(l.language_code), '-', 1)
+                            when q.lang then 0
+                            when 'en' then 1
+                            else 2 end), 2)
+      from public.decks_languages dl3
+      join public.languages l on l.id = dl3.language_id
+      where dl3.deck_id = d.id
+    ) end asc nulls last,
     -- hazır desteler her zaman, diğerleri A-Z seçilince alfabetik
     case when p_sort = 'az' or p_category = 'defaultDecks' then public.norm_search(d.name) end asc nulls last,
     case p_category
