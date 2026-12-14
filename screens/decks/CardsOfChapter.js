@@ -640,10 +640,6 @@ export default function ChapterCardsScreen({ route, navigation }) {
         end={HERO_GRADIENT_END}
         style={[styles.heroGradient, { paddingTop: heroTopSpace }]}
       >
-        {/* Watermark: the chapter (or unassigned) icon, in the top-right corner */}
-        <Animated.View pointerEvents="none" style={[styles.heroWatermark, { top: headerHeight - 36, opacity: heroContentOpacity }]}>
-          <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={170} color="rgba(255,255,255,0.09)" />
-        </Animated.View>
         <Animated.View pointerEvents="none" style={{ opacity: heroContentOpacity }}>
           <View style={styles.heroTitleRow}>
             <View style={styles.heroSquare}>
@@ -664,7 +660,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
             <Text style={styles.heroPercent}>{t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' })}</Text>
             <Text style={styles.heroPercentLabel}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
-          <View style={styles.heroTrack}>
+          <View style={[styles.heroTrack, chapterStats.total > 0 && styles.heroTrackFilled]}>
             {chapterStats.total > 0
               ? ['learned', 'learning', 'new'].filter((k) => chapterStats[k] > 0).map((k) => (
                 <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroSegment, { flex: chapterStats[k] }]} />
@@ -906,11 +902,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  // About half past the right edge, like DeckDetail's category watermark.
-  heroWatermark: {
-    position: 'absolute',
-    right: -80,
-  },
   heroTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -970,6 +961,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
+  // segments cover the whole track: no light track between them
+  heroTrackFilled: { backgroundColor: 'transparent' },
   heroSegment: {
     borderRadius: 5,
   },

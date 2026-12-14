@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Yoqqan toʻplamlarni yurakcha bilan saqlang, ular shu yerda chiqadi.",
     "favoriteCardsEmptyHint": "Oʻrganayotganda kartadagi yurakchani bosing, u shu yerda chiqadi.",
     "myDecksHeroText": "Oʻz toʻplamlaringiz bilan oʻrganing.",
-    "favoritesHeroText": "Sizga yoqqan toʻplam va kartalar.",
-    "summaryDecks_one": "{{count}} toʻplam",
-    "summaryDecks_other": "{{count}} toʻplam",
-    "summaryCards_one": "{{count}} karta",
-    "summaryCards_other": "{{count}} karta"
+    "favoritesHeroText": "Sizga yoqqan toʻplam va kartalar."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Oʻrganayotgan toʻplamlaringiz bilan bilimingizni mustahkamlang",
     "defaultDecksDescription": "Tayyor toʻplamlar bilan tez boshlang",
     "communityDecksDescription": "Hamjamiyat toʻplamlarini kashf eting va ulashing",
-    "cardCount": "Karta",
-    "chapterCount": "Boʻlim",
     "emptyHeadTitle": "Boshlang!",
     "emptySubtitle": "Tayyor yoki hamjamiyat toʻplamini tanlang yoki oʻzingiznikini yarating. Oʻrganishni hozir boshlang!",
     "allDecks": "Barcha toʻplamlar",
@@ -199,6 +193,7 @@
     "cancel": "Bekor qilish",
     "clear": "Tozalash",
     "user": "Foydalanuvchi",
+    "official": "Rasmiy",
     "delete": "Oʻchirish",
     "yes": "Ha",
     "no": "Yoʻq",
@@ -292,6 +287,8 @@
     "modeMatch": "Juftini top",
     "modeMatchDesc": "Savollarni javoblari bilan moslang",
     "gameNeedsCards": "Bu rejim uchun toʻplamda kamida {{count}} karta boʻlishi kerak.",
+    "shareNeedsCards": "Hamjamiyatga ulashish uchun toʻplamda kamida {{count}} karta boʻlishi kerak.",
+    "shareCardCount": "Toʻplamdagi kartalar: {{current}}",
     "deleteConfirmMessage": "Bu toʻplamni oʻchirasizmi? Buni ortga qaytarib boʻlmaydi.",
     "deleteError": "Toʻplam oʻchirilmadi.",
     "deleteSuccess": "Toʻplam oʻchirildi."
@@ -368,7 +365,6 @@
     "pickImages": "Rasmlarni tanlash",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Moslash",
-    "chooseImages": "Tanlash",
     "csvTooLarge": "CSV fayl koʻpi bilan 5 MB boʻlishi mumkin.",
     "csvTooManyCards": "Bitta CSVʼda koʻpi bilan {{count}} karta boʻlishi mumkin.",
     "csvTooManyImages": "Bitta CSVʼda koʻpi bilan {{count}} xil rasm boʻlishi mumkin.",
@@ -666,8 +662,8 @@
     "3": "Matematika",
     "4": "Tarix",
     "5": "Geografiya",
-    "6": "Sanʼat va madaniyat",
-    "7": "Shaxsiy rivojlanish",
+    "6": "Sanʼat va adabiyot",
+    "7": "Ong va rivojlanish",
     "8": "Umumiy bilim"
   },
   "categorySelector": {

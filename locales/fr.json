@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Enregistre les decks que tu aimes avec le cœur, ils apparaîtront ici.",
     "favoriteCardsEmptyHint": "Touche le cœur d’une carte pendant tes révisions, elle apparaîtra ici.",
     "myDecksHeroText": "Commence à apprendre avec tes propres decks.",
-    "favoritesHeroText": "Les decks et cartes que tu as aimés.",
-    "summaryDecks_one": "{{count}} deck",
-    "summaryDecks_many": "{{count}} decks",
-    "summaryDecks_other": "{{count}} decks",
-    "summaryCards_one": "{{count}} carte",
-    "summaryCards_many": "{{count}} cartes",
-    "summaryCards_other": "{{count}} cartes"
+    "favoritesHeroText": "Les decks et cartes que tu as aimés."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Renforce tes connaissances avec les decks que tu étudies",
     "defaultDecksDescription": "Commence vite à apprendre avec des decks prêts",
     "communityDecksDescription": "Découvre et partage les decks de la communauté",
-    "cardCount": "Carte",
-    "chapterCount": "Chapitre",
     "emptyHeadTitle": "C'est parti !",
     "emptySubtitle": "Choisis un deck prêt à l'emploi ou de la communauté, ou crée le tien. Commence à apprendre maintenant !",
     "allDecks": "Tous",
@@ -209,7 +201,8 @@
     "example": "Exemple",
     "cancel": "Annuler",
     "clear": "Effacer",
-    "user": "Utilisateur"
+    "user": "Utilisateur",
+    "official": "Officiel"
   },
   "tabs": {
     "discover": "Découvrir",
@@ -273,6 +266,8 @@
     "modeMatch": "Trouve la paire",
     "modeMatchDesc": "Associe les questions à leurs réponses",
     "gameNeedsCards": "Ce mode nécessite au moins {{count}} cartes dans le deck.",
+    "shareNeedsCards": "Pour partager avec la communauté, le deck doit contenir au moins {{count}} cartes.",
+    "shareCardCount": "Cartes dans le deck : {{current}}",
     "deleteConfirmMessage": "Veux-tu vraiment supprimer ce deck ? Cette action est irréversible.",
     "deleteError": "Le deck n'a pas pu être supprimé.",
     "deleteSuccess": "Le deck a été supprimé."
@@ -348,7 +343,6 @@
     "pickImages": "Choisir les images",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Assortir",
-    "chooseImages": "Choix",
     "imagesSelectedCount_one": "{{count}} image choisie",
     "imagesSelectedCount_many": "{{count}} images choisies",
     "imagesSelectedCount_other": "{{count}} images choisies",
@@ -621,8 +615,8 @@
     "3": "Maths",
     "4": "Histoire",
     "5": "Géographie",
-    "6": "Art et Culture",
-    "7": "Développement Personnel",
+    "6": "Art et Littérature",
+    "7": "Esprit et Développement",
     "8": "Culture Générale"
   },
   "categorySelector": {

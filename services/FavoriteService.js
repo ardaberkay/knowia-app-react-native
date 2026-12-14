@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { listDecksRpc } from './DeckService';
+import { listDecksRpc } from './DeckListService';
 import { cachedQuery, invalidateCache, patchCachedQueries, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 

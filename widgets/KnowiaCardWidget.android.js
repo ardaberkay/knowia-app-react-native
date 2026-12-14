@@ -47,13 +47,7 @@ const KnowiaCardWidget = (props) => {
     </Box>
   ) : null;
 
-  // Soft orange light from the folded corner, and the big faded logo cut off
-  // by the bottom-right corner (both drawn behind the text).
-  const glow = props.glow ? (
-    <Box modifiers={[fillMaxSize()]} contentAlignment="topEnd">
-      <Image source={{ uri: props.glow }} contentDescription={null} modifiers={[size(240, 170)]} />
-    </Box>
-  ) : null;
+  // The big faded logo, cut off by the bottom-right corner (behind the text).
   const mark = props.mark ? (
     <Box modifiers={[fillMaxSize()]} contentAlignment="bottomEnd">
       <Image source={{ uri: props.mark }} contentDescription={null} modifiers={[size(87, 83)]} />
@@ -63,8 +57,7 @@ const KnowiaCardWidget = (props) => {
   if (!card || props.state !== 'card') {
     return (
       <Box modifiers={[fillMaxSize(), background(BG), cornerRadius(22)]}>
-        {glow}
-        <Column
+          <Column
           modifiers={[fillMaxSize(), padding(18, 16, 18, 16)]}
           verticalArrangement="center"
           horizontalAlignment="center"
@@ -84,7 +77,6 @@ const KnowiaCardWidget = (props) => {
 
   return (
     <Box modifiers={[fillMaxSize(), background(BG), cornerRadius(22)]}>
-      {glow}
       {mark}
       <Column modifiers={[fillMaxSize(), padding(18, 14, 18, 12)]}>
         <Row verticalAlignment="center" modifiers={[fillMaxWidth(), padding(0, 0, 30, 0)]}>

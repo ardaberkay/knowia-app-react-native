@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "पसंद आए डेक को दिल वाले आइकन से सेव करें, वे यहाँ दिखेंगे।",
     "favoriteCardsEmptyHint": "पढ़ते समय कार्ड पर दिल वाला आइकन दबाएँ, वह यहाँ दिखेगा।",
     "myDecksHeroText": "अपने डेक से सीखना शुरू करें।",
-    "favoritesHeroText": "आपको पसंद आए डेक और कार्ड।",
-    "summaryDecks_one": "{{count}} डेक",
-    "summaryDecks_other": "{{count}} डेक",
-    "summaryCards_one": "{{count}} कार्ड",
-    "summaryCards_other": "{{count}} कार्ड"
+    "favoritesHeroText": "आपको पसंद आए डेक और कार्ड।"
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "जिन डेक को पढ़ रहे हैं, उनसे अपना ज्ञान पक्का करें",
     "defaultDecksDescription": "तैयार डेक से जल्दी सीखना शुरू करें",
     "communityDecksDescription": "कम्युनिटी डेक खोजें और शेयर करें",
-    "cardCount": "कार्ड",
-    "chapterCount": "अध्याय",
     "emptyHeadTitle": "अभी शुरू करें!",
     "emptySubtitle": "तैयार या कम्युनिटी डेक में से चुनें, या अपना डेक बनाएँ। अभी सीखना शुरू करें!",
     "allDecks": "सभी डेक",
@@ -199,6 +193,7 @@
     "cancel": "रद्द करें",
     "clear": "साफ़ करें",
     "user": "यूज़र",
+    "official": "आधिकारिक",
     "delete": "हटाएँ",
     "yes": "हाँ",
     "no": "नहीं",
@@ -292,6 +287,8 @@
     "modeMatch": "जोड़ी बनाओ",
     "modeMatchDesc": "सवालों को जवाबों से मिलाएँ",
     "gameNeedsCards": "इस मोड के लिए डेक में कम से कम {{count}} कार्ड होने चाहिए।",
+    "shareNeedsCards": "कम्युनिटी में शेयर करने के लिए डेक में कम से कम {{count}} कार्ड होने चाहिए।",
+    "shareCardCount": "डेक में कार्ड: {{current}}",
     "deleteConfirmMessage": "क्या यह डेक हटाना है? इसे वापस नहीं लाया जा सकता।",
     "deleteError": "डेक नहीं हटा।",
     "deleteSuccess": "डेक हटा दिया गया।"
@@ -368,7 +365,6 @@
     "pickImages": "तस्वीरें चुनें",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "मिलाएँ",
-    "chooseImages": "चुनें",
     "csvTooLarge": "CSV फ़ाइल ज़्यादा से ज़्यादा 5 MB हो सकती है।",
     "csvTooManyCards": "एक CSV में ज़्यादा से ज़्यादा {{count}} कार्ड हो सकते हैं।",
     "csvTooManyImages": "एक CSV में ज़्यादा से ज़्यादा {{count}} अलग तस्वीरें हो सकती हैं।",
@@ -666,8 +662,8 @@
     "3": "गणित",
     "4": "इतिहास",
     "5": "भूगोल",
-    "6": "कला और संस्कृति",
-    "7": "व्यक्तिगत विकास",
+    "6": "कला और साहित्य",
+    "7": "मन और विकास",
     "8": "सामान्य ज्ञान"
   },
   "categorySelector": {

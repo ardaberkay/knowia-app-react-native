@@ -136,6 +136,9 @@ function MainTabs() {
         // Tab screens lay out their own top/bottom spacing; don't let iOS add
         // automatic scroll insets (that would push the Home hero down).
         overrideScrollViewContentInsetAdjustmentBehavior: false,
+        // Tab screens handle scroll-to-top themselves via useTabScrollToTop so
+        // it works consistently across backdrops, glows, and Library's pager.
+        tabBarRepeatedPressBehavior: { scrollToTop: false },
         tabBarActiveTintColor: colors.buttonColor,
         tabBarInactiveTintColor: colors.subtext,
         tabBarStyle: { backgroundColor: colors.tabBarBackground }, // Android, iOS ≤18

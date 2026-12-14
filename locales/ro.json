@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Salvează cu inimioara pachetele care îți plac și apar aici.",
     "favoriteCardsEmptyHint": "Când înveți, atinge inimioara de pe card și cardul apare aici.",
     "myDecksHeroText": "Începe să înveți cu pachetele tale.",
-    "favoritesHeroText": "Pachete și carduri care îți plac.",
-    "summaryDecks_one": "{{count}} pachet",
-    "summaryDecks_few": "{{count}} pachete",
-    "summaryDecks_other": "{{count}} de pachete",
-    "summaryCards_one": "{{count}} card",
-    "summaryCards_few": "{{count}} carduri",
-    "summaryCards_other": "{{count}} de carduri"
+    "favoritesHeroText": "Pachete și carduri care îți plac."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Consolidează-ți cunoștințele cu pachetele pe care le studiezi",
     "defaultDecksDescription": "Începe rapid cu pachete gata făcute",
     "communityDecksDescription": "Descoperă și distribuie pachete",
-    "cardCount": "Carduri",
-    "chapterCount": "Capitole",
     "emptyHeadTitle": "Începe acum!",
     "emptySubtitle": "Alege un pachet gata făcut sau din comunitate ori creează-ți propriul pachet. Începe să înveți acum!",
     "allDecks": "Toate pachetele",
@@ -206,6 +198,7 @@
     "cancel": "Anulează",
     "clear": "Șterge",
     "user": "Utilizator",
+    "official": "Oficial",
     "delete": "Șterge",
     "yes": "Da",
     "no": "Nu",
@@ -299,6 +292,8 @@
     "modeMatch": "Perechi",
     "modeMatchDesc": "Potrivește întrebări și răspunsuri",
     "gameNeedsCards": "Modul cere minim {{count}} carduri în pachet.",
+    "shareNeedsCards": "Pentru a distribui comunității, pachetul are nevoie de minim {{count}} carduri.",
+    "shareCardCount": "Carduri în pachet: {{current}}",
     "deleteConfirmMessage": "Sigur ștergi acest pachet? Acțiunea nu poate fi anulată.",
     "deleteError": "Pachetul nu s-a șters.",
     "deleteSuccess": "Pachet șters."
@@ -375,7 +370,6 @@
     "pickImages": "Alege imagini",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Asociază",
-    "chooseImages": "Alegere",
     "csvTooLarge": "Fișierul CSV poate avea max. 5 MB.",
     "csvTooManyCards": "Max. carduri într-un CSV: {{count}}.",
     "csvTooManyImages": "Max. imagini diferite într-un CSV: {{count}}.",
@@ -691,8 +685,8 @@
     "3": "Matematică",
     "4": "Istorie",
     "5": "Geografie",
-    "6": "Artă și cultură",
-    "7": "Dezvoltare personală",
+    "6": "Artă și literatură",
+    "7": "Minte și dezvoltare",
     "8": "Cultură generală"
   },
   "categorySelector": {

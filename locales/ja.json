@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "気に入ったデッキをハートで保存すると、ここに表示されます。",
     "favoriteCardsEmptyHint": "学習中にカードのハートをタップすると、ここに表示されます。",
     "myDecksHeroText": "自分のデッキで学習を始めよう。",
-    "favoritesHeroText": "お気に入りのデッキとカード。",
-    "summaryDecks_other": "{{count}}デッキ",
-    "summaryCards_other": "{{count}}枚"
+    "favoritesHeroText": "お気に入りのデッキとカード。"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "学習中のデッキで知識を定着させよう",
     "defaultDecksDescription": "公式デッキですぐに学習を始めよう",
     "communityDecksDescription": "みんなのデッキを探して共有しよう",
-    "cardCount": "枚",
-    "chapterCount": "章",
     "emptyHeadTitle": "始めよう！",
     "emptySubtitle": "公式デッキやみんなのデッキから選ぶか、自分のデッキを作りましょう。今すぐ学習を始めよう！",
     "allDecks": "全デッキ",
@@ -192,6 +188,7 @@
     "cancel": "キャンセル",
     "clear": "クリア",
     "user": "ユーザー",
+    "official": "公式",
     "delete": "削除",
     "yes": "はい",
     "no": "いいえ",
@@ -285,6 +282,8 @@
     "modeMatch": "ペア探し",
     "modeMatchDesc": "問題と答えを組み合わせる",
     "gameNeedsCards": "このモードにはデッキに{{count}}枚以上のカードが必要です。",
+    "shareNeedsCards": "みんなと共有するには、デッキに{{count}}枚以上のカードが必要です。",
+    "shareCardCount": "デッキのカード数: {{current}}",
     "deleteConfirmMessage": "このデッキを削除しますか？この操作は取り消せません。",
     "deleteError": "デッキを削除できませんでした。",
     "deleteSuccess": "デッキを削除しました。"
@@ -361,7 +360,6 @@
     "pickImages": "画像を選択",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "ひも付け",
-    "chooseImages": "選択",
     "csvTooLarge": "CSVファイルは5MBまでです。",
     "csvTooManyCards": "1つのCSVに入れられるカードは{{count}}枚までです。",
     "csvTooManyImages": "1つのCSVに入れられる画像は{{count}}種類までです。",
@@ -641,8 +639,8 @@
     "3": "数学",
     "4": "歴史",
     "5": "地理",
-    "6": "芸術・文化",
-    "7": "自己啓発",
+    "6": "芸術・文学",
+    "7": "心と成長",
     "8": "一般教養"
   },
   "categorySelector": {

@@ -101,15 +101,7 @@
     "favoriteDecksEmptyHint": "Dotknij serca na talii, którą lubisz, a pojawi się tutaj.",
     "favoriteCardsEmptyHint": "Podczas nauki dotknij serca na fiszce, a pojawi się tutaj.",
     "myDecksHeroText": "Zacznij naukę z własnymi taliami.",
-    "favoritesHeroText": "Talie i fiszki, które lubisz.",
-    "summaryDecks_one": "{{count}} talia",
-    "summaryDecks_few": "{{count}} talie",
-    "summaryDecks_many": "{{count}} talii",
-    "summaryDecks_other": "{{count}} talie",
-    "summaryCards_one": "{{count}} fiszka",
-    "summaryCards_few": "{{count}} fiszki",
-    "summaryCards_many": "{{count}} fiszek",
-    "summaryCards_other": "{{count}} fiszki"
+    "favoritesHeroText": "Talie i fiszki, które lubisz."
   },
   "home": {
     "activity": {
@@ -133,8 +125,6 @@
     "inProgressDecksDescription": "Utrwalaj wiedzę z taliami, z których się uczysz",
     "defaultDecksDescription": "Zacznij szybko z gotowymi taliami",
     "communityDecksDescription": "Odkrywaj i udostępniaj talie społeczności",
-    "cardCount": "Fisz.",
-    "chapterCount": "Rozdz.",
     "emptyHeadTitle": "Zaczynaj!",
     "emptySubtitle": "Wybierz gotową talię lub talię społeczności albo utwórz własną. Zacznij naukę już teraz!",
     "allDecks": "Wszystkie",
@@ -213,6 +203,7 @@
     "cancel": "Anuluj",
     "clear": "Wyczyść",
     "user": "Osoba",
+    "official": "Oficjalna",
     "delete": "Usuń",
     "yes": "Tak",
     "no": "Nie",
@@ -306,6 +297,8 @@
     "modeMatch": "Znajdź parę",
     "modeMatchDesc": "Połącz pytania z odpowiedziami",
     "gameNeedsCards": "Ten tryb wymaga min. {{count}} fiszek w talii.",
+    "shareNeedsCards": "Aby udostępnić talię społeczności, potrzeba min. {{count}} fiszek.",
+    "shareCardCount": "Liczba fiszek w talii: {{current}}",
     "deleteConfirmMessage": "Na pewno usunąć tę talię? Tej operacji nie można cofnąć.",
     "deleteError": "Nie udało się usunąć talii.",
     "deleteSuccess": "Talia usunięta."
@@ -382,7 +375,6 @@
     "pickImages": "Wybierz obrazy",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Połącz",
-    "chooseImages": "Wybór",
     "csvTooLarge": "Plik CSV może mieć maks. 5 MB.",
     "csvTooManyCards": "Plik CSV może mieć maks. {{count}} fiszek.",
     "csvTooManyImages": "Plik CSV może mieć maks. {{count}} różnych obrazów.",
@@ -716,8 +708,8 @@
     "3": "Matematyka",
     "4": "Historia",
     "5": "Geografia",
-    "6": "Sztuka i kultura",
-    "7": "Rozwój osobisty",
+    "6": "Sztuka i literatura",
+    "7": "Umysł i rozwój",
     "8": "Wiedza ogólna"
   },
   "categorySelector": {

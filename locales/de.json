@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Speichere Decks, die dir gefallen, mit dem Herz – sie erscheinen dann hier.",
     "favoriteCardsEmptyHint": "Tippe beim Lernen auf das Herz einer Karte – sie erscheint dann hier.",
     "myDecksHeroText": "Lerne mit deinen eigenen Decks.",
-    "favoritesHeroText": "Decks und Karten, die dir gefallen.",
-    "summaryDecks_one": "{{count}} Deck",
-    "summaryDecks_other": "{{count}} Decks",
-    "summaryCards_one": "{{count}} Karte",
-    "summaryCards_other": "{{count}} Karten"
+    "favoritesHeroText": "Decks und Karten, die dir gefallen."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Festige dein Wissen mit aktiven Decks",
     "defaultDecksDescription": "Schnell starten mit fertigen Decks",
     "communityDecksDescription": "Community Decks entdecken und teilen",
-    "cardCount": "Karte",
-    "chapterCount": "Kapitel",
     "emptyHeadTitle": "Jetzt starten!",
     "emptySubtitle": "Wähle ein fertiges oder Community-Deck oder erstelle dein eigenes. Starte jetzt!",
     "allDecks": "Alle Decks",
@@ -202,7 +196,8 @@
     "example": "Beispiel",
     "cancel": "Abbrechen",
     "clear": "Leeren",
-    "user": "Nutzer"
+    "user": "Nutzer",
+    "official": "Offiziell"
   },
   "tabs": {
     "discover": "Entdecken",
@@ -266,6 +261,8 @@
     "modeMatch": "Finde das Paar",
     "modeMatchDesc": "Ordne Fragen ihren Antworten zu",
     "gameNeedsCards": "Für diesen Modus braucht das Deck mindestens {{count}} Karten.",
+    "shareNeedsCards": "Zum Teilen mit der Community braucht das Deck mindestens {{count}} Karten.",
+    "shareCardCount": "Karten im Deck: {{current}}",
     "deleteConfirmMessage": "Möchtest du dieses Deck wirklich löschen? Das kann nicht rückgängig gemacht werden.",
     "deleteError": "Das Deck konnte nicht gelöscht werden.",
     "deleteSuccess": "Das Deck wurde gelöscht."
@@ -342,7 +339,6 @@
     "pickImages": "Bilder auswählen",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Match",
-    "chooseImages": "Wahl",
     "imagesSelectedCount_one": "{{count}} Bild ausgewählt",
     "imagesSelectedCount_other": "{{count}} Bilder ausgewählt",
     "svgNotSupported_one": "{{count}} Karte hat ein SVG-Bild. SVG wird nicht unterstützt, sie wird ohne Bild hinzugefügt.",
@@ -640,8 +636,8 @@
     "3": "Mathematik",
     "4": "Geschichte",
     "5": "Geografie",
-    "6": "Kunst & Kultur",
-    "7": "Persönliche Entwicklung",
+    "6": "Kunst & Literatur",
+    "7": "Geist & Entwicklung",
     "8": "Allgemeinwissen"
   },
   "categorySelector": {

@@ -23,9 +23,9 @@ import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { menuIcon } from '../../theme/menuIcons';
-import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import { STATUS_COLORS, STATUS_GRADIENTS, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
@@ -53,7 +53,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const HERO_GRADIENT_START = { x: 0, y: 0 };
 const HERO_GRADIENT_END = { x: 1, y: 1 };
 // Category watermark size in the hero.
-const HERO_ICON_SIZE = 240;
+const HERO_ICON_SIZE = 200;
 // Hero bottom corners, same as Home's and the deck lists' heroes.
 const HERO_RADIUS = 36;
 const SIDE_PADDING = 16;
@@ -67,6 +67,9 @@ const swipeChapterParam = (chapter) => (chapter?.id === 'action' ? undefined : c
 const PENDING_START_FALLBACK_MS = 400;
 // Both games need at least 4 cards (a question has 3 wrong answers from other cards).
 const GAME_MIN_CARDS = 4;
+// A deck can be shared with the community only from this many cards on.
+// The database checks the same limit (decks trigger enforce_min_cards_to_share).
+const SHARE_MIN_CARDS = 10;
 // Status colours (learned / learning / new) are shared: theme/colors.js.
 const PROGRESS_COLORS = STATUS_COLORS;
 const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
@@ -167,10 +170,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Session'dan user ID'yi al (eğer varsa)
   const initialUserId = session?.user?.id || null;
   const [currentUserId, setCurrentUserId] = useState(initialUserId);
-  // Başlangıçta session varsa ve kullanıcı deste sahibi ise true yap
-  const [shareComponentVisible, setShareComponentVisible] = useState(
-    initialUserId ? deck?.user_id === initialUserId : false
-  );
   const [isShared, setIsShared] = useState(deck?.is_shared || false);
   // Known at once when the widget's decks were read before (no badge pop-in).
   const [inWidget, setInWidget] = useState(() => !!peekWidgetDecks(initialUserId)?.some((d) => d.id === deck?.id));
@@ -433,6 +432,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         if (canApplyDetailState()) {
           setDeck(withKnowiaAuthor(deckData));
           setCategoryInfo(deckData.categories);
+          setIsShared(deckData.is_shared || false);
           setIsFavorite(uid ? favDeckIds.includes(deck.id) : false);
         }
       }
@@ -459,14 +459,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   useEffect(() => {
     const userId = session?.user?.id || null;
     setCurrentUserId(userId);
-
-    // Eğer kullanıcı deste sahibi ise share component'i göster, değilse gizle
-    if (userId && deck?.user_id === userId) {
-      setShareComponentVisible(true);
-    } else {
-      setShareComponentVisible(false);
-    }
-  }, [session, deck?.user_id]);
+  }, [session]);
 
 
   // Son seçilen chapter'ı AsyncStorage'dan yükle
@@ -749,6 +742,16 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Too few cards to share: say how many are needed and how many there are.
+  const showShareNeedsCards = (current) => {
+    triggerHaptic('warning');
+    const needs = t('deckDetail.shareNeedsCards', { count: SHARE_MIN_CARDS, defaultValue: 'Toplulukta paylaşmak için destede en az {{count}} kart olmalı.' });
+    const now = current != null
+      ? `\n\n${t('deckDetail.shareCardCount', { current, defaultValue: 'Destedeki kart sayısı: {{current}}' })}`
+      : '';
+    Alert.alert(t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), `${needs}${now}`);
+  };
+
   const updateShareSetting = async (newValue) => {
     if (shareLoading) return;
     setShareLoading(true);
@@ -758,8 +761,13 @@ export default function DeckDetailScreen({ route, navigation }) {
       setIsShared(newValue);
       setDeck((prev) => (prev ? { ...prev, is_shared: newValue } : prev));
       Alert.alert(t('common.success', 'Success'), t('deckDetail.shareUpdated', 'Sharing settings updated'));
-    } catch {
-      Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+    } catch (e) {
+      // The database refused: the deck has fewer cards than it may be shared with.
+      if (String(e?.message || '').includes('min_cards_to_share')) {
+        showShareNeedsCards(null);
+      } else {
+        Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+      }
     } finally {
       setShareLoading(false);
     }
@@ -768,6 +776,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   // From the ⋯ menu. Nothing changes until the user confirms.
   const handleToggleShare = (nextValue) => {
     if (shareLoading) return;
+    if (nextValue) {
+      const cardCount = progressLoading ? deck?.card_count : deckStats.total;
+      if (cardCount != null && cardCount < SHARE_MIN_CARDS) {
+        showShareNeedsCards(cardCount);
+        return;
+      }
+    }
     triggerHaptic('medium');
     if (nextValue) {
       Alert.alert(
@@ -1020,11 +1035,11 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
-                        widgetAction,
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
                           : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
+                        widgetAction,
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
@@ -1260,16 +1275,22 @@ export default function DeckDetailScreen({ route, navigation }) {
             style={[styles.heroGradient, { paddingTop: insets.top + 60 }]}
             onLayout={onHeroLayout}
           >
-            {/* Decor. Nothing touches the hero's top edge, so the
-                pull-to-refresh stretch never reveals a clipped shape: the
-                category watermark bleeds off the right edge, balanced by a
-                circle bleeding off the bottom-left. */}
+            {/* Decor, same language as the deck cards: a soft light from the
+                top-left corner and the category icon large and tilted,
+                bleeding off the right edge. Nothing touches the hero's top
+                edge, so the pull-to-refresh stretch never reveals a clipped
+                shape. */}
             <View style={styles.heroDecor} pointerEvents="none">
+              <LinearGradient
+                colors={CARD_CORNER_LIGHT}
+                locations={[0, 0.6]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.7, y: 0.8 }}
+                style={StyleSheet.absoluteFill}
+              />
               <View style={styles.heroDecorIcon}>
-                <PhosphorIcon icon={getCategoryIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.08)" />
+                <PhosphorIcon icon={getCategoryDecorIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color={CATEGORY_DECOR_COLOR} />
               </View>
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleSmall]} />
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
             <Text style={[styles.heroTitle, { lineHeight: lineHeightFor(deck.name, 32) }]}>{deck.name}</Text>
@@ -1328,7 +1349,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                       }
                       style={styles.creatorAvatar}
                     />
-                    <Text style={styles.creatorName} numberOfLines={1}>
+                    <Text style={styles.creatorName}>
                       {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                     </Text>
                     <PhosphorIcon icon={ICONS.dropdown} size={12} color="rgba(255,255,255,0.9)" />
@@ -1360,21 +1381,21 @@ export default function DeckDetailScreen({ route, navigation }) {
                     }
                     style={styles.creatorAvatar}
                   />
-                  <Text style={styles.creatorName} numberOfLines={1}>
+                  <Text style={styles.creatorName}>
                     {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                   </Text>
                 </View>
               )
             )}
             {/* Badges on the right: in the widget, shared in the community. */}
-            {inWidget || (shareComponentVisible && isShared) ? (
+            {inWidget || (isShared && !deck?.is_admin_created) ? (
               <View style={styles.badges}>
                 {inWidget ? (
                   <View style={styles.sharedBadge} accessible accessibilityLabel={t('widget.title', 'Widget')}>
                     <PhosphorIcon icon={ICONS.widget} size={16} color="#fff" />
                   </View>
                 ) : null}
-                {shareComponentVisible && isShared ? (
+                {isShared && !deck?.is_admin_created ? (
                   <View
                     style={styles.sharedBadge}
                     accessible
@@ -1398,7 +1419,13 @@ export default function DeckDetailScreen({ route, navigation }) {
             <Text style={[styles.progressPercentLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
           {/* Rounded segments with a small gap; empty ones are left out */}
-          <View style={[styles.progressTrack, { backgroundColor: colors.progressBar || 'rgba(255,255,255,0.08)' }]}>
+          <View
+            style={[
+              styles.progressTrack,
+              // the grey track only while there is nothing to fill it, so it never shows between the segments
+              { backgroundColor: !progressLoading && deckStats.total > 0 ? 'transparent' : (colors.progressBar || 'rgba(255,255,255,0.08)') },
+            ]}
+          >
             {!progressLoading && deckStats.total > 0
               ? ['learned', 'learning', 'new'].filter((key) => deckStats[key] > 0).map((key) => (
                 <LinearGradient
@@ -1730,35 +1757,16 @@ const styles = StyleSheet.create({
   heroDecor: {
     ...StyleSheet.absoluteFillObject,
   },
-  // Category watermark: ~47% off the right edge, a little below the centre.
+  // Category watermark: tilted like the cards' icon, ~45% off the right
+  // edge, a little below the centre.
   heroDecorIcon: {
     position: 'absolute',
     width: HERO_ICON_SIZE,
     height: HERO_ICON_SIZE,
-    right: -HERO_ICON_SIZE * 0.6,
+    right: -HERO_ICON_SIZE * 0.45,
     top: '50%',
     marginTop: -HERO_ICON_SIZE / 2 + 30,
-  },
-  heroDecorCircle: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  // Bottom-left counterweight to the watermark. The hero is short, so both
-  // circles hug the bottom-left corner: the big one mostly below the edge.
-  heroDecorCircleBig: {
-    width: 110,
-    height: 110,
-    bottom: -66,
-    left: -34,
-  },
-  // Small partner, right of the big one, just above the bottom edge.
-  heroDecorCircleSmall: {
-    width: 32,
-    height: 32,
-    bottom: 16,
-    left: 84,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    transform: [{ rotate: '-10deg' }],
   },
   heroTitle: {
     ...typography.styles.title1,
@@ -1823,13 +1831,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 8,
+    gap: 6,
     paddingVertical: 6,
     paddingLeft: 6,
     paddingRight: 12,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.18)',
-    maxWidth: '80%',
+    // the whole username shows; a very long one wraps instead of cutting
+    flexShrink: 1,
   },
   creatorAvatar: {
     width: 24,

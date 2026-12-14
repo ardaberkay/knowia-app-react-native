@@ -8,7 +8,7 @@ import { useProfile } from '../../contexts/ProfileContext';
 import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { qk, STALE } from '../../lib/queryClient';
-import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
@@ -29,7 +29,7 @@ import DeckCard, { useDeckCardSize } from '../../components/ui/DeckUi';
 import StandardCustomAppBar from '../../components/layout/StandardCustomAppBar';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
@@ -126,7 +126,7 @@ export default function HomeScreen() {
     communityDecks: t('home.communityDecks', 'Topluluk Desteleri'),
   };
 
-  useScrollToTop(scrollViewRef);
+  useTabScrollToTop(scrollViewRef);
 
   useEffect(() => {
     if (userId) {
@@ -472,7 +472,7 @@ export default function HomeScreen() {
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View>
+            <View style={styles.communityDecks}>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -561,7 +561,13 @@ export default function HomeScreen() {
           <ScrollView
             horizontal={!isCommunityDecksSection}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: isInProgressSection ? 0 : 0 }]}
+            contentContainerStyle={[
+              styles.decksContainer,
+              // paddingLeft/Right win over paddingHorizontal, so set the sides directly
+              isCommunityDecksSection
+                ? styles.communityDecks
+                : { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: 0 },
+            ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
@@ -691,6 +697,11 @@ const styles = StyleSheet.create({
   },
   decksContainer: {
     paddingBottom: 8,
+  },
+  // same side margins as the community list page (DeckList horizontalRow: 4 + card 8)
+  communityDecks: {
+    paddingLeft: 4,
+    paddingRight: 4,
   },
   inProgressMetaText: {
     marginTop: 2,

@@ -16,7 +16,7 @@ import { addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteServ
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
@@ -207,6 +207,8 @@ export default function DiscoverScreen() {
   const titleHeight = isTab ? TITLE_HEIGHT : 0;
   const headerHeight = topInset + titleHeight + CHIPS_HEIGHT;
 
+  const listRef = useRef(null);
+  useTabScrollToTop(listRef);
   const scrollY = useRef(new Animated.Value(0)).current;
   const handleScroll = useMemo(
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
@@ -366,10 +368,11 @@ export default function DiscoverScreen() {
       <View style={styles.listContainer}>
         {!loadedTabs.has(activeTab) ? (
           <View style={{ paddingTop: headerHeight + 8, flex: 1 }}>
-            <DiscoverDecksSkeleton />
+            <DiscoverDecksSkeleton ranked={Boolean(BADGE_BY_TAB[activeTab])} />
           </View>
         ) : (
           <DeckList
+            listRef={listRef}
             decks={displayDecks}
             favoriteDecks={[]}
             onToggleFavorite={handleToggleFavorite}

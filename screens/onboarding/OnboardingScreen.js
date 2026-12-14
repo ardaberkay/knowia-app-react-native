@@ -194,7 +194,7 @@ function DecksVisual() {
   const { colors } = useTheme();
   const decks = [
     { order: 3, name: t('categories.3', 'Matematik'), count: 48, rotate: '-10deg', x: -78, y: 14 },
-    { order: 6, name: t('categories.6', 'Sanat ve Kültür'), count: 64, rotate: '10deg', x: 78, y: 14 },
+    { order: 6, name: t('categories.6', 'Sanat ve Edebiyat'), count: 64, rotate: '10deg', x: 78, y: 14 },
     { order: 1, name: t('categories.1', 'Dil'), count: 120, rotate: '0deg', x: 0, y: 0 },
   ];
   return (
@@ -202,8 +202,9 @@ function DecksVisual() {
       {decks.map((deck) => (
         <View
           key={deck.order}
-          style={[styles.deckTile, { transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
+          style={[styles.deckTile, { backgroundColor: getCategoryColors(colors, deck.order)[1], transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
         >
+          {/* backgroundColor: solid base under the gradient, cheap iOS shadow */}
           <LinearGradient colors={getCategoryColors(colors, deck.order)} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           <View style={styles.deckWatermark}>
             <PhosphorIcon icon={getCategoryIcon(deck.order)} size={96} color="rgba(0, 0, 0, 0.1)" />

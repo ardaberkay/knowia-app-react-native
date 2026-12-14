@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Tallenna pitämäsi pakat sydämellä, niin ne näkyvät täällä.",
     "favoriteCardsEmptyHint": "Napauta kortin sydäntä harjoitellessa, niin se näkyy täällä.",
     "myDecksHeroText": "Aloita oppiminen omilla pakoillasi.",
-    "favoritesHeroText": "Pakat ja kortit, joista pidit.",
-    "summaryDecks_one": "{{count}} pakka",
-    "summaryDecks_other": "{{count}} pakkaa",
-    "summaryCards_one": "{{count}} kortti",
-    "summaryCards_other": "{{count}} korttia"
+    "favoritesHeroText": "Pakat ja kortit, joista pidit."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Vahvista osaamistasi pakoilla, joita harjoittelet",
     "defaultDecksDescription": "Aloita nopeasti valmiilla pakoilla",
     "communityDecksDescription": "Löydä ja jaa yhteisön pakkoja",
-    "cardCount": "korttia",
-    "chapterCount": "osiota",
     "emptyHeadTitle": "Aloita nyt!",
     "emptySubtitle": "Valitse valmis pakka tai yhteisön pakka, tai luo oma. Aloita oppiminen nyt!",
     "allDecks": "Kaikki pakat",
@@ -199,6 +193,7 @@
     "cancel": "Peruuta",
     "clear": "Tyhjennä",
     "user": "Käyttäjä",
+    "official": "Virallinen",
     "delete": "Poista",
     "yes": "Kyllä",
     "no": "Ei",
@@ -292,6 +287,8 @@
     "modeMatch": "Etsi pari",
     "modeMatchDesc": "Yhdistä kysymykset vastauksiin",
     "gameNeedsCards": "Tämä tila vaatii vähintään {{count}} korttia pakassa.",
+    "shareNeedsCards": "Yhteisölle jakamiseen pakassa pitää olla vähintään {{count}} korttia.",
+    "shareCardCount": "Kortteja pakassa: {{current}}",
     "deleteConfirmMessage": "Haluatko poistaa tämän pakan? Tätä ei voi perua.",
     "deleteError": "Pakkaa ei voitu poistaa.",
     "deleteSuccess": "Pakka poistettiin."
@@ -368,7 +365,6 @@
     "pickImages": "Valitse kuvat",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Yhdistä",
-    "chooseImages": "Valinta",
     "csvTooLarge": "CSV-tiedosto voi olla enintään 5 Mt.",
     "csvTooManyCards": "CSV:ssä voi olla enintään {{count}} korttia.",
     "csvTooManyImages": "CSV:ssä voi olla enintään {{count}} eri kuvaa.",
@@ -666,8 +662,8 @@
     "3": "Matematiikka",
     "4": "Historia",
     "5": "Maantieto",
-    "6": "Taide ja kulttuuri",
-    "7": "Itsensä kehittäminen",
+    "6": "Taide ja kirjallisuus",
+    "7": "Mieli ja kehitys",
     "8": "Yleissivistys"
   },
   "categorySelector": {

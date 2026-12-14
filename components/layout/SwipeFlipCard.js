@@ -26,6 +26,7 @@ import { typography, fontSizes, fonts, lineHeightFor  } from '../../theme/typogr
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { STUDY_CORNER_LIGHT } from '../../theme/colors';
 
 const PERSPECTIVE = 1200;
 const ENTRANCE_OFFSET = 8;
@@ -183,7 +184,7 @@ function SwipeFlipCard({
         },
       ],
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // The back face skips the entrance spring: it is hidden while a new card
   // arrives, and a quick flip would otherwise show its text still scaling and
@@ -199,7 +200,7 @@ function SwipeFlipCard({
         'clamp'
       ),
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // Precompute all scaling outside UI-thread worklets. These helpers are regular
   // JavaScript functions and must never be called from useAnimatedStyle.
@@ -221,7 +222,7 @@ function SwipeFlipCard({
       opacity: interpolate(accentProgress, [0, 1], [0, 0.18]),
       backgroundColor: accentColor,
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   const swipeBorderStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -239,7 +240,7 @@ function SwipeFlipCard({
           ['rgba(0, 0, 0, 0)', accentColor]
         ),
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   // Direction-aware labels. A single style is used so there is no JS-side
   // state change during the gesture.
@@ -255,7 +256,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const rightSwipeLabelStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -269,7 +270,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const containerStyle = useMemo(() => ({
     width: cardWidth,
@@ -354,6 +355,15 @@ function SwipeFlipCard({
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
         />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, contentEntranceStyle]}>
           <View style={styles.frontPressable}>
@@ -411,6 +421,15 @@ function SwipeFlipCard({
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
         />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, backContentStyle]}>
           <View style={styles.backPadding}>
@@ -431,7 +450,7 @@ function SwipeFlipCard({
                   icon={
                     <PhosphorIcon
                       icon={ICONS.answer}
-                      size={18}
+                      size={14}
                       color="#fff"
                     />
                   }
@@ -458,7 +477,7 @@ function SwipeFlipCard({
                   <View style={styles.answerSection}>
                     <Pill
                       label={t('swipeDeck.example', 'Example')}
-                      icon={<PhosphorIcon icon={ICONS.hint} size={18} color="#fff" />}
+                      icon={<PhosphorIcon icon={ICONS.hint} size={14} color="#fff" />}
                     />
                     <Text maxFontSizeMultiplier={1}
                       style={[subTextStyle, { lineHeight: lineHeightFor(card.cards.example, 22) }]}
@@ -478,7 +497,7 @@ function SwipeFlipCard({
                       icon={
                         <PhosphorIcon
                           icon={ICONS.note}
-                          size={18}
+                          size={14}
                           color="#fff"
                         />
                       }
@@ -632,7 +651,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
         { scale: 0.96 + (0.04 * entrance) },
       ],
     };
-  }, [cardWidth, entranceOpacity, entranceProgress, swipeX]);
+  });
 
   // The action row itself never participates in the card content ScrollView.
   // Only the visual heart faces use the same Y-axis flip timeline as the card.
@@ -641,14 +660,14 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       { perspective: 1200 },
       { rotateY: `${180 * (flipProgress?.value ?? 0)}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
   const backFlipStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: 1200 },
       { rotateY: `${180 + (180 * (flipProgress?.value ?? 0))}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
   // "See more" lives on the back face only: fade it in with the second half
   // of the flip so it never shows on the question side.
@@ -663,7 +682,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
     );
     const flipVisible = interpolate(flipProgress?.value ?? 0, [0.5, 1], [0, 1], 'clamp');
     return { opacity: flipVisible * swipeFade * (entranceOpacity?.value ?? 1) };
-  }, [cardWidth, entranceOpacity, flipProgress, swipeX]);
+  });
 
   // "See more" only takes touches on the back face. This small row learns the
   // side from flipProgress when the flip passes halfway; nothing else renders.
@@ -672,8 +691,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
     () => (flipProgress?.value ?? 0) >= 0.5,
     (isBack, wasBack) => {
       if (showMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
-    },
-    [flipProgress, showMore]
+    }
   );
 
   const handleShowMorePress = useCallback(() => {
@@ -981,21 +999,21 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   pillIcon: {
-    marginRight: 8,
+    marginRight: 6,
   },
   pillText: {
     color: '#fff',
     fontFamily: fonts.bold,
-    fontSize: fontSizes.subhead,
+    fontSize: fontSizes.caption,
     letterSpacing: 0.5,
   },
   sectionDivider: {

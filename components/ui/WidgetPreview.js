@@ -22,8 +22,8 @@ export const WIDGET_PALETTE = {
 
 /**
  * The home screen card widget drawn in the app (Profile, Widget settings),
- * looking like widgets/KnowiaCardWidget.*: same colours, folded corner, corner
- * light, faded logo, and the flip style (answer hidden, flip button).
+ * looking like widgets/KnowiaCardWidget.*: same colours, folded corner,
+ * faded logo, and the flip style (answer hidden, flip button).
  *
  * card: { deck, q, a, ex, tr, md? } (deck already in capitals)
  * mode: 'open' | 'flip'
@@ -56,7 +56,6 @@ export default function WidgetPreview({ card, mode = 'open', color = 'dark', siz
       style={[styles.widget, { aspectRatio: medium ? 338 / 158 : 1, paddingHorizontal: hPad, backgroundColor: theme.bg }, style]}
       accessible={false}
     >
-      <Image source={require('../../assets/widget/glow.png')} style={styles.glow} />
       <Image source={require('../../assets/widget/mark.png')} style={styles.mark} />
       <View style={styles.deckRow}>
         <Text allowFontScaling={false} style={styles.deck} numberOfLines={1}>
@@ -155,14 +154,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
   },
-  // Corner light (top right) and faded logo (bottom right), as on the widget.
-  glow: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 240,
-    height: 170,
-  },
+  // Faded logo (bottom right), as on the widget.
   mark: {
     position: 'absolute',
     bottom: 0,

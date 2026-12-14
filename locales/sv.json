@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Spara kortlekar du gillar med hjärtat så visas de här.",
     "favoriteCardsEmptyHint": "Tryck på hjärtat på ett kort när du övar så visas det här.",
     "myDecksHeroText": "Börja lära dig med egna kortlekar.",
-    "favoritesHeroText": "Kortlekar och kort du gillat.",
-    "summaryDecks_one": "{{count}} kortlek",
-    "summaryDecks_other": "{{count}} kortlekar",
-    "summaryCards_one": "{{count}} kort",
-    "summaryCards_other": "{{count}} kort"
+    "favoritesHeroText": "Kortlekar och kort du gillat."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Befäst dina kunskaper med lekarna du övar på",
     "defaultDecksDescription": "Kom snabbt igång med färdiga kortlekar",
     "communityDecksDescription": "Upptäck och dela kortlekar i communityn",
-    "cardCount": "kort",
-    "chapterCount": "kapitel",
     "emptyHeadTitle": "Kom igång!",
     "emptySubtitle": "Välj en färdig kortlek eller en från communityn, eller skapa din egen. Börja lära dig nu!",
     "allDecks": "Alla kortlekar",
@@ -199,6 +193,7 @@
     "cancel": "Avbryt",
     "clear": "Rensa",
     "user": "Användare",
+    "official": "Officiell",
     "delete": "Radera",
     "yes": "Ja",
     "no": "Nej",
@@ -292,6 +287,8 @@
     "modeMatch": "Hitta paret",
     "modeMatchDesc": "Para ihop frågor med svar",
     "gameNeedsCards": "Läget kräver minst {{count}} kort i kortleken.",
+    "shareNeedsCards": "För att dela i communityn behöver kortleken minst {{count}} kort.",
+    "shareCardCount": "Kort i kortleken: {{current}}",
     "deleteConfirmMessage": "Vill du radera kortleken? Det går inte att ångra.",
     "deleteError": "Kortleken kunde inte raderas.",
     "deleteSuccess": "Kortleken raderades."
@@ -368,7 +365,6 @@
     "pickImages": "Välj bilder",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Koppla",
-    "chooseImages": "Välj",
     "csvTooLarge": "CSV-filen får vara högst 5 MB.",
     "csvTooManyCards": "En CSV får ha högst {{count}} kort.",
     "csvTooManyImages": "En CSV får ha högst {{count}} olika bilder.",
@@ -666,8 +662,8 @@
     "3": "Matematik",
     "4": "Historia",
     "5": "Geografi",
-    "6": "Konst & kultur",
-    "7": "Personlig utveckling",
+    "6": "Konst & litteratur",
+    "7": "Sinne & utveckling",
     "8": "Allmänbildning"
   },
   "categorySelector": {

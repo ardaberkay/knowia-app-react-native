@@ -1,32 +1,21 @@
 import { supabase } from '../lib/supabase';
-import { cachedQuery, dropCachedQuery } from './CacheService';
+import { cachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 
 // v3: v2 may hold the 7-row list cached before the content-languages SQL ran.
 const CACHE_KEY = 'languages_all_v3';
 
 // Content languages (deck front/back). Every language with a built-in TTS
-// voice; native_name + english_name come from the table. Falls back to the old
-// columns if the new ones aren't there yet.
+// voice; native_name + english_name come from the table.
 export const getLanguages = async (forceRefresh = false) => {
-  let complete = true;
   const result = await cachedQuery(CACHE_KEY, async () => {
-    let { data, error } = await supabase
+    const { data, error } = await supabase
       .from('languages')
       .select('id, language_name, language_code, sort_order, native_name, english_name')
       .order('sort_order', { ascending: true });
-    complete = !error;
-    if (error) {
-      ({ data, error } = await supabase
-        .from('languages')
-        .select('id, language_name, language_code, sort_order')
-        .order('sort_order', { ascending: true }));
-    }
     if (error) throw error;
     return data || [];
   }, { staleTime: STALE.STATIC, force: forceRefresh });
-  // Only the full list is kept; the old-column fallback is fetched again next time.
-  if (!complete) dropCachedQuery(CACHE_KEY);
   return result || [];
 };
 

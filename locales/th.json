@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "กดหัวใจเพื่อบันทึกชุดการ์ดที่ชอบ แล้วจะแสดงที่นี่",
     "favoriteCardsEmptyHint": "กดหัวใจบนการ์ดขณะทบทวน แล้วจะแสดงที่นี่",
     "myDecksHeroText": "เริ่มเรียนด้วยชุดการ์ดของคุณเอง",
-    "favoritesHeroText": "ชุดการ์ดและการ์ดที่คุณชอบ",
-    "summaryDecks_other": "{{count}} ชุด",
-    "summaryCards_other": "{{count}} การ์ด"
+    "favoritesHeroText": "ชุดการ์ดและการ์ดที่คุณชอบ"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "ทบทวนความรู้ด้วยชุดการ์ดที่คุณกำลังเรียน",
     "defaultDecksDescription": "เริ่มเรียนได้ทันทีด้วยชุดการ์ดสำเร็จรูป",
     "communityDecksDescription": "ค้นพบและแบ่งปันชุดการ์ดจากชุมชน",
-    "cardCount": "การ์ด",
-    "chapterCount": "บท",
     "emptyHeadTitle": "เริ่มเลย!",
     "emptySubtitle": "เลือกชุดการ์ดสำเร็จรูปหรือจากชุมชน หรือสร้างชุดของคุณเอง เริ่มเรียนตอนนี้เลย!",
     "allDecks": "ชุดการ์ดทั้งหมด",
@@ -192,6 +188,7 @@
     "cancel": "ยกเลิก",
     "clear": "ล้าง",
     "user": "ผู้ใช้",
+    "official": "ทางการ",
     "delete": "ลบ",
     "yes": "ใช่",
     "no": "ไม่",
@@ -285,6 +282,8 @@
     "modeMatch": "จับคู่",
     "modeMatchDesc": "จับคู่คำถามกับคำตอบ",
     "gameNeedsCards": "โหมดนี้ต้องมีการ์ดในชุดอย่างน้อย {{count}} ใบ",
+    "shareNeedsCards": "หากต้องการแชร์กับชุมชน ชุดการ์ดต้องมีการ์ดอย่างน้อย {{count}} ใบ",
+    "shareCardCount": "จำนวนการ์ดในชุด: {{current}}",
     "deleteConfirmMessage": "ต้องการลบชุดการ์ดนี้ใช่ไหม? ไม่สามารถย้อนกลับได้",
     "deleteError": "ลบชุดการ์ดไม่ได้",
     "deleteSuccess": "ลบชุดการ์ดแล้ว"
@@ -361,7 +360,6 @@
     "pickImages": "เลือกรูป",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "จับคู่",
-    "chooseImages": "เลือก",
     "csvTooLarge": "ไฟล์ CSV ต้องไม่เกิน 5 MB",
     "csvTooManyCards": "CSV หนึ่งไฟล์มีการ์ดได้ไม่เกิน {{count}} ใบ",
     "csvTooManyImages": "CSV หนึ่งไฟล์มีรูปต่างกันได้ไม่เกิน {{count}} รูป",
@@ -641,8 +639,8 @@
     "3": "คณิตศาสตร์",
     "4": "ประวัติศาสตร์",
     "5": "ภูมิศาสตร์",
-    "6": "ศิลปะและวัฒนธรรม",
-    "7": "พัฒนาตนเอง",
+    "6": "ศิลปะและวรรณกรรม",
+    "7": "จิตใจและการเติบโต",
     "8": "ความรู้ทั่วไป"
   },
   "categorySelector": {

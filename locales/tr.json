@@ -95,11 +95,7 @@
     "favoriteDecksEmptyHint": "Beğendiğin desteleri kalple kaydet, burada görünsün.",
     "favoriteCardsEmptyHint": "Çalışırken karttaki kalbe dokun, burada görünsün.",
     "myDecksHeroText": "Kendi destelerinle öğrenmeye başla.",
-    "favoritesHeroText": "Beğendiğin desteler ve kartlar.",
-    "summaryDecks_one": "{{count}} deste",
-    "summaryDecks_other": "{{count}} deste",
-    "summaryCards_one": "{{count}} kart",
-    "summaryCards_other": "{{count}} kart"
+    "favoritesHeroText": "Beğendiğin desteler ve kartlar."
   },
   "home": {
     "activity": {
@@ -117,8 +113,6 @@
     "inProgressDecksDescription": "Çalıştığınız destelerle bilginizi pekiştirin",
     "defaultDecksDescription": "Hazır destelerle hızlıca öğrenmeye başlayın",
     "communityDecksDescription": "Topluluk destelerini keşfedin ve paylaşın",
-    "cardCount": "Kart",
-    "chapterCount": "Bölüm",
     "emptyHeadTitle": "Hemen başla!",
     "emptySubtitle": "Hazır ve topluluk destelerinden sana uygun olanı seç veya kendi desteni oluştur. Öğrenmeye şimdi başla!",
     "allDecks": "Tüm Desteler",
@@ -194,6 +188,7 @@
     "cancel": "İptal",
     "clear": "Temizle",
     "user": "Kullanıcı",
+    "official": "Resmi",
     "delete": "Sil",
     "yes": "Evet",
     "no": "Hayır",
@@ -287,6 +282,8 @@
     "modeMatch": "Eşini Bul",
     "modeMatchDesc": "Soruları cevaplarıyla eşleştir",
     "gameNeedsCards": "Bu mod için destede en az {{count}} kart olmalı.",
+    "shareNeedsCards": "Toplulukta paylaşmak için destede en az {{count}} kart olmalı.",
+    "shareCardCount": "Destedeki kart sayısı: {{current}}",
     "deleteConfirmMessage": "Bu desteyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
     "deleteError": "Deste silinirken bir hata oluştu.",
     "deleteSuccess": "Deste başarıyla silindi."
@@ -363,7 +360,6 @@
     "pickImages": "Görselleri Seç",
     "tableColumnsText": "soru, cevap, ornek, not, gorsel",
     "matchImages": "Eşleştir",
-    "chooseImages": "Seçim",
     "csvTooLarge": "CSV dosyası en fazla 5 MB olabilir.",
     "csvTooManyCards": "Bir CSV'de en fazla {{count}} kart olabilir.",
     "csvTooManyImages": "Bir CSV'de en fazla {{count}} farklı görsel olabilir.",
@@ -649,8 +645,8 @@
     "3": "Matematik",
     "4": "Tarih",
     "5": "Coğrafya",
-    "6": "Sanat ve Kültür",
-    "7": "Kişisel Gelişim",
+    "6": "Sanat ve Edebiyat",
+    "7": "Zihin ve Gelişim",
     "8": "Genel Kültür"
   },
   "categorySelector": {

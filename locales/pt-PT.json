@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Toque no coração dos baralhos de que gosta para os ver aqui.",
     "favoriteCardsEmptyHint": "Toque no coração de um cartão enquanto estuda e ele aparece aqui.",
     "myDecksHeroText": "Comece a aprender com os seus próprios baralhos.",
-    "favoritesHeroText": "Os baralhos e cartões de que gostou.",
-    "summaryDecks_one": "{{count}} baralho",
-    "summaryDecks_many": "{{count}} baralhos",
-    "summaryDecks_other": "{{count}} baralhos",
-    "summaryCards_one": "{{count}} cartão",
-    "summaryCards_many": "{{count}} cartões",
-    "summaryCards_other": "{{count}} cartões"
+    "favoritesHeroText": "Os baralhos e cartões de que gostou."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Reforce o seu conhecimento com os baralhos que está a estudar",
     "defaultDecksDescription": "Comece a aprender rapidamente com baralhos prontos",
     "communityDecksDescription": "Descubra e partilhe baralhos da comunidade",
-    "cardCount": "Cartão",
-    "chapterCount": "Capítulo",
     "emptyHeadTitle": "Comece já!",
     "emptySubtitle": "Escolha um baralho pronto ou da comunidade, ou crie o seu. Comece a aprender!",
     "allDecks": "Todos",
@@ -209,7 +201,8 @@
     "example": "Exemplo",
     "cancel": "Cancelar",
     "clear": "Limpar",
-    "user": "Utilizador"
+    "user": "Utilizador",
+    "official": "Oficial"
   },
   "tabs": {
     "discover": "Descobrir",
@@ -273,6 +266,8 @@
     "modeMatch": "Encontre o par",
     "modeMatchDesc": "Ligue as perguntas às respostas",
     "gameNeedsCards": "Este modo precisa de pelo menos {{count}} cartões no baralho.",
+    "shareNeedsCards": "Para partilhar com a comunidade, o baralho precisa de pelo menos {{count}} cartões.",
+    "shareCardCount": "Cartões no baralho: {{current}}",
     "deleteConfirmMessage": "Tem a certeza de que quer eliminar este baralho? Não é possível anular.",
     "deleteError": "Não foi possível eliminar o baralho.",
     "deleteSuccess": "O baralho foi eliminado."
@@ -348,7 +343,6 @@
     "pickImages": "Escolher imagens",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Associar",
-    "chooseImages": "Escolher",
     "imagesSelectedCount_one": "{{count}} imagem escolhida",
     "imagesSelectedCount_many": "{{count}} imagens escolhidas",
     "imagesSelectedCount_other": "{{count}} imagens escolhidas",
@@ -621,8 +615,8 @@
     "3": "Matemática",
     "4": "História",
     "5": "Geografia",
-    "6": "Arte e cultura",
-    "7": "Desenvolvimento pessoal",
+    "6": "Arte e literatura",
+    "7": "Mente e crescimento",
     "8": "Cultura geral"
   },
   "categorySelector": {

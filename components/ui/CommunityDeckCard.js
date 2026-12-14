@@ -1,24 +1,95 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Image } from './AppImage';
 import { Text } from './AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
-import { typography, fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors } from '../../theme/colors';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
+import { fontSizes, fonts } from '../../theme/typography';
+import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
+import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
 
-const ROW_HEIGHT = 24; // creator row and counts row
+// 1234 → "1,2B" (TR) / "1.2K": matches Library "Destelerim" countsPill.
+const compactCount = (value, lang) => {
+    const n = Number(value) || 0;
+    if (n < 1000) return String(n);
+    const short = (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '');
+    return lang?.startsWith('tr') ? `${short.replace('.', ',')}B` : `${short}K`;
+};
+
+const CARD_HEIGHT = 120;
+const STRIP_HEIGHT = 36;
+const AVATAR_SIZE = 46;
+const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
+const WHITE = '#FFFFFF';
+const ORANGE = '#F98A21';
+
+// Initial circles for creators without a photo; the colour follows the name.
+const INITIAL_COLORS = ['#F98A21', '#6B82C4', '#8CAE6C', '#DE8FA5', '#7AA3A3', '#A691B8', '#D2B45E', '#6F8EAD'];
+const initialColor = (name = '') => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    return INITIAL_COLORS[Math.abs(hash) % INITIAL_COLORS.length];
+};
+
+// language id -> "EN"; loaded once for all cards (getLanguages is cached).
+let languageCodes = null;
+let languageCodesPromise = null;
+const loadLanguageCodes = () => {
+    if (!languageCodesPromise) {
+        languageCodesPromise = getLanguages()
+            .then((list) => {
+                languageCodes = new Map(list.map((l) => [l.id, languageCode(l)]));
+                return languageCodes;
+            })
+            .catch(() => {
+                languageCodesPromise = null;
+                return null;
+            });
+    }
+    return languageCodesPromise;
+};
+const useLanguageCodes = () => {
+    const [codes, setCodes] = useState(languageCodes);
+    useEffect(() => {
+        if (codes) return undefined;
+        let alive = true;
+        loadLanguageCodes().then((map) => {
+            if (alive && map) setCodes(map);
+        });
+        return () => {
+            alive = false;
+        };
+    }, [codes]);
+    return codes;
+};
+
+// "EN → TR": front language first when the rows say which side they are.
+const SIDE_ORDER = { front: 0, back: 1 };
+const deckLanguageCodes = (deck, codes) => {
+    if (!codes) return [];
+    const rows = [...(deck.decks_languages || [])].sort(
+        (a, b) => (SIDE_ORDER[a.side] ?? 0.5) - (SIDE_ORDER[b.side] ?? 0.5)
+    );
+    const out = [];
+    rows.forEach((row) => {
+        const code = codes.get(row.language_id);
+        if (code && !out.includes(code)) out.push(code);
+    });
+    return out.slice(0, 2);
+};
 
 /**
- * Wide deck card (community decks). Left: category tile. Right: creator on
- * top, counts at the bottom (both 24 high), the title centred in the space
- * between (name, to_name under it; without a to_name the name may take two
- * lines). The heart is pinned to the top-right corner and takes no room in
- * the layout. `cornerAction` ({ icon, onPress, label }) puts another button
- * there instead of the heart (Widget settings: remove from the widget).
+ * Wide deck card (community decks). Category gradient with a soft light in
+ * the top-left corner and the category icon large and tilted at the right.
+ * The creator photo rises above the card's top edge, the name sits next to
+ * it. Title and subtitle in the middle; a nearly opaque strip at the bottom
+ * holds card + chapter counts and the deck's languages. The heart is pinned
+ * to the top-right corner. `cornerAction` ({ icon, onPress, label }) puts
+ * another button there instead of the heart (Widget settings: remove from
+ * the widget).
  */
 const CommunityDeckCard = ({
     deck,
@@ -28,11 +99,12 @@ const CommunityDeckCard = ({
     isFavorite = false,
     cornerAction = null,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [localFavorite, setLocalFavorite] = useState(isFavorite);
     useEffect(() => {
         setLocalFavorite(isFavorite);
     }, [isFavorite]);
+    const codes = useLanguageCodes();
 
     const handleFavoritePress = () => {
         triggerHaptic('medium');
@@ -41,74 +113,103 @@ const CommunityDeckCard = ({
     };
 
     const gradientColors = getCategoryColors(colors, deck.categories?.sort_order);
-    const categoryIcon = getCategoryIcon(deck.categories?.sort_order);
-    const username = deck.is_admin_created ? 'Knowia' : deck.profiles?.username || t('common.user', 'Kullanıcı');
+    const categoryIcon = getCategoryDecorIcon(deck.categories?.sort_order);
+    const isOfficial = !!deck.is_admin_created;
+    const username = isOfficial ? 'Knowia' : deck.profiles?.username || t('common.user', 'Kullanıcı');
+    const subtitle = deck.to_name || deck.description || '';
+    const languages = useMemo(() => deckLanguageCodes(deck, codes), [deck, codes]);
+
+    let avatar;
+    if (isOfficial) {
+        avatar = <Image source={require('../../assets/images/app_icon.png')} style={styles.avatarImage} />;
+    } else if (deck.profiles?.image_url) {
+        avatar = <Image source={{ uri: deck.profiles.image_url }} style={styles.avatarImage} />;
+    } else {
+        avatar = (
+            <View style={[styles.avatarImage, styles.avatarInitial, { backgroundColor: initialColor(username) }]}>
+                <Text style={styles.avatarInitialText}>{username.trim()[0] || '?'}</Text>
+            </View>
+        );
+    }
 
     return (
-        <TouchableOpacity
-            onPress={() => onPress(deck)}
-            activeOpacity={0.85}
-            style={[styles.touchableWrapper, { backgroundColor: gradientColors[0] }]}
-        >
-            <LinearGradient
-                colors={gradientColors}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
-                style={styles.cardGradient}
-            >
-                {/* left: category tile */}
-                <View style={styles.iconBadgeContainer}>
-                    <PhosphorIcon icon={categoryIcon} size={34} color="#FFFFFF" />
-                </View>
+        <TouchableOpacity onPress={() => onPress(deck)} activeOpacity={0.85} style={styles.wrapper}>
+            {/* solid rounded base so iOS draws the shadow from the bounds */}
+            <View style={[styles.card, { backgroundColor: gradientColors[1] }]}>
+                <View style={styles.cardClip}>
+                    <LinearGradient
+                        colors={gradientColors}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={StyleSheet.absoluteFill}
+                    />
+                    {/* soft light in the top-left corner (a second native gradient: cheaper than SVG in long lists) */}
+                    <LinearGradient
+                        colors={CARD_CORNER_LIGHT}
+                        locations={[0, 0.6]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0.3, y: 1 }}
+                        style={StyleSheet.absoluteFill}
+                        pointerEvents="none"
+                    />
+                    {/* category icon, large and tilted */}
+                    <PhosphorIcon icon={categoryIcon} size={110} color={CATEGORY_DECOR_COLOR} style={styles.bigIcon} />
 
-                <View style={styles.contentContainer}>
-                    {/* top: creator */}
-                    <View style={styles.userRow}>
-                        <Image
-                            source={
-                                deck.is_admin_created
-                                    ? require('../../assets/images/app_icon.png')
-                                    : deck.profiles?.image_url
-                                        ? { uri: deck.profiles.image_url }
-                                        : require('../../assets/images/avatar_default.webp')
-                            }
-                            style={styles.userAvatar}
-                        />
-                        <Text style={styles.usernameText} numberOfLines={1} ellipsizeMode="tail">
-                            {username}
-                        </Text>
-                    </View>
-
-                    {/* middle: name, to_name under it; both in the vertical cards' title style */}
-                    <View style={styles.titleArea}>
-                        <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={deck.to_name ? 1 : 2} ellipsizeMode="tail">
-                            {deck.name}
-                        </Text>
-                        {deck.to_name ? (
-                            <Text style={[styles.deckTitle, { color: colors.headText }]} numberOfLines={1} ellipsizeMode="tail">
-                                {deck.to_name}
+                    <View style={styles.body}>
+                        <View style={styles.creatorRow}>
+                            <Text style={styles.username} numberOfLines={1} ellipsizeMode="tail">
+                                {username}
                             </Text>
-                        ) : null}
+                            {isOfficial ? (
+                                <View style={styles.officialBadge}>
+                                    <Text style={styles.officialText}>{t('common.official', 'Resmi')}</Text>
+                                </View>
+                            ) : null}
+                        </View>
+                        <View style={styles.titleArea}>
+                            <Text style={[styles.title, { color: colors.headText }]} numberOfLines={1} ellipsizeMode="tail">
+                                {deck.name}
+                            </Text>
+                            {subtitle ? (
+                                <Text style={styles.subtitle} numberOfLines={1} ellipsizeMode="tail">
+                                    {subtitle}
+                                </Text>
+                            ) : null}
+                        </View>
                     </View>
 
-                    {/* bottom: counts */}
-                    <View style={styles.bottomRow}>
-                        <PhosphorIcon icon={ICONS.stack} size={13} color="rgba(255, 255, 255, 0.9)" style={{ marginRight: 4 }} />
-                        <Text style={styles.metaText} numberOfLines={1}>
-                            {deck.card_count || 0} {t('home.cardCount', 'Kart')}
+                    {/* bottom strip: counts left, languages right */}
+                    <LinearGradient
+                        colors={cardStripColors(gradientColors, 0.1) /* wide card: ~10% along the gradient at the strip's left end */}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.strip}
+                    >
+                        <PhosphorIcon icon={ICONS.stack} size={13} color={WHITE} style={styles.stripIcon} />
+                        <Text style={styles.stripText} numberOfLines={1}>
+                            {compactCount(deck.card_count, i18n.language)}
                         </Text>
-                        <View style={styles.metaDot} />
-                        <PhosphorIcon icon={ICONS.chapter} size={13} color="rgba(255, 255, 255, 0.9)" style={{ marginRight: 4 }} />
-                        <Text style={styles.metaText} numberOfLines={1}>
-                            {deck.chapter_count || 0} {t('home.chapterCount', 'Bölüm')}
+                        <View style={styles.stripDot} />
+                        <PhosphorIcon icon={ICONS.chapter} size={13} color={WHITE} style={styles.stripIcon} />
+                        <Text style={styles.stripText} numberOfLines={1}>
+                            {compactCount(deck.chapter_count, i18n.language)}
                         </Text>
-                    </View>
+                        <View style={styles.spacer} />
+                        {languages.length ? (
+                            <View style={styles.languageBadge}>
+                                <PhosphorIcon icon={ICONS.language} size={12} color={WHITE} style={styles.stripIcon} />
+                                <Text style={styles.languageText} numberOfLines={1}>
+                                    {languages.join(' → ')}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </LinearGradient>
                 </View>
 
                 {/* heart (or cornerAction): pinned to the corner, outside the layout */}
                 {cornerAction ? (
                     <TouchableOpacity
-                        style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
+                        style={styles.cornerButton}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                         onPress={() => {
                             triggerHaptic('light');
@@ -118,125 +219,197 @@ const CommunityDeckCard = ({
                         accessibilityRole="button"
                         accessibilityLabel={cornerAction.label}
                     >
-                        <PhosphorIcon icon={cornerAction.icon} size={18} color={colors.headText} />
+                        <PhosphorIcon icon={cornerAction.icon} size={16} color={WHITE} />
                     </TouchableOpacity>
                 ) : (
-                <TouchableOpacity
-                    style={[styles.favoriteButton, { backgroundColor: colors.iconBackground }]}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    onPress={handleFavoritePress}
-                    activeOpacity={0.7}
-                >
-                    <PhosphorIcon
-                        icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                        size={18}
-                        color={localFavorite ? '#F98A21' : colors.headText}
-                    />
-                </TouchableOpacity>
+                    <TouchableOpacity
+                        style={styles.cornerButton}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        onPress={handleFavoritePress}
+                        activeOpacity={0.7}
+                    >
+                        <PhosphorIcon
+                            icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                            size={17}
+                            color={localFavorite ? ORANGE : WHITE}
+                        />
+                    </TouchableOpacity>
                 )}
-            </LinearGradient>
+            </View>
+
+            {/* creator photo, rising above the card; the ring is the page colour */}
+            <View style={[styles.avatarRing, { borderColor: colors.background, backgroundColor: colors.background }]}>
+                {avatar}
+            </View>
         </TouchableOpacity>
     );
 };
 
 const styles = StyleSheet.create({
-    touchableWrapper: {
-        // Solid rounded base (same radius as the gradient) so iOS computes the
-        // shadow from the bounds, not from the gradient's pixels.
-        borderRadius: 20,
+    wrapper: {
+        paddingTop: AVATAR_OVERHANG,
         marginHorizontal: 8,
-        marginBottom: 10,
+        marginBottom: 6,
+    },
+    card: {
+        height: CARD_HEIGHT,
+        borderRadius: 22,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.12,
         shadowRadius: 6,
         elevation: 3,
     },
-    cardGradient: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderRadius: 20,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
-        height: 120,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-    },
-    iconBadgeContainer: {
-        width: 60,
-        height: 60,
-        borderRadius: 14,
-        backgroundColor: 'rgba(255, 255, 255, 0.18)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.25)',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    contentContainer: {
+    cardClip: {
         flex: 1,
-        marginLeft: 12,
-        height: '100%',
+        borderRadius: 22,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.12)',
     },
-    userRow: {
+    bigIcon: {
+        position: 'absolute',
+        // 110: off the card's top edge, 74 above the strip and the rest under it
+        right: -16,
+        top: CARD_HEIGHT - STRIP_HEIGHT - 74,
+        transform: [{ rotate: '-10deg' }],
+    },
+    body: {
+        flex: 1,
+        paddingTop: 7,
+        paddingLeft: 15,
+        paddingRight: 14,
+    },
+    creatorRow: {
+        height: 20,
+        marginLeft: AVATAR_SIZE + 4,
+        marginRight: 34, // room for the corner button
         flexDirection: 'row',
         alignItems: 'center',
-        height: ROW_HEIGHT,
-        paddingRight: 40, // room for the pinned heart
+        gap: 6,
     },
-    userAvatar: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        marginRight: 8,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.4)',
-    },
-    usernameText: {
+    // same as the vertical deck cards' username: 12 semibold
+    username: {
         flexShrink: 1,
         fontFamily: fonts.semibold,
         fontSize: fontSizes.caption,
         color: 'rgba(255, 255, 255, 0.8)',
     },
-    // the space between the two rows; the title is centred in it
+    officialBadge: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+        backgroundColor: ORANGE,
+    },
+    officialText: {
+        fontFamily: fonts.bold,
+        fontSize: 9,
+        letterSpacing: 0.4,
+        color: WHITE,
+        textTransform: 'uppercase', // AppText upper-cases with the app language (İ)
+    },
     titleArea: {
         flex: 1,
         justifyContent: 'center',
-        gap: 2,
-        paddingRight: 8,
+        paddingBottom: 4, // a little higher: same visual gap above (photo) and below (strip)
     },
-    // same as the vertical deck cards' title (typography headline: 15 semibold)
-    deckTitle: {
-        ...typography.styles.headline,
+    // same as the vertical deck cards' title: 15 semibold
+    title: {
+        fontFamily: fonts.semibold,
+        fontSize: fontSizes.body,
         lineHeight: 20,
+        ...CARD_TITLE_SHADOW,
     },
-    bottomRow: {
+    subtitle: {
+        fontFamily: fonts.medium,
+        fontSize: fontSizes.subhead,
+        lineHeight: 19,
+        color: 'rgba(255, 255, 255, 0.78)',
+        ...CARD_TITLE_SHADOW,
+    },
+    strip: {
+        height: STRIP_HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
-        height: ROW_HEIGHT,
+        paddingLeft: 15,
+        paddingRight: 13,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255, 255, 255, 0.32)',
     },
-    metaDot: {
+    stripIcon: {
+        marginRight: 4,
+    },
+    stripText: {
+        fontFamily: fonts.semibold,
+        fontSize: fontSizes.caption,
+        color: WHITE,
+    },
+    stripDot: {
         width: 3,
         height: 3,
         borderRadius: 2,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
+        backgroundColor: 'rgba(255, 255, 255, 0.7)',
         marginHorizontal: 8,
     },
-    metaText: {
-        fontSize: fontSizes.micro,
-        fontFamily: fonts.semibold,
-        color: 'rgba(255, 255, 255, 0.9)',
+    spacer: {
+        flex: 1,
     },
-    // same size as the vertical cards' heart
-    favoriteButton: {
+    languageBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        height: 20,
+        paddingHorizontal: 7,
+        borderRadius: 7,
+        backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    },
+    languageText: {
+        fontFamily: fonts.bold,
+        fontSize: fontSizes.micro,
+        color: WHITE,
+    },
+    cornerButton: {
         position: 'absolute',
-        top: 8,
-        right: 8,
-        width: 28,
-        height: 28,
-        borderRadius: 14,
+        top: 7,
+        right: 7,
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: 'rgba(255, 255, 255, 0.18)',
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.26)',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 10,
+    },
+    avatarRing: {
+        position: 'absolute',
+        top: 0,
+        left: 14,
+        width: AVATAR_SIZE,
+        height: AVATAR_SIZE,
+        borderRadius: AVATAR_SIZE / 2,
+        borderWidth: 3,
+        overflow: 'hidden',
+        zIndex: 20,
+        elevation: 6, // above the card's shadow on Android
+    },
+    // thin light edge inside the ring, like the vertical deck cards' avatar
+    avatarImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: AVATAR_SIZE / 2,
+        borderWidth: 1,
+        borderColor: 'rgba(255, 255, 255, 0.4)',
+    },
+    avatarInitial: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    avatarInitialText: {
+        fontFamily: fonts.bold,
+        fontSize: fontSizes.bodyLarge,
+        color: WHITE,
+        textTransform: 'uppercase',
     },
 });
 

@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Salva i mazzi che ti piacciono con il cuore e li troverai qui.",
     "favoriteCardsEmptyHint": "Mentre studi, tocca il cuore su una carta e la troverai qui.",
     "myDecksHeroText": "Inizia a imparare con i tuoi mazzi.",
-    "favoritesHeroText": "Mazzi e carte che ti piacciono.",
-    "summaryDecks_one": "{{count}} mazzo",
-    "summaryDecks_many": "{{count}} mazzi",
-    "summaryDecks_other": "{{count}} mazzi",
-    "summaryCards_one": "{{count}} carta",
-    "summaryCards_many": "{{count}} carte",
-    "summaryCards_other": "{{count}} carte"
+    "favoritesHeroText": "Mazzi e carte che ti piacciono."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Consolida ciò che sai con i mazzi che stai studiando",
     "defaultDecksDescription": "Inizia subito a imparare con i mazzi pronti",
     "communityDecksDescription": "Scopri e condividi mazzi della community",
-    "cardCount": "Carte",
-    "chapterCount": "Capitoli",
     "emptyHeadTitle": "Inizia ora!",
     "emptySubtitle": "Scegli un mazzo pronto o della community, oppure crea il tuo. Inizia a imparare ora!",
     "allDecks": "Tutti",
@@ -206,6 +198,7 @@
     "cancel": "Annulla",
     "clear": "Svuota",
     "user": "Utente",
+    "official": "Ufficiale",
     "delete": "Elimina",
     "yes": "Sì",
     "no": "No",
@@ -299,6 +292,8 @@
     "modeMatch": "Trova coppie",
     "modeMatchDesc": "Abbina le domande alle risposte",
     "gameNeedsCards": "Questa modalità richiede almeno {{count}} carte nel mazzo.",
+    "shareNeedsCards": "Per condividere con la community, il mazzo deve avere almeno {{count}} carte.",
+    "shareCardCount": "Carte nel mazzo: {{current}}",
     "deleteConfirmMessage": "Vuoi davvero eliminare questo mazzo? L'azione è irreversibile.",
     "deleteError": "Impossibile eliminare il mazzo.",
     "deleteSuccess": "Mazzo eliminato."
@@ -375,7 +370,6 @@
     "pickImages": "Scegli immagini",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Abbina",
-    "chooseImages": "Scelta",
     "csvTooLarge": "Il file CSV può pesare al massimo 5 MB.",
     "csvTooManyCards": "Un CSV può contenere al massimo {{count}} carte.",
     "csvTooManyImages": "Un CSV può contenere al massimo {{count}} immagini diverse.",
@@ -691,8 +685,8 @@
     "3": "Matematica",
     "4": "Storia",
     "5": "Geografia",
-    "6": "Arte e cultura",
-    "7": "Crescita personale",
+    "6": "Arte e letteratura",
+    "7": "Mente e crescita",
     "8": "Cultura generale"
   },
   "categorySelector": {

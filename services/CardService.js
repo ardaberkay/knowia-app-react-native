@@ -359,35 +359,11 @@ export const getCardProgress = async (userId, cardId) => {
   return data || null;
 };
 
-const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
-  const { data, error } = await supabase.rpc('swipe_session_start', {
-    p_deck_id: deckId,
-    p_chapter_id: chapterId,
-    p_unassigned_only: unassignedOnly,
-  });
-  if (error) throw error;
-  return typeof data === 'string' ? data : data?.session_id;
-};
-
-const getSwipeSessionQueueCount = async (sessionId) => {
-  if (!sessionId) return 0;
-  const { count, error } = await supabase
-    .from('swipe_session_queue')
-    .select('*', { count: 'exact', head: true })
-    .eq('session_id', sessionId);
-  if (error) throw error;
-  return count || 0;
-};
-
-// PostgREST answers PGRST202 when the RPC doesn't exist on the server (yet).
-const isMissingRpc = (error) => error?.code === 'PGRST202';
-
 const toSessionCard = (card) => ({ ...card, id: card.card_id });
 
 /**
  * Opens a swipe session in one request (swipe_session_open): the session id,
- * how many cards it queued and its first cards. A database without that RPC
- * opens the session the old way (start, then count + first cards).
+ * how many cards it queued and its first cards.
  */
 export const openSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false, limit = 20 }) => {
   const { data, error } = await supabase.rpc('swipe_session_open', {
@@ -396,22 +372,13 @@ export const openSwipeSession = async ({ deckId, chapterId = null, unassignedOnl
     p_unassigned_only: unassignedOnly,
     p_limit: limit,
   });
-  if (!error) {
-    if (!data?.session_id) throw new Error('swipe_session_open returned no session');
-    return {
-      sessionId: data.session_id,
-      targetCount: Number(data.target_count || 0),
-      cards: (data.cards || []).map(toSessionCard),
-    };
-  }
-  if (!isMissingRpc(error)) throw error;
-
-  const sessionId = await startSwipeSession({ deckId, chapterId, unassignedOnly });
-  const [targetCount, cards] = await Promise.all([
-    getSwipeSessionQueueCount(sessionId),
-    getSwipeSessionNextCards({ sessionId, limit }),
-  ]);
-  return { sessionId, targetCount, cards };
+  if (error) throw error;
+  if (!data?.session_id) throw new Error('swipe_session_open returned no session');
+  return {
+    sessionId: data.session_id,
+    targetCount: Number(data.target_count || 0),
+    cards: (data.cards || []).map(toSessionCard),
+  };
 };
 
 /**

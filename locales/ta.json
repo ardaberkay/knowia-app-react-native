@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "பிடித்த டெக்குகளை இதயம் மூலம் சேமியுங்கள், இங்கே தெரியும்.",
     "favoriteCardsEmptyHint": "படிக்கும்போது கார்டில் உள்ள இதயத்தைத் தட்டுங்கள், இங்கே தெரியும்.",
     "myDecksHeroText": "உங்கள் டெக்குகளுடன் கற்கத் தொடங்குங்கள்.",
-    "favoritesHeroText": "உங்களுக்குப் பிடித்த டெக்குகள், கார்டுகள்.",
-    "summaryDecks_one": "{{count}} டெக்",
-    "summaryDecks_other": "{{count}} டெக்குகள்",
-    "summaryCards_one": "{{count}} கார்டு",
-    "summaryCards_other": "{{count}} கார்டுகள்"
+    "favoritesHeroText": "உங்களுக்குப் பிடித்த டெக்குகள், கார்டுகள்."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "படிக்கும் டெக்குகளால் அறிவை உறுதியாக்குங்கள்",
     "defaultDecksDescription": "தயார் டெக்குகளுடன் விரைவாகத் தொடங்குங்கள்",
     "communityDecksDescription": "சமூக டெக்குகளைக் கண்டறிந்து பகிருங்கள்",
-    "cardCount": "கார்டு",
-    "chapterCount": "பாடம்",
     "emptyHeadTitle": "தொடங்குங்கள்!",
     "emptySubtitle": "தயார் அல்லது சமூக டெக்கைத் தேர்ந்தெடுங்கள், அல்லது உங்கள் டெக்கை உருவாக்குங்கள். இப்போதே கற்கத் தொடங்குங்கள்!",
     "allDecks": "எல்லா டெக்குகள்",
@@ -199,6 +193,7 @@
     "cancel": "ரத்து",
     "clear": "அழி",
     "user": "பயனர்",
+    "official": "அதிகாரப்பூர்வம்",
     "delete": "நீக்கு",
     "yes": "ஆம்",
     "no": "இல்லை",
@@ -292,6 +287,8 @@
     "modeMatch": "ஜோடி சேர்",
     "modeMatchDesc": "கேள்வி-பதில்களைப் பொருத்து",
     "gameNeedsCards": "இந்த முறைக்கு டெக்கில் குறைந்தது {{count}} கார்டுகள் வேண்டும்.",
+    "shareNeedsCards": "சமூகத்தில் பகிர டெக்கில் குறைந்தது {{count}} கார்டுகள் வேண்டும்.",
+    "shareCardCount": "டெக்கில் உள்ள கார்டுகள்: {{current}}",
     "deleteConfirmMessage": "இந்த டெக்கை நீக்கவா? இதைத் திரும்பப் பெற முடியாது.",
     "deleteError": "டெக்கை நீக்க முடியவில்லை.",
     "deleteSuccess": "டெக் நீக்கப்பட்டது."
@@ -368,7 +365,6 @@
     "pickImages": "படங்கள் தேர்வு",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "பொருத்து",
-    "chooseImages": "தேர்வு",
     "csvTooLarge": "CSV கோப்பு அதிகபட்சம் 5 MB இருக்கலாம்.",
     "csvTooManyCards": "ஒரு CSV-இல் அதிகபட்சம் {{count}} கார்டுகள் இருக்கலாம்.",
     "csvTooManyImages": "ஒரு CSV-இல் அதிகபட்சம் {{count}} வெவ்வேறு படங்கள் இருக்கலாம்.",
@@ -666,8 +662,8 @@
     "3": "கணிதம்",
     "4": "வரலாறு",
     "5": "புவியியல்",
-    "6": "கலை & பண்பாடு",
-    "7": "சுய முன்னேற்றம்",
+    "6": "கலை & இலக்கியம்",
+    "7": "மனம் & வளர்ச்சி",
     "8": "பொது அறிவு"
   },
   "categorySelector": {
