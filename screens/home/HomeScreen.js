@@ -8,7 +8,7 @@ import { useProfile } from '../../contexts/ProfileContext';
 import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { qk, STALE } from '../../lib/queryClient';
-import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
@@ -29,7 +29,7 @@ import DeckCard, { useDeckCardSize } from '../../components/ui/DeckUi';
 import StandardCustomAppBar from '../../components/layout/StandardCustomAppBar';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
@@ -126,7 +126,7 @@ export default function HomeScreen() {
     communityDecks: t('home.communityDecks', 'Topluluk Desteleri'),
   };
 
-  useScrollToTop(scrollViewRef);
+  useTabScrollToTop(scrollViewRef);
 
   useEffect(() => {
     if (userId) {

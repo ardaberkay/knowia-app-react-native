@@ -30,7 +30,7 @@ import FilterModal, { FilterModalButton } from '../../components/modals/FilterMo
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -99,6 +99,9 @@ export default function LibraryScreen() {
   const [favoritesFetched, setFavoritesFetched] = useState(false);
   const { t } = useTranslation();
   const pagerRef = useRef(null);
+  const myDecksListRef = useRef(null);
+  const favoritesScrollRef = useRef(null);
+  useTabScrollToTop(() => (activeTab === 'myDecks' ? myDecksListRef.current : favoritesScrollRef.current));
   // Pager scroll position (native driver): progress = position + offset,
   // 0 -> MyDecks, 1 -> Favorites. Drives the header + segmented control.
   const pagePosition = useRef(new Animated.Value(0)).current;
@@ -648,6 +651,7 @@ export default function LibraryScreen() {
             <MyDecksSkeleton ListHeaderComponent={myDecksListHeader} contentPaddingTop={myDecksListPaddingTop} />
           ) : (
             <DeckList
+              listRef={myDecksListRef}
               decks={filteredMyDecks}
               favoriteDecks={[]}
               onToggleFavorite={async (deckId) => {
@@ -692,6 +696,7 @@ export default function LibraryScreen() {
             <View style={{ flex: 1, paddingTop: headerHeight }}>{renderLoading()}</View>
           ) : (
             <Animated.ScrollView
+              ref={favoritesScrollRef}
               style={{ flex: 1, backgroundColor: colors.background }}
               contentContainerStyle={{ paddingTop: favoritesScrollViewPaddingTop + spacing.sm, paddingBottom: listBottomInset, flexGrow: 1 }}
               showsVerticalScrollIndicator={false}

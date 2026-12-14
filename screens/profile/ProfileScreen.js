@@ -25,7 +25,7 @@ import { cacheProfile, getCachedProfile } from '../../services/CacheService';
 import { useTranslation } from 'react-i18next';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import {
@@ -628,6 +628,8 @@ export default function ProfileScreen() {
 
   // Scroll offset (native) -> glow opacity: full at rest and while pulling
   // down, gone after ~180pt of scrolling up.
+  const scrollViewRef = useRef(null);
+  useTabScrollToTop(scrollViewRef);
   const scrollY = useRef(new Animated.Value(0)).current;
   const handleScroll = useMemo(
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
@@ -651,6 +653,7 @@ export default function ProfileScreen() {
         opacity={glowOpacity}
       />
       <Animated.ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={{ paddingBottom: listBottomInset }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}

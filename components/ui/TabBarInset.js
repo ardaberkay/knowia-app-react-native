@@ -1,5 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import { NavigationContext, useRoute } from "@react-navigation/native";
 import {
   useHeaderHeight,
   getDefaultHeaderHeight,
@@ -97,4 +98,78 @@ export function useStableHeaderHeight() {
     return measured;
   }
   return knownHeaderHeight ?? measured ?? estimate;
+}
+
+function resolveScrollable(target) {
+  const node = typeof target === "function" ? target() : target?.current;
+  if (!node) return null;
+  if (
+    "scrollToTop" in node ||
+    "scrollTo" in node ||
+    "scrollToOffset" in node ||
+    "scrollResponderScrollTo" in node
+  ) {
+    return node;
+  }
+  if (typeof node.getScrollResponder === "function") {
+    return node.getScrollResponder();
+  }
+  if (typeof node.getNode === "function") {
+    return node.getNode();
+  }
+  return node;
+}
+
+// Scrolls a tab screen's active ScrollView/FlatList to the top when the user
+// taps its already-focused tab bar item. Needed because @react-navigation/native's
+// useScrollToTop ignores native bottom tab events (origin === 'native'), and
+// react-native-screens' built-in scrollToTop heuristic misses ScrollViews that
+// aren't the first child (e.g. behind a backdrop/glow or inside a PagerView).
+export function useTabScrollToTop(target) {
+  const navigation = useContext(NavigationContext);
+  const route = useRoute();
+  const targetRef = useRef(target);
+  targetRef.current = target;
+
+  useEffect(() => {
+    if (!navigation) return undefined;
+    const tabNavigations = [];
+    let current = navigation;
+    while (current) {
+      if (current.getState?.()?.type === "tab") {
+        tabNavigations.push(current);
+      }
+      current = current.getParent?.();
+    }
+    if (tabNavigations.length === 0) return undefined;
+
+    const unsubscribers = tabNavigations.map((tab) =>
+      tab.addListener("tabPress", (e) => {
+        const isFocused = navigation.isFocused();
+        const isFirst =
+          tabNavigations.includes(navigation) ||
+          navigation.getState?.()?.routes?.[0]?.key === route.key;
+        if (!isFocused || !isFirst) return;
+
+        requestAnimationFrame(() => {
+          if (e.defaultPrevented) return;
+          const scrollable = resolveScrollable(targetRef.current);
+          if (!scrollable) return;
+          if (typeof scrollable.scrollToTop === "function") {
+            scrollable.scrollToTop();
+          } else if (typeof scrollable.scrollTo === "function") {
+            scrollable.scrollTo({ y: 0, animated: true });
+          } else if (typeof scrollable.scrollToOffset === "function") {
+            scrollable.scrollToOffset({ offset: 0, animated: true });
+          } else if (typeof scrollable.scrollResponderScrollTo === "function") {
+            scrollable.scrollResponderScrollTo({ y: 0, animated: true });
+          }
+        });
+      }),
+    );
+
+    return () => {
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [navigation, route.key]);
 }

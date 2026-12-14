@@ -439,6 +439,7 @@ const DeckList = ({
   renderLeadingItem = null,
   // iOS: 'automatic' for a list under a see-through header (SCROLL_EDGE_HEADER).
   contentInsetAdjustmentBehavior = "never",
+  listRef,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -662,6 +663,7 @@ const DeckList = ({
     // Animated.FlatList behaves like FlatList; it also accepts a native
     // Animated.event as onScroll.
     <Animated.FlatList
+      ref={listRef}
       data={rows}
       onScroll={onScroll}
       scrollEventThrottle={onScroll ? 16 : undefined}
