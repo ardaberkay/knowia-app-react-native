@@ -287,6 +287,8 @@
     "modeMatch": "Hitta paret",
     "modeMatchDesc": "Para ihop frågor med svar",
     "gameNeedsCards": "Läget kräver minst {{count}} kort i kortleken.",
+    "shareNeedsCards": "För att dela i communityn behöver kortleken minst {{count}} kort.",
+    "shareCardCount": "Kort i kortleken: {{current}}",
     "deleteConfirmMessage": "Vill du radera kortleken? Det går inte att ångra.",
     "deleteError": "Kortleken kunde inte raderas.",
     "deleteSuccess": "Kortleken raderades."

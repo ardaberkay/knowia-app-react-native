@@ -287,6 +287,8 @@
     "modeMatch": "జత చేయి",
     "modeMatchDesc": "ప్రశ్నలను జవాబులతో జత చేయండి",
     "gameNeedsCards": "ఈ మోడ్‌కు డెక్‌లో కనీసం {{count}} కార్డులు ఉండాలి.",
+    "shareNeedsCards": "కమ్యూనిటీలో షేర్ చేయడానికి డెక్‌లో కనీసం {{count}} కార్డులు ఉండాలి.",
+    "shareCardCount": "డెక్‌లో కార్డులు: {{current}}",
     "deleteConfirmMessage": "ఈ డెక్‌ను తొలగించాలా? దీన్ని తిరిగి పొందలేరు.",
     "deleteError": "డెక్ తొలగించలేకపోయాం.",
     "deleteSuccess": "డెక్ తొలగించబడింది."

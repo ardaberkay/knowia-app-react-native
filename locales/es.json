@@ -266,6 +266,8 @@
     "modeMatch": "Parejas",
     "modeMatchDesc": "Une las preguntas con sus respuestas",
     "gameNeedsCards": "Este modo necesita al menos {{count}} tarjetas en el mazo.",
+    "shareNeedsCards": "Para compartir con la comunidad, el mazo necesita al menos {{count}} tarjetas.",
+    "shareCardCount": "Tarjetas en el mazo: {{current}}",
     "deleteConfirmMessage": "¿Seguro que quieres eliminar este mazo? No se puede deshacer.",
     "deleteError": "No se pudo eliminar el mazo.",
     "deleteSuccess": "El mazo se eliminó."

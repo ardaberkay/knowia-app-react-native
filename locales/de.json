@@ -261,6 +261,8 @@
     "modeMatch": "Finde das Paar",
     "modeMatchDesc": "Ordne Fragen ihren Antworten zu",
     "gameNeedsCards": "Für diesen Modus braucht das Deck mindestens {{count}} Karten.",
+    "shareNeedsCards": "Zum Teilen mit der Community braucht das Deck mindestens {{count}} Karten.",
+    "shareCardCount": "Karten im Deck: {{current}}",
     "deleteConfirmMessage": "Möchtest du dieses Deck wirklich löschen? Das kann nicht rückgängig gemacht werden.",
     "deleteError": "Das Deck konnte nicht gelöscht werden.",
     "deleteSuccess": "Das Deck wurde gelöscht."

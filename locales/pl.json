@@ -297,6 +297,8 @@
     "modeMatch": "Znajdź parę",
     "modeMatchDesc": "Połącz pytania z odpowiedziami",
     "gameNeedsCards": "Ten tryb wymaga min. {{count}} fiszek w talii.",
+    "shareNeedsCards": "Aby udostępnić talię społeczności, potrzeba min. {{count}} fiszek.",
+    "shareCardCount": "Liczba fiszek w talii: {{current}}",
     "deleteConfirmMessage": "Na pewno usunąć tę talię? Tej operacji nie można cofnąć.",
     "deleteError": "Nie udało się usunąć talii.",
     "deleteSuccess": "Talia usunięta."

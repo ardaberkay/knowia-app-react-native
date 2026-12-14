@@ -287,6 +287,8 @@
     "modeMatch": "Juftini top",
     "modeMatchDesc": "Savollarni javoblari bilan moslang",
     "gameNeedsCards": "Bu rejim uchun toʻplamda kamida {{count}} karta boʻlishi kerak.",
+    "shareNeedsCards": "Hamjamiyatga ulashish uchun toʻplamda kamida {{count}} karta boʻlishi kerak.",
+    "shareCardCount": "Toʻplamdagi kartalar: {{current}}",
     "deleteConfirmMessage": "Bu toʻplamni oʻchirasizmi? Buni ortga qaytarib boʻlmaydi.",
     "deleteError": "Toʻplam oʻchirilmadi.",
     "deleteSuccess": "Toʻplam oʻchirildi."

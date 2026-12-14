@@ -287,6 +287,8 @@
     "modeMatch": "Etsi pari",
     "modeMatchDesc": "Yhdistä kysymykset vastauksiin",
     "gameNeedsCards": "Tämä tila vaatii vähintään {{count}} korttia pakassa.",
+    "shareNeedsCards": "Yhteisölle jakamiseen pakassa pitää olla vähintään {{count}} korttia.",
+    "shareCardCount": "Kortteja pakassa: {{current}}",
     "deleteConfirmMessage": "Haluatko poistaa tämän pakan? Tätä ei voi perua.",
     "deleteError": "Pakkaa ei voitu poistaa.",
     "deleteSuccess": "Pakka poistettiin."

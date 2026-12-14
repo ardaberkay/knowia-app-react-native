@@ -282,6 +282,8 @@
     "modeMatch": "Tìm cặp",
     "modeMatchDesc": "Ghép câu hỏi với câu trả lời",
     "gameNeedsCards": "Chế độ này cần bộ thẻ có ít nhất {{count}} thẻ.",
+    "shareNeedsCards": "Để đăng lên cộng đồng, bộ thẻ cần có ít nhất {{count}} thẻ.",
+    "shareCardCount": "Số thẻ trong bộ: {{current}}",
     "deleteConfirmMessage": "Bạn muốn xóa bộ thẻ này? Không thể hoàn tác.",
     "deleteError": "Không xóa được bộ thẻ.",
     "deleteSuccess": "Đã xóa bộ thẻ."

@@ -282,6 +282,8 @@
     "modeMatch": "Eşini Bul",
     "modeMatchDesc": "Soruları cevaplarıyla eşleştir",
     "gameNeedsCards": "Bu mod için destede en az {{count}} kart olmalı.",
+    "shareNeedsCards": "Toplulukta paylaşmak için destede en az {{count}} kart olmalı.",
+    "shareCardCount": "Destedeki kart sayısı: {{current}}",
     "deleteConfirmMessage": "Bu desteyi silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
     "deleteError": "Deste silinirken bir hata oluştu.",
     "deleteSuccess": "Deste başarıyla silindi."
