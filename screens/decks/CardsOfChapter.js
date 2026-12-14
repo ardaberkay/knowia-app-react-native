@@ -640,10 +640,6 @@ export default function ChapterCardsScreen({ route, navigation }) {
         end={HERO_GRADIENT_END}
         style={[styles.heroGradient, { paddingTop: heroTopSpace }]}
       >
-        {/* Watermark: the chapter (or unassigned) icon, in the top-right corner */}
-        <Animated.View pointerEvents="none" style={[styles.heroWatermark, { top: headerHeight - 36, opacity: heroContentOpacity }]}>
-          <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={170} color="rgba(255,255,255,0.09)" />
-        </Animated.View>
         <Animated.View pointerEvents="none" style={{ opacity: heroContentOpacity }}>
           <View style={styles.heroTitleRow}>
             <View style={styles.heroSquare}>
@@ -905,11 +901,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: HERO_RADIUS,
     borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
-  },
-  // About half past the right edge, like DeckDetail's category watermark.
-  heroWatermark: {
-    position: 'absolute',
-    right: -80,
   },
   heroTitleRow: {
     flexDirection: 'row',
