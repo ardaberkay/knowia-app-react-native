@@ -363,7 +363,6 @@
     "pickImages": "Välj bilder",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Koppla",
-    "chooseImages": "Välj",
     "csvTooLarge": "CSV-filen får vara högst 5 MB.",
     "csvTooManyCards": "En CSV får ha högst {{count}} kort.",
     "csvTooManyImages": "En CSV får ha högst {{count}} olika bilder.",

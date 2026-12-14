@@ -363,7 +363,6 @@
     "pickImages": "ছবি বেছে নিন",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "মেলান",
-    "chooseImages": "বাছুন",
     "csvTooLarge": "CSV ফাইল সর্বোচ্চ 5 MB হতে পারে।",
     "csvTooManyCards": "একটি CSV-তে সর্বোচ্চ {{count}}টি কার্ড থাকতে পারে।",
     "csvTooManyImages": "একটি CSV-তে সর্বোচ্চ {{count}}টি আলাদা ছবি থাকতে পারে।",

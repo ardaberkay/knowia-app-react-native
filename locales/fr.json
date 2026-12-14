@@ -341,7 +341,6 @@
     "pickImages": "Choisir les images",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Assortir",
-    "chooseImages": "Choix",
     "imagesSelectedCount_one": "{{count}} image choisie",
     "imagesSelectedCount_many": "{{count}} images choisies",
     "imagesSelectedCount_other": "{{count}} images choisies",

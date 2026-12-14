@@ -373,7 +373,6 @@
     "pickImages": "Vybrat obrázky",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Přiřadit",
-    "chooseImages": "Výběr",
     "csvTooLarge": "Soubor CSV může mít max. 5 MB.",
     "csvTooManyCards": "Max. počet kartiček v CSV: {{count}}.",
     "csvTooManyImages": "Max. počet různých obrázků v CSV: {{count}}.",

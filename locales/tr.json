@@ -358,7 +358,6 @@
     "pickImages": "Görselleri Seç",
     "tableColumnsText": "soru, cevap, ornek, not, gorsel",
     "matchImages": "Eşleştir",
-    "chooseImages": "Seçim",
     "csvTooLarge": "CSV dosyası en fazla 5 MB olabilir.",
     "csvTooManyCards": "Bir CSV'de en fazla {{count}} kart olabilir.",
     "csvTooManyImages": "Bir CSV'de en fazla {{count}} farklı görsel olabilir.",

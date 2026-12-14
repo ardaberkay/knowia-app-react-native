@@ -358,7 +358,6 @@
     "pickImages": "이미지 선택",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "연결",
-    "chooseImages": "선택",
     "csvTooLarge": "CSV 파일은 최대 5MB예요.",
     "csvTooManyCards": "CSV 하나에 카드는 최대 {{count}}장이에요.",
     "csvTooManyImages": "CSV 하나에 이미지는 최대 {{count}}종류예요.",

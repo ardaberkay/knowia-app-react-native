@@ -368,7 +368,6 @@
     "pickImages": "Alege imagini",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Asociază",
-    "chooseImages": "Alegere",
     "csvTooLarge": "Fișierul CSV poate avea max. 5 MB.",
     "csvTooManyCards": "Max. carduri într-un CSV: {{count}}.",
     "csvTooManyImages": "Max. imagini diferite într-un CSV: {{count}}.",

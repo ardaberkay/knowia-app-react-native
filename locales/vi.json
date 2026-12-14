@@ -358,7 +358,6 @@
     "pickImages": "Chọn ảnh",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Ghép",
-    "chooseImages": "Chọn",
     "csvTooLarge": "Tệp CSV tối đa 5 MB.",
     "csvTooManyCards": "Mỗi CSV tối đa {{count}} thẻ.",
     "csvTooManyImages": "Mỗi CSV tối đa {{count}} ảnh khác nhau.",

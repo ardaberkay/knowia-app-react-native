@@ -363,7 +363,6 @@
     "pickImages": "Rasmlarni tanlash",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Moslash",
-    "chooseImages": "Tanlash",
     "csvTooLarge": "CSV fayl koʻpi bilan 5 MB boʻlishi mumkin.",
     "csvTooManyCards": "Bitta CSVʼda koʻpi bilan {{count}} karta boʻlishi mumkin.",
     "csvTooManyImages": "Bitta CSVʼda koʻpi bilan {{count}} xil rasm boʻlishi mumkin.",

@@ -373,7 +373,6 @@
     "pickImages": "Wybierz obrazy",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Połącz",
-    "chooseImages": "Wybór",
     "csvTooLarge": "Plik CSV może mieć maks. 5 MB.",
     "csvTooManyCards": "Plik CSV może mieć maks. {{count}} fiszek.",
     "csvTooManyImages": "Plik CSV może mieć maks. {{count}} różnych obrazów.",

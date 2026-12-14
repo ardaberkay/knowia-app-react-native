@@ -358,7 +358,6 @@
     "pickImages": "选择图片",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "匹配",
-    "chooseImages": "选择",
     "csvTooLarge": "CSV 文件不能超过 5 MB。",
     "csvTooManyCards": "一个 CSV 最多 {{count}} 张卡片。",
     "csvTooManyImages": "一个 CSV 最多 {{count}} 张不同的图片。",

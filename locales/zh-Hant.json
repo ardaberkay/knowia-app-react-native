@@ -358,7 +358,6 @@
     "pickImages": "選擇圖片",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "配對",
-    "chooseImages": "選擇",
     "csvTooLarge": "CSV 檔案不能超過 5 MB。",
     "csvTooManyCards": "一個 CSV 最多 {{count}} 張卡片。",
     "csvTooManyImages": "一個 CSV 最多 {{count}} 張不同的圖片。",

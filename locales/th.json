@@ -358,7 +358,6 @@
     "pickImages": "เลือกรูป",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "จับคู่",
-    "chooseImages": "เลือก",
     "csvTooLarge": "ไฟล์ CSV ต้องไม่เกิน 5 MB",
     "csvTooManyCards": "CSV หนึ่งไฟล์มีการ์ดได้ไม่เกิน {{count}} ใบ",
     "csvTooManyImages": "CSV หนึ่งไฟล์มีรูปต่างกันได้ไม่เกิน {{count}} รูป",

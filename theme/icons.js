@@ -103,7 +103,6 @@ export const ICONS = {
   image: { name: 'image', weight: 'fill' },
 
   // Study session
-  start: { name: 'rocket-launch', weight: 'fill' },
   play: { name: 'play', weight: 'fill' },
   pause: { name: 'pause', weight: 'fill' },
   speak: { name: 'speaker-high', weight: 'fill' },

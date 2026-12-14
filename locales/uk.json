@@ -373,7 +373,6 @@
     "pickImages": "Обрати фото",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Зіставити",
-    "chooseImages": "Вибір",
     "csvTooLarge": "Розмір CSV — не більше 5 МБ.",
     "csvTooManyCards": "Максимум карток у CSV: {{count}}.",
     "csvTooManyImages": "Максимум різних зображень у CSV: {{count}}.",

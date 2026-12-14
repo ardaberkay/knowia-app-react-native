@@ -337,7 +337,6 @@
     "pickImages": "Bilder auswählen",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Match",
-    "chooseImages": "Wahl",
     "imagesSelectedCount_one": "{{count}} Bild ausgewählt",
     "imagesSelectedCount_other": "{{count}} Bilder ausgewählt",
     "svgNotSupported_one": "{{count}} Karte hat ein SVG-Bild. SVG wird nicht unterstützt, sie wird ohne Bild hinzugefügt.",

@@ -363,7 +363,6 @@
     "pickImages": "Képek kiválasztása",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Párosítás",
-    "chooseImages": "Választás",
     "csvTooLarge": "A CSV-fájl max. 5 MB lehet.",
     "csvTooManyCards": "Egy CSV-ben max. {{count}} kártya lehet.",
     "csvTooManyImages": "Egy CSV-ben max. {{count}} különböző kép lehet.",

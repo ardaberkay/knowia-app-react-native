@@ -363,7 +363,6 @@
     "pickImages": "Επιλογή εικόνων",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Ταίριασμα",
-    "chooseImages": "Επιλογή",
     "csvTooLarge": "Το αρχείο CSV μπορεί να είναι έως 5 MB.",
     "csvTooManyCards": "Ένα CSV μπορεί να έχει έως {{count}} κάρτες.",
     "csvTooManyImages": "Ένα CSV μπορεί να έχει έως {{count}} διαφορετικές εικόνες.",

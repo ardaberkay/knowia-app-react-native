@@ -363,7 +363,6 @@
     "pickImages": "చిత్రాలు ఎంచుకోండి",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "జత చేయి",
-    "chooseImages": "ఎంచుకో",
     "csvTooLarge": "CSV ఫైల్ గరిష్ఠంగా 5 MB ఉండవచ్చు.",
     "csvTooManyCards": "ఒక CSVలో గరిష్ఠంగా {{count}} కార్డులు ఉండవచ్చు.",
     "csvTooManyImages": "ఒక CSVలో గరిష్ఠంగా {{count}} వేర్వేరు చిత్రాలు ఉండవచ్చు.",

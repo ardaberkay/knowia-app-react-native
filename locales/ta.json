@@ -363,7 +363,6 @@
     "pickImages": "படங்கள் தேர்வு",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "பொருத்து",
-    "chooseImages": "தேர்வு",
     "csvTooLarge": "CSV கோப்பு அதிகபட்சம் 5 MB இருக்கலாம்.",
     "csvTooManyCards": "ஒரு CSV-இல் அதிகபட்சம் {{count}} கார்டுகள் இருக்கலாம்.",
     "csvTooManyImages": "ஒரு CSV-இல் அதிகபட்சம் {{count}} வெவ்வேறு படங்கள் இருக்கலாம்.",

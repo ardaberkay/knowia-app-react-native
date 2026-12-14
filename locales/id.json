@@ -358,7 +358,6 @@
     "pickImages": "Pilih gambar",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Cocokkan",
-    "chooseImages": "Pilih",
     "csvTooLarge": "File CSV maksimal 5 MB.",
     "csvTooManyCards": "Satu CSV maksimal berisi {{count}} kartu.",
     "csvTooManyImages": "Satu CSV maksimal berisi {{count}} gambar berbeda.",

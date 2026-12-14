@@ -167,10 +167,6 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Session'dan user ID'yi al (eğer varsa)
   const initialUserId = session?.user?.id || null;
   const [currentUserId, setCurrentUserId] = useState(initialUserId);
-  // Başlangıçta session varsa ve kullanıcı deste sahibi ise true yap
-  const [shareComponentVisible, setShareComponentVisible] = useState(
-    initialUserId ? deck?.user_id === initialUserId : false
-  );
   const [isShared, setIsShared] = useState(deck?.is_shared || false);
   // Known at once when the widget's decks were read before (no badge pop-in).
   const [inWidget, setInWidget] = useState(() => !!peekWidgetDecks(initialUserId)?.some((d) => d.id === deck?.id));
@@ -460,14 +456,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   useEffect(() => {
     const userId = session?.user?.id || null;
     setCurrentUserId(userId);
-
-    // Eğer kullanıcı deste sahibi ise share component'i göster, değilse gizle
-    if (userId && deck?.user_id === userId) {
-      setShareComponentVisible(true);
-    } else {
-      setShareComponentVisible(false);
-    }
-  }, [session, deck?.user_id]);
+  }, [session]);
 
 
   // Son seçilen chapter'ı AsyncStorage'dan yükle

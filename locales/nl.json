@@ -363,7 +363,6 @@
     "pickImages": "Kies afbeeldingen",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Koppel",
-    "chooseImages": "Keuze",
     "csvTooLarge": "Het CSV-bestand mag max. 5 MB zijn.",
     "csvTooManyCards": "Een CSV mag max. {{count}} kaarten bevatten.",
     "csvTooManyImages": "Een CSV mag max. {{count}} verschillende afbeeldingen bevatten.",

@@ -368,7 +368,6 @@
     "pickImages": "Scegli immagini",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Abbina",
-    "chooseImages": "Scelta",
     "csvTooLarge": "Il file CSV può pesare al massimo 5 MB.",
     "csvTooManyCards": "Un CSV può contenere al massimo {{count}} carte.",
     "csvTooManyImages": "Un CSV può contenere al massimo {{count}} immagini diverse.",

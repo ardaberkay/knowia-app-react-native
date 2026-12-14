@@ -363,7 +363,6 @@
     "pickImages": "Select Images",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Match",
-    "chooseImages": "Choice",
     "csvTooLarge": "The CSV file can be at most 5 MB.",
     "csvTooManyCards": "A CSV can have at most {{count}} cards.",
     "csvTooManyImages": "A CSV can have at most {{count}} different images.",

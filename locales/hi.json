@@ -363,7 +363,6 @@
     "pickImages": "तस्वीरें चुनें",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "मिलाएँ",
-    "chooseImages": "चुनें",
     "csvTooLarge": "CSV फ़ाइल ज़्यादा से ज़्यादा 5 MB हो सकती है।",
     "csvTooManyCards": "एक CSV में ज़्यादा से ज़्यादा {{count}} कार्ड हो सकते हैं।",
     "csvTooManyImages": "एक CSV में ज़्यादा से ज़्यादा {{count}} अलग तस्वीरें हो सकती हैं।",
