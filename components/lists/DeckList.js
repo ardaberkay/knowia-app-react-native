@@ -27,7 +27,8 @@ import CommunityDeckCard from "../ui/CommunityDeckCard";
 import { getCategoryColors, CARD_CORNER_LIGHT, cardStripColors } from "../../theme/colors";
 import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
-import { ListEmptyState } from "../skeleton/DeckSkeleton";
+import { ListEmptyState, GridDeckSkeletonCard } from "../skeleton/DeckSkeleton";
+import CommunityDeckSkeleton from "../skeleton/CommunityDeckSkeleton";
 
 // Grid deck cards keep a fixed portrait ratio instead of a share of the screen
 // height, so they never turn square on short phones or wide on tablets.
@@ -424,6 +425,8 @@ const DeckList = ({
   layoutMode = "double",
   cardVariant = "favorite",
   loadingMore = false,
+  // first page still loading: skeleton cards instead of the empty state
+  loading = false,
   contentPaddingTop = 0,
   contentPaddingBottom = "10%",
   progressViewOffset = 0,
@@ -677,12 +680,48 @@ const DeckList = ({
       windowSize={5}
       renderItem={renderListItem}
       ListEmptyComponent={
-        <View style={styles.noDecksEmpty}>
-          <ListEmptyState
-            icon={ICONS.deck}
-            text={t("discover.noDecks", "Deste Bulunamadı")}
-          />
-        </View>
+        loading ? (
+          layoutMode === "horizontal" ? (
+            <View style={styles.horizontalRow}>
+              {[0, 1, 2, 3].map((i) => (
+                <CommunityDeckSkeleton key={i} />
+              ))}
+            </View>
+          ) : (
+            [0, 1, 2].map((rowIndex) => (
+              <View
+                key={rowIndex}
+                style={[
+                  styles.deckRow,
+                  {
+                    paddingHorizontal: responsiveSpacing.listPaddingHorizontal,
+                    paddingVertical: responsiveSpacing.listPaddingVertical,
+                  },
+                ]}
+              >
+                {[0, 1].map((cardIndex) => (
+                  <GridDeckSkeletonCard
+                    key={cardIndex}
+                    variant={cardVariant}
+                    ranked={Boolean(showPopularityBadge)}
+                    height={DECK_CARD_VERTICAL_HEIGHT}
+                    delay={rowIndex * 100 + cardIndex * 50}
+                    style={
+                      cardIndex === 0 ? marginStyles.first : marginStyles.second
+                    }
+                  />
+                ))}
+              </View>
+            ))
+          )
+        ) : (
+          <View style={styles.noDecksEmpty}>
+            <ListEmptyState
+              icon={ICONS.deck}
+              text={t("discover.noDecks", "Deste Bulunamadı")}
+            />
+          </View>
+        )
       }
       showsVerticalScrollIndicator={false}
       onScrollBeginDrag={onScrollBeginDrag}

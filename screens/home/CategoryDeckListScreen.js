@@ -92,7 +92,8 @@ export default function CategoryDeckListScreen({ route }) {
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [favoriteDecks, setFavoriteDecks] = useState(initialFavoriteDecks || []);
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(false);
+  // true until the first page arrives (unless Home handed its decks over)
+  const [loading, setLoading] = useState(!(initialDecks && initialDecks.length));
   const [decks, setDecks] = useState(initialDecks || []);
   const [allLanguages, setAllLanguages] = useState([]);
   const [page, setPage] = useState(0);
@@ -452,6 +453,7 @@ export default function CategoryDeckListScreen({ route }) {
         progressViewOffset={insets.top}
         showPopularityBadge={false}
         loadingMore={loadingMore}
+        loading={loading && decks.length === 0}
         // community cards: the creator photo already rises 16 above the card
         contentPaddingTop={heroHeight + HERO_LIST_GAP - (category === 'communityDecks' ? 10 : 0)}
         contentPaddingBottom={listBottomInset}

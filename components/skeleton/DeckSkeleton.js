@@ -180,13 +180,15 @@ const SkeletonStrip = ({ height, progress, heartSize, colors: c, isDarkMode, scr
 );
 
 // List pages' grid card (DeckList DeckCard): variant 'favorite' (creator
-// row; ranking ribbon with `ranked`, as on Discover) or 'myDecks' (counts row
-// at the top centre, progress in the strip).
+// row; ranking ribbon with `ranked`, as on Discover), 'inProgress' (creator
+// row, progress in the strip) or 'myDecks' (counts row at the top centre,
+// progress in the strip).
 export const GridDeckSkeletonCard = ({ variant = 'favorite', ranked = false, height, delay = 0, style }) => {
   const { isDarkMode } = useTheme();
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const c = skeletonColors(isDarkMode);
   const isMyDecks = variant === 'myDecks';
+  const showProgress = isMyDecks || variant === 'inProgress';
 
   return (
     <View style={[styles.gridCard, { height, backgroundColor: c.card }, style]}>
@@ -223,7 +225,7 @@ export const GridDeckSkeletonCard = ({ variant = 'favorite', ranked = false, hei
 
       <SkeletonStrip
         height={44}
-        progress={isMyDecks}
+        progress={showProgress}
         heartSize={32}
         colors={c}
         isDarkMode={isDarkMode}
