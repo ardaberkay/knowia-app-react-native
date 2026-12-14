@@ -455,13 +455,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const isOwner = userId && deck?.user_id === userId;
   const isAnimatingRef = useRef(false);
   const SWIPE_ANIMATION_MS = 450;
-  // A swipe counts when the card is let go, but the left/right counters show
-  // it when the card has flown off (they follow its flight until then).
-  // card index -> counter change still to show
-  const pendingCounterChangesRef = useRef(new Map());
-  // The session's last card is still flying off: the end screen waits for it.
-  const [lastFlightPending, setLastFlightPending] = useState(false);
-  const lastFlightTimeoutRef = useRef(null);
+  // Cards flying off right now. The card under a flying one can already be
+  // swiped, so more than one can be on its way; isAnimatingRef stays true
+  // until the last one has landed.
+  const flightsInAirRef = useRef(0);
   const REVIEW_PROMPT_DELAY_MS = 600;
   const PRE_FETCH_THRESHOLD = 5;
   // Every card_id this mount has received. A known card coming back from the
@@ -798,7 +795,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       historyRef.current = [];
       historyDirectionsRef.current = [];
       cardStatusRef.current = new Map();
-      pendingCounterChangesRef.current = new Map();
+      flightsInAirRef.current = 0;
       seenCardIdsRef.current = new Set();
       lastDirectionByCardRef.current = new Map();
       lastRecordPromiseRef.current = Promise.resolve();
@@ -1386,8 +1383,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const nextIndex = cardIndex + 1;
     currentIndexRef.current = nextIndex;
     setCurrentIndex(nextIndex);
-    flippedCardIdRef.current = null;
-    isAnimatingRef.current = false;
+    // The next card may already have been flipped while this one flew off.
+    if (flippedCardIdRef.current === swipedCardId) flippedCardIdRef.current = null;
+    isAnimatingRef.current = flightsInAirRef.current > 0;
 
     if (actualDirection === 'left') {
       triggerHaptic('selection');
@@ -1441,27 +1439,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
     sessionProgressCountRef.current = nextProgressCount;
     setSessionProgressCount(nextProgressCount);
 
-    const sessionDone = sessionTargetCount > 0 && nextProgressCount >= sessionTargetCount;
-    if (sessionDone) {
+    if (sessionTargetCount > 0 && nextProgressCount >= sessionTargetCount) {
       // N/N is the terminal point for this mount. Any reinserted cards already
       // present in the local array remain inaccessible because the render path
-      // switches to the completion screen (once this card has flown off).
+      // switches to the completion screen immediately.
       hasMoreCardsRef.current = false;
       pendingIncomingCardsRef.current = [];
     }
-    if (sessionDone || nextIndex >= sourceCards.length) {
-      // Let the last card finish its flight before the end screen replaces
-      // the deck. The timeout is only a safety net.
-      setLastFlightPending(true);
-      if (lastFlightTimeoutRef.current) clearTimeout(lastFlightTimeoutRef.current);
-      lastFlightTimeoutRef.current = setTimeout(() => {
-        if (isMountedRef.current) setLastFlightPending(false);
-      }, SWIPE_ANIMATION_MS + 400);
-    }
 
-    // The visible counter changes when the card has flown off
-    // (handleSwipeExited); until then it shows the swipe's icon.
-    pendingCounterChangesRef.current.set(cardIndex, counterChange);
+    // Update the visible counter immediately when the swipe commits.
+    // Do this before the async server write so the icon never falls back to
+    // the previous number for a frame after the card leaves.
+    if (counterChange.left) setLeftCount((prev) => Math.max(0, prev + counterChange.left));
+    if (counterChange.right) setRightCount((prev) => Math.max(0, prev + counterChange.right));
     if (actualDirection === 'right') {
       sessionLearnedCountRef.current += 1;
       learnedRuntimeState.deltaLearned += 1;
@@ -1531,36 +1521,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
     userId,
   ]);
 
+  // A card was let go and is flying off (the swipe itself is handled when it
+  // has landed, in handleSwipe).
   const handleSwipeStart = useCallback(() => {
     if (showSwipeTutorial) return;
+    flightsInAirRef.current += 1;
     isAnimatingRef.current = true;
   }, [showSwipeTutorial]);
 
-  const showCounterChange = useCallback((change) => {
-    if (change.left) setLeftCount((prev) => Math.max(0, prev + change.left));
-    if (change.right) setRightCount((prev) => Math.max(0, prev + change.right));
-  }, []);
-
-  // The swiped card has left the screen.
-  const handleSwipeExited = useCallback((cardIndex) => {
-    const change = pendingCounterChangesRef.current.get(cardIndex);
-    if (change) {
-      pendingCounterChangesRef.current.delete(cardIndex);
-      showCounterChange(change);
-    }
-    if (lastFlightTimeoutRef.current) {
-      clearTimeout(lastFlightTimeoutRef.current);
-      lastFlightTimeoutRef.current = null;
-    }
-    setLastFlightPending(false);
-  }, [showCounterChange]);
-
-  useEffect(() => () => {
-    if (lastFlightTimeoutRef.current) clearTimeout(lastFlightTimeoutRef.current);
-  }, []);
-
-  const handleSwipeCancelled = useCallback(() => {
-    isAnimatingRef.current = false;
+  // A drag that sprang back, or (flightAborted) a flight that was cut short.
+  const handleSwipeCancelled = useCallback((_index, flightAborted = false) => {
+    if (flightAborted) flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+    isAnimatingRef.current = flightsInAirRef.current > 0;
   }, []);
 
   const handleSkip = useCallback((minutes) => {
@@ -1578,10 +1550,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
     setUndoDisabled(true);
     flippedCardIdRef.current = null;
-    // Counters first show every swipe made so far (a card may still be
-    // flying off), so the undo below takes back a number that is on screen.
-    pendingCounterChangesRef.current.forEach(showCounterChange);
-    pendingCounterChangesRef.current.clear();
 
     // Keep the local deck intact. Swiping advances currentIndex; it does not
     // remove cards from `cards`, so the server-side undo only needs the UI to
@@ -1668,7 +1636,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
   };
 
+  // The card has landed off the screen.
   const handleSwipeCommitted = useCallback((cardIndex, direction, meta) => {
+    flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+    isAnimatingRef.current = flightsInAirRef.current > 0;
     handleSwipe(cardIndex, direction, meta);
   }, [handleSwipe]);
 
@@ -1782,7 +1753,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   const renderSwipeCard = useCallback((card, {
     isActive,
-    isLeaving,
     swipeX,
     flipProgress,
     entranceProgress,
@@ -1796,7 +1766,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
     return (
       <View
-        ref={isActive && !isLeaving ? cardTutorialTargetRef : undefined}
+        ref={isActive ? cardTutorialTargetRef : undefined}
         collapsable={false}
         style={styles.swiperRenderCardWrapper}
       >
@@ -1827,6 +1797,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const renderSwipeCardActions = useCallback((card, params = {}) => {
     const {
       isActive,
+      // the card right under the active one: it takes over the moment the
+      // active card is let go, so its buttons are mounted ahead (unseen)
+      isNext,
       swipeX,
       flipProgress,
       entranceProgress,
@@ -1834,7 +1807,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       cardWidth,
     } = params;
 
-    if (!isActive || !card?.card_id) return null;
+    if ((!isActive && !isNext) || !card?.card_id) return null;
 
     return (
       <SwipeCardActions
@@ -1847,8 +1820,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
         flipProgress={flipProgress}
         entranceProgress={entranceProgress}
         entranceOpacity={entranceOpacity}
-        showMoreFront={frontOverflowIds.has(card.card_id)}
-        showMore={backOverflowIds.has(card.card_id)}
+        // only on the active card: under it, an unseen "see more" would take
+        // the touches meant for the card on top
+        showMoreFront={Boolean(isActive) && frontOverflowIds.has(card.card_id)}
+        showMore={Boolean(isActive) && backOverflowIds.has(card.card_id)}
         showMoreLabel={t('swipeDeck.showMore', 'Devamını gör')}
         onShowMorePress={handleShowMore}
         showMoreTextColor={colors.buttonColor}
@@ -1868,7 +1843,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // While loading, the screen itself is already there (header, buttons) and a
   // placeholder deck holds the card's spot; counters and progress come in with
   // the cards.
-  if (!loading && !lastFlightPending && (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete)) {
+  if (!loading && (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete)) {
     return (
       <SwipeCompletionView
         isEmptyChapter={Boolean(chapter?.id) && sessionTargetCount === 0 && cards.length === 0}
@@ -1883,6 +1858,13 @@ export default function SwipeDeckScreen({ route, navigation }) {
       />
     );
   }
+
+  // Swiping the card on top ends the session: whatever lies under it (a card
+  // put back in the queue) must stay a plain preview while that card flies off.
+  const activeCardKey = getSessionProgressCardKey(cards[currentIndex]);
+  const activeCardCounted = activeCardKey ? sessionCountedCardKeysRef.current.has(activeCardKey) : true;
+  const activeCardEndsSession = sessionTargetCount > 0
+    && sessionProgressCount + (activeCardCounted ? 0 : 1) >= sessionTargetCount;
 
   return (
     <View
@@ -1974,8 +1956,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
       <SwipeCardStage
         ref={swipeDeckRef}
         style={styles.cardStage}
-        showDeck={lastFlightPending || (cards.length > 0 && currentIndex < cards.length && !originalFlowComplete)}
-        holdActive={lastFlightPending}
+        showDeck={cards.length > 0 && currentIndex < cards.length && !originalFlowComplete}
+        holdNext={activeCardEndsSession}
         cardWidthValue={cardWidthValue}
         loading={!revealed}
         placeholderColors={placeholderColors}
@@ -1987,7 +1969,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
         activeSwipeX={activeSwipeX}
         onSwipeStart={handleSwipeStart}
         onSwiped={handleSwipeCommitted}
-        onSwipeExited={handleSwipeExited}
         onSwipeCancelled={handleSwipeCancelled}
         onCardFlip={handleCardFlip}
         velocityThreshold={900}
