@@ -33,6 +33,8 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CARD_CORNER_LIGHT, cardStripColors } from '../../theme/colors';
 
 const MY_DECKS_SEARCH_THRESHOLD = 10;
 // Favorilerim overview: newest decks in the carousel, newest cards in the list.
@@ -497,39 +499,64 @@ export default function LibraryScreen() {
       accessibilityRole="button"
       accessibilityLabel={t('tabs.createDeck', 'Deste Oluştur')}
     >
-      {/* Card surface (same as the form / card rows) with a soft shadow, a
-          glowing ⊕ in the middle and the title + hint under it. The whole card
-          is the button. */}
-      <View
-        style={[
-          createCardStyles.surface,
-          { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder },
-        ]}
-      >
-        <View style={[createCardStyles.plusHalo, { backgroundColor: `${colors.buttonColor}1F` }]}>
-          <View style={[createCardStyles.plusRing, { borderColor: `${colors.buttonColor}66` }]}>
-            <View style={[createCardStyles.plusCore, { backgroundColor: colors.buttonColor, shadowColor: colors.buttonColor }]}>
-              <PhosphorIcon icon={ICONS.add} size={28} color="#FFFFFF" />
-            </View>
+      {/* An orange card in the deck cards' language (corner light, large
+          tilted deck icon, bottom strip), with a frosted + in the middle so
+          it reads as an action, not a deck. The whole card is the button. */}
+      <View style={createCardStyles.surface}>
+        <LinearGradient
+          colors={CREATE_CARD_GRADIENT}
+          locations={[0, 0.45, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={CARD_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.9, y: 0.7 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+        <PhosphorIcon
+          icon={ICONS.deck}
+          size={CREATE_DECOR_SIZE}
+          color="rgba(255, 255, 255, 0.18)"
+          style={createCardStyles.decorIcon}
+        />
+        <View style={createCardStyles.body}>
+          <View style={createCardStyles.plusCircle}>
+            <PhosphorIcon icon={ICONS.add} size={28} color="#FFFFFF" />
           </View>
+          <Text
+            style={createCardStyles.title}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {t('library.newDeck', 'Yeni Deste')}
+          </Text>
+          <Text style={createCardStyles.subtitle} numberOfLines={2}>
+            {t('library.newDeckSubtitle', 'Kendi desteni oluştur')}
+          </Text>
         </View>
-        <Text
-          style={[createCardStyles.title, { color: colors.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
+        <LinearGradient
+          colors={CREATE_STRIP_COLORS}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={createCardStyles.strip}
         >
-          {t('library.newDeck', 'Yeni Deste')}
-        </Text>
-        <Text
-          style={[createCardStyles.subtitle, { color: colors.muted }]}
-          numberOfLines={2}
-        >
-          {t('library.newDeckSubtitle', 'Kendi desteni oluştur')}
-        </Text>
+          <Text style={createCardStyles.stripText} numberOfLines={1}>
+            {t('create.create', 'Oluştur')}
+          </Text>
+          <View style={createCardStyles.stripArrow}>
+            <PhosphorIcon icon={ICONS.arrowRight} size={16} color="#FFFFFF" />
+          </View>
+        </LinearGradient>
+        <View style={createCardStyles.border} pointerEvents="none" />
       </View>
     </TouchableOpacity>
-  ), [colors.buttonColor, colors.text, colors.muted, colors.cardBackground, colors.cardBorder, navigation, t]);
+  ), [navigation, t]);
 
   // Search + filter only earn their space once the library is big enough to
   // need them. Keep them visible while any query/filter is active so the user
@@ -829,57 +856,89 @@ const styles = StyleSheet.create({
   },
 });
 
+// "Yeni Deste" card in Destelerim's grid: the app's orange as a card gradient.
+const CREATE_CARD_GRADIENT = ['#FBA44D', '#F98A21', '#E5671A'];
+const CREATE_STRIP_COLORS = cardStripColors(CREATE_CARD_GRADIENT, 0.67);
+const CREATE_DECOR_SIZE = 150;
+
 const createCardStyles = StyleSheet.create({
   surface: {
     flex: 1,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
-    elevation: 5,
+    borderRadius: 18,
+    overflow: 'hidden',
   },
-  // Soft halo > thin ring > solid orange core: the ⊕ glows without an image.
-  plusHalo: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
+  // same place as the deck cards' tilted category icon
+  decorIcon: {
+    position: 'absolute',
+    right: -CREATE_DECOR_SIZE * 0.34,
+    top: '16%',
+    transform: [{ rotate: '-10deg' }],
   },
-  plusRing: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderWidth: 1.5,
+  // centred on the card above the strip
+  body: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingBottom: 30,
   },
-  plusCore: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  plusCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.55,
-    shadowRadius: 10,
-    elevation: 6,
+    marginBottom: 12,
   },
   title: {
-    ...typography.styles.headline,
-    fontSize: fontSizes.body,
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    color: '#FFFFFF',
     textAlign: 'center',
   },
   subtitle: {
-    ...typography.styles.subhead,
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.footnote,
+    color: 'rgba(255, 255, 255, 0.85)',
     textAlign: 'center',
-    marginTop: 2,
+    marginTop: 3,
+  },
+  // bottom strip, as on the deck cards: "Oluştur" and an arrow
+  strip: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 14,
+    paddingRight: 7,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.32)',
+  },
+  stripText: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.subhead,
+    color: '#FFFFFF',
+  },
+  stripArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  border: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
 });
 
