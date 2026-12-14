@@ -292,6 +292,8 @@
     "modeMatch": "Perechi",
     "modeMatchDesc": "Potrivește întrebări și răspunsuri",
     "gameNeedsCards": "Modul cere minim {{count}} carduri în pachet.",
+    "shareNeedsCards": "Pentru a distribui comunității, pachetul are nevoie de minim {{count}} carduri.",
+    "shareCardCount": "Carduri în pachet: {{current}}",
     "deleteConfirmMessage": "Sigur ștergi acest pachet? Acțiunea nu poate fi anulată.",
     "deleteError": "Pachetul nu s-a șters.",
     "deleteSuccess": "Pachet șters."

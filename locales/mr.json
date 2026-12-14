@@ -287,6 +287,8 @@
     "modeMatch": "जोडी लावा",
     "modeMatchDesc": "प्रश्न उत्तरांशी जुळवा",
     "gameNeedsCards": "या मोडसाठी डेकमध्ये किमान {{count}} कार्ड हवीत.",
+    "shareNeedsCards": "कम्युनिटीत शेअर करण्यासाठी डेकमध्ये किमान {{count}} कार्ड हवीत.",
+    "shareCardCount": "डेकमधील कार्ड: {{current}}",
     "deleteConfirmMessage": "हा डेक हटवायचा? हे परत आणता येणार नाही.",
     "deleteError": "डेक हटवता आला नाही.",
     "deleteSuccess": "डेक हटवला."

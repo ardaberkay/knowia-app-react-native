@@ -282,6 +282,8 @@
     "modeMatch": "Cari Pasangan",
     "modeMatchDesc": "Cocokkan pertanyaan & jawaban",
     "gameNeedsCards": "Mode ini butuh minimal {{count}} kartu di dek.",
+    "shareNeedsCards": "Untuk dibagikan ke komunitas, dek butuh minimal {{count}} kartu.",
+    "shareCardCount": "Jumlah kartu di dek: {{current}}",
     "deleteConfirmMessage": "Yakin ingin menghapus dek ini? Tindakan ini tidak bisa dibatalkan.",
     "deleteError": "Dek gagal dihapus.",
     "deleteSuccess": "Dek dihapus."

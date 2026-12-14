@@ -287,6 +287,8 @@
     "modeMatch": "Find the Pair",
     "modeMatchDesc": "Match questions with their answers",
     "gameNeedsCards": "This mode needs at least {{count}} cards in the deck.",
+    "shareNeedsCards": "To share with the community, the deck needs at least {{count}} cards.",
+    "shareCardCount": "Cards in this deck: {{current}}",
     "deleteConfirmMessage": "Are you sure you want to delete this deck? This cannot be undone.",
     "deleteError": "The deck could not be deleted.",
     "deleteSuccess": "The deck was deleted."

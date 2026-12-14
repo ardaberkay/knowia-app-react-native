@@ -282,6 +282,8 @@
     "modeMatch": "จับคู่",
     "modeMatchDesc": "จับคู่คำถามกับคำตอบ",
     "gameNeedsCards": "โหมดนี้ต้องมีการ์ดในชุดอย่างน้อย {{count}} ใบ",
+    "shareNeedsCards": "หากต้องการแชร์กับชุมชน ชุดการ์ดต้องมีการ์ดอย่างน้อย {{count}} ใบ",
+    "shareCardCount": "จำนวนการ์ดในชุด: {{current}}",
     "deleteConfirmMessage": "ต้องการลบชุดการ์ดนี้ใช่ไหม? ไม่สามารถย้อนกลับได้",
     "deleteError": "ลบชุดการ์ดไม่ได้",
     "deleteSuccess": "ลบชุดการ์ดแล้ว"

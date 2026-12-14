@@ -266,6 +266,8 @@
     "modeMatch": "Encontre o par",
     "modeMatchDesc": "Ligue as perguntas às respostas",
     "gameNeedsCards": "Este modo precisa de pelo menos {{count}} cartões no baralho.",
+    "shareNeedsCards": "Para compartilhar com a comunidade, o baralho precisa de pelo menos {{count}} cartões.",
+    "shareCardCount": "Cartões no baralho: {{current}}",
     "deleteConfirmMessage": "Tem certeza de que quer excluir este baralho? Não é possível desfazer.",
     "deleteError": "Não foi possível excluir o baralho.",
     "deleteSuccess": "O baralho foi excluído."

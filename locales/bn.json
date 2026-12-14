@@ -287,6 +287,8 @@
     "modeMatch": "জোড়া মেলান",
     "modeMatchDesc": "প্রশ্ন ও উত্তর মেলান",
     "gameNeedsCards": "এই মোডের জন্য ডেকে কমপক্ষে {{count}}টি কার্ড থাকতে হবে।",
+    "shareNeedsCards": "কমিউনিটিতে শেয়ার করতে ডেকে কমপক্ষে {{count}}টি কার্ড থাকতে হবে।",
+    "shareCardCount": "ডেকে কার্ডের সংখ্যা: {{current}}",
     "deleteConfirmMessage": "এই ডেকটি মুছবেন? এটি ফেরানো যাবে না।",
     "deleteError": "ডেক মোছা যায়নি।",
     "deleteSuccess": "ডেক মুছে ফেলা হয়েছে।"

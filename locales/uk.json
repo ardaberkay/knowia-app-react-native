@@ -297,6 +297,8 @@
     "modeMatch": "Знайди пару",
     "modeMatchDesc": "Зістав питання й відповіді",
     "gameNeedsCards": "Мінімум карток для цього режиму: {{count}}.",
+    "shareNeedsCards": "Щоб поділитися колодою зі спільнотою, у ній має бути щонайменше {{count}} карток.",
+    "shareCardCount": "Карток у колоді: {{current}}",
     "deleteConfirmMessage": "Видалити цю колоду? Цю дію не можна скасувати.",
     "deleteError": "Не вдалося видалити колоду.",
     "deleteSuccess": "Колоду видалено."

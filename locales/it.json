@@ -292,6 +292,8 @@
     "modeMatch": "Trova coppie",
     "modeMatchDesc": "Abbina le domande alle risposte",
     "gameNeedsCards": "Questa modalità richiede almeno {{count}} carte nel mazzo.",
+    "shareNeedsCards": "Per condividere con la community, il mazzo deve avere almeno {{count}} carte.",
+    "shareCardCount": "Carte nel mazzo: {{current}}",
     "deleteConfirmMessage": "Vuoi davvero eliminare questo mazzo? L'azione è irreversibile.",
     "deleteError": "Impossibile eliminare il mazzo.",
     "deleteSuccess": "Mazzo eliminato."

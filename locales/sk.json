@@ -297,6 +297,8 @@
     "modeMatch": "Nájdi pár",
     "modeMatchDesc": "Spoj otázky s odpoveďami",
     "gameNeedsCards": "Tento režim vyžaduje v balíčku min. {{count}} kart.",
+    "shareNeedsCards": "Na zdieľanie s komunitou potrebuje balíček aspoň {{count}} kariet.",
+    "shareCardCount": "Počet kariet v balíčku: {{current}}",
     "deleteConfirmMessage": "Naozaj zmazať tento balíček? Túto akciu nemožno vrátiť.",
     "deleteError": "Balíček sa nepodarilo zmazať.",
     "deleteSuccess": "Balíček zmazaný."
