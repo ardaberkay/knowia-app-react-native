@@ -53,7 +53,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const HERO_GRADIENT_START = { x: 0, y: 0 };
 const HERO_GRADIENT_END = { x: 1, y: 1 };
 // Category watermark size in the hero.
-const HERO_ICON_SIZE = 240;
+const HERO_ICON_SIZE = 200;
 // Hero bottom corners, same as Home's and the deck lists' heroes.
 const HERO_RADIUS = 36;
 const SIDE_PADDING = 16;
