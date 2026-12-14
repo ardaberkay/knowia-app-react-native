@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "నచ్చిన డెక్‌లను హార్ట్‌తో సేవ్ చేయండి, అవి ఇక్కడ కనిపిస్తాయి.",
     "favoriteCardsEmptyHint": "చదివేటప్పుడు కార్డుపై హార్ట్ నొక్కండి, అది ఇక్కడ కనిపిస్తుంది.",
     "myDecksHeroText": "మీ డెక్‌లతో నేర్చుకోవడం మొదలుపెట్టండి.",
-    "favoritesHeroText": "మీకు నచ్చిన డెక్‌లు, కార్డులు.",
-    "summaryDecks_one": "{{count}} డెక్",
-    "summaryDecks_other": "{{count}} డెక్‌లు",
-    "summaryCards_one": "{{count}} కార్డ్",
-    "summaryCards_other": "{{count}} కార్డులు"
+    "favoritesHeroText": "మీకు నచ్చిన డెక్‌లు, కార్డులు."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "మీరు చదువుతున్న డెక్‌లతో జ్ఞానాన్ని బలపరచుకోండి",
     "defaultDecksDescription": "సిద్ధమైన డెక్‌లతో త్వరగా మొదలుపెట్టండి",
     "communityDecksDescription": "కమ్యూనిటీ డెక్‌లను కనుగొని షేర్ చేయండి",
-    "cardCount": "కార్డులు",
-    "chapterCount": "అధ్యా.",
     "emptyHeadTitle": "మొదలుపెట్టండి!",
     "emptySubtitle": "సిద్ధమైన లేదా కమ్యూనిటీ డెక్ ఎంచుకోండి, లేదా మీ సొంత డెక్ సృష్టించండి. ఇప్పుడే నేర్చుకోవడం మొదలుపెట్టండి!",
     "allDecks": "అన్ని డెక్‌లు",
@@ -199,6 +193,7 @@
     "cancel": "రద్దు",
     "clear": "క్లియర్",
     "user": "యూజర్",
+    "official": "అధికారిక",
     "delete": "తొలగించు",
     "yes": "అవును",
     "no": "కాదు",
@@ -368,7 +363,6 @@
     "pickImages": "చిత్రాలు ఎంచుకోండి",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "జత చేయి",
-    "chooseImages": "ఎంచుకో",
     "csvTooLarge": "CSV ఫైల్ గరిష్ఠంగా 5 MB ఉండవచ్చు.",
     "csvTooManyCards": "ఒక CSVలో గరిష్ఠంగా {{count}} కార్డులు ఉండవచ్చు.",
     "csvTooManyImages": "ఒక CSVలో గరిష్ఠంగా {{count}} వేర్వేరు చిత్రాలు ఉండవచ్చు.",

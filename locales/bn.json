@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "পছন্দের ডেক হার্ট দিয়ে সেভ করুন, এখানে দেখা যাবে।",
     "favoriteCardsEmptyHint": "পড়ার সময় কার্ডের হার্টে ট্যাপ করুন, এখানে দেখা যাবে।",
     "myDecksHeroText": "নিজের ডেক দিয়ে শেখা শুরু করুন।",
-    "favoritesHeroText": "আপনার পছন্দের ডেক ও কার্ড।",
-    "summaryDecks_one": "{{count}}টি ডেক",
-    "summaryDecks_other": "{{count}}টি ডেক",
-    "summaryCards_one": "{{count}}টি কার্ড",
-    "summaryCards_other": "{{count}}টি কার্ড"
+    "favoritesHeroText": "আপনার পছন্দের ডেক ও কার্ড।"
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "যে ডেকগুলো পড়ছেন, সেগুলো দিয়ে জ্ঞান পাকা করুন",
     "defaultDecksDescription": "রেডিমেড ডেক দিয়ে দ্রুত শেখা শুরু করুন",
     "communityDecksDescription": "কমিউনিটির ডেক খুঁজুন ও শেয়ার করুন",
-    "cardCount": "কার্ড",
-    "chapterCount": "অধ্যায়",
     "emptyHeadTitle": "এখনই শুরু করুন!",
     "emptySubtitle": "রেডিমেড বা কমিউনিটির ডেক থেকে বেছে নিন, অথবা নিজের ডেক বানান। এখনই শেখা শুরু করুন!",
     "allDecks": "সব ডেক",
@@ -199,6 +193,7 @@
     "cancel": "বাতিল",
     "clear": "ক্লিয়ার",
     "user": "ব্যবহারকারী",
+    "official": "অফিসিয়াল",
     "delete": "মুছুন",
     "yes": "হ্যাঁ",
     "no": "না",
@@ -368,7 +363,6 @@
     "pickImages": "ছবি বেছে নিন",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "মেলান",
-    "chooseImages": "বাছুন",
     "csvTooLarge": "CSV ফাইল সর্বোচ্চ 5 MB হতে পারে।",
     "csvTooManyCards": "একটি CSV-তে সর্বোচ্চ {{count}}টি কার্ড থাকতে পারে।",
     "csvTooManyImages": "একটি CSV-তে সর্বোচ্চ {{count}}টি আলাদা ছবি থাকতে পারে।",

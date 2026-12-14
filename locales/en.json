@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "Save decks you like with the heart and they will show up here.",
     "favoriteCardsEmptyHint": "Tap the heart on a card while studying and it will show up here.",
     "myDecksHeroText": "Start learning with your own decks.",
-    "favoritesHeroText": "Decks and cards you liked.",
-    "summaryDecks_one": "{{count}} deck",
-    "summaryDecks_other": "{{count}} decks",
-    "summaryCards_one": "{{count}} card",
-    "summaryCards_other": "{{count}} cards"
+    "favoritesHeroText": "Decks and cards you liked."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "Reinforce your knowledge with the decks you're studying",
     "defaultDecksDescription": "Start learning quickly with ready made decks",
     "communityDecksDescription": "Discover and share community decks",
-    "cardCount": "Card",
-    "chapterCount": "Chapter",
     "emptyHeadTitle": "Start now!",
     "emptySubtitle": "Choose a ready-made or community deck, or create your own. Start learning now!",
     "allDecks": "All Decks",
@@ -199,6 +193,7 @@
     "cancel": "Cancel",
     "clear": "Clear",
     "user": "User",
+    "official": "Official",
     "delete": "Delete",
     "yes": "Yes",
     "no": "No",
@@ -368,7 +363,6 @@
     "pickImages": "Select Images",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Match",
-    "chooseImages": "Choice",
     "csvTooLarge": "The CSV file can be at most 5 MB.",
     "csvTooManyCards": "A CSV can have at most {{count}} cards.",
     "csvTooManyImages": "A CSV can have at most {{count}} different images.",

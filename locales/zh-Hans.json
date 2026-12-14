@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "用爱心收藏喜欢的卡组，它们会出现在这里。",
     "favoriteCardsEmptyHint": "学习时点卡片上的爱心，它就会出现在这里。",
     "myDecksHeroText": "用你自己的卡组开始学习。",
-    "favoritesHeroText": "你喜欢的卡组和卡片。",
-    "summaryDecks_other": "{{count}} 个卡组",
-    "summaryCards_other": "{{count}} 张卡片"
+    "favoritesHeroText": "你喜欢的卡组和卡片。"
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "用正在学习的卡组巩固知识",
     "defaultDecksDescription": "用现成的卡组快速开始学习",
     "communityDecksDescription": "发现并分享社区卡组",
-    "cardCount": "张",
-    "chapterCount": "章",
     "emptyHeadTitle": "现在开始！",
     "emptySubtitle": "从官方卡组或社区卡组中挑选，或者创建你自己的卡组。现在就开始学习吧！",
     "allDecks": "全部卡组",
@@ -192,6 +188,7 @@
     "cancel": "取消",
     "clear": "清除",
     "user": "用户",
+    "official": "官方",
     "delete": "删除",
     "yes": "是",
     "no": "否",
@@ -361,7 +358,6 @@
     "pickImages": "选择图片",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "匹配",
-    "chooseImages": "选择",
     "csvTooLarge": "CSV 文件不能超过 5 MB。",
     "csvTooManyCards": "一个 CSV 最多 {{count}} 张卡片。",
     "csvTooManyImages": "一个 CSV 最多 {{count}} 张不同的图片。",

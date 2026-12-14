@@ -101,15 +101,7 @@
     "favoriteDecksEmptyHint": "Сохраняй понравившиеся колоды сердечком — они появятся здесь.",
     "favoriteCardsEmptyHint": "Во время учёбы нажми на сердечко на карточке — она появится здесь.",
     "myDecksHeroText": "Начни учиться со своими колодами.",
-    "favoritesHeroText": "Любимые колоды и карточки.",
-    "summaryDecks_one": "{{count}} колода",
-    "summaryDecks_few": "{{count}} колоды",
-    "summaryDecks_many": "{{count}} колод",
-    "summaryDecks_other": "{{count}} колоды",
-    "summaryCards_one": "{{count}} карточка",
-    "summaryCards_few": "{{count}} карточки",
-    "summaryCards_many": "{{count}} карточек",
-    "summaryCards_other": "{{count}} карточки"
+    "favoritesHeroText": "Любимые колоды и карточки."
   },
   "home": {
     "activity": {
@@ -133,8 +125,6 @@
     "inProgressDecksDescription": "Закрепляй знания с колодами, которые изучаешь",
     "defaultDecksDescription": "Начни учиться сразу с готовыми колодами",
     "communityDecksDescription": "Находи колоды сообщества и делись ими",
-    "cardCount": "Карт.",
-    "chapterCount": "Гл.",
     "emptyHeadTitle": "Начни!",
     "emptySubtitle": "Выбери готовую колоду или колоду сообщества, либо создай свою. Начни учиться прямо сейчас!",
     "allDecks": "Все колоды",
@@ -213,6 +203,7 @@
     "cancel": "Отмена",
     "clear": "Очистить",
     "user": "Автор",
+    "official": "Официальная",
     "delete": "Удалить",
     "yes": "Да",
     "no": "Нет",
@@ -382,7 +373,6 @@
     "pickImages": "Выбрать фото",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Связать",
-    "chooseImages": "Выбор",
     "csvTooLarge": "Размер CSV — не больше 5 МБ.",
     "csvTooManyCards": "В CSV может быть не больше {{count}} карточек.",
     "csvTooManyImages": "В CSV может быть не больше {{count}} разных изображений.",

@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView, Image, Modal, TouchableWithoutFeedback, Pressable, Platform } from 'react-native';
-import { MenuView } from '@expo/ui/community/menu';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { View, TouchableOpacity, StyleSheet, ScrollView, Modal, TouchableWithoutFeedback, Pressable, Platform, Dimensions } from 'react-native';
+import { Image } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
@@ -16,29 +16,10 @@ import { importCards } from '../../services/CardService';
 import { CARD_LIMITS, CSV_LIMITS } from '../../lib/limits';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSnackbarHelpers } from '../ui/Snackbar';
+import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { GuideSteps, GuideTip } from './HowToGuideSheet';
-
-
-// A native menu (SwiftUI Menu / Material DropdownMenu) laid over a trigger of
-// any size: the trigger draws itself and a same-sized transparent anchor takes
-// the taps, so the OS places the menu.
-function MenuOverlay({ actions, onPressAction, children }) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const onLayout = (e) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-  };
-  return (
-    <View>
-      <View pointerEvents="none" onLayout={onLayout}>{children}</View>
-      <MenuView actions={actions} onPressAction={onPressAction} style={StyleSheet.absoluteFill}>
-        <View style={size} />
-      </MenuView>
-    </View>
-  );
-}
 
 export default function CsvUploadModal({
   isVisible,
@@ -57,6 +38,8 @@ export default function CsvUploadModal({
   const [selectedImages, setSelectedImages] = useState([]);
   const [imageIds, setImageIds] = useState([]);
   const [imageIdMap, setImageIdMap] = useState({});
+  const [activeMatchIndex, setActiveMatchIndex] = useState(null);
+  const [matcherGridWidth, setMatcherGridWidth] = useState(() => Math.max(0, Dimensions.get('window').width - 40));
   const [isImageModalVisible, setImageModalVisible] = useState(false);
   // While importing: { phase: 'images' | 'cards', done, total }. After: the result.
   const [importProgress, setImportProgress] = useState(null);
@@ -64,6 +47,7 @@ export default function CsvUploadModal({
   const importingRef = useRef(false);
   const isImporting = importProgress != null;
   const scrollViewRef = useRef(null);
+  const pillsScrollRef = useRef(null);
 
   // Native sheet: SwiftUI sheet on iOS, Material ModalBottomSheet on Android.
   const sheetRef = useRef(null);
@@ -330,6 +314,56 @@ export default function CsvUploadModal({
     await Promise.all(runners);
   };
 
+  // Best-effort stem normalizer for automatic filename matching (e.g. "Kitap.png" -> "kitap")
+  const normalizeFileStem = (raw) => {
+    if (!raw || typeof raw !== 'string') return '';
+    const base = raw.split('/').pop()?.split('\\').pop() || '';
+    const stem = base.replace(/\.[^.]+$/, '').trim().toLowerCase();
+    return normalizeTurkishChars(stem);
+  };
+
+  // Keep the active row chip visible when auto-advancing inside the visual matcher.
+  useEffect(() => {
+    if (activeMatchIndex == null) return;
+    pillsScrollRef.current?.scrollTo({
+      x: Math.max(0, activeMatchIndex * 46 - 96),
+      animated: true,
+    });
+  }, [activeMatchIndex]);
+
+  // First card question + usage count for each distinct CSV image key.
+  const imageContextById = useMemo(() => {
+    const map = {};
+    const cards = csvPreview?.allValidCards || [];
+    for (const card of cards) {
+      const key = (typeof card?.image === 'string' && card.image.trim()) || null;
+      if (!key) continue;
+      if (!map[key]) {
+        map[key] = { question: (card.question || '').trim(), count: 1 };
+      } else {
+        map[key].count += 1;
+      }
+    }
+    return map;
+  }, [csvPreview]);
+
+  // Map each picked image URI -> 1-based row numbers where it is already assigned.
+  const assignedRowsByUri = useMemo(() => {
+    const map = {};
+    imageIds.forEach((id, idx) => {
+      const uri = imageIdMap[id]?.uri;
+      if (!uri) return;
+      if (!map[uri]) map[uri] = [];
+      map[uri].push(idx + 1);
+    });
+    return map;
+  }, [imageIds, imageIdMap]);
+
+  const matchedCount = useMemo(
+    () => imageIds.filter((id) => Boolean(imageIdMap[id])).length,
+    [imageIds, imageIdMap]
+  );
+
   const handlePickImages = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -341,10 +375,35 @@ export default function CsvUploadModal({
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const assetsWithOriginalNames = result.assets.map((img) => {
           const originalFileName = img.name || img.fileName || img.uri?.split('/').pop() || img.uri?.split('\\').pop() || '';
-          return { ...img, originalFileName: originalFileName };
+          return { ...img, originalFileName };
         });
+
+        // Silent best-effort auto-match when picked photos carry matching filenames.
+        const stemBuckets = {};
+        assetsWithOriginalNames.forEach((img, idx) => {
+          const stem = normalizeFileStem(img.fileName || img.name || '');
+          if (!stem) return;
+          if (!stemBuckets[stem]) stemBuckets[stem] = [];
+          stemBuckets[stem].push({ img, idx });
+        });
+        const autoMap = {};
+        imageIds.forEach((imageId) => {
+          const stem = normalizeFileStem(imageId);
+          if (stem && stemBuckets[stem]?.length === 1) {
+            const { img, idx } = stemBuckets[stem][0];
+            autoMap[imageId] = { ...img, selectionIndex: idx + 1 };
+          }
+        });
+
         setSelectedImages(assetsWithOriginalNames);
+        setImageIdMap(autoMap);
         showSuccess(t('addCard.imagesSelectedCount', { count: result.assets.length, defaultValue: '{{count}} görsel seçildi' }));
+
+        // Open the visual matcher directly on the first unmatched row so the user can tap-match immediately.
+        const firstUnmatched = imageIds.findIndex((id) => !autoMap[id]);
+        if (firstUnmatched !== -1) {
+          setActiveMatchIndex(firstUnmatched);
+        }
       }
     } catch {
       showError(t('common.imageNotSelected', 'Fotoğraf seçilemedi.'));
@@ -451,6 +510,7 @@ export default function CsvUploadModal({
 
         setImageIds(uniqueImageIds);
         setImageIdMap({});
+        setActiveMatchIndex(null);
 
         if (cardsWithSvg.length > 0) {
           showError(t('addCard.svgNotSupported', { count: cardsWithSvg.length, defaultValue: '{{count}} kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.' }));
@@ -545,8 +605,43 @@ export default function CsvUploadModal({
     }
   };
 
-  const handleImageSelect = (imageId, img, idx) => {
-    setImageIdMap(prev => ({ ...prev, [imageId]: { ...img, selectionIndex: idx + 1 } }));
+  const handlePickGridImage = (img, idx) => {
+    if (activeMatchIndex == null) return;
+    const activeId = imageIds[activeMatchIndex];
+    if (!activeId) return;
+
+    const nextMap = { ...imageIdMap, [activeId]: { ...img, selectionIndex: idx + 1 } };
+    setImageIdMap(nextMap);
+
+    // Auto-advance to the next unmatched row (forward first, then wrap around).
+    let nextIdx = -1;
+    for (let offset = 1; offset <= imageIds.length; offset++) {
+      const candidate = (activeMatchIndex + offset) % imageIds.length;
+      if (!nextMap[imageIds[candidate]]) {
+        nextIdx = candidate;
+        break;
+      }
+    }
+
+    if (nextIdx !== -1) {
+      triggerHaptic('selection');
+      setActiveMatchIndex(nextIdx);
+    } else {
+      triggerHaptic('success');
+      setActiveMatchIndex(null);
+    }
+  };
+
+  const handleClearActiveMatch = () => {
+    if (activeMatchIndex == null) return;
+    const activeId = imageIds[activeMatchIndex];
+    if (!activeId || !imageIdMap[activeId]) return;
+    triggerHaptic('light');
+    setImageIdMap((prev) => {
+      const next = { ...prev };
+      delete next[activeId];
+      return next;
+    });
   };
 
   const handleClose = () => {
@@ -556,6 +651,7 @@ export default function CsvUploadModal({
     setSelectedImages([]);
     setImageIds([]);
     setImageIdMap({});
+    setActiveMatchIndex(null);
     onClose();
   };
 
@@ -630,33 +726,277 @@ export default function CsvUploadModal({
   };
 
 
+  const isMatcherOpen = !importResult && activeMatchIndex != null && Boolean(imageIds[activeMatchIndex]) && selectedImages.length > 0;
+
+  const renderImageMatcher = () => {
+    const activeId = imageIds[activeMatchIndex];
+    const activeCtx = imageContextById[activeId];
+    const currentMatch = imageIdMap[activeId];
+    const gridGap = 8;
+    const tileSize = matcherGridWidth > 0 ? Math.floor((matcherGridWidth - gridGap * 2) / 3) : 100;
+
+    return (
+      <View style={styles.matcherWrap}>
+        {/* Sabit boyutlu aktif kart başlığı */}
+        <View style={[styles.matcherBanner, { backgroundColor: colors.cardBackground, borderColor: colors.inputBorder }]}>
+          <View style={styles.matcherBannerTop}>
+            <View style={[styles.matcherStepPill, { backgroundColor: (colors.buttonColor || '#F98A21') + '24' }]}>
+              <Text style={[styles.matcherStepPillText, { color: colors.buttonColor || '#F98A21' }]}>
+                #{activeMatchIndex + 1}
+              </Text>
+            </View>
+            <Text style={[styles.matcherIdText, { color: colors.muted }]} numberOfLines={1} ellipsizeMode="tail">
+              {activeId}
+            </Text>
+            {activeCtx?.count > 1 && (
+              <View style={[styles.matcherCountPill, { backgroundColor: colors.inputBackground }]}>
+                <Text style={[styles.matcherCountPillText, { color: colors.muted }]}>×{activeCtx.count}</Text>
+              </View>
+            )}
+            <View style={styles.matcherNavBtns}>
+              <TouchableOpacity
+                onPress={() => {
+                  triggerHaptic('selection');
+                  setActiveMatchIndex((prev) => (prev - 1 + imageIds.length) % imageIds.length);
+                }}
+                disabled={imageIds.length <= 1}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={[styles.matcherNavBtn, { backgroundColor: colors.cards, opacity: imageIds.length <= 1 ? 0.35 : 1 }]}
+              >
+                <PhosphorIcon icon={ICONS.back} size={15} color={colors.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  triggerHaptic('selection');
+                  setActiveMatchIndex((prev) => (prev + 1) % imageIds.length);
+                }}
+                disabled={imageIds.length <= 1}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={[styles.matcherNavBtn, { backgroundColor: colors.cards, opacity: imageIds.length <= 1 ? 0.35 : 1 }]}
+              >
+                <PhosphorIcon icon={ICONS.arrowRight} size={15} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.matcherQuestionRow}>
+            <View style={styles.matcherQuestionBox}>
+              <Text style={[styles.matcherQuestionText, { color: colors.text }]} numberOfLines={2} ellipsizeMode="tail">
+                {activeCtx?.question || activeId}
+              </Text>
+            </View>
+            {currentMatch && (
+              <View style={styles.matcherCurrentWrap}>
+                <Image
+                  source={{ uri: currentMatch.uri }}
+                  style={[styles.matcherCurrentThumb, { borderColor: colors.buttonColor || '#F98A21' }]}
+                  contentFit="cover"
+                />
+                <TouchableOpacity
+                  onPress={handleClearActiveMatch}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel={t('common.clear', 'Temizle')}
+                  style={[styles.matcherClearBtn, { backgroundColor: colors.cards, borderColor: colors.inputBorder }]}
+                >
+                  <PhosphorIcon icon={ICONS.close} size={12} color={colors.muted} />
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* Satır geçiş şeridi */}
+        {imageIds.length > 1 && (
+          <ScrollView
+            ref={pillsScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.matcherPillsContent}
+            style={styles.matcherPillsScroll}
+          >
+            {imageIds.map((id, idx) => {
+              const isActive = idx === activeMatchIndex;
+              const isMatched = Boolean(imageIdMap[id]);
+              return (
+                <TouchableOpacity
+                  key={id}
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    setActiveMatchIndex(idx);
+                  }}
+                  style={[
+                    styles.matcherPill,
+                    {
+                      backgroundColor: isActive
+                        ? (colors.buttonColor || '#F98A21') + '26'
+                        : isMatched
+                          ? (colors.success || '#27AE60') + '20'
+                          : colors.cardBackground,
+                      borderColor: isActive
+                        ? (colors.buttonColor || '#F98A21')
+                        : isMatched
+                          ? (colors.success || '#27AE60') + '66'
+                          : colors.inputBorder,
+                    },
+                  ]}
+                >
+                  {isMatched && (
+                    <PhosphorIcon
+                      icon={ICONS.check}
+                      size={11}
+                      color={isActive ? (colors.buttonColor || '#F98A21') : (colors.success || '#27AE60')}
+                    />
+                  )}
+                  <Text
+                    style={[
+                      styles.matcherPillText,
+                      {
+                        color: isActive
+                          ? (colors.buttonColor || '#F98A21')
+                          : isMatched
+                            ? (colors.success || '#27AE60')
+                            : colors.muted,
+                      },
+                    ]}
+                  >
+                    {idx + 1}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* Görsel Izgarası (3 sütun) */}
+        <ScrollView
+          style={styles.matcherGridScroll}
+          contentContainerStyle={styles.matcherGridContent}
+          showsVerticalScrollIndicator={false}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0 && w !== matcherGridWidth) setMatcherGridWidth(w);
+          }}
+        >
+          <View style={[styles.matcherGrid, { gap: gridGap }]}>
+            {selectedImages.map((img, idx) => {
+              const isAssignedToActive = currentMatch?.uri === img.uri;
+              const assignedRows = assignedRowsByUri[img.uri] || [];
+              const otherRows = assignedRows.filter((n) => n !== activeMatchIndex + 1);
+              const isUsedElsewhere = otherRows.length > 0 && !isAssignedToActive;
+
+              return (
+                <TouchableOpacity
+                  key={`${img.uri}_${idx}`}
+                  activeOpacity={0.78}
+                  onPress={() => handlePickGridImage(img, idx)}
+                  style={[
+                    styles.matcherTile,
+                    {
+                      width: tileSize,
+                      height: tileSize,
+                      backgroundColor: colors.cardBackground,
+                      borderColor: isAssignedToActive
+                        ? (colors.buttonColor || '#F98A21')
+                        : isUsedElsewhere
+                          ? colors.inputBorder
+                          : 'transparent',
+                      borderWidth: isAssignedToActive ? 2.5 : 1,
+                    },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: img.uri }}
+                    style={[styles.matcherTileImg, isUsedElsewhere && { opacity: 0.42 }]}
+                    contentFit="cover"
+                  />
+                  {isAssignedToActive && (
+                    <View style={[styles.matcherTileBadgeActive, { backgroundColor: colors.buttonColor || '#F98A21' }]}>
+                      <PhosphorIcon icon={ICONS.check} size={13} color="#FFF" />
+                    </View>
+                  )}
+                  {isUsedElsewhere && (
+                    <View style={styles.matcherTileBadgeUsed}>
+                      <PhosphorIcon icon={ICONS.check} size={11} color="#FFF" />
+                      <Text style={styles.matcherTileBadgeUsedText} numberOfLines={1}>
+                        {otherRows.length <= 2 ? otherRows.join(', ') : `${otherRows[0]}+${otherRows.length - 1}`}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  };
+
+
   return (
     <BottomSheetModal
       ref={sheetRef}
       onDismiss={handleSheetDismiss}
-      enablePanDownToClose={!isImporting}
+      enablePanDownToClose={!isImporting && !isMatcherOpen}
       backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
       snapPoints={['100%']}
     >
       <BottomSheetView style={styles.sheetContent}>
 
           <View style={styles.headerRow}>
-            <Text style={[typography.styles.title2, { color: colors.text }]}>
-              {t('addCard.csvUpload', 'CSV ile Yükle')}
-            </Text>
-            <TouchableOpacity
-              onPress={handleClose}
-              disabled={isImporting}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-              style={[styles.closeBtnWrapper, isImporting && { opacity: 0.3 }]}
-            >
-              <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
-            </TouchableOpacity>
+            {isMatcherOpen ? (
+              <>
+                <View style={styles.matcherHeaderLeft}>
+                  <TouchableOpacity
+                    onPress={() => setActiveMatchIndex(null)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={styles.closeBtnWrapper}
+                  >
+                    <PhosphorIcon icon={ICONS.back} size={20} color={colors.text} />
+                  </TouchableOpacity>
+                  <Text style={[typography.styles.title2, { color: colors.text }]}>
+                    {t('addCard.matchImages', 'Eşleştir')}
+                  </Text>
+                  <View style={[styles.matcherProgressBadge, { backgroundColor: colors.cardBackground }]}>
+                    <Text style={[styles.matcherProgressText, { color: matchedCount === imageIds.length ? (colors.success || '#27AE60') : colors.muted }]}>
+                      {matchedCount}/{imageIds.length}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setActiveMatchIndex(null)}
+                  style={[styles.matcherDoneBtn, { backgroundColor: (colors.buttonColor || '#F98A21') + '22' }]}
+                >
+                  <Text style={[styles.matcherDoneBtnText, { color: colors.buttonColor || '#F98A21' }]}>
+                    {t('common.done', 'Tamam')}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={[typography.styles.title2, { color: colors.text }]}>
+                  {t('addCard.csvUpload', 'CSV ile Yükle')}
+                </Text>
+                <TouchableOpacity
+                  onPress={handleClose}
+                  disabled={isImporting}
+                  hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                  style={[styles.closeBtnWrapper, isImporting && { opacity: 0.3 }]}
+                >
+                  <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
+                </TouchableOpacity>
+              </>
+            )}
           </View>
 
           {importResult ? renderResult() : (
-          <>
-          <ScrollView ref={scrollViewRef} style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          <View style={styles.bodyLayer}>
+            <View
+              style={[styles.bodyLayer, isMatcherOpen && styles.hiddenLayer]}
+              pointerEvents={isMatcherOpen ? 'none' : 'auto'}
+              accessibilityElementsHidden={isMatcherOpen}
+              importantForAccessibility={isMatcherOpen ? 'no-hide-descendants' : 'auto'}
+            >
+              <ScrollView ref={scrollViewRef} style={styles.scrollView} showsVerticalScrollIndicator={false}>
 
             <Text style={[styles.description, { color: colors.muted }]}>
               {t('addCard.csvUploadDescriptionMain', 'Kartlarınızı Excel veya Google Sheets\'te hazırlayın ve CSV olarak kaydedin. CSV dosyanızı yükleyin ve kartlarınız hazır!')}
@@ -728,7 +1068,7 @@ export default function CsvUploadModal({
                         <Image
                           source={require('../../assets/images/examtable.png')}
                           style={styles.exampleTableImage}
-                          resizeMode="contain"
+                          contentFit="contain"
                         />
                         <View style={styles.zoomIconBadge}>
                           <PhosphorIcon icon={ICONS.zoom} size={22} color="#FFF" />
@@ -767,7 +1107,7 @@ export default function CsvUploadModal({
                     <Image
                       source={require('../../assets/images/examtable.png')}
                       style={{ width: '90%', height: '70%' }}
-                      resizeMode="contain"
+                      contentFit="contain"
                     />
                   </TouchableWithoutFeedback>
                 </Pressable>
@@ -837,70 +1177,125 @@ export default function CsvUploadModal({
 
                 {/* Görsel Eşleştirme Alanı */}
                 {csvPreview.hasLocalImageFiles && (
-                  <View style={[styles.imageMapSection, { backgroundColor: isDarkMode ? '#222' : '#F9FAFB', borderColor: colors.border }]}>
+                  <View style={[styles.imageMapSection, { backgroundColor: isDarkMode ? '#222' : '#F9FAFB', borderColor: colors.inputBorder }]}>
 
                     <View style={styles.imageMapHeader}>
-                      <View style={{ flex: 2 }}>
-                        <Text style={[styles.imageMapTitle, { color: colors.text }]}>{t('addCard.selectImages', 'Görselleri Seç ve Eşleştir')}</Text>
-                        <Text style={[styles.imageMapSub, { color: colors.muted }]}>
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={[styles.imageMapTitle, { color: colors.text }]} numberOfLines={1}>{t('addCard.selectImages', 'Görselleri Seç')}</Text>
+                        <Text style={[styles.imageMapSub, { color: colors.muted }]} numberOfLines={1}>
                           {selectedImages.length > 0
-                            ? t('addCard.imagesSelectedCount', { count: selectedImages.length, defaultValue: '{{count}} görsel seçildi' })
+                            ? `${t('addCard.imagesSelectedCount', { count: selectedImages.length, defaultValue: '{{count}} görsel seçildi' })} · ${matchedCount}/${imageIds.length}`
                             : t('addCard.noImagesSelected', 'Henüz görsel seçilmedi')}
                         </Text>
                       </View>
                       <TouchableOpacity
                         onPress={handlePickImages}
-                        style={[styles.pickImgBtn, { backgroundColor: colors.primary || '#007AFF', flex: 1 }]}
+                        style={[styles.pickImgBtn, { backgroundColor: colors.buttonColor || '#F98A21' }]}
                         disabled={csvLoading}
                       >
-                        <PhosphorIcon icon={ICONS.image} size={18} color="#FFF" style={{ marginRight: 6 }} />
-                        <Text style={styles.pickImgBtnText}>{t('addCard.pickImages', 'Seç')}</Text>
+                        <PhosphorIcon icon={ICONS.image} size={16} color="#FFF" style={{ marginRight: 6 }} />
+                        <Text style={styles.pickImgBtnText} numberOfLines={1}>
+                          {selectedImages.length > 0
+                            ? t('addCard.changeImage', 'Değiştir')
+                            : t('addCard.pickImages', 'Seç')}
+                        </Text>
                       </TouchableOpacity>
                     </View>
 
-                    {/* Dropdownlar */}
+                    {/* Sabit yükseklikli görsel eşleştirme satırları */}
                     {imageIds.length > 0 && selectedImages.length > 0 && (
                       <View style={styles.dropdownsList}>
                         {imageIds.map((imageId, index) => {
                           const selectedImg = imageIdMap[imageId];
+                          const ctx = imageContextById[imageId];
+                          const questionText = ctx?.question || imageId;
 
                           return (
-                            <View key={imageId} style={[styles.dropdownRow, { zIndex: imageIds.length - index }]}>
-
-                              <View style={[styles.badgeContainer, { backgroundColor: isDarkMode ? '#333' : '#E5E7EB' }]}>
-                                <Text style={[styles.badgeText, { color: colors.text }]}>{index + 1}</Text>
-                              </View>
-
-                              <View style={{ flex: 1, paddingRight: 10 }}>
-                                <Text style={[styles.imgIdLabel, { color: colors.muted }]} numberOfLines={1}>{imageId}</Text>
-                              </View>
-
-                              <MenuOverlay
-                                actions={selectedImages.map((img, idx) => ({
-                                  id: String(idx),
-                                  title: `${t('addCard.chooseImages', 'Seçim')} ${idx + 1}`,
-                                  state: imageIdMap[imageId]?.uri === img.uri ? 'on' : 'off',
-                                }))}
-                                onPressAction={({ nativeEvent }) => {
-                                  const idx = Number(nativeEvent.event);
-                                  if (selectedImages[idx]) handleImageSelect(imageId, selectedImages[idx], idx);
-                                }}
+                            <TouchableOpacity
+                              key={imageId}
+                              activeOpacity={0.75}
+                              onPress={() => {
+                                triggerHaptic('selection');
+                                setActiveMatchIndex(index);
+                              }}
+                              style={[
+                                styles.matchRow,
+                                {
+                                  backgroundColor: colors.cards,
+                                  borderColor: selectedImg
+                                    ? (colors.success || '#27AE60') + '44'
+                                    : colors.inputBorder,
+                                },
+                              ]}
+                            >
+                              <View
+                                style={[
+                                  styles.badgeContainer,
+                                  {
+                                    backgroundColor: selectedImg
+                                      ? (colors.success || '#27AE60') + '22'
+                                      : colors.cardBackground,
+                                  },
+                                ]}
                               >
-                                <View style={[styles.dropdownTrigger, { borderColor: selectedImg ? (colors.primary || '#007AFF') : colors.border, backgroundColor: isDarkMode ? '#111' : '#FFF' }]}>
-                                  {selectedImg ? (
-                                    <View style={styles.dropdownSelectedInner}>
-                                      <Image source={{ uri: selectedImg.uri }} style={styles.dropdownTriggerThumb} />
-                                      <Text style={[styles.dropdownTriggerText, { color: colors.text, fontFamily: fonts.semibold }]} numberOfLines={1}>
-                                        {t('addCard.chooseImages', 'Seçim')} {selectedImg.selectionIndex}
-                                      </Text>
-                                    </View>
-                                  ) : (
-                                    <Text style={[styles.dropdownTriggerPlaceholder, { color: colors.muted }]}>{t('addCard.matchImages', 'Eşleştir')}</Text>
+                                {selectedImg ? (
+                                  <PhosphorIcon icon={ICONS.check} size={13} color={colors.success || '#27AE60'} />
+                                ) : (
+                                  <Text style={[styles.badgeText, { color: colors.text }]}>{index + 1}</Text>
+                                )}
+                              </View>
+
+                              <View style={styles.matchRowTexts}>
+                                <View style={styles.matchQuestionLine}>
+                                  <Text
+                                    style={[styles.matchQuestionText, { color: colors.text }]}
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                  >
+                                    {questionText}
+                                  </Text>
+                                  {ctx?.count > 1 && (
+                                    <Text style={[styles.matchCountTag, { color: colors.muted }]}>
+                                      +{ctx.count - 1}
+                                    </Text>
                                   )}
-                                  <PhosphorIcon icon={ICONS.dropdown} size={16} color={colors.text} style={{ marginLeft: 6 }} />
                                 </View>
-                              </MenuOverlay>
-                            </View>
+                                <Text
+                                  style={[styles.imgIdLabel, { color: colors.muted }]}
+                                  numberOfLines={1}
+                                  ellipsizeMode="tail"
+                                >
+                                  {imageId}
+                                </Text>
+                              </View>
+
+                              {selectedImg ? (
+                                <View style={styles.matchThumbWrap}>
+                                  <Image
+                                    source={{ uri: selectedImg.uri }}
+                                    style={[styles.matchRowThumb, { borderColor: colors.buttonColor || '#F98A21' }]}
+                                    contentFit="cover"
+                                  />
+                                </View>
+                              ) : (
+                                <View
+                                  style={[
+                                    styles.matchActionPill,
+                                    {
+                                      backgroundColor: (colors.buttonColor || '#F98A21') + '1A',
+                                      borderColor: (colors.buttonColor || '#F98A21') + '55',
+                                    },
+                                  ]}
+                                >
+                                  <Text
+                                    style={[styles.matchActionPillText, { color: colors.buttonColor || '#F98A21' }]}
+                                    numberOfLines={1}
+                                  >
+                                    {t('addCard.matchImages', 'Eşleştir')}
+                                  </Text>
+                                </View>
+                              )}
+                            </TouchableOpacity>
                           );
                         })}
                       </View>
@@ -926,7 +1321,11 @@ export default function CsvUploadModal({
                 <View style={styles.previewActionButtons}>
                   <TouchableOpacity
                     onPress={() => {
-                      setCsvPreview(null); // LayoutAnimation kalıntısı temizlendi
+                      setCsvPreview(null);
+                      setSelectedImages([]);
+                      setImageIds([]);
+                      setImageIdMap({});
+                      setActiveMatchIndex(null);
                     }}
                     style={[styles.btnCancel, { backgroundColor: isDarkMode ? '#333' : '#F0F0F0' }]}
                   >
@@ -970,7 +1369,14 @@ export default function CsvUploadModal({
               </TouchableOpacity>
             </View>
           )}
-          </>
+            </View>
+
+            {isMatcherOpen && (
+              <View style={StyleSheet.absoluteFill}>
+                {renderImageMatcher()}
+              </View>
+            )}
+          </View>
           )}
 
       </BottomSheetView>
@@ -1000,6 +1406,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
     flex: 1,
+  },
+  bodyLayer: {
+    flex: 1,
+  },
+  hiddenLayer: {
+    opacity: 0,
   },
   headerRow: {
     flexDirection: 'row',
@@ -1210,9 +1622,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
   },
   pickImgBtnText: {
     color: '#FFF',
@@ -1220,17 +1632,20 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
   },
   dropdownsList: {
-    gap: 10,
+    gap: 8,
   },
-  dropdownRow: {
+  matchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    height: 60,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   badgeContainer: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -1239,41 +1654,231 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
     fontFamily: fonts.bold,
   },
-  imgIdLabel: {
+  matchRowTexts: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingRight: 10,
+  },
+  matchQuestionLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  matchQuestionText: {
     fontSize: fontSizes.footnote,
+    fontFamily: fonts.semibold,
+    flexShrink: 1,
+  },
+  matchCountTag: {
+    fontSize: fontSizes.caption,
     fontFamily: fonts.medium,
   },
-  dropdownTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  imgIdLabel: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.regular,
+    marginTop: 2,
+  },
+  matchThumbWrap: {
+    width: 44,
+    height: 44,
+  },
+  matchRowThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 9,
+    borderWidth: 1.5,
+  },
+  matchActionPill: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 9,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    width: 130,
-  },
-  dropdownTriggerPlaceholder: {
-    fontSize: fontSizes.footnote,
-    flex: 1,
-  },
-  dropdownSelectedInner: {
-    flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    justifyContent: 'center',
   },
-  dropdownTriggerThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  dropdownTriggerText: {
-    fontSize: fontSizes.footnote,
-    flex: 1,
+  matchActionPillText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
   },
 
-  // Dropdown Menu Styles
+  // --- GÖRSEL EŞLEŞTİRME IZGARASI (VISUAL MATCHER) ---
+  matcherHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  matcherProgressBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  matcherProgressText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
+  },
+  matcherDoneBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  matcherDoneBtnText: {
+    fontSize: fontSizes.footnote,
+    fontFamily: fonts.bold,
+  },
+  matcherWrap: {
+    flex: 1,
+  },
+  matcherBanner: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 10,
+  },
+  matcherBannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  matcherStepPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  matcherStepPillText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
+  },
+  matcherIdText: {
+    flex: 1,
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+  matcherCountPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  matcherCountPillText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
+  },
+  matcherNavBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  matcherNavBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matcherQuestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 44,
+    gap: 10,
+  },
+  matcherQuestionBox: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  matcherQuestionText: {
+    fontSize: fontSizes.subhead,
+    fontFamily: fonts.semibold,
+    lineHeight: 20,
+  },
+  matcherCurrentWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  matcherCurrentThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    borderWidth: 1.5,
+  },
+  matcherClearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matcherPillsScroll: {
+    flexGrow: 0,
+    marginBottom: 12,
+  },
+  matcherPillsContent: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  matcherPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minWidth: 38,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  matcherPillText: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.bold,
+  },
+  matcherGridScroll: {
+    flex: 1,
+  },
+  matcherGridContent: {
+    paddingBottom: 24,
+  },
+  matcherGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  matcherTile: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  matcherTileImg: {
+    width: '100%',
+    height: '100%',
+  },
+  matcherTileBadgeActive: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matcherTileBadgeUsed: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  matcherTileBadgeUsedText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontFamily: fonts.bold,
+  },
 
   // --- İÇ AKSİYON BUTONLARI (İPTAL / İÇE AKTAR) ---
   previewActionButtons: {

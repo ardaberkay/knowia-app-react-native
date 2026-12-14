@@ -101,15 +101,7 @@
     "favoriteDecksEmptyHint": "Ulož si balíčky, které se ti líbí, srdíčkem a objeví se tady.",
     "favoriteCardsEmptyHint": "Při učení klepni na srdíčko na kartičce a objeví se tady.",
     "myDecksHeroText": "Začni se učit s vlastními balíčky.",
-    "favoritesHeroText": "Balíčky a kartičky, které se ti líbí.",
-    "summaryDecks_one": "{{count}} balíček",
-    "summaryDecks_few": "{{count}} balíčky",
-    "summaryDecks_many": "{{count}} balíčky",
-    "summaryDecks_other": "{{count}} balíčků",
-    "summaryCards_one": "{{count}} kartička",
-    "summaryCards_few": "{{count}} kartičky",
-    "summaryCards_many": "{{count}} kartičky",
-    "summaryCards_other": "{{count}} kartiček"
+    "favoritesHeroText": "Balíčky a kartičky, které se ti líbí."
   },
   "home": {
     "activity": {
@@ -133,8 +125,6 @@
     "inProgressDecksDescription": "Upevni si znalosti s balíčky, které se učíš",
     "defaultDecksDescription": "Začni rychle s hotovými balíčky",
     "communityDecksDescription": "Objevuj a sdílej balíčky komunity",
-    "cardCount": "Kart.",
-    "chapterCount": "Kap.",
     "emptyHeadTitle": "Začni hned!",
     "emptySubtitle": "Vyber si hotový balíček nebo balíček komunity, nebo si vytvoř vlastní. Začni se učit hned teď!",
     "allDecks": "Všechny balíčky",
@@ -213,6 +203,7 @@
     "cancel": "Zrušit",
     "clear": "Vymazat",
     "user": "Uživatel",
+    "official": "Oficiální",
     "delete": "Smazat",
     "yes": "Ano",
     "no": "Ne",
@@ -382,7 +373,6 @@
     "pickImages": "Vybrat obrázky",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Přiřadit",
-    "chooseImages": "Výběr",
     "csvTooLarge": "Soubor CSV může mít max. 5 MB.",
     "csvTooManyCards": "Max. počet kartiček v CSV: {{count}}.",
     "csvTooManyImages": "Max. počet různých obrázků v CSV: {{count}}.",

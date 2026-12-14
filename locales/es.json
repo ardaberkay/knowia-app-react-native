@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Guarda con el corazón los mazos que te gusten y aparecerán aquí.",
     "favoriteCardsEmptyHint": "Toca el corazón de una tarjeta mientras estudias y aparecerá aquí.",
     "myDecksHeroText": "Empieza a aprender con tus propios mazos.",
-    "favoritesHeroText": "Los mazos y tarjetas que te gustaron.",
-    "summaryDecks_one": "{{count}} mazo",
-    "summaryDecks_many": "{{count}} mazos",
-    "summaryDecks_other": "{{count}} mazos",
-    "summaryCards_one": "{{count}} tarjeta",
-    "summaryCards_many": "{{count}} tarjetas",
-    "summaryCards_other": "{{count}} tarjetas"
+    "favoritesHeroText": "Los mazos y tarjetas que te gustaron."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Refuerza lo que sabes con los mazos que estás estudiando",
     "defaultDecksDescription": "Empieza a aprender rápido con mazos listos",
     "communityDecksDescription": "Descubre y comparte mazos de la comunidad",
-    "cardCount": "Tarjeta",
-    "chapterCount": "Capítulo",
     "emptyHeadTitle": "¡Empieza ya!",
     "emptySubtitle": "Elige un mazo listo o de la comunidad, o crea el tuyo. ¡Empieza a aprender!",
     "allDecks": "Todos",
@@ -209,7 +201,8 @@
     "example": "Ejemplo",
     "cancel": "Cancelar",
     "clear": "Borrar",
-    "user": "Usuario"
+    "user": "Usuario",
+    "official": "Oficial"
   },
   "tabs": {
     "discover": "Descubrir",
@@ -348,7 +341,6 @@
     "pickImages": "Elegir imágenes",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Asignar",
-    "chooseImages": "Elección",
     "imagesSelectedCount_one": "{{count}} imagen elegida",
     "imagesSelectedCount_many": "{{count}} imágenes elegidas",
     "imagesSelectedCount_other": "{{count}} imágenes elegidas",

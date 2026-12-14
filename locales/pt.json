@@ -99,13 +99,7 @@
     "favoriteDecksEmptyHint": "Salve com o coração os baralhos de que você gosta e eles aparecem aqui.",
     "favoriteCardsEmptyHint": "Toque no coração de um cartão enquanto estuda e ele aparece aqui.",
     "myDecksHeroText": "Comece a aprender com seus próprios baralhos.",
-    "favoritesHeroText": "Os baralhos e cartões que você curtiu.",
-    "summaryDecks_one": "{{count}} baralho",
-    "summaryDecks_many": "{{count}} baralhos",
-    "summaryDecks_other": "{{count}} baralhos",
-    "summaryCards_one": "{{count}} cartão",
-    "summaryCards_many": "{{count}} cartões",
-    "summaryCards_other": "{{count}} cartões"
+    "favoritesHeroText": "Os baralhos e cartões que você curtiu."
   },
   "home": {
     "activity": {
@@ -127,8 +121,6 @@
     "inProgressDecksDescription": "Reforce seu conhecimento com os baralhos que você está estudando",
     "defaultDecksDescription": "Comece a aprender rapidamente com baralhos prontos",
     "communityDecksDescription": "Descubra e compartilhe baralhos da comunidade",
-    "cardCount": "Cartão",
-    "chapterCount": "Capítulo",
     "emptyHeadTitle": "Comece já!",
     "emptySubtitle": "Escolha um baralho pronto ou da comunidade, ou crie o seu. Comece a aprender!",
     "allDecks": "Todos",
@@ -209,7 +201,8 @@
     "example": "Exemplo",
     "cancel": "Cancelar",
     "clear": "Limpar",
-    "user": "Usuário"
+    "user": "Usuário",
+    "official": "Oficial"
   },
   "tabs": {
     "discover": "Descobrir",
@@ -348,7 +341,6 @@
     "pickImages": "Escolher imagens",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Parear",
-    "chooseImages": "Escolha",
     "imagesSelectedCount_one": "{{count}} imagem escolhida",
     "imagesSelectedCount_many": "{{count}} imagens escolhidas",
     "imagesSelectedCount_other": "{{count}} imagens escolhidas",

@@ -366,7 +366,7 @@ export default function DiscoverScreen() {
       <View style={styles.listContainer}>
         {!loadedTabs.has(activeTab) ? (
           <View style={{ paddingTop: headerHeight + 8, flex: 1 }}>
-            <DiscoverDecksSkeleton />
+            <DiscoverDecksSkeleton ranked={Boolean(BADGE_BY_TAB[activeTab])} />
           </View>
         ) : (
           <DeckList

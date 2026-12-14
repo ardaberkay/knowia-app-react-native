@@ -97,11 +97,7 @@
     "favoriteDecksEmptyHint": "आवडलेले डेक हार्ट आयकॉनवर टॅप करून सेव्ह करा, ते इथे दिसतील.",
     "favoriteCardsEmptyHint": "सराव करताना कार्डवरच्या हार्ट आयकॉनवर टॅप करा, ते इथे दिसेल.",
     "myDecksHeroText": "तुमच्या डेकने शिकायला सुरुवात करा.",
-    "favoritesHeroText": "तुम्हाला आवडलेले डेक आणि कार्ड.",
-    "summaryDecks_one": "{{count}} डेक",
-    "summaryDecks_other": "{{count}} डेक",
-    "summaryCards_one": "{{count}} कार्ड",
-    "summaryCards_other": "{{count}} कार्ड"
+    "favoritesHeroText": "तुम्हाला आवडलेले डेक आणि कार्ड."
   },
   "home": {
     "activity": {
@@ -121,8 +117,6 @@
     "inProgressDecksDescription": "तुम्ही शिकत असलेल्या डेकने ज्ञान पक्के करा",
     "defaultDecksDescription": "तयार डेकने पटकन शिकायला सुरुवात करा",
     "communityDecksDescription": "कम्युनिटी डेक शोधा आणि शेअर करा",
-    "cardCount": "कार्ड",
-    "chapterCount": "धडे",
     "emptyHeadTitle": "आता सुरू करा!",
     "emptySubtitle": "तयार किंवा कम्युनिटी डेकमधून निवडा, किंवा तुमचा डेक तयार करा. आत्ताच शिकायला सुरुवात करा!",
     "allDecks": "सर्व डेक",
@@ -199,6 +193,7 @@
     "cancel": "रद्द करा",
     "clear": "साफ करा",
     "user": "वापरकर्ता",
+    "official": "अधिकृत",
     "delete": "हटवा",
     "yes": "होय",
     "no": "नाही",
@@ -368,7 +363,6 @@
     "pickImages": "चित्रे निवडा",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "जुळवा",
-    "chooseImages": "निवडा",
     "csvTooLarge": "CSV फाइल जास्तीत जास्त 5 MB असू शकते.",
     "csvTooManyCards": "एका CSV मध्ये जास्तीत जास्त {{count}} कार्ड असू शकतात.",
     "csvTooManyImages": "एका CSV मध्ये जास्तीत जास्त {{count}} वेगवेगळी चित्रे असू शकतात.",

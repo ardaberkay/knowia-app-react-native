@@ -95,9 +95,7 @@
     "favoriteDecksEmptyHint": "Thả tim bộ thẻ bạn thích, chúng sẽ hiện ở đây.",
     "favoriteCardsEmptyHint": "Khi học, chạm trái tim trên thẻ để thẻ hiện ở đây.",
     "myDecksHeroText": "Bắt đầu học với bộ thẻ của bạn.",
-    "favoritesHeroText": "Bộ thẻ và thẻ bạn thích.",
-    "summaryDecks_other": "{{count}} bộ thẻ",
-    "summaryCards_other": "{{count}} thẻ"
+    "favoritesHeroText": "Bộ thẻ và thẻ bạn thích."
   },
   "home": {
     "activity": {
@@ -115,8 +113,6 @@
     "inProgressDecksDescription": "Củng cố kiến thức với các bộ thẻ bạn đang học",
     "defaultDecksDescription": "Học ngay với bộ thẻ có sẵn",
     "communityDecksDescription": "Khám phá và chia sẻ bộ thẻ cộng đồng",
-    "cardCount": "Thẻ",
-    "chapterCount": "Chương",
     "emptyHeadTitle": "Bắt đầu!",
     "emptySubtitle": "Chọn bộ thẻ có sẵn hoặc của cộng đồng, hoặc tự tạo bộ thẻ. Bắt đầu học ngay!",
     "allDecks": "Tất cả",
@@ -192,6 +188,7 @@
     "cancel": "Hủy",
     "clear": "Xóa",
     "user": "Ẩn danh",
+    "official": "Chính thức",
     "delete": "Xóa",
     "yes": "Có",
     "no": "Không",
@@ -361,7 +358,6 @@
     "pickImages": "Chọn ảnh",
     "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Ghép",
-    "chooseImages": "Chọn",
     "csvTooLarge": "Tệp CSV tối đa 5 MB.",
     "csvTooManyCards": "Mỗi CSV tối đa {{count}} thẻ.",
     "csvTooManyImages": "Mỗi CSV tối đa {{count}} ảnh khác nhau.",

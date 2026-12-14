@@ -472,7 +472,7 @@ export default function HomeScreen() {
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View>
+            <View style={styles.communityDecks}>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -561,7 +561,13 @@ export default function HomeScreen() {
           <ScrollView
             horizontal={!isCommunityDecksSection}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: isInProgressSection ? 0 : 0 }]}
+            contentContainerStyle={[
+              styles.decksContainer,
+              // paddingLeft/Right win over paddingHorizontal, so set the sides directly
+              isCommunityDecksSection
+                ? styles.communityDecks
+                : { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: 0 },
+            ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
@@ -691,6 +697,11 @@ const styles = StyleSheet.create({
   },
   decksContainer: {
     paddingBottom: 8,
+  },
+  // same side margins as the community list page (DeckList horizontalRow: 4 + card 8)
+  communityDecks: {
+    paddingLeft: 4,
+    paddingRight: 4,
   },
   inProgressMetaText: {
     marginTop: 2,

@@ -110,113 +110,133 @@ export const ShimmerBox = ({ children, style, delay = 0, duration, isDarkMode = 
   );
 };
 
+// Skeleton surfaces: the card, its placeholders, and the bottom strip (a step
+// lighter, like the cards' frosted strip).
+const skeletonColors = (isDarkMode) => ({
+  card: isDarkMode ? '#222' : '#ececec',
+  line: isDarkMode ? '#333' : '#ddd',
+  strip: isDarkMode ? '#2A2A2A' : '#e2e2e2',
+  stripEdge: isDarkMode ? '#333' : '#d4d4d4',
+});
+
+// Home's horizontal rows (DeckUi DeckCard, 140 x 196): creator row, titles
+// and the bottom strip. progressMode (Çalıştığım Desteler): the strip's top
+// edge is the progress track and the left holds the percent.
 export default function DeckSkeleton({ progressMode = false }) {
   const { isDarkMode } = useTheme();
-  
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const { width: DECK_SKELETON_WIDTH, height: DECK_SKELETON_HEIGHT } = useDeckCardSize();
-  
-  const bgColor = isDarkMode ? '#222' : '#ececec';
-  const lineColor = isDarkMode ? '#333' : '#ddd';
+  const c = skeletonColors(isDarkMode);
 
   return (
-    <View style={[styles.skeletonCard, { width: DECK_SKELETON_WIDTH, height: DECK_SKELETON_HEIGHT }]}>
-      <View style={[styles.skeletonCardGradient, { backgroundColor: bgColor }]}>
-        
-        {/* Üst Kısım: Profil */}
-        <View style={styles.topRow}>
-          <View style={styles.profileRow}>
-            <ShimmerBox delay={0} isDarkMode={isDarkMode} borderRadius={11} screenWidth={SCREEN_WIDTH}>
-              <View style={[styles.avatar, { backgroundColor: lineColor }]} />
-            </ShimmerBox>
-            <ShimmerBox delay={20} isDarkMode={isDarkMode} borderRadius={7} screenWidth={SCREEN_WIDTH}>
-              <View style={[styles.usernameLine, { backgroundColor: lineColor }]} />
-            </ShimmerBox>
-          </View>
+    <View style={[styles.skeletonCard, { width: DECK_SKELETON_WIDTH, height: DECK_SKELETON_HEIGHT, backgroundColor: c.card }]}>
+      <View style={styles.skeletonCardBody}>
+        <View style={styles.profileRow}>
+          <ShimmerBox delay={0} isDarkMode={isDarkMode} borderRadius={13} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.avatar, { backgroundColor: c.line }]} />
+          </ShimmerBox>
+          <ShimmerBox delay={20} isDarkMode={isDarkMode} borderRadius={6} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.usernameLine, { backgroundColor: c.line }]} />
+          </ShimmerBox>
         </View>
 
-        {/* Orta Kısım: Başlık ve Divider */}
-        <View style={styles.centerRow}>
+        <View style={[styles.centerRow, styles.centerRowWithStrip]}>
           <ShimmerBox delay={40} isDarkMode={isDarkMode} borderRadius={8} screenWidth={SCREEN_WIDTH}>
-            <View style={[styles.titleLine, { backgroundColor: lineColor }]} />
+            <View style={[styles.titleLine, { backgroundColor: c.line }]} />
           </ShimmerBox>
-          
-          {/* Divider: ShimmerBox'tan çıkarıldı, sadece sabit renkli bir çizgi olarak bırakıldı */}
-          <View style={[styles.divider, { backgroundColor: lineColor }]} />
-          
-          <ShimmerBox delay={60} isDarkMode={isDarkMode} borderRadius={8} screenWidth={SCREEN_WIDTH}>
-            <View style={[styles.subtitleLine, { backgroundColor: lineColor }]} />
+          <View style={[styles.divider, { backgroundColor: c.line }]} />
+          <ShimmerBox delay={60} isDarkMode={isDarkMode} borderRadius={7} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.subtitleLine, { backgroundColor: c.line }]} />
           </ShimmerBox>
         </View>
-
-        {/* Alt Kısım: kart sayısı badge VEYA chip+progress (Çalıştığım Desteler) + Favori */}
-        {progressMode ? (
-          <>
-            <View style={styles.progressBadgeContainer}>
-              <View style={styles.progressBottomBadgeSkeleton}>
-                <ShimmerBox
-                  delay={78}
-                  isDarkMode={isDarkMode}
-                  borderRadius={999}
-                  screenWidth={SCREEN_WIDTH}
-                  style={styles.progressBottomBadgeBaseShimmer}
-                >
-                  <View style={[styles.progressBottomBadgeBase, { backgroundColor: lineColor }]} />
-                </ShimmerBox>
-                <ShimmerBox
-                  delay={84}
-                  isDarkMode={isDarkMode}
-                  borderRadius={999}
-                  screenWidth={SCREEN_WIDTH}
-                  style={styles.progressChipAbsoluteShimmer}
-                >
-                  <View style={[styles.progressChipPlaceholder, { backgroundColor: lineColor }]} />
-                </ShimmerBox>
-                <View style={styles.progressBarRowSkeleton}>
-                  <View style={{ width: 12 }} />
-                  <ShimmerBox
-                    delay={92}
-                    isDarkMode={isDarkMode}
-                    borderRadius={999}
-                    screenWidth={SCREEN_WIDTH}
-                    style={styles.progressTrackShimmerGrow}
-                  >
-                    <View
-                      style={[
-                        styles.progressTrackPlaceholder,
-                        { backgroundColor: isDarkMode ? '#3A3A3A' : '#D3D3D3' },
-                      ]}
-                    />
-                  </ShimmerBox>
-                </View>
-              </View>
-            </View>
-            <ShimmerBox
-              delay={100}
-              isDarkMode={isDarkMode}
-              borderRadius={999}
-              screenWidth={SCREEN_WIDTH}
-              style={styles.favoriteButtonProgressPosition}
-            >
-              <View style={[styles.favoriteButton, { backgroundColor: lineColor }]} />
-            </ShimmerBox>
-            <View style={styles.bottomRowReserve} />
-          </>
-        ) : (
-          <View style={styles.bottomRow}>
-            <ShimmerBox delay={80} isDarkMode={isDarkMode} borderRadius={12} screenWidth={SCREEN_WIDTH}>
-              <View style={[styles.badge, { backgroundColor: lineColor }]} />
-            </ShimmerBox>
-            <ShimmerBox delay={100} isDarkMode={isDarkMode} borderRadius={999} screenWidth={SCREEN_WIDTH}>
-              <View style={[styles.favoriteButton, { backgroundColor: lineColor }]} />
-            </ShimmerBox>
-          </View>
-        )}
-
       </View>
+
+      <SkeletonStrip
+        height={38}
+        progress={progressMode}
+        heartSize={28}
+        colors={c}
+        isDarkMode={isDarkMode}
+        screenWidth={SCREEN_WIDTH}
+        delay={80}
+      />
     </View>
   );
 }
+
+// The cards' bottom strip: counts (or percent) on the left, the heart on the
+// right; with progress, a track along the top edge.
+const SkeletonStrip = ({ height, progress, heartSize, colors: c, isDarkMode, screenWidth, delay = 0, paddingLeft = 11, paddingRight = 5 }) => (
+  <View style={[styles.strip, { height, paddingLeft, paddingRight, backgroundColor: c.strip, borderTopColor: c.stripEdge }]}>
+    {progress ? <View style={[styles.stripTrack, { backgroundColor: isDarkMode ? '#3A3A3A' : '#d0d0d0' }]} /> : null}
+    <ShimmerBox delay={delay} isDarkMode={isDarkMode} borderRadius={6} screenWidth={screenWidth}>
+      <View style={[progress ? styles.stripPercentLine : styles.stripCountLine, { backgroundColor: c.line }]} />
+    </ShimmerBox>
+    <View style={{ flex: 1 }} />
+    <ShimmerBox delay={delay + 20} isDarkMode={isDarkMode} borderRadius={heartSize / 2} screenWidth={screenWidth}>
+      <View style={{ width: heartSize, height: heartSize, borderRadius: heartSize / 2, backgroundColor: c.line }} />
+    </ShimmerBox>
+  </View>
+);
+
+// List pages' grid card (DeckList DeckCard): variant 'favorite' (creator
+// row; ranking ribbon with `ranked`, as on Discover), 'inProgress' (creator
+// row, progress in the strip) or 'myDecks' (counts row at the top centre,
+// progress in the strip).
+export const GridDeckSkeletonCard = ({ variant = 'favorite', ranked = false, height, delay = 0, style }) => {
+  const { isDarkMode } = useTheme();
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
+  const c = skeletonColors(isDarkMode);
+  const isMyDecks = variant === 'myDecks';
+  const showProgress = isMyDecks || variant === 'inProgress';
+
+  return (
+    <View style={[styles.gridCard, { height, backgroundColor: c.card }, style]}>
+      {isMyDecks ? (
+        <View style={styles.gridCountsRow}>
+          <ShimmerBox delay={delay} isDarkMode={isDarkMode} borderRadius={7} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.gridCountsLine, { backgroundColor: c.line }]} />
+          </ShimmerBox>
+        </View>
+      ) : (
+        <View style={styles.gridProfileRow}>
+          <ShimmerBox delay={delay} isDarkMode={isDarkMode} borderRadius={16} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.gridAvatar, { backgroundColor: c.line }]} />
+          </ShimmerBox>
+          <ShimmerBox delay={delay + 20} isDarkMode={isDarkMode} borderRadius={7} screenWidth={SCREEN_WIDTH}>
+            <View style={[styles.gridUsernameLine, { backgroundColor: c.line }]} />
+          </ShimmerBox>
+        </View>
+      )}
+
+      {ranked ? (
+        <View style={[styles.gridRibbon, { backgroundColor: c.line }]} />
+      ) : null}
+
+      <View style={styles.gridTitleArea}>
+        <ShimmerBox delay={delay + 40} isDarkMode={isDarkMode} borderRadius={8} screenWidth={SCREEN_WIDTH}>
+          <View style={[styles.gridTitleLine, { backgroundColor: c.line }]} />
+        </ShimmerBox>
+        <View style={[styles.divider, styles.gridDivider, { backgroundColor: c.line }]} />
+        <ShimmerBox delay={delay + 60} isDarkMode={isDarkMode} borderRadius={8} screenWidth={SCREEN_WIDTH}>
+          <View style={[styles.gridSubtitleLine, { backgroundColor: c.line }]} />
+        </ShimmerBox>
+      </View>
+
+      <SkeletonStrip
+        height={44}
+        progress={showProgress}
+        heartSize={32}
+        colors={c}
+        isDarkMode={isDarkMode}
+        screenWidth={SCREEN_WIDTH}
+        delay={delay + 80}
+        paddingLeft={14}
+        paddingRight={7}
+      />
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   emptyState: {
@@ -233,120 +253,43 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   skeletonCard: {
-    backgroundColor: 'transparent',
     borderRadius: 18,
     marginRight: 10,
     marginBottom: 8,
     overflow: 'hidden',
   },
-  skeletonCardGradient: {
+  skeletonCardBody: {
     flex: 1,
-    borderRadius: 18,
-    padding: 8, // DeckUi deckCardGradient ile uyumlu
-    justifyContent: 'space-between', // İçeriği yukarı, ortaya ve aşağıya eşit dağıtacak
-  },
-  
-  // Satır Yapıları
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    padding: 8, // DeckUi deckCardGradient (no bottom padding: the strip)
+    paddingBottom: 0,
   },
   centerRow: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  bottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  // titles centred between the creator row and the strip, as on the cards
+  centerRowWithStrip: {
+    paddingTop: 32,
+    paddingBottom: 4,
   },
-  progressBadgeContainer: {
-    position: 'absolute',
-    left: 16,
-    right: 46,
-    bottom: 14,
-    zIndex: 10,
-  },
-  progressBottomBadgeSkeleton: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    borderRadius: 999,
-    paddingLeft: 24,
-    paddingRight: 6,
-    paddingVertical: 6,
-    overflow: 'visible',
-  },
-  progressBottomBadgeBaseShimmer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  progressBottomBadgeBase: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 999,
-  },
-  progressChipAbsoluteShimmer: {
-    position: 'absolute',
-    left: -8,
-    top: '50%',
-    transform: [{ translateY: -19 }],
-    zIndex: 2,
-  },
-  progressChipPlaceholder: {
-    width: 38,
-    height: 38,
-    borderRadius: 999,
-  },
-  progressBarRowSkeleton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: 0,
-  },
-  progressTrackShimmerGrow: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-  },
-  progressTrackPlaceholder: {
-    width: '100%',
-    height: 4,
-    borderRadius: 999,
-    marginRight: 2,
-  },
-  favoriteButtonProgressPosition: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
-    zIndex: 11,
-  },
-  bottomRowReserve: {
-    height: 30,
-  },
-
-  // Elemanlar
   profileRow: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
     flexDirection: 'row',
     alignItems: 'center',
   },
   avatar: {
-    width: 27,
-    height: 27, // height'ı da scale yaptım ki avatar tam yuvarlak/kare kalsın
-    borderRadius: 11,
-    marginRight: 8,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    marginRight: 5,
   },
   usernameLine: {
-    width: 75,
-    height: 14,
-    borderRadius: 7,
+    width: 64,
+    height: 12,
+    borderRadius: 6,
   },
   titleLine: {
     width: 80,
@@ -354,25 +297,109 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   divider: {
-    width: 50, // Biraz kısalttım, daha şık durur
+    width: 50,
     height: 2,
     borderRadius: 1,
-    marginVertical: 12,
-    opacity: 0.5, // Çizgiyi iskelette biraz daha silik yapmak iyi bir numaradır
+    marginVertical: 10,
+    opacity: 0.5,
   },
   subtitleLine: {
     width: 65,
-    height: 14, // Subtitle genelde title'dan biraz incedir
+    height: 14,
     borderRadius: 7,
   },
-  badge: {
-    width: 40,
-    height: 24,
-    borderRadius: 12,
+
+  // bottom strip
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1,
   },
-  favoriteButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 999,
+  stripTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: -1,
+    height: 3,
+  },
+  stripCountLine: {
+    width: 36,
+    height: 12,
+    borderRadius: 6,
+  },
+  stripPercentLine: {
+    width: 34,
+    height: 14,
+    borderRadius: 7,
+  },
+
+  // list grid card
+  gridCard: {
+    flex: 1,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  gridProfileRow: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  gridAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 6,
+  },
+  gridUsernameLine: {
+    width: 64,
+    height: 13,
+    borderRadius: 7,
+  },
+  gridCountsRow: {
+    position: 'absolute',
+    top: 15,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  gridCountsLine: {
+    width: 96,
+    height: 16,
+    borderRadius: 8,
+  },
+  // Discover's ranking ribbon (32 x 46 on the card)
+  gridRibbon: {
+    position: 'absolute',
+    top: 0,
+    right: 12,
+    width: 32,
+    height: 42,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+  },
+  // centred where DeckList's titleAreaWithStrip centres the titles (the
+  // strip here is in the flow, there it overlays the card's 16 padding)
+  gridTitleArea: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingTop: 40,
+  },
+  gridTitleLine: {
+    width: 96,
+    height: 16,
+    borderRadius: 8,
+  },
+  gridDivider: {
+    width: 60,
+    marginVertical: 8,
+  },
+  gridSubtitleLine: {
+    width: 80,
+    height: 14,
+    borderRadius: 7,
   },
 });

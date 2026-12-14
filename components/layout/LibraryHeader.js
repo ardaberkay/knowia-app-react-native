@@ -9,6 +9,7 @@ import { useTheme } from '../../theme/theme';
 import { typography, fonts, lineHeights } from '../../theme/typography';
 import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
 import { ICONS } from '../../theme/icons';
+import PhosphorIcon from '../ui/PhosphorIcon';
 
 /**
  * Library header: part of the page (no card surface), lit by a soft top glow
@@ -69,9 +70,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
       label: t('library.myDecks', 'Destelerim'),
       icon: ICONS.deck,
       subtitle: t('library.myDecksHeroText', 'Kendi destelerinle öğrenmeye başla.'),
-      summary: summary
-        ? `${t('library.summaryDecks', { count: summary.myDecks })} · ${t('library.summaryCards', { count: summary.myCards })}`
-        : null,
+      summary: summary ? { decks: summary.myDecks, cards: summary.myCards } : null,
       glow: colors.buttonColor,
       image: require('../../assets/images/mydecks_item.webp'),
     },
@@ -80,9 +79,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
       label: t('library.favorites', 'Favorilerim'),
       icon: ICONS.favorite,
       subtitle: t('library.favoritesHeroText', 'Beğendiğin desteler ve kartlar.'),
-      summary: summary
-        ? `${t('library.summaryDecks', { count: summary.favoriteDecks })} · ${t('library.summaryCards', { count: summary.favoriteCards })}`
-        : null,
+      summary: summary ? { decks: summary.favoriteDecks, cards: summary.favoriteCards } : null,
       glow: '#F5576C',
       image: require('../../assets/images/shared.webp'),
       // This drawing sits right of centre with empty space top-left (its box
@@ -148,13 +145,25 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
                 >
                   {tab.subtitle?.trim()}
                 </Animated.Text>
+                {/* counts with icons, no words: decks · cards */}
                 {tab.summary ? (
-                  <Animated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                    style={[typography.styles.subhead, styles.summary, { color: colors.buttonColor }]}
-                    numberOfLines={1}
-                  >
-                    {tab.summary}
-                  </Animated.Text>
+                  <View style={styles.summaryRow}>
+                    <PhosphorIcon icon={ICONS.deck} size={16} color={colors.buttonColor} />
+                    <Text
+                      style={[typography.styles.subhead, styles.summary, { color: colors.buttonColor }]}
+                      numberOfLines={1}
+                    >
+                      {tab.summary.decks}
+                    </Text>
+                    <View style={[styles.summaryDot, { backgroundColor: colors.buttonColor }]} />
+                    <PhosphorIcon icon={ICONS.stack} size={16} color={colors.buttonColor} />
+                    <Text
+                      style={[typography.styles.subhead, styles.summary, { color: colors.buttonColor }]}
+                      numberOfLines={1}
+                    >
+                      {tab.summary.cards}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
               <Image source={tab.image} style={[styles.introImage, tab.imageStyle]} fadeDuration={0} />
@@ -238,9 +247,21 @@ const styles = StyleSheet.create({
     lineHeight: lineHeights.body,
     minHeight: lineHeights.body * SUBTITLE_LINES,
   },
-  summary: {
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginTop: spacing.sm,
+  },
+  summary: {
     fontFamily: fonts.semibold,
+  },
+  summaryDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    marginHorizontal: 5,
+    opacity: 0.7,
   },
   introImage: {
     width: IMAGE_SIZE,
