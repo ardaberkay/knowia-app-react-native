@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { useTranslation } from 'react-i18next';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { getLanguages, languageCode } from '../../services/LanguageService';
 import PhosphorIcon from './PhosphorIcon';
@@ -153,7 +153,7 @@ const CommunityDeckCard = ({
                         pointerEvents="none"
                     />
                     {/* category icon, large and tilted */}
-                    <PhosphorIcon icon={categoryIcon} size={140} color="rgba(255, 255, 255, 0.2)" style={styles.bigIcon} />
+                    <PhosphorIcon icon={categoryIcon} size={140} color={CATEGORY_DECOR_COLOR} style={styles.bigIcon} />
 
                     <View style={styles.body}>
                         <View style={styles.creatorRow}>

@@ -144,6 +144,9 @@ export const getCategoryColors = (colors, sortOrder) =>
 
 // --- Deck card surface: soft top-left light and the bottom strip ---
 /** Soft white light from a deck card's top-left corner (a LinearGradient overlay). */
+/** The large tilted category icon on coloured cards and the deck hero: one
+ *  strength everywhere, so it shows the category without competing with titles. */
+export const CATEGORY_DECOR_COLOR = 'rgba(255, 255, 255, 0.14)';
 export const CARD_CORNER_LIGHT = ['rgba(255, 255, 255, 0.16)', 'rgba(255, 255, 255, 0)'];
 /** A quieter light for the big study cards (quiz question, swipe cards). */
 export const STUDY_CORNER_LIGHT = ['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0)'];

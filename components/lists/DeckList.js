@@ -25,7 +25,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { triggerHaptic } from "../../lib/hapticManager";
 import CommunityDeckCard from "../ui/CommunityDeckCard";
-import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors, cardStripSolidColor } from "../../theme/colors";
+import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors, cardStripSolidColor } from "../../theme/colors";
 import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
 import { ListEmptyState, GridDeckSkeletonCard } from "../skeleton/DeckSkeleton";
@@ -284,7 +284,7 @@ const DeckCard = React.memo(
           <PhosphorIcon
             icon={categoryIcon}
             size={iconDimensions.verticalIconSize}
-            color="rgba(255, 255, 255, 0.18)"
+            color={CATEGORY_DECOR_COLOR}
             style={[
               styles.backgroundCategoryIcon,
               {

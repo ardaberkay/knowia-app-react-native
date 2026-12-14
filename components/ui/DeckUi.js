@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { fontSizes, fonts } from '../../theme/typography';
-import { getCategoryColors, CARD_CORNER_LIGHT, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
+import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
@@ -156,7 +156,7 @@ const DeckCard = ({
           <PhosphorIcon
             icon={categoryIcon}
             size={bgIconSize}
-            color="rgba(255, 255, 255, 0.18)"
+            color={CATEGORY_DECOR_COLOR}
             style={[
               styles.backgroundCategoryIcon,
               { right: -bgIconSize * 0.34, top: DECK_CARD_HEIGHT * 0.16 },

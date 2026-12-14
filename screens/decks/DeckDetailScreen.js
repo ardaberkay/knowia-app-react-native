@@ -25,7 +25,7 @@ import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { menuIcon } from '../../theme/menuIcons';
-import { STATUS_COLORS, STATUS_GRADIENTS, CARD_CORNER_LIGHT } from '../../theme/colors';
+import { STATUS_COLORS, STATUS_GRADIENTS, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
@@ -1289,7 +1289,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 style={StyleSheet.absoluteFill}
               />
               <View style={styles.heroDecorIcon}>
-                <PhosphorIcon icon={getCategoryDecorIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.14)" />
+                <PhosphorIcon icon={getCategoryDecorIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color={CATEGORY_DECOR_COLOR} />
               </View>
             </View>
 
