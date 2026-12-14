@@ -304,6 +304,7 @@ const DeckCard = React.memo(
             </View>
           )}
 
+          <View style={styles.cardBorder} pointerEvents="none" />
           {rank ? (
             <RankRibbon
               rank={rank}
@@ -731,8 +732,16 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     justifyContent: "center",
+  },
+  // The thin border is its own layer above the strip and under the ranking
+  // ribbon: a border on the card itself is drawn over everything inside it
+  // (iOS), so it cut a line across the ribbon's top.
+  cardBorder: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.12)",
+    zIndex: 15,
   },
 
   // bottom strip of plain list cards (counts left, heart right)
