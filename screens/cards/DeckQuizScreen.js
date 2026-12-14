@@ -1133,10 +1133,12 @@ const styles = StyleSheet.create({
     padding: 24,
     overflow: 'hidden',
   },
+  // tilted like the deck cards' category icon
   questionWatermark: {
     position: 'absolute',
     right: -44,
     bottom: -36,
+    transform: [{ rotate: '-10deg' }],
   },
   questionBody: {
     flex: 1,
