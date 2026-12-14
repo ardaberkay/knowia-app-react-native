@@ -540,15 +540,21 @@ import React, {
       },
     }), [activeSwipeX, currentIndex, startImperativeSwipe]);
   
-    const visibleCount = Math.max(1, Math.min(stackSize, 5));
-    const visibleCards = useMemo(() => {
-      return cards?.slice(currentIndex, currentIndex + visibleCount) || [];
-    }, [cards, currentIndex, visibleCount]);
     // After an undo a card that was leaving is in the window again.
     const leavingLayers = useMemo(
       () => leaving.filter((item) => item.cardIndex < currentIndex),
       [currentIndex, leaving]
     );
+    // While a card flies off, the window is smaller by that card, so letting
+    // go of a card mounts no new one: building a card's views on the UI
+    // thread in the middle of the flight made it stall for a moment. The new
+    // card at the back mounts when the flight ends. The active card and the
+    // one after it are always there.
+    const visibleCount = Math.max(1, Math.min(stackSize, 5));
+    const windowCount = Math.min(visibleCount, Math.max(2, visibleCount - leavingLayers.length));
+    const visibleCards = useMemo(() => {
+      return cards?.slice(currentIndex, currentIndex + windowCount) || [];
+    }, [cards, currentIndex, windowCount]);
   
     const getLayerRef = useCallback((index) => {
       if (!layerRefs.current.has(index)) {

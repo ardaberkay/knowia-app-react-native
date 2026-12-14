@@ -9,7 +9,7 @@ import Reanimated, {
   withSequence,
   withSpring,
   withTiming,
-  withRepeat,
+  Easing,
   interpolate,
   interpolateColor,
 } from 'react-native-reanimated';
@@ -1104,15 +1104,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
     transform: [{ translateX: (progressValue.value - 1) * barWidth.value }],
   }));
 
+  // The shimmer sweeps the bar once when it fills up (after a swipe), and
+  // rests out of sight in between.
   const shimmerTranslate = useSharedValue(-1);
+  const shimmerShownProgressRef = useRef(0);
 
   useEffect(() => {
-    shimmerTranslate.value = withRepeat(
-      withTiming(2, { duration: 2000 }),
-      -1,
-      false
-    );
-  }, []);
+    const grew = currentProgress > shimmerShownProgressRef.current;
+    shimmerShownProgressRef.current = currentProgress;
+    if (!grew || currentProgress <= 0) return;
+    shimmerTranslate.value = -1;
+    shimmerTranslate.value = withTiming(2, { duration: 900, easing: Easing.inOut(Easing.quad) });
+  }, [currentProgress, shimmerTranslate]);
 
   // Half as wide as the filled part, sweeping from one fill-width before it
   // to one after. The band is half the bar wide and scaled around its centre,
@@ -2320,6 +2323,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 8,
+    // keeps the shimmer on the filled part
+    overflow: 'hidden',
   },
   progressBarShimmer: {
     position: 'absolute',
