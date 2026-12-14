@@ -153,7 +153,7 @@ const CommunityDeckCard = ({
                         pointerEvents="none"
                     />
                     {/* category icon, large and tilted */}
-                    <PhosphorIcon icon={categoryIcon} size={120} color={CATEGORY_DECOR_COLOR} style={styles.bigIcon} />
+                    <PhosphorIcon icon={categoryIcon} size={110} color={CATEGORY_DECOR_COLOR} style={styles.bigIcon} />
 
                     <View style={styles.body}>
                         <View style={styles.creatorRow}>
@@ -269,8 +269,9 @@ const styles = StyleSheet.create({
     },
     bigIcon: {
         position: 'absolute',
-        right: -17, // same share past the edge as at 140
-        top: -8,
+        // 110: off the card's top edge, 74 above the strip and the rest under it
+        right: -16,
+        top: CARD_HEIGHT - STRIP_HEIGHT - 74,
         transform: [{ rotate: '-10deg' }],
     },
     body: {
