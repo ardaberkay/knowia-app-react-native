@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from '../ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../ui/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -27,6 +27,12 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { STUDY_CORNER_LIGHT } from '../../theme/colors';
+
+// Where the swipe's colour wash and border are drawn. On iOS they sit inside
+// each face: drawn on their own over a tilted card, the border's edge came out
+// jagged. On Android they sit over the faces, so a face kept as a picture
+// while it turns is not drawn again on every frame of a drag.
+const ACCENT_IN_FACES = Platform.OS === 'ios';
 
 const PERSPECTIVE = 1200;
 const ENTRANCE_OFFSET = 8;
@@ -412,6 +418,19 @@ function SwipeFlipCard({
     );
   }
 
+  const swipeAccent = (
+    <>
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentWash, swipeAccentStyle]}
+      />
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentBorder, swipeBorderStyle]}
+      />
+    </>
+  );
+
   return (
     <View style={containerStyle}>
       <Reanimated.View
@@ -483,7 +502,7 @@ function SwipeFlipCard({
             />
           ) : null}
         </Reanimated.View>
-
+        {ACCENT_IN_FACES ? swipeAccent : null}
       </Reanimated.View>
 
       <Reanimated.View
@@ -598,20 +617,10 @@ function SwipeFlipCard({
             />
           ) : null}
         </Reanimated.View>
-
+        {ACCENT_IN_FACES ? swipeAccent : null}
       </Reanimated.View>
 
-      {/* The swipe's colour wash and border, over whichever face shows.
-          Outside the faces, so a face (kept as a picture on Android while
-          it turns) is not drawn again on every frame of a drag. */}
-      <Reanimated.View
-        pointerEvents="none"
-        style={[styles.swipeAccentWash, swipeAccentStyle]}
-      />
-      <Reanimated.View
-        pointerEvents="none"
-        style={[styles.swipeAccentBorder, swipeBorderStyle]}
-      />
+      {ACCENT_IN_FACES ? null : swipeAccent}
 
       <Reanimated.View
         pointerEvents="none"
