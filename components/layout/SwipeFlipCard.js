@@ -631,7 +631,9 @@ const SectionDivider = memo(function SectionDivider() {
 
 function areEqual(prev, next) {
   if (prev.isPlaceholder !== next.isPlaceholder) return false;
-  if (prev.isActive !== next.isActive) return false;
+  // With the deck's own entrance values, isActive changes nothing on screen:
+  // the card is not drawn again when it becomes the top card.
+  if (prev.isActive !== next.isActive && !(next.entranceProgress && next.entranceOpacity)) return false;
   if (prev.cardId !== next.cardId) return false;
   if (prev.cardWidth !== next.cardWidth || prev.cardHeight !== next.cardHeight) return false;
   if (prev.cardBackground !== next.cardBackground) return false;

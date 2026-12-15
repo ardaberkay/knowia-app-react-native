@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
+import { memo, useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect, useSyncExternalStore } from 'react';
 import { View, StyleSheet, TouchableOpacity, Pressable, Platform, BackHandler, useWindowDimensions } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
@@ -97,6 +97,70 @@ const CountUpText = ({ value, active, style }) => {
     </Reanimated.Text>
   );
 };
+
+// What the counters show. They change the moment a card is let go, together
+// with the card that takes over, while the screen itself only updates once
+// the card has flown off (rendering the screen during the flight made it
+// stutter). Only the small components below listen to this.
+const createCounterStore = () => {
+  let state = { left: 0, right: 0, middle: 0, total: 0, reinserted: false };
+  const listeners = new Set();
+  return {
+    get: () => state,
+    set: (next) => {
+      if (
+        next.left === state.left && next.right === state.right && next.middle === state.middle
+        && next.total === state.total && next.reinserted === state.reinserted
+      ) return;
+      state = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+const useCounterField = (store, field) => useSyncExternalStore(store.subscribe, () => store.get()[field]);
+
+const POP = [
+  { to: 1.11, duration: 45 },
+  { to: 1, duration: 65 },
+];
+
+// Left / right badge number. Every change after the screen has come in gets a
+// quick pop of the badge (overshoot, then settle).
+const CounterNumber = memo(function CounterNumber({ store, field, active, pop, style }) {
+  const value = useCounterField(store, field);
+  const lastRef = useRef(value);
+  useEffect(() => {
+    if (lastRef.current === value) return;
+    lastRef.current = value;
+    if (!active || value <= 0) return;
+    pop.value = withSequence(
+      withTiming(POP[0].to, { duration: POP[0].duration }),
+      withTiming(POP[1].to, { duration: POP[1].duration })
+    );
+  }, [active, pop, value]);
+  return <CountUpText value={value} active={active} style={style} />;
+});
+
+// "12/40" above the card, with the repeat mark for a card that came back.
+const MiddleProgress = memo(function MiddleProgress({ store, textColor, markBackground }) {
+  const middle = useCounterField(store, 'middle');
+  const total = useCounterField(store, 'total');
+  const reinserted = useCounterField(store, 'reinserted');
+  return (
+    <View style={styles.middleProgressRow}>
+      {reinserted ? (
+        <View style={[styles.middleRepeatMark, { backgroundColor: markBackground }]}>
+          <PhosphorIcon icon={ICONS.repeat} size={18} color={textColor} />
+        </View>
+      ) : null}
+      <Text style={[styles.deckProgressText, { color: textColor }]}>{middle}/{total}</Text>
+    </View>
+  );
+});
 
 // The reveal (placeholder deck gathering, counters and progress coming in)
 // waits until the first card has mounted under the placeholder and the
@@ -978,23 +1042,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const leftCounterPop = useSharedValue(1);
   const rightCounterPop = useSharedValue(1);
 
-  useEffect(() => {
-    if (leftCount <= 0) return;
-    // Quick pop: overshoot, dip slightly, then settle. This is intentionally
-    // punchier than the previous grow -> pause -> shrink feeling.
-    leftCounterPop.value = withSequence(
-      withTiming(1.11, { duration: 45 }),
-      withTiming(1, { duration: 65 })
-    );
-  }, [leftCount, leftCounterPop]);
-
-  useEffect(() => {
-    if (rightCount <= 0) return;
-    rightCounterPop.value = withSequence(
-      withTiming(1.11, { duration: 45 }),
-      withTiming(1, { duration: 65 })
-    );
-  }, [rightCount, rightCounterPop]);
+  // (The pops are started by CounterNumber when its number changes.)
 
   // Hidden off the screen edges while loading; they slide in with the cards.
   const countersIn = useSharedValue(0);
@@ -1077,19 +1125,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // progressTotal is the chapter total.
   const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
   const progressTotal = progressOffset + sessionTargetCount;
-  // empty while loading, then it slides to its place with the cards
-  const currentProgress = chromeRevealed && progressTotal > 0
-    ? Math.min(100, ((progressOffset + sessionProgressCount) / progressTotal) * 100)
-    : 0;
 
   // The fill is as wide as the bar and slides in from the left, and the
   // shimmer moves inside it: only transforms change, never the layout (width
   // and left made the screen lay itself out again on every frame).
   const barWidth = useSharedValue(0);
   const progressValue = useSharedValue(0);
-  useEffect(() => {
-    progressValue.value = withTiming(currentProgress / 100, { duration: 500 });
-  }, [currentProgress, progressValue]);
 
   const handleProgressBarLayout = useCallback((e) => {
     barWidth.value = e.nativeEvent.layout.width;
@@ -1102,17 +1143,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
   }));
 
   // The shimmer sweeps the bar once when it fills up (after a swipe), and
-  // rests out of sight in between.
+  // rests out of sight in between. Both are set in publishCounters.
   const shimmerTranslate = useSharedValue(-1);
-  const shimmerShownProgressRef = useRef(0);
-
-  useEffect(() => {
-    const grew = currentProgress > shimmerShownProgressRef.current;
-    shimmerShownProgressRef.current = currentProgress;
-    if (!grew || currentProgress <= 0) return;
-    shimmerTranslate.value = -1;
-    shimmerTranslate.value = withTiming(2, { duration: 900, easing: Easing.inOut(Easing.quad) });
-  }, [currentProgress, shimmerTranslate]);
+  const shownProgressRef = useRef(0);
 
   // Half as wide as the filled part, sweeping from one fill-width before it
   // to one after. The band is half the bar wide and scaled around its centre,
@@ -1366,6 +1399,80 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
   };
 
+  // ---- Counters, ahead of the screen ----
+  // The screen's state (counts, progress, currentIndex) changes when a card
+  // has flown off. The counters show a swipe already when the card is let go:
+  // the screen's last state plus the cards still in flight.
+  const [counterStore] = useState(createCounterStore);
+  // Cards in flight, in release order: { index, cardId, key, direction,
+  // left, right, addsProgress }. Dropped once the screen has caught up.
+  const flightsListRef = useRef([]);
+  // The screen's state as last rendered.
+  const committedCountsRef = useRef(null);
+
+  const publishCounters = useCallback(() => {
+    const c = committedCountsRef.current;
+    if (!c) return;
+    const flights = flightsListRef.current.filter((f) => f.index >= c.currentIndex);
+    let { left, right, progress } = c;
+    flights.forEach((f) => {
+      left += f.left;
+      right += f.right;
+      if (f.addsProgress) progress += 1;
+    });
+    if (c.target > 0) progress = Math.min(c.target, progress);
+
+    // The card on top: the one after the last card let go.
+    const topIndex = flights.length > 0 ? flights[flights.length - 1].index + 1 : c.currentIndex;
+    const top = cardsRef.current[topIndex];
+    const topKey = top?.card_id ? `card:${String(top.card_id)}` : null;
+    const topCounted = topKey
+      ? sessionCountedCardKeysRef.current.has(topKey) || flights.some((f) => f.key === topKey)
+      : true;
+    const cardNumber = c.target > 0 ? Math.min(c.target, progress + (topCounted ? 0 : 1)) : progress;
+    const reinserted = Boolean(top?.card_id) && (
+      leftCountedCardIds.current.has(top.card_id)
+      || flights.some((f) => f.cardId === top.card_id && f.direction !== 'right')
+    );
+
+    counterStore.set({
+      left: Math.max(0, left),
+      right: Math.max(0, right),
+      middle: c.offset + cardNumber,
+      total: c.total,
+      reinserted,
+    });
+
+    // empty while loading, then it slides to its place with the cards
+    const shown = c.revealed && c.total > 0 ? Math.min(1, (c.offset + progress) / c.total) : 0;
+    if (shown !== shownProgressRef.current) {
+      const grew = shown > shownProgressRef.current;
+      shownProgressRef.current = shown;
+      progressValue.value = withTiming(shown, { duration: 500 });
+      if (grew && shown > 0) {
+        shimmerTranslate.value = -1;
+        shimmerTranslate.value = withTiming(2, { duration: 900, easing: Easing.inOut(Easing.quad) });
+      }
+    }
+  }, [counterStore, progressValue, shimmerTranslate]);
+
+  // After every render: what the screen shows now, and the flights it has
+  // caught up with dropped.
+  useLayoutEffect(() => {
+    committedCountsRef.current = {
+      left: leftCount,
+      right: rightCount,
+      progress: sessionProgressCount,
+      target: sessionTargetCount,
+      currentIndex,
+      offset: progressOffset,
+      total: progressTotal,
+      revealed: chromeRevealed,
+    };
+    flightsListRef.current = flightsListRef.current.filter((f) => f.index >= currentIndex);
+    publishCounters();
+  });
+
   const handleSwipe = useCallback(async (cardIndex, direction, meta = null) => {
     if (showSwipeTutorial) return;
 
@@ -1523,17 +1630,46 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   // A card was let go and is flying off (the swipe itself is handled when it
   // has landed, in handleSwipe).
-  const handleSwipeStart = useCallback(() => {
+  const handleSwipeStart = useCallback((cardIndex, direction, meta = null) => {
     if (showSwipeTutorial) return;
     flightsInAirRef.current += 1;
     isAnimatingRef.current = true;
-  }, [showSwipeTutorial]);
+
+    // The same counting as handleSwipe, worked out ahead for the counters.
+    const card = cardsRef.current[cardIndex];
+    if (!card?.card_id) return;
+    const actualDirection = meta?.type === 'skip' ? 'skip' : direction;
+    const earlier = flightsListRef.current.filter((f) => f.index < cardIndex);
+    const earlierSame = [...earlier].reverse().find((f) => f.cardId === card.card_id);
+    const prevStatus = earlierSame
+      ? (earlierSame.direction === 'right' ? 'learned' : 'learning')
+      : (cardStatusRef.current.get(card.card_id) ?? 'new');
+    const nextStatus = actualDirection === 'right' ? 'learned' : 'learning';
+    const key = `card:${String(card.card_id)}`;
+    flightsListRef.current = [
+      ...flightsListRef.current.filter((f) => f.index !== cardIndex),
+      {
+        index: cardIndex,
+        cardId: card.card_id,
+        key,
+        direction: actualDirection,
+        left: (nextStatus === 'learning' ? 1 : 0) - (prevStatus === 'learning' ? 1 : 0),
+        right: (nextStatus === 'learned' ? 1 : 0) - (prevStatus === 'learned' ? 1 : 0),
+        addsProgress: !sessionCountedCardKeysRef.current.has(key) && !earlier.some((f) => f.key === key),
+      },
+    ].sort((a, b) => a.index - b.index);
+    publishCounters();
+  }, [publishCounters, showSwipeTutorial]);
 
   // A drag that sprang back, or (flightAborted) a flight that was cut short.
-  const handleSwipeCancelled = useCallback((_index, flightAborted = false) => {
-    if (flightAborted) flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+  const handleSwipeCancelled = useCallback((cardIndex, flightAborted = false) => {
+    if (flightAborted) {
+      flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+      flightsListRef.current = flightsListRef.current.filter((f) => f.index !== cardIndex);
+      publishCounters();
+    }
     isAnimatingRef.current = flightsInAirRef.current > 0;
-  }, []);
+  }, [publishCounters]);
 
   const handleSkip = useCallback((minutes) => {
     if (showSwipeTutorial) return;
@@ -1890,7 +2026,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={leftCount} active={chromeRevealed} style={[styles.counterText, animatedLeftCount]} />
+            <CounterNumber store={counterStore} field="left" active={chromeRevealed} pop={leftCounterPop} style={[styles.counterText, animatedLeftCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedLeftIcon]}>
               <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
             </Reanimated.View>
@@ -1898,42 +2034,13 @@ export default function SwipeDeckScreen({ route, navigation }) {
         </Reanimated.View>
 
         <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
-          {!chromeRevealed ? null : (() => {
-            // Header position remains 1-based for the currently visible card,
-            // while sessionProgressCount remains the real 0..N completion count.
-            const activeProgressKey = getSessionProgressCardKey(cards[currentIndex]);
-            const activeCardAlreadyCounted = activeProgressKey
-              ? sessionCountedCardKeysRef.current.has(activeProgressKey)
-              : true;
-            const currentCardNumber = sessionTargetCount > 0
-              ? Math.min(
-                sessionTargetCount,
-                sessionProgressCount + (activeCardAlreadyCounted ? 0 : 1),
-              )
-              : sessionProgressCount;
-
-            // (all original cards done = the completion view, rendered above)
-            const activeCardIsReinserted =
-              Boolean(cards[currentIndex]?.card_id) &&
-              leftCountedCardIds.current.has(cards[currentIndex].card_id);
-
-            const iconWrapStyle = {
-              borderRadius: 10,
-              padding: 6,
-              backgroundColor: colors.cardBackground || 'rgba(128,128,128,0.15)',
-              marginRight: 10,
-            };
-            return (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {activeCardIsReinserted && (
-                  <View style={iconWrapStyle}>
-                    <PhosphorIcon icon={ICONS.repeat} size={18} color={colors.text} />
-                  </View>
-                )}
-                <Text style={[styles.deckProgressText, { color: colors.text }]}>{progressOffset + currentCardNumber}/{progressTotal}</Text>
-              </View>
-            );
-          })()}
+          {!chromeRevealed ? null : (
+            <MiddleProgress
+              store={counterStore}
+              textColor={colors.text}
+              markBackground={colors.cardBackground || 'rgba(128,128,128,0.15)'}
+            />
+          )}
         </View>
 
         <Reanimated.View
@@ -1944,7 +2051,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           ]}
         >
           <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={rightCount} active={chromeRevealed} style={[styles.counterText, animatedRightCount]} />
+            <CounterNumber store={counterStore} field="right" active={chromeRevealed} pop={rightCounterPop} style={[styles.counterText, animatedRightCount]} />
             <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedRightIcon]}>
               <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
             </Reanimated.View>
@@ -2288,6 +2395,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
     height: 36,
+  },
+  middleProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  middleRepeatMark: {
+    borderRadius: 10,
+    padding: 6,
+    marginRight: 10,
   },
   deckProgressText: {
     ...typography.styles.bodyLarge,

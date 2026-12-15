@@ -44,6 +44,12 @@ import {
   const ENTRANCE_SPRING = { damping: 12, stiffness: 400, mass: 0.45, overshootClamping: false };
   const ENTRANCE_FADE = { duration: 30 };
   const SPRING_BACK = { damping: 24, stiffness: 310, mass: 0.7 };
+  // Counters' icon/colour going back to the number after a card is let go.
+  const COUNTER_SETTLE = { duration: 160, easing: Easing.out(Easing.quad) };
+  // The card at the back of the deck (two under the top one, unseen) mounts
+  // this long after a card has landed, and not while a flip is playing:
+  // building it in the same moment made a quick flip of the new card stutter.
+  const BACK_CARD_DELAY_MS = 250;
 
   // The animated values of one card on screen. The deck owns a fixed set of
   // them and a card uses the slot of its index, so the deck's single gesture
@@ -284,10 +290,45 @@ import {
     const pendingMetaRef = useRef(new Map());
     const flightMetaRef = useRef(new Map());
 
+    // The top card and the one under it are always there; the one at the back
+    // (unseen) comes a moment later, see BACK_CARD_DELAY_MS.
+    const [backReadyFor, setBackReadyFor] = useState(currentIndex);
+    const backTimerRef = useRef(null);
+    const flipEndsAtRef = useRef(0);
+    const mountBackCard = useCallback(() => {
+      if (backTimerRef.current) {
+        clearTimeout(backTimerRef.current);
+        backTimerRef.current = null;
+      }
+      setBackReadyFor(currentIndexRef.current);
+    }, []);
+    const scheduleBackCard = useCallback((delay) => {
+      if (backTimerRef.current) clearTimeout(backTimerRef.current);
+      backTimerRef.current = setTimeout(function waitForQuiet() {
+        const flipLeft = flipEndsAtRef.current - Date.now();
+        if (flipLeft > 0) {
+          backTimerRef.current = setTimeout(waitForQuiet, flipLeft);
+          return;
+        }
+        backTimerRef.current = null;
+        setBackReadyFor(currentIndexRef.current);
+      }, delay);
+    }, []);
+    useEffect(() => {
+      if (backReadyFor !== currentIndex) scheduleBackCard(BACK_CARD_DELAY_MS);
+    }, [backReadyFor, currentIndex, scheduleBackCard]);
+    useEffect(() => () => {
+      if (backTimerRef.current) clearTimeout(backTimerRef.current);
+    }, []);
+
     const visibleCount = Math.max(1, Math.min(stackSize, SLOT_COUNT - 1));
+    const windowCount = backReadyFor === currentIndex ? visibleCount : Math.min(visibleCount, 2);
     const visibleCards = useMemo(() => {
-      return cards?.slice(currentIndex, currentIndex + visibleCount) || [];
-    }, [cards, currentIndex, visibleCount]);
+      return cards?.slice(currentIndex, currentIndex + windowCount) || [];
+    }, [cards, currentIndex, windowCount]);
+    const backCardMissing = visibleCards.length < Math.min(visibleCount, (cards?.length ?? 0) - currentIndex);
+    const backCardMissingRef = useRef(backCardMissing);
+    backCardMissingRef.current = backCardMissing;
     const lastVisibleIndex = currentIndex + visibleCards.length - 1;
 
     useLayoutEffect(() => {
@@ -305,11 +346,14 @@ import {
     const handleFlightStart = useCallback((index, direction, programmatic) => {
       activeIndexRef.current = index + 1;
       flightsRef.current += 1;
+      // Swiped again before the back card came: the card under the new top
+      // one is needed now.
+      if (backCardMissingRef.current) mountBackCard();
       const meta = programmatic ? pendingMetaRef.current.get(index) ?? null : null;
       pendingMetaRef.current.delete(index);
       flightMetaRef.current.set(index, meta);
       onSwipeStart?.(index, direction, meta);
-    }, [onSwipeStart]);
+    }, [mountBackCard, onSwipeStart]);
 
     // The flight is over: now React moves on to the next card.
     const handleFlightEnd = useCallback((index, direction, finished) => {
@@ -326,17 +370,7 @@ import {
         return;
       }
       onSwiped?.(index, direction, meta);
-      // Let React show the new count first, then hand the counters back, so
-      // the old number is never seen for a frame.
-      if (activeSwipeX) {
-        requestAnimationFrame(() => {
-          runOnUI(() => {
-            'worklet';
-            if (swipeOwner.value === index) activeSwipeX.value = 0;
-          })();
-        });
-      }
-    }, [activeSwipeX, onSwipeCancelled, onSwiped, swipeOwner, uiActiveIndex]);
+    }, [onSwipeCancelled, onSwiped, uiActiveIndex]);
 
     // A drag that was not far or fast enough sprang back.
     const handleSwipeCancelled = useCallback((index) => {
@@ -345,6 +379,7 @@ import {
 
     // JS is notified once per flip; no React state is involved in the flip.
     const handleCardFlip = useCallback((index, flipped) => {
+      flipEndsAtRef.current = Date.now() + FLIP_TIMING.duration + 40;
       if (index !== activeIndexRef.current) return;
       onCardFlip?.(index, flipped);
     }, [onCardFlip]);
@@ -377,13 +412,13 @@ import {
         (finished) => {
           'worklet';
           if (!finished) slot.isAnimating.value = 0;
-          // The counters keep the outgoing swipe until the JS side has shown
-          // the new count (handleFlightEnd resets them a frame later).
           runOnJS(handleFlightEnd)(index, directionName, Boolean(finished));
         }
       );
+      // The counters already show the swipe's new number (the screen counts
+      // it at release): their icon and colour go back right away.
       if (activeSwipeX) {
-        activeSwipeX.value = withTiming(targetX, timingConfig);
+        activeSwipeX.value = withTiming(0, COUNTER_SETTLE);
       }
     }, [activeSwipeX, cardWidth, handleFlightEnd, handleFlightStart, maxIndex, slots, swipeAnimationDuration, swipeOwner, uiActiveIndex]);
 
