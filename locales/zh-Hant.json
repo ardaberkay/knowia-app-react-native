@@ -842,5 +842,17 @@
       "tipIos": "按住小工具並點一下「編輯小工具」，即可只更改該小工具的樣式。",
       "tipAndroid": "你可以隨時在此頁面更改樣式和顏色。"
     }
+  },
+  "share": {
+    "shareLink": "分享連結",
+    "shareImage": "以圖片分享",
+    "deckShareMessage": "在 Knowia 上看看「{{name}}」牌組：",
+    "cardShareMessage": "「{{question}}」— {{deck}}（Knowia）",
+    "privateDeckTitle": "此牌組為私人狀態",
+    "privateDeckMessage": "若要分享連結，請先將此牌組分享到社群。",
+    "privateCardMessage": "若要分享卡片連結，請先將其所屬牌組分享到社群。你現在仍可以將這張卡片以圖片形式分享。",
+    "deckUnavailable": "此牌組已無法使用或無法存取。",
+    "cardUnavailable": "此卡片已無法使用。",
+    "shareError": "無法開啟分享選單"
   }
 }

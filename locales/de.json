@@ -866,5 +866,17 @@
       "tipIos": "Halte das Widget gedrückt und tippe auf Widget bearbeiten, um nur bei diesem Widget die Ansicht zu ändern.",
       "tipAndroid": "Ansicht und Farbe kannst du jederzeit auf dieser Seite ändern."
     }
+  },
+  "share": {
+    "shareLink": "Link teilen",
+    "shareImage": "Als Bild teilen",
+    "deckShareMessage": "Schau dir das Deck „{{name}}“ auf Knowia an:",
+    "cardShareMessage": "„{{question}}“ — {{deck}} (Knowia)",
+    "privateDeckTitle": "Dieses Deck ist privat",
+    "privateDeckMessage": "Um einen Link zu teilen, teile dieses Deck zuerst mit der Community.",
+    "privateCardMessage": "Um einen Kartenlink zu teilen, teile zuerst das zugehörige Deck mit der Community. Als Bild kannst du diese Karte sofort teilen.",
+    "deckUnavailable": "Dieses Deck ist nicht mehr verfügbar oder kann nicht geöffnet werden.",
+    "cardUnavailable": "Diese Karte ist nicht mehr verfügbar.",
+    "shareError": "Teilen konnte nicht gestartet werden"
   }
 }

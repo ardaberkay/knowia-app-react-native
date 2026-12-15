@@ -866,5 +866,17 @@
       "tipIos": "Houd de widget ingedrukt en tik op Wijzig widget om alleen bij die widget de weergave te wijzigen.",
       "tipAndroid": "Je kunt weergave en kleur altijd op deze pagina wijzigen."
     }
+  },
+  "share": {
+    "shareLink": "Link delen",
+    "shareImage": "Delen als afbeelding",
+    "deckShareMessage": "Bekijk het deck \"{{name}}\" op Knowia:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Dit deck is privé",
+    "privateDeckMessage": "Om een link te delen, moet je dit deck eerst met de community delen.",
+    "privateCardMessage": "Om een kaartlink te delen, moet je eerst het bijbehorende deck met de community delen. Je kunt deze kaart wel direct als afbeelding delen.",
+    "deckUnavailable": "Dit deck is niet meer beschikbaar of niet toegankelijk.",
+    "cardUnavailable": "Deze kaart is niet meer beschikbaar.",
+    "shareError": "Delen kon niet worden gestart"
   }
 }

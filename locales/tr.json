@@ -848,5 +848,17 @@
       "tipIos": "Widget'a basılı tutup Widget'ı Düzenle'ye dokunursan görünümü sadece o widget için değiştirebilirsin.",
       "tipAndroid": "Görünümü ve rengi bu sayfadan istediğin zaman değiştirebilirsin."
     }
+  },
+  "share": {
+    "shareLink": "Bağlantıyı paylaş",
+    "shareImage": "Görsel olarak paylaş",
+    "deckShareMessage": "Knowia'da \"{{name}}\" destesine göz at:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Deste şu an gizli",
+    "privateDeckMessage": "Bağlantı paylaşmak için önce desteyi toplulukta paylaşmalısın.",
+    "privateCardMessage": "Kart bağlantısı paylaşmak için önce bu desteyi toplulukta paylaşmalısın. Dilersen kartı görsel olarak hemen paylaşabilirsin.",
+    "deckUnavailable": "Bu deste artık mevcut değil veya erişilemiyor.",
+    "cardUnavailable": "Bu kart artık mevcut değil.",
+    "shareError": "Paylaşım başlatılamadı"
   }
 }

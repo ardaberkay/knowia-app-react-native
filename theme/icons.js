@@ -50,6 +50,8 @@ export const ICONS = {
   widget: { name: 'squares-four', weight: 'bold' }, // home / lock screen widget settings
   widgetAdd: { name: 'stack-plus', weight: 'bold' }, // widget: no decks yet
   block: { name: 'prohibit', weight: 'bold' },
+  shareLink: { name: 'share-network', weight: 'bold' }, // external share link
+  shareImage: { name: 'image-square', weight: 'bold' }, // share card as image
 
   // Account / auth forms
   email: { name: 'envelope-simple', weight: 'bold' },

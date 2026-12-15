@@ -338,12 +338,27 @@ export const deleteCard = async (cardId, deckId = null) => {
 export const getCardDetail = async (cardId, forceRefresh = false) => cachedQuery(`card_detail_${cardId}`, async () => {
   const { data, error } = await supabase
     .from('cards')
-    .select('id, question, answer, image, example, note, created_at')
+    .select('id, deck_id, question, answer, image, example, note, created_at')
     .eq('id', cardId)
     .single();
   if (error) throw error;
   return data;
 }, { staleTime: STALE.SHARED, force: forceRefresh, persist: false });
+
+/** Whether the current user has previously reported this card (used by deep links). */
+export const isCardReportedByUser = async (userId, cardId) => {
+  if (!userId || !cardId) return false;
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id')
+    .eq('reporter_id', userId)
+    .eq('report_type', 'card')
+    .eq('target_id', cardId)
+    .limit(1)
+    .maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+};
 
 // One card's learning state for the user: { status, next_review }, or null
 // when it has never been studied.

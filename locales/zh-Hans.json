@@ -842,5 +842,17 @@
       "tipIos": "按住小组件并轻点“编辑小组件”，可只更改该小组件的样式。",
       "tipAndroid": "你可以随时在此页面更改样式和颜色。"
     }
+  },
+  "share": {
+    "shareLink": "分享链接",
+    "shareImage": "以图片分享",
+    "deckShareMessage": "在 Knowia 上看看「{{name}}」卡组：",
+    "cardShareMessage": "「{{question}}」— {{deck}}（Knowia）",
+    "privateDeckTitle": "此卡组为私密状态",
+    "privateDeckMessage": "要分享链接，请先将此卡组分享到社区。",
+    "privateCardMessage": "要分享卡片链接，请先将其所属卡组分享到社区。你现在仍可以将这张卡片以图片形式分享。",
+    "deckUnavailable": "此卡组已不可用或无法访问。",
+    "cardUnavailable": "此卡片已不可用。",
+    "shareError": "无法打开分享菜单"
   }
 }

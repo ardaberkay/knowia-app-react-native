@@ -890,5 +890,17 @@
       "tipIos": "Mantém premido o widget e toca em Editar widget para mudar o aspeto só desse widget.",
       "tipAndroid": "Podes mudar o aspeto e a cor nesta página quando quiseres."
     }
+  },
+  "share": {
+    "shareLink": "Partilhar ligação",
+    "shareImage": "Partilhar como imagem",
+    "deckShareMessage": "Vê o baralho \"{{name}}\" no Knowia:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Este baralho é privado",
+    "privateDeckMessage": "Para partilhar uma ligação, publica primeiro este baralho na comunidade.",
+    "privateCardMessage": "Para partilhar a ligação de um cartão, publica primeiro o respetivo baralho na comunidade. Podes partilhar este cartão como imagem já agora.",
+    "deckUnavailable": "Este baralho já não está disponível ou não pode ser acedido.",
+    "cardUnavailable": "Este cartão já não está disponível.",
+    "shareError": "Não foi possível abrir o menu de partilha"
   }
 }

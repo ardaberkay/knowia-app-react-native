@@ -890,5 +890,17 @@
       "tipIos": "Maintiens le widget et touche Modifier le widget pour changer l'affichage de ce widget seulement.",
       "tipAndroid": "Tu peux changer l'affichage et la couleur sur cette page à tout moment."
     }
+  },
+  "share": {
+    "shareLink": "Partager le lien",
+    "shareImage": "Partager en image",
+    "deckShareMessage": "Découvre le paquet « {{name}} » sur Knowia :",
+    "cardShareMessage": "« {{question}} » — {{deck}} (Knowia)",
+    "privateDeckTitle": "Ce paquet est privé",
+    "privateDeckMessage": "Pour partager un lien, publie d'abord ce paquet dans la communauté.",
+    "privateCardMessage": "Pour partager le lien d'une carte, publie d'abord son paquet dans la communauté. Tu peux tout de même partager cette carte en image dès maintenant.",
+    "deckUnavailable": "Ce paquet n'est plus disponible ou n'est pas accessible.",
+    "cardUnavailable": "Cette carte n'est plus disponible.",
+    "shareError": "Impossible d'ouvrir le menu de partage"
   }
 }

@@ -842,5 +842,17 @@
       "tipIos": "Chạm và giữ widget rồi chạm Sửa tiện ích để đổi giao diện chỉ cho widget đó.",
       "tipAndroid": "Bạn có thể đổi giao diện và màu trên trang này bất cứ lúc nào."
     }
+  },
+  "share": {
+    "shareLink": "Chia sẻ liên kết",
+    "shareImage": "Chia sẻ dạng ảnh",
+    "deckShareMessage": "Xem bộ thẻ \"{{name}}\" trên Knowia:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Bộ thẻ này đang ở chế độ riêng tư",
+    "privateDeckMessage": "Để chia sẻ liên kết, trước tiên hãy chia sẻ bộ thẻ này với cộng đồng.",
+    "privateCardMessage": "Để chia sẻ liên kết thẻ, trước tiên hãy chia sẻ bộ thẻ của nó với cộng đồng. Bạn vẫn có thể chia sẻ thẻ này dưới dạng ảnh ngay bây giờ.",
+    "deckUnavailable": "Bộ thẻ này không còn khả dụng hoặc không thể truy cập.",
+    "cardUnavailable": "Thẻ này không còn khả dụng.",
+    "shareError": "Không thể mở bảng chia sẻ"
   }
 }

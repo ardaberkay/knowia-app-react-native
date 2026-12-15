@@ -914,5 +914,17 @@
       "tipIos": "Podrž widget a ťukni na Upraviť widget, ak chceš zmeniť vzhľad len tohto widgetu.",
       "tipAndroid": "Vzhľad a farbu môžeš na tejto stránke kedykoľvek zmeniť."
     }
+  },
+  "share": {
+    "shareLink": "Zdieľať odkaz",
+    "shareImage": "Zdieľať ako obrázok",
+    "deckShareMessage": "Pozri si balíček „{{name}}“ v Knowia:",
+    "cardShareMessage": "„{{question}}“ — {{deck}} (Knowia)",
+    "privateDeckTitle": "Tento balíček je súkromný",
+    "privateDeckMessage": "Ak chceš zdieľať odkaz, najskôr tento balíček zdieľaj s komunitou.",
+    "privateCardMessage": "Ak chceš zdieľať odkaz na kartičku, najskôr zdieľaj jej balíček s komunitou. Kartičku však môžeš hneď zdieľať ako obrázok.",
+    "deckUnavailable": "Tento balíček už nie je dostupný alebo k nemu nemáš prístup.",
+    "cardUnavailable": "Táto kartička už nie je dostupná.",
+    "shareError": "Zdieľanie sa nepodarilo spustiť"
   }
 }
