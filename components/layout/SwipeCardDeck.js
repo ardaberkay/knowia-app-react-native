@@ -55,15 +55,21 @@ import {
   // next card that is not drawn yet. Nothing is built or removed while the
   // user swipes, and the cards under the top one are always ready.
   const POOL_SIZE = 5;
-  // Of those, the top card and this many under it are painted (as the deck
-  // always did); the rest lie covered and are skipped until they move up.
-  const PAINTED_UNDER_TOP = 2;
+  // Of those, the top card and this many under it are painted; the rest lie
+  // fully covered and are not drawn. The card under the top one shows as
+  // soon as the top one moves, so it is painted; the next one only shows
+  // once the top one has been let go, and it is painted from that very frame
+  // (on the UI thread, see layerStyle).
+  const PAINTED_UNDER_TOP = 1;
+  // Cards up to this many under the top one are built with the screen; a
+  // card further down gets its new card built a moment later.
+  const BUILT_UNDER_TOP = 2;
   // React hears about a swiped card in a quiet moment (no card flying, no
   // flip playing), because drawing the screen again in the middle of an
   // animation makes it stutter. It is told anyway when the drawn cards run
   // out (the top card is the last one drawn), or after this long.
   const LANDING_MAX_WAIT_MS = 1200;
-  // A card given to a deep layer (unseen, at the back) is built a moment
+  // A card given to a layer at the back (unseen) is built a moment
   // later, on its own, so its cost does not add to the screen catching up.
   // It waits for a quiet moment (no card flying, no flip), at most this long.
   const DEEP_BUILD_DELAY_MS = 80;
@@ -89,9 +95,12 @@ import {
     const entranceOpacity = useSharedValue(isFirst ? 1 : 0);
     // index of the card the layer shows
     const shownIndex = useSharedValue(indexForSlot(slot, firstIndex));
+    // What of the card's text does not fit (1: front, 2: back), set by the
+    // card itself; its "see more" button follows it.
+    const overflow = useSharedValue(0);
     return useMemo(
-      () => ({ translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex }),
-      [entranceOpacity, entranceProgress, flipProgress, isAnimating, shownIndex, translateX]
+      () => ({ translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex, overflow }),
+      [entranceOpacity, entranceProgress, flipProgress, isAnimating, overflow, shownIndex, translateX]
     );
   };
 
@@ -102,9 +111,10 @@ import {
     card,
     cardIndex,
     isActive,
-    // Far enough under React's top card not to be painted, and to have a
-    // new card built a moment later.
+    // Far enough under React's top card not to be painted.
     deep = false,
+    // Far enough under it to have a new card built a moment later.
+    buildLater = false,
     slot,
     uiActiveIndex,
     cardWidth,
@@ -119,7 +129,7 @@ import {
     buildNowRefs,
     slotNumber,
   }) {
-    const { translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex } = slot;
+    const { translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex, overflow } = slot;
     // The card shown when the screen opens is already in place on its first
     // frame (a spring there reads as the screen glitching); every card after
     // it gets the entrance animation. Only read on mount.
@@ -131,9 +141,9 @@ import {
     // The card this layer has built. A deep layer builds a new card later
     // (see DEEP_BUILD_DELAY_MS), the others at once. A card once built stays
     // built, also if the layer becomes deep again (undo moves the window).
-    const [builtKey, setBuiltKey] = useState(deep ? null : cardKey);
+    const [builtKey, setBuiltKey] = useState(buildLater ? null : cardKey);
     const builtKeyRef = useRef(builtKey);
-    const built = !deep || builtKey === cardKey || builtKeyRef.current === cardKey;
+    const built = !buildLater || builtKey === cardKey || builtKeyRef.current === cardKey;
     if (built) builtKeyRef.current = cardKey;
     useEffect(() => {
       if (built || !card) return undefined;
@@ -156,6 +166,8 @@ import {
       runOnUI(() => {
         'worklet';
         shownIndex.value = cardIndex;
+        // the new card measures its own text
+        overflow.value = 0;
         // Already the card on top (undo): the deck puts it in place.
         if (uiActiveIndex.value >= cardIndex) return;
         cancelAnimation(translateX);
@@ -168,7 +180,7 @@ import {
         entranceProgress.value = 0;
         entranceOpacity.value = 0;
       })();
-    }, [cardIndex, cardKey, entranceOpacity, entranceProgress, flipProgress, isAnimating, shownIndex, translateX, uiActiveIndex]);
+    }, [cardIndex, cardKey, entranceOpacity, entranceProgress, flipProgress, isAnimating, overflow, shownIndex, translateX, uiActiveIndex]);
 
     // React's view of the top card. The card has usually come in already (it
     // takes over on the UI thread the moment the one above is let go); this
@@ -213,9 +225,10 @@ import {
       flipProgress,
       entranceProgress,
       entranceOpacity,
+      overflow,
       cardWidth,
       cardHeight,
-    }) : null), [renderCard, card, built, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
+    }) : null), [renderCard, card, built, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, overflow, cardWidth, cardHeight]);
 
     // The buttons sit in the card's layer, so they move with the card, and
     // above the deck's touch surface, so pressing one never flips the card.
@@ -231,6 +244,7 @@ import {
           entranceOpacity,
           shownIndex,
           uiActiveIndex,
+          overflow,
           cardWidth,
           cardHeight,
         })
@@ -260,6 +274,7 @@ import {
     prev.cardIndex === next.cardIndex &&
     prev.isActive === next.isActive &&
     prev.deep === next.deep &&
+    prev.buildLater === next.buildLater &&
     prev.slot === next.slot &&
     prev.uiActiveIndex === next.uiActiveIndex &&
     prev.cardWidth === next.cardWidth &&
@@ -774,6 +789,7 @@ import {
               cardIndex={cardIndex}
               isActive={isActive}
               deep={cardIndex - currentIndex > PAINTED_UNDER_TOP}
+              buildLater={cardIndex - currentIndex > BUILT_UNDER_TOP}
               slot={slots[slotNumber]}
               uiActiveIndex={uiActiveIndex}
               cardWidth={cardWidth}

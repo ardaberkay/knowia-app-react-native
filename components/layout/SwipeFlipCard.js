@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from '../ui/AppImage';
@@ -59,8 +60,9 @@ function SwipeFlipCard({
   flipProgress: externalFlipProgress = null,
   entranceProgress: externalEntranceProgress = null,
   entranceOpacity: externalEntranceOpacity = null,
-  onBackOverflowChange,
-  onFrontOverflowChange,
+  // Shared value the card writes what of its text does not fit into
+  // (1: front, 2: back), for the "see more" button (SwipeCardActions).
+  overflowFlags = null,
   reversed = false,
 }) {
   const { t } = useTranslation();
@@ -85,10 +87,6 @@ function SwipeFlipCard({
   const handleBackViewportLayout = useCallback((e) => measureBack('viewport', e.nativeEvent.layout.height), [measureBack]);
   const handleBackContentLayout = useCallback((e) => measureBack('content', e.nativeEvent.layout.height), [measureBack]);
 
-  useEffect(() => {
-    if (isPlaceholder || !cardId) return;
-    onBackOverflowChange?.(cardId, isBackOverflowing);
-  }, [cardId, isBackOverflowing, isPlaceholder, onBackOverflowChange]);
 
   // Front face, same idea in two steps: text that doesn't fit first drops to
   // a smaller size; if it still doesn't fit, the parent shows "see more".
@@ -126,10 +124,11 @@ function SwipeFlipCard({
     setIsFrontOverflowing(false);
   }, [frontText, frontImage, cardWidth, cardHeight]);
 
+  // Written straight to the UI thread: nothing else renders for it.
   useEffect(() => {
-    if (isPlaceholder || !cardId) return;
-    onFrontOverflowChange?.(cardId, isFrontOverflowing);
-  }, [cardId, isFrontOverflowing, isPlaceholder, onFrontOverflowChange]);
+    if (isPlaceholder || !cardId || !overflowFlags) return;
+    overflowFlags.value = (isFrontOverflowing ? 1 : 0) | (isBackOverflowing ? 2 : 0);
+  }, [cardId, isBackOverflowing, isFrontOverflowing, isPlaceholder, overflowFlags]);
 
   const backFadeColors = useMemo(() => {
     const base = gradientColors?.[gradientColors.length - 1] || '#7A5F3A';
@@ -283,9 +282,12 @@ function SwipeFlipCard({
       ? 0
       : (progress - start) / (1 - start);
     const accentColor = x < 0 ? leftSwipeAccentColor : rightSwipeAccentColor;
+    // Flat on the card, so it fades out while the card is turning (a drag
+    // right after a tap) and is whole again once a face lies flat.
+    const flat = Math.abs(Math.cos(Math.PI * flipProgress.value));
 
     return {
-      opacity: interpolate(accentProgress, [0, 1], [0, 0.18]),
+      opacity: interpolate(accentProgress, [0, 1], [0, 0.18]) * flat,
       backgroundColor: accentColor,
     };
   });
@@ -295,9 +297,10 @@ function SwipeFlipCard({
     const distance = Math.max(80, cardWidth * 0.28);
     const progress = Math.min(1, Math.abs(x) / distance);
     const accentColor = x < 0 ? leftSwipeAccentColor : rightSwipeAccentColor;
+    const flat = Math.abs(Math.cos(Math.PI * flipProgress.value));
 
     return {
-      opacity: interpolate(progress, [0, 0.08, 1], [0, 0.55, 1]),
+      opacity: interpolate(progress, [0, 0.08, 1], [0, 0.55, 1]) * flat,
       borderColor: x === 0
         ? 'rgba(0, 0, 0, 0)'
         : interpolateColor(
@@ -481,14 +484,6 @@ function SwipeFlipCard({
           ) : null}
         </Reanimated.View>
 
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentWash, swipeAccentStyle]}
-        />
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentBorder, swipeBorderStyle]}
-        />
       </Reanimated.View>
 
       <Reanimated.View
@@ -604,15 +599,19 @@ function SwipeFlipCard({
           ) : null}
         </Reanimated.View>
 
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentWash, swipeAccentStyle]}
-        />
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentBorder, swipeBorderStyle]}
-        />
       </Reanimated.View>
+
+      {/* The swipe's colour wash and border, over whichever face shows.
+          Outside the faces, so a face (kept as a picture on Android while
+          it turns) is not drawn again on every frame of a drag. */}
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentWash, swipeAccentStyle]}
+      />
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentBorder, swipeBorderStyle]}
+      />
 
       <Reanimated.View
         pointerEvents="none"
@@ -652,8 +651,7 @@ function areEqual(prev, next) {
   if (prev.cardWidth !== next.cardWidth || prev.cardHeight !== next.cardHeight) return false;
   if (prev.cardBackground !== next.cardBackground) return false;
   if (prev.textColor !== next.textColor) return false;
-  if (prev.onBackOverflowChange !== next.onBackOverflowChange) return false;
-  if (prev.onFrontOverflowChange !== next.onFrontOverflowChange) return false;
+  if (prev.overflowFlags !== next.overflowFlags) return false;
   if (prev.reversed !== next.reversed) return false;
   if (prev.swipeX !== next.swipeX) return false;
   if (prev.leftSwipeAccentColor !== next.leftSwipeAccentColor) return false;
@@ -694,10 +692,14 @@ const ACTION_ENTRANCE_OFFSET = 8;
 // cannot take a touch there.
 const SHOW_MORE_PARKED_X = 4000;
 
+const NO_STORE_SUBSCRIBE = () => () => {};
+
 export const SwipeCardActions = memo(function SwipeCardActions({
   cardId,
   cardWidth,
-  isFavorite,
+  isFavorite: isFavoriteProp = false,
+  // Optional: the favourites as a store, so a change draws only this row.
+  favoriteStore = null,
   favoriteColor,
   onFavoritePress,
   swipeX,
@@ -708,17 +710,32 @@ export const SwipeCardActions = memo(function SwipeCardActions({
   // on top right now (both UI-thread values). "See more" is for the top card.
   shownIndex = null,
   uiActiveIndex = null,
-  // "See more" per face: the front (question) and the back (answer).
+  // "See more" per face: the front (question) and the back (answer), or
+  // `overflow` (shared value, 1: front, 2: back) set by the card itself.
+  overflow = null,
   showMoreFront = false,
   showMore = false,
   showMoreLabel,
   onShowMorePress,
   showMoreTextColor = '#1C1C1C',
   onSpeakPress,
-  isSpeaking = false,
+  isSpeaking: isSpeakingProp = false,
+  // Optional: the card being read aloud as a store (see favoriteStore).
+  speakingStore = null,
   speakLabel,
   stopSpeakingLabel,
 }) {
+  const isFavoriteInStore = useSyncExternalStore(
+    favoriteStore ? favoriteStore.subscribe : NO_STORE_SUBSCRIBE,
+    () => (favoriteStore ? favoriteStore.has(cardId) : false)
+  );
+  const isFavorite = favoriteStore ? isFavoriteInStore : isFavoriteProp;
+  const isSpeakingInStore = useSyncExternalStore(
+    speakingStore ? speakingStore.subscribe : NO_STORE_SUBSCRIBE,
+    () => (speakingStore ? speakingStore.has(cardId) : false)
+  );
+  const isSpeaking = speakingStore ? isSpeakingInStore : isSpeakingProp;
+
   // This timeline intentionally mirrors SwipeFlipCard.contentEntranceStyle.
   // The action row is outside the ScrollView/face content, but it uses the
   // exact same shared entrance/fade values as the card content.
@@ -766,7 +783,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
   // face's half of the flip, and anywhere else it is parked out of reach.
   // All of it follows UI-thread values, so neither a flip nor a card taking
   // over renders anything.
-  const hasShowMore = showMore || showMoreFront;
+  const hasShowMore = Boolean(overflow) || showMore || showMoreFront;
   const showMoreStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
     const labelDistance = Math.max(80, cardWidth * 0.28);
@@ -777,11 +794,14 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       'clamp'
     );
     const flip = flipProgress?.value ?? 0;
+    const flags = overflow ? overflow.value : 0;
+    const front = overflow ? (flags & 1) !== 0 : showMoreFront;
+    const back = overflow ? (flags & 2) !== 0 : showMore;
     const onTop = !shownIndex || !uiActiveIndex || shownIndex.value === uiActiveIndex.value;
-    const applies = onTop && (flip < 0.5 ? showMoreFront : showMore);
+    const applies = onTop && (flip < 0.5 ? front : back);
     // each face's button fades with its own half of the flip
-    const frontVisible = showMoreFront ? interpolate(flip, [0, 0.5], [1, 0], 'clamp') : 0;
-    const backVisible = showMore ? interpolate(flip, [0.5, 1], [0, 1], 'clamp') : 0;
+    const frontVisible = front ? interpolate(flip, [0, 0.5], [1, 0], 'clamp') : 0;
+    const backVisible = back ? interpolate(flip, [0.5, 1], [0, 1], 'clamp') : 0;
     return {
       opacity: applies
         ? Math.max(frontVisible, backVisible) * swipeFade * (entranceOpacity?.value ?? 1)

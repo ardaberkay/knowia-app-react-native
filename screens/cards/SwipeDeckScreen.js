@@ -114,10 +114,32 @@ const ringValueFor = (slot, base) => {
   return low + ((((slot - low) % RING_SIZE) + RING_SIZE) % RING_SIZE);
 };
 
+// A set of card ids that small components can follow without the screen
+// being drawn again (favourites, the card being read aloud): a change draws
+// only the buttons of the card it concerns.
+const createIdStore = () => {
+  let ids = new Set();
+  const listeners = new Set();
+  return {
+    has: (id) => ids.has(id),
+    get: () => ids,
+    set: (next) => {
+      ids = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
 // How a number changes: the old value slides up and fades, the new one
 // comes up from below (the other way round when a number goes down).
 const ROLL_PX = 12;
 const ROLL_TIMING = { duration: 260, easing: Easing.out(Easing.cubic) };
+// The progress bar filling up to its new value: fast first, settling softly.
+const PROGRESS_FILL_TIMING = { duration: 500, easing: Easing.out(Easing.cubic) };
 
 const RingValue = memo(function RingValue({ value, position, style }) {
   const animatedStyle = useAnimatedStyle(() => {
@@ -138,14 +160,17 @@ const RingValue = memo(function RingValue({ value, position, style }) {
 // `value`: the number the screen last drew (it sizes the box). `position`:
 // where the number on screen is (shared value, moves from one number to the
 // next when it changes).
-const RingNumber = memo(function RingNumber({ value, position, textStyle, hostStyle, alignRight = false }) {
+// The box is as wide as `digits` digits (all digits are the same width, see
+// tabular-nums in the styles), so the number, what is next to it and the
+// row around it never move when it changes.
+const RingNumber = memo(function RingNumber({ value, digits = 1, position, textStyle, hostStyle, alignRight = false }) {
   const valueStyle = useMemo(
     () => [textStyle, alignRight ? styles.ringValueRight : styles.ringValueCentered],
     [alignRight, textStyle]
   );
   return (
     <Reanimated.View style={hostStyle}>
-      <Text numberOfLines={1} style={[textStyle, styles.ringSizer]}>{Math.max(0, value)}</Text>
+      <Text numberOfLines={1} style={[textStyle, styles.ringSizer]}>{'0'.repeat(Math.max(1, digits))}</Text>
       {RING_SLOTS.map((slot) => (
         <RingValue key={slot} value={ringValueFor(slot, value)} position={position} style={valueStyle} />
       ))}
@@ -155,7 +180,7 @@ const RingNumber = memo(function RingNumber({ value, position, textStyle, hostSt
 
 // Left / right badge number: counts up once as the screen comes in, and
 // from then on follows `position`.
-const CounterNumber = memo(function CounterNumber({ value, position, active, textStyle, fadeStyle }) {
+const CounterNumber = memo(function CounterNumber({ value, digits, position, active, textStyle, fadeStyle }) {
   const [countedUp, setCountedUp] = useState(false);
   useEffect(() => {
     if (!active || countedUp) return undefined;
@@ -165,7 +190,7 @@ const CounterNumber = memo(function CounterNumber({ value, position, active, tex
   const countUpStyle = useMemo(() => [textStyle, fadeStyle], [fadeStyle, textStyle]);
 
   if (!countedUp) return <CountUpText value={value} active={active} style={countUpStyle} />;
-  return <RingNumber value={value} position={position} textStyle={textStyle} hostStyle={fadeStyle} />;
+  return <RingNumber value={value} digits={digits} position={position} textStyle={textStyle} hostStyle={fadeStyle} />;
 });
 
 // "12/40" above the card, with the repeat mark (to its left) for a card that
@@ -178,7 +203,7 @@ const MiddleProgress = memo(function MiddleProgress({ value, position, total, re
       <Reanimated.View style={[styles.middleRepeatMark, { backgroundColor: markBackground }, markStyle]}>
         <PhosphorIcon icon={ICONS.repeat} size={18} color={textColor} />
       </Reanimated.View>
-      <RingNumber value={value} position={position} textStyle={textStyle} alignRight />
+      <RingNumber value={value} digits={String(Math.max(value, total)).length} position={position} textStyle={textStyle} alignRight />
       <Text style={textStyle}>/{total}</Text>
     </View>
   );
@@ -279,6 +304,8 @@ const SwipeCounterRow = memo(function SwipeCounterRow({
   colors,
 }) {
   const leftActiveColor = colors.buttonColor;
+  // A badge never counts past the session's total.
+  const counterDigits = String(Math.max(total, leftCount, rightCount)).length;
 
   // Hidden off the screen edges while loading; they slide in with the cards.
   const countersIn = useSharedValue(0);
@@ -340,7 +367,7 @@ const SwipeCounterRow = memo(function SwipeCounterRow({
     <View style={[styles.counterRow, { zIndex: 10, elevation: 10, backgroundColor: 'transparent' }]}>
       <Reanimated.View style={[styles.counterBoxLeft, leftBoxStyle, leftInStyle]}>
         <View style={styles.counterNumberHost}>
-          <CounterNumber value={leftCount} position={leftShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={leftCountStyle} />
+          <CounterNumber value={leftCount} digits={counterDigits} position={leftShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={leftCountStyle} />
           <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, leftIconStyle]}>
             <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
           </Reanimated.View>
@@ -362,7 +389,7 @@ const SwipeCounterRow = memo(function SwipeCounterRow({
 
       <Reanimated.View style={[styles.counterBoxRight, rightBoxStyle, rightInStyle]}>
         <View style={styles.counterNumberHost}>
-          <CounterNumber value={rightCount} position={rightShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={rightCountStyle} />
+          <CounterNumber value={rightCount} digits={counterDigits} position={rightShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={rightCountStyle} />
           <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, rightIconStyle]}>
             <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
           </Reanimated.View>
@@ -389,12 +416,11 @@ const SwipeBottomControls = memo(function SwipeBottomControls({
   intervalTargetRef,
   onIntervalLayout,
   progressValue,
-  shimmerTranslate,
 }) {
   const { t } = useTranslation();
 
-  // The fill is as wide as the bar and slides in from the left, and the
-  // shimmer moves inside it: only transforms change, never the layout (width
+  // The fill is as wide as the bar and slides in from the left: only
+  // transforms change, never the layout (width
   // and left made the screen lay itself out again on every frame).
   const barWidth = useSharedValue(0);
   const handleProgressBarLayout = useCallback((e) => {
@@ -406,21 +432,6 @@ const SwipeBottomControls = memo(function SwipeBottomControls({
     opacity: barWidth.value > 0 ? 1 : 0,
     transform: [{ translateX: (progressValue.value - 1) * barWidth.value }],
   }));
-
-  // The shimmer sweeps the bar once when it fills up (after a swipe) and
-  // rests out of sight in between. Half as wide as the filled part, sweeping
-  // from one fill-width before it to one after. The band is half the bar
-  // wide and scaled around its centre, hence the last term.
-  const shimmerStyle = useAnimatedStyle(() => {
-    const total = barWidth.value;
-    const filled = progressValue.value * total;
-    return {
-      transform: [
-        { translateX: (total - filled) + shimmerTranslate.value * filled - (total * (1 - progressValue.value)) / 4 },
-        { scaleX: progressValue.value },
-      ],
-    };
-  });
 
   const hardPress = useCallback(() => onSkip(SKIP_MINUTES.hard), [onSkip]);
   const okayPress = useCallback(() => onSkip(SKIP_MINUTES.okay), [onSkip]);
@@ -481,9 +492,7 @@ const SwipeBottomControls = memo(function SwipeBottomControls({
             { backgroundColor: colors.buttonColor },
             fillStyle,
           ]}
-        >
-          <Reanimated.View style={[styles.progressBarShimmer, shimmerStyle]} />
-        </Reanimated.View>
+        />
       </View>
 
       <View style={styles.buttonContainer}>
@@ -654,17 +663,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // The tutorial is over (seen before, or just closed): its targets are not
   // measured any more. Measuring after every swipe re-rendered the screen.
   const tutorialSettledRef = useRef(false);
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
-  // The same set, readable right after a change (before the next render).
-  const favoriteIdsRef = useRef(favoriteIds);
+  // The user's favourite cards. A store, not state: the heart of one card
+  // changes without the screen being drawn again.
+  const [favoriteStore] = useState(createIdStore);
+  // The card being read aloud, the same way.
+  const [speakingStore] = useState(createIdStore);
   // Known from the deck passed in, so the loading placeholder already has the
   // card's colours; the fetched deck confirms it.
   const [categorySortOrder, setCategorySortOrder] = useState(deck?.categories?.sort_order ?? null);
-  // Back-face "see more": which cards overflow, and the card whose full
-  // content is open in the sheet. The content stays mounted until the sheet
-  // has finished closing, so it doesn't empty out mid-animation.
-  const [backOverflowIds, setBackOverflowIds] = useState(() => new Set());
-  const [frontOverflowIds, setFrontOverflowIds] = useState(() => new Set());
+  // "See more": the card whose full content is open in the sheet. (Whether a
+  // card needs "see more" lives on the card's layer, see SwipeCardDeck.) The
+  // content stays mounted until the sheet has finished closing, so it doesn't
+  // empty out mid-animation.
   const [expandedCard, setExpandedCard] = useState(null);
   const [expandedVisible, setExpandedVisible] = useState(false);
   // The sheet's shapes: the card's own fields, and the deck with the
@@ -680,22 +690,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // Which card shows its back face. Written by the deck's flip callback; a
   // ref, not state, so flipping never re-renders this screen.
   const flippedCardIdRef = useRef(null);
-  const handleBackOverflowChange = useCallback((id, overflowing) => {
-    setBackOverflowIds((prev) => {
-      if (prev.has(id) === overflowing) return prev;
-      const next = new Set(prev);
-      if (overflowing) next.add(id); else next.delete(id);
-      return next;
-    });
-  }, []);
-  const handleFrontOverflowChange = useCallback((id, overflowing) => {
-    setFrontOverflowIds((prev) => {
-      if (prev.has(id) === overflowing) return prev;
-      const next = new Set(prev);
-      if (overflowing) next.add(id); else next.delete(id);
-      return next;
-    });
-  }, []);
   // Reverse mode (answer first). Swipes still count toward normal progress.
   // Remembered per deck on this device.
   const [isReversed, setIsReversed] = useState(false);
@@ -726,6 +720,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     isReversed,
     currentIndex,
   });
+  useLayoutEffect(() => {
+    speakingStore.set(speakingCardId != null ? new Set([speakingCardId]) : new Set());
+  }, [speakingCardId, speakingStore]);
 
   // Called by the deck once per flip (the flip animation itself runs on the
   // UI thread). Only refs change here unless speech has to stop.
@@ -1162,8 +1159,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           setCategorySortOrder(deckData.categories.sort_order);
         }
 
-        favoriteIdsRef.current = new Set(favCardIds || []);
-        setFavoriteIds(favoriteIdsRef.current);
+        favoriteStore.set(new Set(favCardIds || []));
 
         const learningCards = rpcCards.map(card => ({
           queue_id: card.queue_id,
@@ -1297,10 +1293,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
   const progressTotal = progressOffset + sessionTargetCount;
 
-  // The progress bar's fill (0..1) and its shimmer, drawn by
-  // SwipeBottomControls. Both are set in publishCounters.
+  // The progress bar's fill (0..1), drawn by SwipeBottomControls and set in
+  // publishCounters.
   const progressValue = useSharedValue(0);
-  const shimmerTranslate = useSharedValue(-1);
   const shownProgressRef = useRef(0);
 
   // Original-session progress is keyed ONLY by card_id.
@@ -1378,7 +1373,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const merged = [...consumed, ...protectedNext, ...rest];
     cardsRef.current = merged;
     setCards(merged);
-    prefetchCardImages(merged);
+    // the next cards (a card put back in the queue may land among them)
+    prefetchCardImages(merged.slice(safeActiveIndex + 1, safeActiveIndex + 5));
   }, [normalizeIncomingCards, prefetchCardImages]);
 
   const commitIncomingCards = useCallback((incomingCards) => {
@@ -1633,17 +1629,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
     // empty while loading, then it slides to its place with the cards
     const shown = c.revealed && c.total > 0 ? Math.min(1, (c.offset + next.progress) / c.total) : 0;
     if (shown !== shownProgressRef.current) {
-      const grew = shown > shownProgressRef.current;
       shownProgressRef.current = shown;
-      progressValue.value = withTiming(shown, { duration: 500 });
-      if (grew && shown > 0) {
-        shimmerTranslate.value = -1;
-        shimmerTranslate.value = withTiming(2, { duration: 900, easing: Easing.inOut(Easing.quad) });
-      }
+      progressValue.value = withTiming(shown, PROGRESS_FILL_TIMING);
     }
   }, [
     computeCounters, leftShown, middleShown, progressValue,
-    reinsertedShown, rightShown, shimmerTranslate,
+    reinsertedShown, rightShown,
   ]);
 
   // What this render shows. After every render it becomes the base the
@@ -1998,12 +1989,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const toggleFavorite = useCallback(async (cardId) => {
     if (!userId) return;
     const setFavorite = (favorite) => {
-      const next = new Set(favoriteIdsRef.current);
+      const next = new Set(favoriteStore.get());
       if (favorite) next.add(cardId); else next.delete(cardId);
-      favoriteIdsRef.current = next;
-      setFavoriteIds(next);
+      favoriteStore.set(next);
     };
-    const wasFavorite = favoriteIdsRef.current.has(cardId);
+    const wasFavorite = favoriteStore.has(cardId);
     setFavorite(!wasFavorite);
     try {
       if (wasFavorite) {
@@ -2014,7 +2004,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     } catch {
       setFavorite(wasFavorite);
     }
-  }, [userId]);
+  }, [favoriteStore, userId]);
 
   useEffect(() => {
     if (!autoPlay || waitingForCards) return;
@@ -2109,6 +2099,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     flipProgress,
     entranceProgress,
     entranceOpacity,
+    overflow,
     cardWidth,
     cardHeight,
   } = {}) => {
@@ -2138,13 +2129,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
           entranceOpacity={entranceOpacity}
           leftSwipeAccentColor={leftActiveColor}
           rightSwipeAccentColor={rightActiveColor}
-          onBackOverflowChange={handleBackOverflowChange}
-          onFrontOverflowChange={handleFrontOverflowChange}
+          overflowFlags={overflow}
           reversed={isReversed}
         />
       </View>
     );
-  }, [categorySortOrder, colors.cardBackground, colors.categoryColors, colors.text, handleBackOverflowChange, handleFrontOverflowChange, isReversed, leftActiveColor, rightActiveColor]);
+  }, [categorySortOrder, colors.cardBackground, colors.categoryColors, colors.text, isReversed, leftActiveColor, rightActiveColor]);
 
   const renderSwipeCardActions = useCallback((card, params = {}) => {
     // Every card drawn has its buttons: a card becomes the top one on the UI
@@ -2156,6 +2146,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       entranceOpacity,
       shownIndex,
       uiActiveIndex,
+      overflow,
       cardWidth,
     } = params;
 
@@ -2165,7 +2156,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       <SwipeCardActions
         cardId={card.card_id}
         cardWidth={cardWidth}
-        isFavorite={favoriteIds.has(card.card_id)}
+        favoriteStore={favoriteStore}
         favoriteColor={colors.buttonColor}
         onFavoritePress={toggleFavorite}
         swipeX={swipeX}
@@ -2174,19 +2165,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
         entranceOpacity={entranceOpacity}
         shownIndex={shownIndex}
         uiActiveIndex={uiActiveIndex}
-        // shown (and touchable) only while the card is the one on top
-        showMoreFront={frontOverflowIds.has(card.card_id)}
-        showMore={backOverflowIds.has(card.card_id)}
+        // set by the card when its text does not fit; shown (and touchable)
+        // only while the card is the one on top
+        overflow={overflow}
         showMoreLabel={t('swipeDeck.showMore', 'Devamını gör')}
         onShowMorePress={handleShowMore}
         showMoreTextColor={colors.buttonColor}
         onSpeakPress={isSpeechAvailable ? handleSpeak : undefined}
-        isSpeaking={speakingCardId === card.card_id}
+        speakingStore={speakingStore}
         speakLabel={t('swipeDeck.speak', 'Sesli oku')}
         stopSpeakingLabel={t('swipeDeck.stopSpeaking', 'Okumayı durdur')}
       />
     );
-  }, [backOverflowIds, colors.buttonColor, favoriteIds, frontOverflowIds, handleShowMore, handleSpeak, speakingCardId, t, toggleFavorite]);
+  }, [colors.buttonColor, favoriteStore, handleShowMore, handleSpeak, speakingStore, t, toggleFavorite]);
 
   const placeholderColors = useMemo(
     () => getCategoryColors(colors, categorySortOrder),
@@ -2326,7 +2317,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
         intervalTargetRef={intervalTutorialTargetRef}
         onIntervalLayout={handleIntervalLayout}
         progressValue={progressValue}
-        shimmerTranslate={shimmerTranslate}
       />
 
       {showSwipeTutorial ? (
@@ -2449,6 +2439,7 @@ const styles = StyleSheet.create({
   },
   counterText: {
     ...typography.styles.headline,
+    fontVariant: ['tabular-nums'],
     color: '#fff',
     textAlign: 'center',
     includeFontPadding: false,
@@ -2577,6 +2568,7 @@ const styles = StyleSheet.create({
   deckProgressText: {
     ...typography.styles.bodyLarge,
     fontFamily: fonts.bold,
+    fontVariant: ['tabular-nums'],
   },
   progressBarContainer: {
     width: '91%',
@@ -2589,15 +2581,5 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 8,
-    // keeps the shimmer on the filled part
-    overflow: 'hidden',
-  },
-  progressBarShimmer: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: '50%',
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
   },
 });
