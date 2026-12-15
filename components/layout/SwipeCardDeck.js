@@ -63,6 +63,11 @@ import {
   // animation makes it stutter. It is told anyway when the drawn cards run
   // out (the top card is the last one drawn), or after this long.
   const LANDING_MAX_WAIT_MS = 1200;
+  // A card given to a deep layer (unseen, at the back) is built a moment
+  // later, on its own, so its cost does not add to the screen catching up.
+  // It waits for a quiet moment (no card flying, no flip), at most this long.
+  const DEEP_BUILD_DELAY_MS = 80;
+  const DEEP_BUILD_MAX_WAIT_MS = 900;
 
   const slotOf = (index) => {
     'worklet';
@@ -97,7 +102,8 @@ import {
     card,
     cardIndex,
     isActive,
-    // Far enough under React's top card not to be painted.
+    // Far enough under React's top card not to be painted, and to have a
+    // new card built a moment later.
     deep = false,
     slot,
     uiActiveIndex,
@@ -107,6 +113,11 @@ import {
     renderCardActions = null,
     maxRotation,
     skipEntrance = false,
+    // Runs a callback in a quiet moment (returns a cancel function), and
+    // where the layer leaves its "build now" function for the deck.
+    whenQuiet,
+    buildNowRefs,
+    slotNumber,
   }) {
     const { translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex } = slot;
     // The card shown when the screen opens is already in place on its first
@@ -116,6 +127,25 @@ import {
     const mountedRef = useRef(false);
     const cardId = card?.card_id;
     const cardKey = card ? String(card.queue_id ?? card.card_id ?? '') : '';
+
+    // The card this layer has built. A deep layer builds a new card later
+    // (see DEEP_BUILD_DELAY_MS), the others at once. A card once built stays
+    // built, also if the layer becomes deep again (undo moves the window).
+    const [builtKey, setBuiltKey] = useState(deep ? null : cardKey);
+    const builtKeyRef = useRef(builtKey);
+    const built = !deep || builtKey === cardKey || builtKeyRef.current === cardKey;
+    if (built) builtKeyRef.current = cardKey;
+    useEffect(() => {
+      if (built || !card) return undefined;
+      return whenQuiet(() => setBuiltKey(cardKey));
+    }, [built, card, cardKey, whenQuiet]);
+    // The deck can ask for it right away: the card is about to be seen.
+    useEffect(() => {
+      if (!buildNowRefs) return undefined;
+      const buildNow = () => setBuiltKey(cardKey);
+      buildNowRefs.current[slotNumber] = { cardIndex, built, buildNow };
+      return undefined;
+    }, [buildNowRefs, built, cardIndex, cardKey, slotNumber]);
 
     // The layer was given another card: it starts clean, under the deck.
     useLayoutEffect(() => {
@@ -175,7 +205,7 @@ import {
 
     // Memoised: a change that only touches the action buttons (favourite,
     // read aloud, 'see more') re-renders the buttons, not the card's content.
-    const content = useMemo(() => (card ? renderCard?.(card, {
+    const content = useMemo(() => (card && built ? renderCard?.(card, {
       isActive,
       isPreview: !isActive,
       index: cardIndex,
@@ -185,13 +215,13 @@ import {
       entranceOpacity,
       cardWidth,
       cardHeight,
-    }) : null), [renderCard, card, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
+    }) : null), [renderCard, card, built, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
 
     // The buttons sit in the card's layer, so they move with the card, and
     // above the deck's touch surface, so pressing one never flips the card.
     // Every layer has them: a card can become the top one on the UI thread,
     // before React knows.
-    const actions = card
+    const actions = card && built
       ? renderCardActions?.(card, {
           isActive,
           index: cardIndex,
@@ -236,7 +266,8 @@ import {
     prev.cardHeight === next.cardHeight &&
     prev.renderCard === next.renderCard &&
     prev.renderCardActions === next.renderCardActions &&
-    prev.maxRotation === next.maxRotation
+    prev.maxRotation === next.maxRotation &&
+    prev.whenQuiet === next.whenQuiet
   ));
 
   const POOL_SLOTS = Array.from({ length: POOL_SIZE }, (_, slot) => slot);
@@ -333,6 +364,30 @@ import {
     const quietTimerRef = useRef(null);
     const maxWaitTimerRef = useRef(null);
     const lastCurrentIndexRef = useRef(currentIndex);
+    // Per layer: { cardIndex, built, buildNow } (see SwipeCardLayer).
+    const buildNowRefs = useRef([]);
+
+    // Calls fn once nothing is moving (no card flying, no flip playing), or
+    // after DEEP_BUILD_MAX_WAIT_MS anyway. Returns a cancel function.
+    const whenQuiet = useCallback((fn) => {
+      const startedAt = Date.now();
+      let timer = null;
+      const attempt = () => {
+        const waited = Date.now() - startedAt;
+        const flipLeft = flipEndsAtRef.current - Date.now();
+        const busyFor = Math.max(flipLeft, flightsRef.current > 0 ? 50 : 0);
+        if (busyFor > 0 && waited < DEEP_BUILD_MAX_WAIT_MS) {
+          timer = setTimeout(attempt, Math.min(busyFor, DEEP_BUILD_MAX_WAIT_MS - waited));
+          return;
+        }
+        timer = null;
+        fn();
+      };
+      timer = setTimeout(attempt, DEEP_BUILD_DELAY_MS);
+      return () => {
+        if (timer) clearTimeout(timer);
+      };
+    }, []);
 
     // Tells React about the landed cards, oldest first.
     const flushLandings = useCallback(() => {
@@ -441,6 +496,10 @@ import {
       pendingMetaRef.current.delete(index);
       flightMetaRef.current.set(index, meta);
       callbacksRef.current.onSwipeStart?.(index, direction, meta);
+      // The card under the new top one shows as soon as that one moves: it
+      // must be built now if it is still waiting for a quiet moment.
+      const under = buildNowRefs.current[slotOf(index + 2)];
+      if (under && under.cardIndex === index + 2 && !under.built) under.buildNow();
       // The new top card is the last one drawn: React has to catch up now.
       if (landedRef.current.length > 0 && landedRef.current.length + flightsRef.current >= POOL_SIZE - 1) {
         flushLandings();
@@ -723,6 +782,9 @@ import {
               renderCardActions={renderCardActions}
               maxRotation={maxRotation}
               skipEntrance={isFirstRenderRef.current && isActive}
+              whenQuiet={whenQuiet}
+              buildNowRefs={buildNowRefs}
+              slotNumber={slotNumber}
             />
           );
         })}

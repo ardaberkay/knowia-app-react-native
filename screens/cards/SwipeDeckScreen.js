@@ -199,7 +199,7 @@ const CHROME_AFTER_REVEAL_MS = 320;
 const TRANSITION_FALLBACK_MS = 900; // reveal anyway if 'transitionEnd' never fires
 
 // --- Alt kontrol butonu ---
-const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) => {
+const AnimatedTimeButton = memo(function AnimatedTimeButton({ onPress, label, time, buttonStyle, textColor }) {
   const isPressed = useSharedValue(0);
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -247,7 +247,269 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
       </View>
     </AnimatedPressable>
   );
-};
+});
+
+// --- Top row: the two counters and "12/40" ---
+// On their own so that the screen being drawn again (after every swipe) does
+// not redo their animated styles; they are drawn again only when a number
+// the screen holds changes.
+const COUNTER_LEFT_INACTIVE = '#f3a14c';
+const COUNTER_RIGHT_INACTIVE = '#6faa72';
+const COUNTER_RIGHT_ACTIVE = '#3e8e41';
+// Counters follow the card's own swipe phases (components/layout/SwipeFlipCard):
+// the number fades out exactly while the card text fades (55–68% of the
+// label distance), and the icon + colour come in exactly while the card's
+// "Tekrar et" / "Öğrendim" label comes in (68–100%). Same distance formula.
+const SWIPE_TEXT_FADE = [0.55, 0.68];
+const SWIPE_LABEL_START = 0.68;
+const COUNTERS_IN_SPRING = { damping: 16, stiffness: 170, mass: 0.8 };
+
+const SwipeCounterRow = memo(function SwipeCounterRow({
+  leftCount,
+  rightCount,
+  middleValue,
+  total,
+  chromeRevealed,
+  leftShown,
+  rightShown,
+  middleShown,
+  reinsertedShown,
+  activeSwipeX,
+  cardWidthValue,
+  colors,
+}) {
+  const leftActiveColor = colors.buttonColor;
+
+  // Hidden off the screen edges while loading; they slide in with the cards.
+  const countersIn = useSharedValue(0);
+  useEffect(() => {
+    if (chromeRevealed) countersIn.value = withSpring(1, COUNTERS_IN_SPRING);
+  }, [countersIn, chromeRevealed]);
+
+  const leftInStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * -90 }],
+  }));
+  const rightInStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * 90 }],
+  }));
+
+  const leftBoxStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      backgroundColor: interpolateColor(v, [0, 1], [COUNTER_LEFT_INACTIVE, leftActiveColor]),
+    };
+  });
+  const rightBoxStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      backgroundColor: interpolateColor(v, [0, 1], [COUNTER_RIGHT_INACTIVE, COUNTER_RIGHT_ACTIVE]),
+    };
+  });
+
+  const leftCountStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    return { opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp') };
+  });
+  const rightCountStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    return { opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp') };
+  });
+
+  const leftIconStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
+      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
+    };
+  });
+  const rightIconStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
+      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
+    };
+  });
+
+  return (
+    <View style={[styles.counterRow, { zIndex: 10, elevation: 10, backgroundColor: 'transparent' }]}>
+      <Reanimated.View style={[styles.counterBoxLeft, leftBoxStyle, leftInStyle]}>
+        <View style={styles.counterNumberHost}>
+          <CounterNumber value={leftCount} position={leftShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={leftCountStyle} />
+          <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, leftIconStyle]}>
+            <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
+          </Reanimated.View>
+        </View>
+      </Reanimated.View>
+
+      <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
+        {!chromeRevealed ? null : (
+          <MiddleProgress
+            value={middleValue}
+            position={middleShown}
+            total={total}
+            reinserted={reinsertedShown}
+            textColor={colors.text}
+            markBackground={colors.cardBackground || 'rgba(128,128,128,0.15)'}
+          />
+        )}
+      </View>
+
+      <Reanimated.View style={[styles.counterBoxRight, rightBoxStyle, rightInStyle]}>
+        <View style={styles.counterNumberHost}>
+          <CounterNumber value={rightCount} position={rightShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={rightCountStyle} />
+          <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, rightIconStyle]}>
+            <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
+          </Reanimated.View>
+        </View>
+      </Reanimated.View>
+    </View>
+  );
+});
+
+// --- Bottom: repeat-time buttons, progress bar, undo and auto-play ---
+// Nothing here changes when a card is swiped (the bar moves through shared
+// values), so the screen being drawn again after a swipe skips all of it.
+const SKIP_MINUTES = { hard: 10, okay: 60, good: 24 * 60, easy: 7 * 24 * 60 };
+const BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+
+const SwipeBottomControls = memo(function SwipeBottomControls({
+  chromeRevealed,
+  colors,
+  onSkip,
+  onUndo,
+  undoDisabled,
+  autoPlay,
+  onToggleAutoPlay,
+  intervalTargetRef,
+  onIntervalLayout,
+  progressValue,
+  shimmerTranslate,
+}) {
+  const { t } = useTranslation();
+
+  // The fill is as wide as the bar and slides in from the left, and the
+  // shimmer moves inside it: only transforms change, never the layout (width
+  // and left made the screen lay itself out again on every frame).
+  const barWidth = useSharedValue(0);
+  const handleProgressBarLayout = useCallback((e) => {
+    barWidth.value = e.nativeEvent.layout.width;
+  }, [barWidth]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    // hidden until the bar is measured
+    opacity: barWidth.value > 0 ? 1 : 0,
+    transform: [{ translateX: (progressValue.value - 1) * barWidth.value }],
+  }));
+
+  // The shimmer sweeps the bar once when it fills up (after a swipe) and
+  // rests out of sight in between. Half as wide as the filled part, sweeping
+  // from one fill-width before it to one after. The band is half the bar
+  // wide and scaled around its centre, hence the last term.
+  const shimmerStyle = useAnimatedStyle(() => {
+    const total = barWidth.value;
+    const filled = progressValue.value * total;
+    return {
+      transform: [
+        { translateX: (total - filled) + shimmerTranslate.value * filled - (total * (1 - progressValue.value)) / 4 },
+        { scaleX: progressValue.value },
+      ],
+    };
+  });
+
+  const hardPress = useCallback(() => onSkip(SKIP_MINUTES.hard), [onSkip]);
+  const okayPress = useCallback(() => onSkip(SKIP_MINUTES.okay), [onSkip]);
+  const goodPress = useCallback(() => onSkip(SKIP_MINUTES.good), [onSkip]);
+  const easyPress = useCallback(() => onSkip(SKIP_MINUTES.easy), [onSkip]);
+
+  return (
+    <View
+      pointerEvents={chromeRevealed ? 'auto' : 'none'}
+      style={styles.bottomControls}
+    >
+      <View
+        ref={intervalTargetRef}
+        collapsable={false}
+        onLayout={onIntervalLayout}
+        style={[styles.horizontalButtonRow, { backgroundColor: colors.buttonColor }]}
+      >
+        <AnimatedTimeButton
+          onPress={hardPress}
+          label={t('swipeDeck.levelHard', 'Zor')}
+          time={t('swipeDeck.minutes', '10dk+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={okayPress}
+          label={t('swipeDeck.levelOkay', 'Orta')}
+          time={t('swipeDeck.hours', '1sa+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={goodPress}
+          label={t('swipeDeck.levelGood', 'İyi')}
+          time={t('swipeDeck.days', '1g+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={easyPress}
+          label={t('swipeDeck.levelEasy', 'Kolay')}
+          time={t('swipeDeck.sevenDays', '1hf+')}
+          buttonStyle={styles.horizontalButton}
+          textColor={colors.buttonText}
+        />
+      </View>
+
+      <View
+        onLayout={handleProgressBarLayout}
+        style={[styles.progressBarContainer, { backgroundColor: colors.progressBarSwipe }]}
+      >
+        <Reanimated.View
+          style={[
+            styles.progressBarFill,
+            { backgroundColor: colors.buttonColor },
+            fillStyle,
+          ]}
+        >
+          <Reanimated.View style={[styles.progressBarShimmer, shimmerStyle]} />
+        </Reanimated.View>
+      </View>
+
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={[styles.iconButton, undoDisabled && { opacity: 0.5 }]}
+          onPress={onUndo}
+          disabled={undoDisabled}
+          hitSlop={BUTTON_HIT_SLOP}
+        >
+          <PhosphorIcon icon={ICONS.undo} size={28} color={colors.orWhite} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={onToggleAutoPlay}
+          hitSlop={BUTTON_HIT_SLOP}
+        >
+          {autoPlay ? (
+            <PhosphorIcon icon={ICONS.pause} size={30} color={colors.orWhite} />
+          ) : (
+            <PhosphorIcon icon={ICONS.play} size={22} color={colors.orWhite} />
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+});
 
 export default function SwipeDeckScreen({ route, navigation }) {
   const { deck, chapter } = route.params || {};
@@ -804,10 +1066,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
     t,
   ]);
 
-  const leftInactiveColor = '#f3a14c';
   const leftActiveColor = colors.buttonColor;
-  const rightInactiveColor = '#6faa72';
-  const rightActiveColor = '#3e8e41';
+  const rightActiveColor = COUNTER_RIGHT_ACTIVE;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -1026,77 +1286,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // The swipe itself drives the counter color/icon; a new number rolls in
   // (publishCounters).
 
-  // Hidden off the screen edges while loading; they slide in with the cards.
-  const countersIn = useSharedValue(0);
-  useEffect(() => {
-    if (chromeRevealed) countersIn.value = withSpring(1, { damping: 16, stiffness: 170, mass: 0.8 });
-  }, [countersIn, chromeRevealed]);
-
-  const animatedLeftCounterIn = useAnimatedStyle(() => ({
-    opacity: Math.min(1, countersIn.value * 1.5),
-    transform: [{ translateX: (1 - countersIn.value) * -90 }],
-  }));
-
-  const animatedRightCounterIn = useAnimatedStyle(() => ({
-    opacity: Math.min(1, countersIn.value * 1.5),
-    transform: [{ translateX: (1 - countersIn.value) * 90 }],
-  }));
-
-  // Counters follow the card's own swipe phases (components/layout/SwipeFlipCard):
-  // the number fades out exactly while the card text fades (55–68% of the
-  // label distance), and the icon + colour come in exactly while the card's
-  // "Tekrar et" / "Öğrendim" label comes in (68–100%). Same distance formula.
-  const SWIPE_TEXT_FADE = [0.55, 0.68];
-  const SWIPE_LABEL_START = 0.68;
-
-  const animatedLeftCounter = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      backgroundColor: interpolateColor(v, [0, 1], [leftInactiveColor, leftActiveColor]),
-    };
-  });
-
-  const animatedRightCounter = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      backgroundColor: interpolateColor(v, [0, 1], [rightInactiveColor, rightActiveColor]),
-    };
-  });
-
-  const animatedLeftCount = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    return {
-      opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
-    };
-  });
-
-  const animatedRightCount = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    return {
-      opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
-    };
-  });
-
-  const animatedLeftIcon = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
-      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
-    };
-  });
-
-  const animatedRightIcon = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
-      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
-    };
-  });
-
   // The middle number and the bar run over the whole chapter: the cards dealt
   // with before this session come first (offset), then the session's own
   // progress. The session is exactly the chapter's remaining cards, so they end
@@ -1108,40 +1297,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
   const progressTotal = progressOffset + sessionTargetCount;
 
-  // The fill is as wide as the bar and slides in from the left, and the
-  // shimmer moves inside it: only transforms change, never the layout (width
-  // and left made the screen lay itself out again on every frame).
-  const barWidth = useSharedValue(0);
+  // The progress bar's fill (0..1) and its shimmer, drawn by
+  // SwipeBottomControls. Both are set in publishCounters.
   const progressValue = useSharedValue(0);
-
-  const handleProgressBarLayout = useCallback((e) => {
-    barWidth.value = e.nativeEvent.layout.width;
-  }, [barWidth]);
-
-  const animatedProgressStyle = useAnimatedStyle(() => ({
-    // hidden until the bar is measured
-    opacity: barWidth.value > 0 ? 1 : 0,
-    transform: [{ translateX: (progressValue.value - 1) * barWidth.value }],
-  }));
-
-  // The shimmer sweeps the bar once when it fills up (after a swipe), and
-  // rests out of sight in between. Both are set in publishCounters.
   const shimmerTranslate = useSharedValue(-1);
   const shownProgressRef = useRef(0);
-
-  // Half as wide as the filled part, sweeping from one fill-width before it
-  // to one after. The band is half the bar wide and scaled around its centre,
-  // hence the last term.
-  const shimmerStyle = useAnimatedStyle(() => {
-    const total = barWidth.value;
-    const filled = progressValue.value * total;
-    return {
-      transform: [
-        { translateX: (total - filled) + shimmerTranslate.value * filled - (total * (1 - progressValue.value)) / 4 },
-        { scaleX: progressValue.value },
-      ],
-    };
-  });
 
   // Original-session progress is keyed ONLY by card_id.
   // A reinsert may receive a new queue_id, but it is still the same card.
@@ -1815,6 +1975,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
   };
 
+  // Stable handlers for the bottom controls, so they are not drawn again
+  // with the rest of the screen after every swipe.
+  const handleUndoRef = useRef(null);
+  handleUndoRef.current = handleUndo;
+  const handleUndoPress = useCallback(() => handleUndoRef.current?.(), []);
+  const handleToggleAutoPlay = useCallback(() => {
+    if (showSwipeTutorial) return;
+    setAutoPlay((prev) => !prev);
+  }, [showSwipeTutorial]);
+  const handleIntervalLayout = useCallback(() => {
+    measureTutorialTarget(intervalTutorialTargetRef, setIntervalTargetLayout);
+  }, [measureTutorialTarget]);
+
   // The card has landed off the screen.
   const handleSwipeCommitted = useCallback((cardIndex, direction, meta) => {
     flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
@@ -2101,50 +2274,20 @@ export default function SwipeDeckScreen({ route, navigation }) {
       ]}
     >
       {/* 1. Üst Sayaç Alanı */}
-      <View style={[styles.counterRow, { zIndex: 10, elevation: 10, backgroundColor: 'transparent' }]}>
-        <Reanimated.View
-          style={[
-            styles.counterBoxLeft,
-            animatedLeftCounter,
-            animatedLeftCounterIn,
-          ]}
-        >
-          <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CounterNumber value={leftCount} position={leftShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={animatedLeftCount} />
-            <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedLeftIcon]}>
-              <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
-            </Reanimated.View>
-          </View>
-        </Reanimated.View>
-
-        <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
-          {!chromeRevealed ? null : (
-            <MiddleProgress
-              value={drawnMiddle}
-              position={middleShown}
-              total={progressTotal}
-              reinserted={reinsertedShown}
-              textColor={colors.text}
-              markBackground={colors.cardBackground || 'rgba(128,128,128,0.15)'}
-            />
-          )}
-        </View>
-
-        <Reanimated.View
-          style={[
-            styles.counterBoxRight,
-            animatedRightCounter,
-            animatedRightCounterIn,
-          ]}
-        >
-          <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CounterNumber value={rightCount} position={rightShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={animatedRightCount} />
-            <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedRightIcon]}>
-              <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
-            </Reanimated.View>
-          </View>
-        </Reanimated.View>
-      </View>
+      <SwipeCounterRow
+        leftCount={leftCount}
+        rightCount={rightCount}
+        middleValue={drawnMiddle}
+        total={progressTotal}
+        chromeRevealed={chromeRevealed}
+        leftShown={leftShown}
+        rightShown={rightShown}
+        middleShown={middleShown}
+        reinsertedShown={reinsertedShown}
+        activeSwipeX={activeSwipeX}
+        cardWidthValue={cardWidthValue}
+        colors={colors}
+      />
 
       {/* 2. Orta kart alanı */}
       <SwipeCardStage
@@ -2172,94 +2315,19 @@ export default function SwipeDeckScreen({ route, navigation }) {
       />
 
       {/* 3. Alt Kontroller */}
-      <View
-        pointerEvents={chromeRevealed ? 'auto' : 'none'}
-        style={styles.bottomControls}
-      >
-        <View
-          ref={intervalTutorialTargetRef}
-          collapsable={false}
-          onLayout={() => measureTutorialTarget(intervalTutorialTargetRef, setIntervalTargetLayout)}
-          style={[styles.horizontalButtonRow, { backgroundColor: colors.buttonColor }]}
-        >
-          <AnimatedTimeButton
-            onPress={() => handleSkip(10)}
-            label={t('swipeDeck.levelHard', 'Zor')}
-            time={t('swipeDeck.minutes', '10dk+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(60)}
-            label={t('swipeDeck.levelOkay', 'Orta')}
-            time={t('swipeDeck.hours', '1sa+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(24 * 60)}
-            label={t('swipeDeck.levelGood', 'İyi')}
-            time={t('swipeDeck.days', '1g+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(7 * 24 * 60)}
-            label={t('swipeDeck.levelEasy', 'Kolay')}
-            time={t('swipeDeck.sevenDays', '1hf+')}
-            buttonStyle={styles.horizontalButton}
-            textColor={colors.buttonText}
-          />
-        </View>
-
-        <View
-          onLayout={handleProgressBarLayout}
-          style={[styles.progressBarContainer, { backgroundColor: colors.progressBarSwipe }]}
-        >
-          <Reanimated.View
-            style={[
-              styles.progressBarFill,
-              { backgroundColor: colors.buttonColor },
-              animatedProgressStyle
-            ]}
-          >
-            <Reanimated.View
-              style={[
-                styles.progressBarShimmer,
-                shimmerStyle
-              ]}
-            />
-          </Reanimated.View>
-        </View>
-
-        <View style={[styles.buttonContainer]}>
-          <TouchableOpacity
-            style={[styles.iconButton, undoDisabled && { opacity: 0.5 }]}
-            onPress={handleUndo}
-            disabled={undoDisabled}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <PhosphorIcon icon={ICONS.undo} size={28} color={colors.orWhite} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={() => {
-              if (showSwipeTutorial) return;
-              setAutoPlay((prev) => !prev);
-            }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            {autoPlay ? (
-              <PhosphorIcon icon={ICONS.pause} size={30} color={colors.orWhite} />
-            ) : (
-              <PhosphorIcon icon={ICONS.play} size={22} color={colors.orWhite} />
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
+      <SwipeBottomControls
+        chromeRevealed={chromeRevealed}
+        colors={colors}
+        onSkip={handleSkip}
+        onUndo={handleUndoPress}
+        undoDisabled={undoDisabled}
+        autoPlay={autoPlay}
+        onToggleAutoPlay={handleToggleAutoPlay}
+        intervalTargetRef={intervalTutorialTargetRef}
+        onIntervalLayout={handleIntervalLayout}
+        progressValue={progressValue}
+        shimmerTranslate={shimmerTranslate}
+      />
 
       {showSwipeTutorial ? (
         <SwipeTutorialOverlay
@@ -2367,6 +2435,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 18,
     borderBottomLeftRadius: 18,
   },
+  counterNumberHost: {
+    position: 'relative',
+    minWidth: 18,
+    minHeight: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   counterIconOverlay: {
     position: 'absolute',
     alignItems: 'center',
@@ -2396,6 +2471,17 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderRadius: 12,
     overflow: 'hidden',
+  },
+  horizontalButtonDivided: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 51,
+    paddingHorizontal: 4,
+    backgroundColor: 'transparent',
+    borderRightWidth: 1,
+    borderRightColor: '#e0e0e0',
   },
   horizontalButton: {
     flex: 1,
