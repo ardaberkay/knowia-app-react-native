@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,15 +7,17 @@ import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats, withKnowiaAuthor } from '../../services/DeckService';
-import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck, getFavoriteCardIds, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { getDeckProgressCounts, peekDeckProgressCounts } from '../../services/CardService';
+import { getDeckProgressCounts, peekDeckProgressCounts, getCardDetail, deleteCard, isCardReportedByUser } from '../../services/CardService';
 import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ReportModal from '../../components/modals/ReportModal';
+import CardDetailSheet from '../../components/layout/CardDetailView';
+import { isDeckShareable, isValidEntityId, shareDeckLink } from '../../lib/shareLinks';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { MenuView } from '@expo/ui/community/menu';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -106,13 +108,94 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
 }
 
 export default function DeckDetailScreen({ route, navigation }) {
+  const { colors } = useTheme();
+  const { session } = useAuth();
+  const { t } = useTranslation();
+  const { showError } = useSnackbarHelpers();
+  const userId = session?.user?.id || null;
+
+  const paramDeck = route.params?.deck || null;
+  const paramId = route.params?.id || null;
+  const paramCardId = route.params?.card || null;
+  const paramLinkKey = route.params?.linkKey || null;
+
+  const [loadedDeck, setLoadedDeck] = useState(null);
+  const resolvedDeck = paramDeck || (loadedDeck && paramId && String(loadedDeck.id) === String(paramId) ? loadedDeck : null);
+
+  const exitUnavailable = useCallback(() => {
+    showError(t('share.deckUnavailable', 'Bu deste artık mevcut değil veya erişilemiyor.'));
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Home' });
+    }
+  }, [navigation, showError, t]);
+
+  useEffect(() => {
+    if (paramDeck) return undefined;
+    if (!paramId || !isValidEntityId(paramId)) {
+      exitUnavailable();
+      return undefined;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const [fetchedDeck, blockedHidden] = await Promise.all([
+          getDeckById(paramId),
+          userId ? BlockService.getCachedBlockedAndHidden(userId) : Promise.resolve([new Set(), new Set()]),
+        ]);
+        if (cancelled) return;
+        const [blockedIds, hiddenIds] = blockedHidden;
+        const isOwner = Boolean(userId && fetchedDeck?.user_id === userId);
+        const hiddenByUser = Boolean(fetchedDeck && hiddenIds.has(fetchedDeck.id));
+        const blockedOwner = Boolean(
+          fetchedDeck && !fetchedDeck.is_admin_created && fetchedDeck.user_id && blockedIds.has(fetchedDeck.user_id)
+        );
+        if (!fetchedDeck || (!isOwner && (!isDeckShareable(fetchedDeck) || hiddenByUser || blockedOwner))) {
+          exitUnavailable();
+          return;
+        }
+        setLoadedDeck(fetchedDeck);
+      } catch {
+        if (!cancelled) exitUnavailable();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [paramDeck, paramId, paramLinkKey, userId, exitUnavailable]);
+
+  if (!resolvedDeck) {
+    return (
+      <SafeAreaView style={[styles.container, styles.loaderContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.buttonColor} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <DeckDetailContent
+      key={String(resolvedDeck.id)}
+      initialDeck={resolvedDeck}
+      initialCardId={paramCardId}
+      linkKey={paramLinkKey}
+      navigation={navigation}
+      routeKey={route.key}
+      editedCard={route.params?.editedCard}
+    />
+  );
+}
+
+function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, routeKey, editedCard }) {
 
   const insets = useSafeAreaInsets();
   // Also records the real header height for the next screens (swipe etc.).
   const headerHeight = useStableHeaderHeight();
   const listBottomInset = useListBottomInset();
   // Official decks show Knowia as the author from the first frame.
-  const [deck, setDeck] = useState(() => withKnowiaAuthor(route.params?.deck));
+  const [deck, setDeck] = useState(() => withKnowiaAuthor(initialDeck));
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
@@ -245,6 +328,12 @@ export default function DeckDetailScreen({ route, navigation }) {
   const deckTutorialBusyRef = useRef(false);
   const addCardFabPressed = useSharedValue(0);
 
+  // Deep-linked card sheet (`https://www.knowia.online/deck/:id?card=:cardId`)
+  const [sharedCard, setSharedCard] = useState(null);
+  const [sharedCardVisible, setSharedCardVisible] = useState(false);
+  const [sharedCardFavorite, setSharedCardFavorite] = useState(false);
+  const handledCardLinkRef = useRef(null);
+
   useFocusEffect(
     useCallback(() => {
       detailScreenActiveRef.current = true;
@@ -263,6 +352,7 @@ export default function DeckDetailScreen({ route, navigation }) {
       statsAnim.setValue(1);
       cardsAnim.setValue(1);
       chapterSheetModalRef.current?.dismiss();
+      setSharedCardVisible(false);
     };
     const beforeRemoveSub = navigation.addListener('beforeRemove', lockExitUi);
     const blurSub = navigation.addListener('blur', lockExitUi);
@@ -316,14 +406,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       }),
     ]).start();
   }, [heroAnim, statsAnim, cardsAnim]);
-
-  if (!deck) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, typography.styles.body, { color: colors.error }]}>{t('deckDetail.errorMessage', 'Deste bilgisi bulunamadı.')}</Text>
-      </SafeAreaView>
-    );
-  }
 
   const fetchProgressFromAPI = async (showLoading = true, forceRefresh = false) => {
     if (!canApplyDetailState()) return;
@@ -919,6 +1001,13 @@ export default function DeckDetailScreen({ route, navigation }) {
         await BlockService.reportUser(userId, reportModalTargetId, reasonCode, reasonText);
       } else if (reportModalType === 'deck') {
         await BlockService.reportDeck(userId, reportModalTargetId, reasonCode, reasonText);
+      } else if (reportModalType === 'card') {
+        await BlockService.reportCard(userId, reportModalTargetId, reasonCode, reasonText);
+        if (sharedCard?.id === reportModalTargetId) {
+          setSharedCardVisible(false);
+          setSharedCard(null);
+        }
+        fetchProgressFromAPI(false, true);
       }
       showSuccess(t('moderation.reportReceived'));
     } catch (e) {
@@ -957,6 +1046,129 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Deep-linked card (`?card=<cardId>`): open CardDetailSheet over this deck.
+  useEffect(() => {
+    if (!initialCardId || !deck?.id) return undefined;
+    const token = `${initialCardId}:${linkKey ?? ''}`;
+    if (handledCardLinkRef.current === token) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const [card, reported, favCardIds] = await Promise.all([
+          getCardDetail(initialCardId),
+          userId ? isCardReportedByUser(userId, initialCardId) : Promise.resolve(false),
+          userId ? getFavoriteCardIds(userId) : Promise.resolve([]),
+        ]);
+        if (cancelled || !canApplyDetailState() || handledCardLinkRef.current === token) return;
+        handledCardLinkRef.current = token;
+        if (!card || reported || String(card.deck_id) !== String(deck.id)) {
+          showError(t('share.cardUnavailable', 'Bu kart artık mevcut değil.'));
+          return;
+        }
+        setSharedCard(card);
+        setSharedCardFavorite(Boolean(favCardIds?.includes(card.id)));
+        setSharedCardVisible(true);
+      } catch {
+        if (!cancelled && canApplyDetailState() && handledCardLinkRef.current !== token) {
+          handledCardLinkRef.current = token;
+          showError(t('share.cardUnavailable', 'Bu kart artık mevcut değil.'));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialCardId, linkKey, deck?.id, userId, canApplyDetailState, showError, t]);
+
+  // Back from EditCard after editing the deep-linked card.
+  useEffect(() => {
+    if (!editedCard) return;
+    navigation.setParams({ editedCard: undefined });
+    setSharedCard((prev) => ({ ...(prev || {}), ...editedCard }));
+    setSharedCardVisible(true);
+  }, [editedCard, navigation]);
+
+  const handleToggleSharedCardFavorite = useCallback(async (card) => {
+    if (!userId || !card?.id) return;
+    const prev = sharedCardFavorite;
+    setSharedCardFavorite(!prev);
+    try {
+      if (prev) await removeFavoriteCard(userId, card.id);
+      else await addFavoriteCard(userId, card.id);
+    } catch {
+      setSharedCardFavorite(prev);
+    }
+  }, [userId, sharedCardFavorite]);
+
+  const openReportSharedCardModal = useCallback(async (card) => {
+    if (!card?.id || !userId) return;
+    try {
+      const codes = await BlockService.getMyReportReasonCodesForTarget(userId, 'card', card.id);
+      setReportModalAlreadyCodes(codes);
+      setReportModalType('card');
+      setReportModalTargetId(card.id);
+      setReportModalVisible(true);
+    } catch (e) {
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
+    }
+  }, [userId, showError, t]);
+
+  const handleEditSharedCard = useCallback((card) => {
+    navigation.navigate('EditCard', { card, deck, returnKey: routeKey });
+  }, [navigation, deck, routeKey]);
+
+  const handleDeleteSharedCard = useCallback((card) => {
+    Alert.alert(
+      t('cardDetail.warningTitle', 'Uyarı'),
+      t('cardDetail.deleteConfirm', 'Kartı silmek istediğinize emin misiniz?'),
+      [
+        { text: t('common.cancel', 'İptal'), style: 'cancel' },
+        {
+          text: t('common.delete', 'Sil'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteCard(card.id, deck.id);
+              setSharedCardVisible(false);
+              setSharedCard(null);
+              showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
+              fetchProgressFromAPI(false, true);
+            } catch {
+              showError(t('cardDetail.deleteError', 'Kart silinemedi'));
+            }
+          },
+        },
+      ]
+    );
+  }, [deck.id, showSuccess, showError, t]);
+
+  const handleShareDeckLink = async () => {
+    const shareDeck = { ...deck, is_shared: isShared };
+    if (!isDeckShareable(shareDeck)) {
+      Alert.alert(
+        t('share.privateDeckTitle', 'Deste şu an gizli'),
+        t('share.privateDeckMessage', 'Bağlantı paylaşmak için önce desteyi toplulukta paylaşmalısın.'),
+        [
+          { text: t('common.cancel', 'İptal'), style: 'cancel' },
+          {
+            text: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'),
+            onPress: () => handleToggleShare(true),
+          },
+        ]
+      );
+      return;
+    }
+    try {
+      await shareDeckLink(shareDeck, t);
+    } catch (e) {
+      console.error('Deck share error:', e?.message || e);
+      showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+    }
+  };
+
   // A native menu runs its action as it closes; wait for that before
   // presenting a sheet so the two animations don't overlap.
   moreMenuActionsRef.current = {
@@ -966,6 +1178,7 @@ export default function DeckDetailScreen({ route, navigation }) {
       selectedLanguageIds: decksLanguages,
     }),
     delete: handleDeleteDeck,
+    shareLink: () => setTimeout(() => handleShareDeckLink(), 250),
     share: () => setTimeout(() => handleToggleShare(!isShared), 250),
     report: () => setTimeout(openReportDeckModal, 250),
     hide: handleHideDeck,
@@ -1036,6 +1249,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                   deck?.user_id === currentUserId
                     ? [
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
+                        { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
                           : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
@@ -1043,6 +1257,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                         { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
+                        { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
                         widgetAction,
                         { id: 'report', title: t('moderation.reportDeck'), image: menuIcon('report') },
                         { id: 'hide', title: t('moderation.hideDeck'), image: menuIcon('hide'), attributes: { destructive: true } },
@@ -1182,7 +1397,7 @@ export default function DeckDetailScreen({ route, navigation }) {
 
   // Start once per mount, after the numbers loaded and the entrance animation ran.
   useEffect(() => {
-    if (deckTutorialCheckedRef.current || progressLoading || !isFocused || !deck?.id) return;
+    if (deckTutorialCheckedRef.current || progressLoading || !isFocused || !deck?.id || sharedCardVisible || initialCardId) return;
     deckTutorialCheckedRef.current = true;
     const kind = isDeckOwner ? 'owner' : 'visitor';
     (async () => {
@@ -1200,7 +1415,7 @@ export default function DeckDetailScreen({ route, navigation }) {
       setDeckTutorialStep(-1); // hidden until the first target is measured
       setDeckTutorial(kind);
     })();
-  }, [progressLoading, isFocused, deck?.id, isDeckOwner]);
+  }, [progressLoading, isFocused, deck?.id, isDeckOwner, sharedCardVisible, initialCardId]);
 
   // First step: measured once the steps for the chosen guide exist.
   useEffect(() => {
@@ -1237,6 +1452,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   const scrollContentPaddingBottom = listBottomInset + (showAddCardFab ? 76 : 0);
 
   const heroGradientColors = getCategoryGradient(categoryInfo?.sort_order);
+  const sheetDeck = useMemo(() => ({ ...deck, is_shared: isShared }), [deck, isShared]);
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
       <HeroPullBackdrop
@@ -1694,6 +1910,19 @@ export default function DeckDetailScreen({ route, navigation }) {
         </View>
       </BottomSheetModal>
 
+      <CardDetailSheet
+        card={sharedCard}
+        deck={sheetDeck}
+        visible={sharedCardVisible}
+        onDismiss={() => setSharedCardVisible(false)}
+        isFavorite={sharedCardFavorite}
+        onToggleFavorite={handleToggleSharedCardFavorite}
+        onReport={isDeckOwner ? undefined : openReportSharedCardModal}
+        onEdit={isDeckOwner && !isShared ? handleEditSharedCard : undefined}
+        onDelete={isDeckOwner && !isShared ? handleDeleteSharedCard : undefined}
+        showCreatedAt={isDeckOwner}
+      />
+
       <ReportModal
         visible={reportModalVisible && isFocused}
         onClose={() => setReportModalVisible(false)}
@@ -1712,6 +1941,10 @@ export default function DeckDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  loaderContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   errorText: {
     fontSize: fontSizes.body,

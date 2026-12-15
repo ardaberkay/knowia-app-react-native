@@ -52,6 +52,7 @@ export default {
       supportsTablet: true,
       bundleIdentifier: "com.arda.knowia",
       usesAppleSignIn: true,
+      associatedDomains: ["applinks:www.knowia.online"],
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         CFBundleDevelopmentRegion: "en",
@@ -94,6 +95,18 @@ export default {
           data: [
             {
               scheme: "knowia",
+            },
+          ],
+          category: ["BROWSABLE", "DEFAULT"],
+        },
+        {
+          action: "VIEW",
+          autoVerify: true,
+          data: [
+            {
+              scheme: "https",
+              host: "www.knowia.online",
+              pathPrefix: "/deck",
             },
           ],
           category: ["BROWSABLE", "DEFAULT"],

@@ -842,5 +842,17 @@
       "tipIos": "위젯을 길게 누르고 위젯 편집을 탭하면 그 위젯의 보기만 바꿀 수 있어요.",
       "tipAndroid": "보기와 색상은 이 페이지에서 언제든 바꿀 수 있어요."
     }
+  },
+  "share": {
+    "shareLink": "링크 공유",
+    "shareImage": "이미지로 공유",
+    "deckShareMessage": "Knowia에서 \"{{name}}\" 덱을 확인해 보세요:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "이 덱은 비공개입니다",
+    "privateDeckMessage": "링크를 공유하려면 먼저 이 덱을 커뮤니티에 공개해야 합니다.",
+    "privateCardMessage": "카드 링크를 공유하려면 먼저 이 덱을 커뮤니티에 공개해야 합니다. 이미지로는 지금 바로 공유할 수 있어요.",
+    "deckUnavailable": "이 덱은 더 이상 존재하지 않거나 접근할 수 없습니다.",
+    "cardUnavailable": "이 카드는 더 이상 존재하지 않습니다.",
+    "shareError": "공유 화면을 열 수 없습니다"
   }
 }

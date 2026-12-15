@@ -890,5 +890,17 @@
       "tipIos": "Tieni premuto il widget e tocca Modifica widget per cambiare la vista solo di quel widget.",
       "tipAndroid": "Puoi cambiare vista e colore da questa pagina quando vuoi."
     }
+  },
+  "share": {
+    "shareLink": "Condividi link",
+    "shareImage": "Condividi come immagine",
+    "deckShareMessage": "Dai un'occhiata al mazzo «{{name}}» su Knowia:",
+    "cardShareMessage": "«{{question}}» — {{deck}} (Knowia)",
+    "privateDeckTitle": "Questo mazzo è privato",
+    "privateDeckMessage": "Per condividere un link, condividi prima questo mazzo con la community.",
+    "privateCardMessage": "Per condividere il link di una carta, condividi prima il suo mazzo con la community. Puoi comunque condividere questa carta come immagine subito.",
+    "deckUnavailable": "Questo mazzo non è più disponibile o non è accessibile.",
+    "cardUnavailable": "Questa carta non è più disponibile.",
+    "shareError": "Impossibile avviare la condivisione"
   }
 }

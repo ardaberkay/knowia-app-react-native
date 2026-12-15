@@ -866,5 +866,17 @@
       "tipIos": "Touch and hold the widget and tap Edit Widget to change the style of that widget only.",
       "tipAndroid": "You can change the style and color on this page anytime."
     }
+  },
+  "share": {
+    "shareLink": "Share link",
+    "shareImage": "Share as image",
+    "deckShareMessage": "Check out the \"{{name}}\" deck on Knowia:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "This deck is private",
+    "privateDeckMessage": "To share a link, publish this deck to the community first.",
+    "privateCardMessage": "To share a card link, publish its deck to the community first. You can still share this card as an image right now.",
+    "deckUnavailable": "This deck is no longer available or cannot be accessed.",
+    "cardUnavailable": "This card is no longer available.",
+    "shareError": "Could not open share sheet"
   }
 }

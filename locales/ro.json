@@ -890,5 +890,17 @@
       "tipIos": "Ține apăsat pe widget și atinge Editează widgetul ca să schimbi aspectul doar pentru acel widget.",
       "tipAndroid": "Poți schimba aspectul și culoarea pe această pagină oricând."
     }
+  },
+  "share": {
+    "shareLink": "Distribuie linkul",
+    "shareImage": "Distribuie ca imagine",
+    "deckShareMessage": "Vezi pachetul „{{name}}” pe Knowia:",
+    "cardShareMessage": "„{{question}}” — {{deck}} (Knowia)",
+    "privateDeckTitle": "Acest pachet este privat",
+    "privateDeckMessage": "Pentru a distribui un link, publică mai întâi acest pachet în comunitate.",
+    "privateCardMessage": "Pentru a distribui linkul unui card, publică mai întâi pachetul său în comunitate. Poți distribui însă acest card ca imagine chiar acum.",
+    "deckUnavailable": "Acest pachet nu mai este disponibil sau nu poate fi accesat.",
+    "cardUnavailable": "Acest card nu mai este disponibil.",
+    "shareError": "Nu s-a putut deschide meniul de distribuire"
   }
 }

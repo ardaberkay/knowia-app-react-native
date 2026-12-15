@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Platform, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Platform, TouchableOpacity, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Image } from '../ui/AppImage';
 import Reanimated, {
   Easing,
@@ -27,6 +27,10 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 import { useAuth } from '../../contexts/AuthContext';
 import { getCardProgress } from '../../services/CardService';
+import { getDeckById } from '../../services/DeckService';
+import { isDeckShareable, shareCardLink } from '../../lib/shareLinks';
+import { useSnackbarHelpers } from '../ui/Snackbar';
+import ShareCardPoster from './ShareCardPoster';
 
 /**
  * Card browsing and card detail, used by the cards pages (deck, chapter,
@@ -271,11 +275,16 @@ export default function CardDetailSheet({
   showCreatedAt = false,
   showLearningStatus = true,
   enableSpeech = true,
+  enableShare = true,
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { showError } = useSnackbarHelpers();
   const sheetRef = useRef(null);
   const cardDeck = card?.deck || deck || null;
+  const shareDeckId = cardDeck?.id ?? card?.deck_id ?? null;
+  const [sharingImage, setSharingImage] = useState(false);
+  const [sharingLink, setSharingLink] = useState(false);
   // Content vs visible height: the content scrolls only when it is taller.
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -286,18 +295,68 @@ export default function CardDetailSheet({
 
   useEffect(() => {
     if (visible) sheetRef.current?.present();
-    else sheetRef.current?.dismiss();
+    else {
+      sheetRef.current?.dismiss();
+      setSharingImage(false);
+    }
   }, [visible]);
   // Reading ends with the sheet or when another card is shown.
   useEffect(() => {
     if (!visible) stopSpeaking();
   }, [stopSpeaking, visible]);
-  useEffect(() => stopSpeaking, [card?.id, stopSpeaking]);
+  useEffect(() => {
+    setSharingImage(false);
+    return stopSpeaking;
+  }, [card?.id, stopSpeaking]);
 
   const closeThen = useCallback((action) => {
     sheetRef.current?.dismiss();
     setTimeout(action, AFTER_DISMISS_MS);
   }, []);
+
+  const handleShareCardImage = useCallback(() => {
+    if (sharingImage || !card) return;
+    triggerHaptic('light');
+    setSharingImage(true);
+  }, [sharingImage, card]);
+
+  const handleShareCardLink = useCallback(async () => {
+    if (sharingLink || !card?.id || !shareDeckId) return;
+    setSharingLink(true);
+    try {
+      let targetDeck = cardDeck;
+      if (!targetDeck || (targetDeck.is_shared === undefined && targetDeck.is_admin_created === undefined)) {
+        targetDeck = await getDeckById(shareDeckId);
+      }
+      if (!targetDeck) {
+        showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+        return;
+      }
+      if (!isDeckShareable(targetDeck)) {
+        Alert.alert(
+          t('share.privateDeckTitle', 'Deste şu an gizli'),
+          t(
+            'share.privateCardMessage',
+            'Kart bağlantısı paylaşmak için önce bu desteyi toplulukta paylaşmalısın. Dilersen kartı görsel olarak hemen paylaşabilirsin.'
+          ),
+          [
+            { text: t('common.cancel', 'İptal'), style: 'cancel' },
+            {
+              text: t('share.shareImage', 'Görsel olarak paylaş'),
+              onPress: () => setSharingImage(true),
+            },
+          ]
+        );
+        return;
+      }
+      await shareCardLink(targetDeck, card, t);
+    } catch (e) {
+      console.error('Card link share error:', e?.message || e);
+      showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+    } finally {
+      setSharingLink(false);
+    }
+  }, [sharingLink, card, shareDeckId, cardDeck, showError, t]);
 
   // The native menu keeps its first handlers; read the current ones.
   const menuActionsRef = useRef({});
@@ -307,10 +366,15 @@ export default function CardDetailSheet({
       triggerHaptic('medium');
       onToggleFavorite(card);
     },
+    // Wait briefly so the native iOS menu closes cleanly before the OS share sheet presents.
+    shareImage: () => setTimeout(() => handleShareCardImage(), 250),
+    shareLink: () => setTimeout(() => handleShareCardLink(), 250),
     report: () => onReport && closeThen(() => onReport(card)),
     edit: () => onEdit && closeThen(() => onEdit(card)),
     delete: () => onDelete?.(card),
   };
+  const canShareImage = Boolean(enableShare && card);
+  const canShareLink = Boolean(enableShare && card?.id && shareDeckId);
   const menuActions = [
     onToggleFavorite ? {
       id: 'favorite',
@@ -319,6 +383,8 @@ export default function CardDetailSheet({
         : t('cardDetail.addFavorite', 'Favorilere ekle'),
       image: menuIcon(isFavorite ? 'favorited' : 'favorite'),
     } : null,
+    canShareImage ? { id: 'shareImage', title: t('share.shareImage', 'Görsel olarak paylaş'), image: menuIcon('shareImage') } : null,
+    canShareLink ? { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') } : null,
     onReport ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: menuIcon('report') } : null,
     onEdit ? { id: 'edit', title: t('cardDetail.edit', 'Kartı Düzenle'), image: menuIcon('edit') } : null,
     onDelete ? { id: 'delete', title: t('cardDetail.delete', 'Kartı Sil'), image: menuIcon('delete'), attributes: { destructive: true } } : null,
@@ -326,6 +392,7 @@ export default function CardDetailSheet({
 
   const headerButtonStyle = [styles.headerButton, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }];
   const hasMenu = Boolean(card && menuActions.length > 0);
+  const isShareBusy = sharingImage || sharingLink;
 
   return (
     <BottomSheetModal
@@ -352,7 +419,11 @@ export default function CardDetailSheet({
               style={styles.headerMenuHost}
             >
               <View style={headerButtonStyle}>
-                <PhosphorIcon icon={ICONS.more} size={22} color={colors.text} />
+                {isShareBusy ? (
+                  <ActivityIndicator size="small" color={colors.text} />
+                ) : (
+                  <PhosphorIcon icon={ICONS.more} size={22} color={colors.text} />
+                )}
               </View>
             </MenuView>
           </View>
@@ -394,6 +465,18 @@ export default function CardDetailSheet({
           />
         ) : null}
       </BottomSheetScrollView>
+
+      {sharingImage && card ? (
+        <ShareCardPoster
+          card={card}
+          deck={cardDeck}
+          onDone={() => setSharingImage(false)}
+          onError={(err) => {
+            console.error('Card image share error:', err?.message || err);
+            showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+          }}
+        />
+      ) : null}
     </BottomSheetModal>
   );
 }

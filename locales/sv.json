@@ -866,5 +866,17 @@
       "tipIos": "Håll ned widgeten och tryck på Redigera widget för att ändra vyn för just den widgeten.",
       "tipAndroid": "Du kan ändra vy och färg på den här sidan när som helst."
     }
+  },
+  "share": {
+    "shareLink": "Dela länk",
+    "shareImage": "Dela som bild",
+    "deckShareMessage": "Kolla in leken \"{{name}}\" på Knowia:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Den här leken är privat",
+    "privateDeckMessage": "För att dela en länk måste du först dela den här leken med communityn.",
+    "privateCardMessage": "För att dela en kortlänk måste du först dela leken med communityn. Du kan ändå dela kortet som bild direkt.",
+    "deckUnavailable": "Den här leken är inte längre tillgänglig eller kan inte öppnas.",
+    "cardUnavailable": "Det här kortet är inte längre tillgängligt.",
+    "shareError": "Det gick inte att öppna delningen"
   }
 }

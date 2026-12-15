@@ -866,5 +866,17 @@
       "tipIos": "Tartsd lenyomva a widgetet, és koppints a Widget szerkesztése gombra, hogy csak annak a nézetét módosítsd.",
       "tipAndroid": "A nézetet és a színt ezen az oldalon bármikor módosíthatod."
     }
+  },
+  "share": {
+    "shareLink": "Link megosztása",
+    "shareImage": "Megosztás képként",
+    "deckShareMessage": "Nézd meg a(z) „{{name}}” paklit a Knowiában:",
+    "cardShareMessage": "„{{question}}” — {{deck}} (Knowia)",
+    "privateDeckTitle": "Ez a pakli privát",
+    "privateDeckMessage": "Link megosztásához előbb tedd közzé ezt a paklit a közösségben.",
+    "privateCardMessage": "Kártyalink megosztásához előbb tedd közzé a pakliját a közösségben. Képként azonban máris megoszthatod ezt a kártyát.",
+    "deckUnavailable": "Ez a pakli már nem érhető el vagy nem nyitható meg.",
+    "cardUnavailable": "Ez a kártya már nem érhető el.",
+    "shareError": "A megosztás nem indítható el"
   }
 }

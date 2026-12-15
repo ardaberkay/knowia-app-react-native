@@ -866,5 +866,17 @@
       "tipIos": "Pidä sormea widgetillä ja napauta Muokkaa widgetiä muuttaaksesi vain sen widgetin näkymää.",
       "tipAndroid": "Voit muuttaa näkymää ja väriä tällä sivulla milloin tahansa."
     }
+  },
+  "share": {
+    "shareLink": "Jaa linkki",
+    "shareImage": "Jaa kuvana",
+    "deckShareMessage": "Tutustu pakkaan \"{{name}}\" Knowiassa:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Tämä pakka on yksityinen",
+    "privateDeckMessage": "Jotta voit jakaa linkin, jaa tämä pakka ensin yhteisölle.",
+    "privateCardMessage": "Jotta voit jakaa korttilinkin, jaa sen pakka ensin yhteisölle. Voit kuitenkin jakaa tämän kortin kuvana heti.",
+    "deckUnavailable": "Tämä pakka ei ole enää saatavilla tai sitä ei voi avata.",
+    "cardUnavailable": "Tämä kortti ei ole enää saatavilla.",
+    "shareError": "Jakamista ei voitu avata"
   }
 }

@@ -914,5 +914,17 @@
       "tipIos": "Przytrzymaj widżet i stuknij Edytuj widżet, aby zmienić widok tylko tego widżetu.",
       "tipAndroid": "Widok i kolor możesz zmienić na tej stronie w każdej chwili."
     }
+  },
+  "share": {
+    "shareLink": "Udostępnij link",
+    "shareImage": "Udostępnij jako obraz",
+    "deckShareMessage": "Sprawdź talię „{{name}}” w Knowia:",
+    "cardShareMessage": "„{{question}}” — {{deck}} (Knowia)",
+    "privateDeckTitle": "Ta talia jest prywatna",
+    "privateDeckMessage": "Aby udostępnić link, najpierw opublikuj tę talię w społeczności.",
+    "privateCardMessage": "Aby udostępnić link do fiszki, najpierw opublikuj jej talię w społeczności. Możesz jednak od razu udostępnić tę fiszkę jako obraz.",
+    "deckUnavailable": "Ta talia nie jest już dostępna lub nie można jej otworzyć.",
+    "cardUnavailable": "Ta fiszka nie jest już dostępna.",
+    "shareError": "Nie udało się otworzyć udostępniania"
   }
 }

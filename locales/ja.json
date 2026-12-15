@@ -842,5 +842,17 @@
       "tipIos": "ウィジェットを長押しして「ウィジェットを編集」をタップすると、そのウィジェットだけ表示を変えられます。",
       "tipAndroid": "表示と色はこのページでいつでも変更できます。"
     }
+  },
+  "share": {
+    "shareLink": "リンクを共有",
+    "shareImage": "画像として共有",
+    "deckShareMessage": "Knowiaのデッキ「{{name}}」をチェックしよう：",
+    "cardShareMessage": "「{{question}}」— {{deck}}（Knowia）",
+    "privateDeckTitle": "このデッキは非公開です",
+    "privateDeckMessage": "リンクを共有するには、まずこのデッキをコミュニティに公開してください。",
+    "privateCardMessage": "カードのリンクを共有するには、まずこのデッキをコミュニティに公開してください。画像として今すぐ共有することもできます。",
+    "deckUnavailable": "このデッキは利用できないか、アクセスできません。",
+    "cardUnavailable": "このカードは利用できません。",
+    "shareError": "共有メニューを開けませんでした"
   }
 }

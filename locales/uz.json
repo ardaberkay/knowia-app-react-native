@@ -866,5 +866,17 @@
       "tipIos": "Faqat shu vidjetning koʻrinishini oʻzgartirish uchun uni bosib tur va Vidjetni tahrirlash tugmasini bos.",
       "tipAndroid": "Koʻrinish va rangni bu sahifada istalgan vaqtda oʻzgartirishing mumkin."
     }
+  },
+  "share": {
+    "shareLink": "Havolani ulashish",
+    "shareImage": "Rasm sifatida ulashish",
+    "deckShareMessage": "Knowia'da \"{{name}}\" dastasini koʻring:",
+    "cardShareMessage": "\"{{question}}\" — {{deck}} (Knowia)",
+    "privateDeckTitle": "Bu dasta maxfiy",
+    "privateDeckMessage": "Havola ulashish uchun avval bu dastani hamjamiyat bilan ulashing.",
+    "privateCardMessage": "Karta havolasini ulashish uchun avval uning dastasini hamjamiyat bilan ulashing. Istasangiz, kartani hoziroq rasm sifatida ulashishingiz mumkin.",
+    "deckUnavailable": "Bu dasta endi mavjud emas yoki unga kirib boʻlmaydi.",
+    "cardUnavailable": "Bu karta endi mavjud emas.",
+    "shareError": "Ulashishni boshlab boʻlmadi"
   }
 }

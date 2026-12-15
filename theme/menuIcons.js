@@ -21,6 +21,8 @@ const MENU_ICONS = {
   delete: { sf: 'trash', name: 'trash' },
   share: { sf: 'person.2', name: 'users-three' },
   unshare: { sf: 'person.2.slash', name: 'user-minus' },
+  shareLink: { sf: 'square.and.arrow.up', name: 'share-network' },
+  shareImage: { sf: 'photo.on.rectangle.angled', name: 'image-square' },
   report: { sf: 'exclamationmark.bubble', name: 'warning-octagon' },
   hide: { sf: 'eye.slash', name: 'eye-slash' },
   block: { sf: 'hand.raised', name: 'prohibit' },
