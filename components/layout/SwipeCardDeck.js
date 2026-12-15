@@ -25,7 +25,6 @@ import {
   } from 'react-native-reanimated';
   import { LinearGradient } from 'expo-linear-gradient';
   
-  const DEFAULT_STACK_COUNT = 3;
   const DEFAULT_SWIPE_DURATION = 450;
   const DEFAULT_SWIPE_THRESHOLD_RATIO = 0.24;
   const DEFAULT_VELOCITY_THRESHOLD = 650;
@@ -36,53 +35,70 @@ import {
   // HORIZONTAL_ACTIVATION_PX turns into a swipe anyway (the pan wins the race).
   const TAP_MAX_DISTANCE_PX = 14;
   const TAP_MAX_DURATION_MS = 400;
+  // A tap that slipped sideways far enough to count as a drag: if it was this
+  // short and the card barely moved, it still flips the card.
+  const TAP_SLIP_PX = 8;
+  const TAP_SLIP_MS = 220;
   // Card flip timeline. A tap flips the card entirely on the UI thread; React
   // is only told afterwards (onCardFlip).
   const FLIP_TIMING = { duration: 280, easing: Easing.out(Easing.cubic) };
-  
+
   // Next card's entrance (its text scaling in), same timeline wherever it starts.
   const ENTRANCE_SPRING = { damping: 12, stiffness: 400, mass: 0.45, overshootClamping: false };
   const ENTRANCE_FADE = { duration: 30 };
   const SPRING_BACK = { damping: 24, stiffness: 310, mass: 0.7 };
   // Counters' icon/colour going back to the number after a card is let go.
   const COUNTER_SETTLE = { duration: 160, easing: Easing.out(Easing.quad) };
-  // The card at the back of the deck (two under the top one, unseen) mounts
-  // this long after a card has landed, and not while a flip is playing:
-  // building it in the same moment made a quick flip of the new card stutter.
-  const BACK_CARD_DELAY_MS = 250;
 
-  // The animated values of one card on screen. The deck owns a fixed set of
-  // them and a card uses the slot of its index, so the deck's single gesture
-  // can move whichever card is on top, entirely on the UI thread.
-  // One more slot than cards drawn: a card entering the window never shares a
-  // slot with one still in it.
-  const SLOT_COUNT = 4;
+  // The deck keeps this many cards drawn at all times, in layers that are
+  // never taken down: when a card has been swiped away its layer gets the
+  // next card that is not drawn yet. Nothing is built or removed while the
+  // user swipes, and the cards under the top one are always ready.
+  const POOL_SIZE = 5;
+  // Of those, the top card and this many under it are painted (as the deck
+  // always did); the rest lie covered and are skipped until they move up.
+  const PAINTED_UNDER_TOP = 2;
+  // React hears about a swiped card in a quiet moment (no card flying, no
+  // flip playing), because drawing the screen again in the middle of an
+  // animation makes it stutter. It is told anyway when the drawn cards run
+  // out (the top card is the last one drawn), or after this long.
+  const LANDING_MAX_WAIT_MS = 1200;
+
   const slotOf = (index) => {
     'worklet';
-    return ((index % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT;
+    return ((index % POOL_SIZE) + POOL_SIZE) % POOL_SIZE;
   };
-  const useCardSlot = (shownAtStart) => {
+  // The card a layer shows: the one in [firstIndex, firstIndex + POOL_SIZE)
+  // whose slot it is.
+  const indexForSlot = (slot, firstIndex) => firstIndex + slotOf(slot - firstIndex);
+
+  // The animated values of one layer. The deck owns them, so its single
+  // gesture can move whichever card is on top, entirely on the UI thread.
+  const useCardSlot = (slot, firstIndex) => {
+    const isFirst = slotOf(firstIndex) === slot;
     const translateX = useSharedValue(0);
     const flipProgress = useSharedValue(0);
+    // 1 while the card is flying off
     const isAnimating = useSharedValue(0);
-    const entranceProgress = useSharedValue(shownAtStart ? 1 : 0);
-    const entranceOpacity = useSharedValue(shownAtStart ? 1 : 0);
+    const entranceProgress = useSharedValue(isFirst ? 1 : 0);
+    const entranceOpacity = useSharedValue(isFirst ? 1 : 0);
+    // index of the card the layer shows
+    const shownIndex = useSharedValue(indexForSlot(slot, firstIndex));
     return useMemo(
-      () => ({ translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity }),
-      [entranceOpacity, entranceProgress, flipProgress, isAnimating, translateX]
+      () => ({ translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex }),
+      [entranceOpacity, entranceProgress, flipProgress, isAnimating, shownIndex, translateX]
     );
   };
 
-  // One card of the deck: draws the card and its action buttons, and follows
-  // its slot's values. It takes no touches itself (the deck's gesture does);
-  // only the action buttons do.
+  // One layer of the deck: draws its card and the card's action buttons, and
+  // follows its slot's values. It takes no touches itself (the deck's gesture
+  // does); only the action buttons do.
   const SwipeCardLayer = memo(function SwipeCardLayer({
     card,
     cardIndex,
     isActive,
-    // The active card and the one right under it: the latter takes over the
-    // moment the active one is let go, so its buttons are already there.
-    canInteract,
+    // Far enough under React's top card not to be painted.
+    deep = false,
     slot,
     uiActiveIndex,
     cardWidth,
@@ -92,83 +108,74 @@ import {
     maxRotation,
     skipEntrance = false,
   }) {
-    const { translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity } = slot;
+    const { translateX, flipProgress, isAnimating, entranceProgress, entranceOpacity, shownIndex } = slot;
     // The card shown when the screen opens is already in place on its first
     // frame (a spring there reads as the screen glitching); every card after
     // it gets the entrance animation. Only read on mount.
     const instantEntranceRef = useRef(skipEntrance);
+    const mountedRef = useRef(false);
     const cardId = card?.card_id;
+    const cardKey = card ? String(card.queue_id ?? card.card_id ?? '') : '';
 
-    useEffect(() => {
-      // The layer is keyed by card at the parent level, so this runs when the
-      // slot gets a new card: it starts clean.
-      if (instantEntranceRef.current) return;
-      cancelAnimation(translateX);
-      cancelAnimation(flipProgress);
-      cancelAnimation(entranceProgress);
-      cancelAnimation(entranceOpacity);
-      translateX.value = 0;
-      isAnimating.value = 0;
-      flipProgress.value = 0;
-      entranceProgress.value = 0;
-      entranceOpacity.value = 0;
-    }, [cardId, entranceOpacity, entranceProgress, flipProgress, isAnimating, translateX]);
+    // The layer was given another card: it starts clean, under the deck.
+    useLayoutEffect(() => {
+      if (!mountedRef.current) {
+        mountedRef.current = true;
+        return;
+      }
+      runOnUI(() => {
+        'worklet';
+        shownIndex.value = cardIndex;
+        // Already the card on top (undo): the deck puts it in place.
+        if (uiActiveIndex.value >= cardIndex) return;
+        cancelAnimation(translateX);
+        cancelAnimation(flipProgress);
+        cancelAnimation(entranceProgress);
+        cancelAnimation(entranceOpacity);
+        translateX.value = 0;
+        isAnimating.value = 0;
+        flipProgress.value = 0;
+        entranceProgress.value = 0;
+        entranceOpacity.value = 0;
+      })();
+    }, [cardIndex, cardKey, entranceOpacity, entranceProgress, flipProgress, isAnimating, shownIndex, translateX, uiActiveIndex]);
 
+    // React's view of the top card. The card has usually come in already (it
+    // takes over on the UI thread the moment the one above is let go); this
+    // covers the cases that start from React: the first card and undo.
     useEffect(() => {
       if (!isActive || cardId == null) {
         instantEntranceRef.current = false;
-        // Not the active card: its content stays hidden, unless it has
-        // already taken over on the UI thread (the card above is flying off).
-        runOnUI(() => {
-          'worklet';
-          if (uiActiveIndex.value === cardIndex) return;
-          cancelAnimation(entranceProgress);
-          cancelAnimation(entranceOpacity);
-          entranceProgress.value = 0;
-          entranceOpacity.value = 0;
-        })();
         return;
       }
-
-      cancelAnimation(entranceProgress);
-      cancelAnimation(entranceOpacity);
-
       if (instantEntranceRef.current) {
         instantEntranceRef.current = false;
         entranceProgress.value = 1;
         entranceOpacity.value = 1;
         return;
       }
-
-      // Already 1 if the card took over while the one above was flying off.
       entranceProgress.value = withSpring(1, ENTRANCE_SPRING);
       entranceOpacity.value = withTiming(1, ENTRANCE_FADE);
-    }, [cardId, cardIndex, entranceOpacity, entranceProgress, isActive, uiActiveIndex]);
-
-    // IMPORTANT: zIndex is derived from the card's absolute index, so the
-    // next card keeps the same native stacking order (e.g. 99 stays 99)
-    // instead of changing 99 -> 100. This avoids an Android compositor
-    // reorder/repaint at the exact frame where the old top card disappears.
-    const layerZIndex = 100000 - cardIndex;
+    }, [cardId, cardIndex, cardKey, entranceOpacity, entranceProgress, isActive]);
 
     const layerStyle = useAnimatedStyle(() => {
       const rotation = (translateX.value / Math.max(1, cardWidth)) * maxRotation;
       return {
+        // A deep card is not painted. It is again once the screen has caught
+        // up and it has moved up (a quiet moment), or at once if the deck
+        // has run ahead and it is the card right under the top one.
+        opacity: deep && shownIndex.value - uiActiveIndex.value > 1 ? 0 : 1,
         transform: [
           { translateX: translateX.value },
           // No vertical movement: every card stays on the same centre line.
           { rotateZ: `${rotation}deg` },
         ],
-        zIndex: layerZIndex,
-        // Same compositor elevation for every card, so the cards cannot
-        // visually float relative to each other.
-        elevation: 10,
       };
     });
 
     // Memoised: a change that only touches the action buttons (favourite,
     // read aloud, 'see more') re-renders the buttons, not the card's content.
-    const content = useMemo(() => renderCard?.(card, {
+    const content = useMemo(() => (card ? renderCard?.(card, {
       isActive,
       isPreview: !isActive,
       index: cardIndex,
@@ -178,19 +185,22 @@ import {
       entranceOpacity,
       cardWidth,
       cardHeight,
-    }), [renderCard, card, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
+    }) : null), [renderCard, card, isActive, cardIndex, translateX, flipProgress, entranceProgress, entranceOpacity, cardWidth, cardHeight]);
 
     // The buttons sit in the card's layer, so they move with the card, and
     // above the deck's touch surface, so pressing one never flips the card.
-    const actions = canInteract
+    // Every layer has them: a card can become the top one on the UI thread,
+    // before React knows.
+    const actions = card
       ? renderCardActions?.(card, {
           isActive,
-          isNext: !isActive,
           index: cardIndex,
           swipeX: translateX,
           flipProgress,
           entranceProgress,
           entranceOpacity,
+          shownIndex,
+          uiActiveIndex,
           cardWidth,
           cardHeight,
         })
@@ -200,10 +210,13 @@ import {
       <Reanimated.View
         style={[
           styles.layer,
-          { width: cardWidth, height: cardHeight },
+          // The stacking order follows the card's absolute index, so a card
+          // keeps its place in the native order for as long as it is drawn;
+          // only a layer that gets a new card moves (to the bottom).
+          { width: cardWidth, height: cardHeight, zIndex: 100000 - cardIndex },
           layerStyle,
         ]}
-        pointerEvents={canInteract ? 'box-none' : 'none'}
+        pointerEvents="box-none"
       >
         <View style={styles.cardSurface} pointerEvents="none">
           {content}
@@ -216,7 +229,7 @@ import {
     prev.card === next.card &&
     prev.cardIndex === next.cardIndex &&
     prev.isActive === next.isActive &&
-    prev.canInteract === next.canInteract &&
+    prev.deep === next.deep &&
     prev.slot === next.slot &&
     prev.uiActiveIndex === next.uiActiveIndex &&
     prev.cardWidth === next.cardWidth &&
@@ -226,31 +239,39 @@ import {
     prev.maxRotation === next.maxRotation
   ));
 
+  const POOL_SLOTS = Array.from({ length: POOL_SIZE }, (_, slot) => slot);
+
   // How swiping works:
   // - One gesture for the whole deck. It moves the card on top through that
   //   card's slot, on the UI thread.
   // - When a card is let go, the card under it takes over at once (still on
   //   the UI thread): it shows its text and can be tapped or dragged while the
   //   first one is flying off.
-  // - React hears about the swipe only when the flight is over (onSwiped), so
-  //   nothing renders during the flight and the animation never drops frames.
+  // - The flight ends as soon as the card is out of sight. React hears about
+  //   the swipe after that, in a quiet moment (onSwiped), so the screen is
+  //   not drawn again while something is moving.
+  // - The layers are reused (POOL_SIZE): a swipe never builds or removes a
+  //   card.
   const SwipeCardDeck = forwardRef(function SwipeCardDeck({
     cards,
     currentIndex = 0,
     disabled = false,
-    // The card under the active one must not take over (it is not part of
-    // the session any more): it stays a plain preview.
-    holdNext = false,
+    // The last card that may become the top one. The cards after it (if any)
+    // stay plain previews: they are not part of the session any more.
+    lastSwipeableIndex = null,
     cardWidth,
     cardHeight,
+    windowWidth = 0,
     renderCard,
     renderCardActions = null,
     onSwipeStart = () => {},
     onSwiped = () => {},
     onSwipeCancelled = () => {},
     onCardFlip = () => {},
+    // Filled with a function that tells React about every landed card right
+    // away (for the owner to call before it leaves or needs the real index).
+    flushRef = null,
     activeSwipeX,
-    stackSize = DEFAULT_STACK_COUNT,
     swipeThreshold = Math.max(80, cardWidth * DEFAULT_SWIPE_THRESHOLD_RATIO),
     velocityThreshold = DEFAULT_VELOCITY_THRESHOLD,
     swipeAnimationDuration = DEFAULT_SWIPE_DURATION,
@@ -261,27 +282,42 @@ import {
     cardsRef.current = cards;
     const currentIndexRef = useRef(currentIndex);
     currentIndexRef.current = currentIndex;
+    const callbacksRef = useRef(null);
+    callbacksRef.current = { onSwipeStart, onSwiped, onSwipeCancelled, onCardFlip };
     // True only during the deck's first render: its first active card skips
     // the entrance animation.
     const isFirstRenderRef = useRef(true);
     useEffect(() => { isFirstRenderRef.current = false; }, []);
 
-    const firstSlot = useRef(slotOf(currentIndex)).current;
-    const slot0 = useCardSlot(firstSlot === 0);
-    const slot1 = useCardSlot(firstSlot === 1);
-    const slot2 = useCardSlot(firstSlot === 2);
-    const slot3 = useCardSlot(firstSlot === 3);
-    const slots = useMemo(() => [slot0, slot1, slot2, slot3], [slot0, slot1, slot2, slot3]);
+    const firstIndex = useRef(currentIndex).current;
+    const slot0 = useCardSlot(0, firstIndex);
+    const slot1 = useCardSlot(1, firstIndex);
+    const slot2 = useCardSlot(2, firstIndex);
+    const slot3 = useCardSlot(3, firstIndex);
+    const slot4 = useCardSlot(4, firstIndex);
+    const slots = useMemo(() => [slot0, slot1, slot2, slot3, slot4], [slot0, slot1, slot2, slot3, slot4]);
+
+    // The last card that can take over: drawn, in the list, in the session.
+    const cardCount = cards?.length ?? 0;
+    const maxIndexValue = Math.min(
+      currentIndex + POOL_SIZE - 1,
+      cardCount - 1,
+      lastSwipeableIndex == null ? Number.MAX_SAFE_INTEGER : lastSwipeableIndex
+    );
+    const maxIndexRef = useRef(maxIndexValue);
+    maxIndexRef.current = maxIndexValue;
 
     // The card that takes touches. Moves on as soon as a card is let go,
-    // ahead of React's currentIndex, and never past maxIndex (the last card
-    // that is mounted and allowed to take over).
+    // ahead of React's currentIndex, and never past maxIndex.
     const uiActiveIndex = useSharedValue(currentIndex);
-    const maxIndex = useSharedValue(currentIndex);
-    // The card being dragged, fixed for the length of one drag.
+    const maxIndex = useSharedValue(maxIndexValue);
+    // The card being dragged, fixed for the length of one drag, and where the
+    // card was (minus the finger's offset) when the drag took hold.
     const panIndex = useSharedValue(-1);
+    const panBaseX = useSharedValue(0);
+    const panBeganAt = useSharedValue(0);
     // Index of the card whose swipe the counters follow (activeSwipeX). A card
-    // that finishes its flight resets them only if no newer card took over.
+    // that springs back resets them only if no newer card took over.
     const swipeOwner = useSharedValue(-1);
     // JS mirror of uiActiveIndex, and how many cards are flying off right now.
     const activeIndexRef = useRef(currentIndex);
@@ -289,105 +325,172 @@ import {
     // What a programmatic swipe carries along (e.g. the skip minutes).
     const pendingMetaRef = useRef(new Map());
     const flightMetaRef = useRef(new Map());
-
-    // The top card and the one under it are always there; the one at the back
-    // (unseen) comes a moment later, see BACK_CARD_DELAY_MS.
-    const [backReadyFor, setBackReadyFor] = useState(currentIndex);
-    const backTimerRef = useRef(null);
+    // Cards that have flown off and React has not been told about yet, and
+    // the index React is told about next (always in order).
+    const landedRef = useRef([]);
+    const nextCommitIndexRef = useRef(currentIndex);
     const flipEndsAtRef = useRef(0);
-    const mountBackCard = useCallback(() => {
-      if (backTimerRef.current) {
-        clearTimeout(backTimerRef.current);
-        backTimerRef.current = null;
+    const quietTimerRef = useRef(null);
+    const maxWaitTimerRef = useRef(null);
+    const lastCurrentIndexRef = useRef(currentIndex);
+
+    // Tells React about the landed cards, oldest first.
+    const flushLandings = useCallback(() => {
+      if (quietTimerRef.current) {
+        clearTimeout(quietTimerRef.current);
+        quietTimerRef.current = null;
       }
-      setBackReadyFor(currentIndexRef.current);
-    }, []);
-    const scheduleBackCard = useCallback((delay) => {
-      if (backTimerRef.current) clearTimeout(backTimerRef.current);
-      backTimerRef.current = setTimeout(function waitForQuiet() {
-        const flipLeft = flipEndsAtRef.current - Date.now();
-        if (flipLeft > 0) {
-          backTimerRef.current = setTimeout(waitForQuiet, flipLeft);
+      if (maxWaitTimerRef.current) {
+        clearTimeout(maxWaitTimerRef.current);
+        maxWaitTimerRef.current = null;
+      }
+      const landed = landedRef.current;
+      if (landed.length === 0) return;
+      landed.sort((a, b) => a.index - b.index);
+      const waiting = [];
+      landed.forEach((entry) => {
+        if (entry.index < nextCommitIndexRef.current) return;
+        if (entry.index > nextCommitIndexRef.current) {
+          // an earlier card is still in the air: after it
+          waiting.push(entry);
           return;
         }
-        backTimerRef.current = null;
-        setBackReadyFor(currentIndexRef.current);
-      }, delay);
+        nextCommitIndexRef.current = entry.index + 1;
+        callbacksRef.current.onSwiped?.(entry.index, entry.direction, entry.meta);
+      });
+      landedRef.current = waiting;
+      if (waiting.length > 0) {
+        maxWaitTimerRef.current = setTimeout(flushLandings, LANDING_MAX_WAIT_MS);
+      }
     }, []);
-    useEffect(() => {
-      if (backReadyFor !== currentIndex) scheduleBackCard(BACK_CARD_DELAY_MS);
-    }, [backReadyFor, currentIndex, scheduleBackCard]);
-    useEffect(() => () => {
-      if (backTimerRef.current) clearTimeout(backTimerRef.current);
-    }, []);
+    if (flushRef) flushRef.current = flushLandings;
 
-    const visibleCount = Math.max(1, Math.min(stackSize, SLOT_COUNT - 1));
-    const windowCount = backReadyFor === currentIndex ? visibleCount : Math.min(visibleCount, 2);
-    const visibleCards = useMemo(() => {
-      return cards?.slice(currentIndex, currentIndex + windowCount) || [];
-    }, [cards, currentIndex, windowCount]);
-    const backCardMissing = visibleCards.length < Math.min(visibleCount, (cards?.length ?? 0) - currentIndex);
-    const backCardMissingRef = useRef(backCardMissing);
-    backCardMissingRef.current = backCardMissing;
-    const lastVisibleIndex = currentIndex + visibleCards.length - 1;
+    // Tells React now if nothing is moving, otherwise when it stops.
+    const settleLandings = useCallback(() => {
+      if (quietTimerRef.current) {
+        clearTimeout(quietTimerRef.current);
+        quietTimerRef.current = null;
+      }
+      const landed = landedRef.current.length;
+      if (landed === 0) return;
+      // Nothing left to touch (the session's last card has gone): now.
+      if (activeIndexRef.current > maxIndexRef.current) {
+        flushLandings();
+        return;
+      }
+      // A card still flying: its landing comes back here.
+      if (flightsRef.current > 0) return;
+      const flipLeft = flipEndsAtRef.current - Date.now();
+      if (flipLeft > 0) {
+        quietTimerRef.current = setTimeout(settleLandings, flipLeft);
+        return;
+      }
+      flushLandings();
+    }, [flushLandings]);
+
+    useEffect(() => () => {
+      if (quietTimerRef.current) clearTimeout(quietTimerRef.current);
+      if (maxWaitTimerRef.current) clearTimeout(maxWaitTimerRef.current);
+    }, []);
 
     useLayoutEffect(() => {
-      maxIndex.value = holdNext ? currentIndex : lastVisibleIndex;
-      // With a card still in flight the UI thread is ahead of React; leave it.
-      // Otherwise (including undo) React's index is the truth.
-      if (flightsRef.current === 0 || currentIndex > activeIndexRef.current) {
-        if (currentIndex < activeIndexRef.current && activeSwipeX) activeSwipeX.value = 0;
+      maxIndex.value = maxIndexValue;
+      const previous = lastCurrentIndexRef.current;
+      lastCurrentIndexRef.current = currentIndex;
+
+      if (currentIndex < previous) {
+        // React went back (undo, a new start): it is the truth, and every
+        // layer starts clean. The new top card's content then comes in.
+        landedRef.current = [];
+        flightsRef.current = 0;
+        activeIndexRef.current = currentIndex;
+        nextCommitIndexRef.current = currentIndex;
+        runOnUI(() => {
+          'worklet';
+          for (let k = 0; k < POOL_SIZE; k += 1) {
+            const slot = slots[k];
+            cancelAnimation(slot.translateX);
+            cancelAnimation(slot.flipProgress);
+            cancelAnimation(slot.entranceProgress);
+            cancelAnimation(slot.entranceOpacity);
+            slot.translateX.value = 0;
+            slot.isAnimating.value = 0;
+            slot.flipProgress.value = 0;
+            slot.entranceProgress.value = 0;
+            slot.entranceOpacity.value = 0;
+          }
+          uiActiveIndex.value = currentIndex;
+          if (activeSwipeX) activeSwipeX.value = 0;
+        })();
+        return;
+      }
+
+      // Going forward the UI thread is at React's index or ahead of it.
+      if (activeIndexRef.current < currentIndex) {
         activeIndexRef.current = currentIndex;
         uiActiveIndex.value = currentIndex;
       }
-    }, [activeSwipeX, currentIndex, holdNext, lastVisibleIndex, maxIndex, uiActiveIndex]);
+      if (nextCommitIndexRef.current < currentIndex) nextCommitIndexRef.current = currentIndex;
+    }, [activeSwipeX, currentIndex, maxIndex, maxIndexValue, slots, uiActiveIndex]);
 
     // A card was let go and is flying off. Refs only: nothing renders here.
     const handleFlightStart = useCallback((index, direction, programmatic) => {
       activeIndexRef.current = index + 1;
       flightsRef.current += 1;
-      // Swiped again before the back card came: the card under the new top
-      // one is needed now.
-      if (backCardMissingRef.current) mountBackCard();
       const meta = programmatic ? pendingMetaRef.current.get(index) ?? null : null;
       pendingMetaRef.current.delete(index);
       flightMetaRef.current.set(index, meta);
-      onSwipeStart?.(index, direction, meta);
-    }, [mountBackCard, onSwipeStart]);
+      callbacksRef.current.onSwipeStart?.(index, direction, meta);
+      // The new top card is the last one drawn: React has to catch up now.
+      if (landedRef.current.length > 0 && landedRef.current.length + flightsRef.current >= POOL_SIZE - 1) {
+        flushLandings();
+      }
+    }, [flushLandings]);
 
-    // The flight is over: now React moves on to the next card.
+    // The card is out of sight.
     const handleFlightEnd = useCallback((index, direction, finished) => {
       flightsRef.current = Math.max(0, flightsRef.current - 1);
       const meta = flightMetaRef.current.get(index) ?? null;
       flightMetaRef.current.delete(index);
       if (!finished) {
         // Cut short: nothing was swiped, go back to what React shows.
-        if (flightsRef.current === 0) {
+        if (flightsRef.current === 0 && landedRef.current.length === 0) {
           activeIndexRef.current = currentIndexRef.current;
           uiActiveIndex.value = currentIndexRef.current;
         }
-        onSwipeCancelled?.(index, true);
+        callbacksRef.current.onSwipeCancelled?.(index, true);
+        settleLandings();
         return;
       }
-      onSwiped?.(index, direction, meta);
-    }, [onSwipeCancelled, onSwiped, uiActiveIndex]);
+      landedRef.current.push({ index, direction, meta });
+      if (!maxWaitTimerRef.current) {
+        maxWaitTimerRef.current = setTimeout(flushLandings, LANDING_MAX_WAIT_MS);
+      }
+      settleLandings();
+    }, [flushLandings, settleLandings, uiActiveIndex]);
 
     // A drag that was not far or fast enough sprang back.
     const handleSwipeCancelled = useCallback((index) => {
-      onSwipeCancelled?.(index, false);
-    }, [onSwipeCancelled]);
+      callbacksRef.current.onSwipeCancelled?.(index, false);
+    }, []);
 
     // JS is notified once per flip; no React state is involved in the flip.
     const handleCardFlip = useCallback((index, flipped) => {
       flipEndsAtRef.current = Date.now() + FLIP_TIMING.duration + 40;
       if (index !== activeIndexRef.current) return;
-      onCardFlip?.(index, flipped);
-    }, [onCardFlip]);
+      callbacksRef.current.onCardFlip?.(index, flipped);
+    }, []);
+
+    // How far a card has to move to be out of sight (turned as it is by
+    // then), and the distance its flight is timed for.
+    const outOfSight = Math.max(windowWidth, cardWidth) / 2 + cardWidth * 0.68 + 12;
+    const flightDistance = Math.max(cardWidth + 220, outOfSight);
 
     // Sends the card off the screen and lets the one under it take over.
     const startFlyOut = useCallback((index, direction, programmatic) => {
       'worklet';
       const slot = slots[slotOf(index)];
+      cancelAnimation(slot.translateX);
       slot.isAnimating.value = 1;
       uiActiveIndex.value = index + 1;
       swipeOwner.value = index;
@@ -402,13 +505,27 @@ import {
       const directionName = direction > 0 ? 'right' : 'left';
       runOnJS(handleFlightStart)(index, directionName, programmatic);
 
-      const targetX = direction > 0
-        ? cardWidth + 220
-        : -(cardWidth + 220);
-      const timingConfig = { duration: swipeAnimationDuration };
+      // The card moves exactly as on a flight of flightDistance lasting
+      // swipeAnimationDuration (ease in-out), but the flight ends when the
+      // card is out of sight: the rest of it could not be seen anyway, and
+      // the deck is free that much sooner.
+      const from = slot.translateX.value * direction;
+      const target = Math.max(outOfSight, from + 1);
+      const fraction = from >= outOfSight
+        ? 0.02
+        : Math.min(1, Math.max(0.02, (outOfSight - from) / (flightDistance - from)));
+      const timeFraction = fraction >= 0.5
+        ? 1 - Math.sqrt((1 - fraction) / 2)
+        : Math.sqrt(fraction / 2);
+      const flightEasing = (t) => {
+        'worklet';
+        const u = t * timeFraction;
+        const moved = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+        return Math.min(1, moved / fraction);
+      };
       slot.translateX.value = withTiming(
-        targetX,
-        timingConfig,
+        target * direction,
+        { duration: Math.max(60, swipeAnimationDuration * timeFraction), easing: flightEasing },
         (finished) => {
           'worklet';
           if (!finished) slot.isAnimating.value = 0;
@@ -420,7 +537,7 @@ import {
       if (activeSwipeX) {
         activeSwipeX.value = withTiming(0, COUNTER_SETTLE);
       }
-    }, [activeSwipeX, cardWidth, handleFlightEnd, handleFlightStart, maxIndex, slots, swipeAnimationDuration, swipeOwner, uiActiveIndex]);
+    }, [activeSwipeX, flightDistance, handleFlightEnd, handleFlightStart, maxIndex, outOfSight, slots, swipeAnimationDuration, swipeOwner, uiActiveIndex]);
 
     // Flips the card on top.
     const flipTopCard = useCallback(() => {
@@ -439,16 +556,30 @@ import {
         .enabled(!disabled)
         .activeOffsetX([-HORIZONTAL_ACTIVATION_PX, HORIZONTAL_ACTIVATION_PX])
         .failOffsetY([-VERTICAL_FAIL_PX, VERTICAL_FAIL_PX])
-        .onStart(() => {
+        .onBegin(() => {
+          'worklet';
+          panBeganAt.value = Date.now();
+        })
+        .onStart((event) => {
           'worklet';
           const index = uiActiveIndex.value;
           if (index > maxIndex.value) {
             panIndex.value = -1;
             return;
           }
+          const slot = slots[slotOf(index)];
+          if (slot.isAnimating.value) {
+            panIndex.value = -1;
+            return;
+          }
           panIndex.value = index;
           // From here on the counters follow this card, not one still flying.
           swipeOwner.value = index;
+          // The card goes on from where it is: no jump by the distance the
+          // finger moved before the drag took hold, and a card caught while
+          // springing back is simply held again.
+          cancelAnimation(slot.translateX);
+          panBaseX.value = slot.translateX.value - event.translationX;
         })
         .onUpdate((event) => {
           'worklet';
@@ -456,8 +587,9 @@ import {
           if (index < 0) return;
           const slot = slots[slotOf(index)];
           if (slot.isAnimating.value) return;
-          slot.translateX.value = event.translationX;
-          if (activeSwipeX) activeSwipeX.value = event.translationX;
+          const x = panBaseX.value + event.translationX;
+          slot.translateX.value = x;
+          if (activeSwipeX) activeSwipeX.value = x;
         })
         .onEnd((event) => {
           'worklet';
@@ -471,33 +603,38 @@ import {
           const absX = Math.abs(x);
           const velocityX = event.velocityX || 0;
           const velocityY = event.velocityY || 0;
-          const direction = x >= 0 ? 1 : -1;
           const farEnough = absX >= swipeThreshold;
           const fastEnough =
             Math.abs(velocityX) >= velocityThreshold &&
             Math.abs(velocityX) > Math.abs(velocityY);
 
           if (farEnough || fastEnough) {
+            // a flick goes the way it was flicked
+            const direction = farEnough ? (x >= 0 ? 1 : -1) : (velocityX >= 0 ? 1 : -1);
             startFlyOut(index, direction, false);
             return;
           }
 
-          slot.isAnimating.value = 1;
           slot.translateX.value = withSpring(
             0,
             SPRING_BACK,
             (finished) => {
               'worklet';
-              slot.isAnimating.value = 0;
+              // not finished: the card was caught again or sent off
+              if (!finished) return;
               if (activeSwipeX && swipeOwner.value === index) activeSwipeX.value = 0;
-              if (finished) runOnJS(handleSwipeCancelled)(index);
+              runOnJS(handleSwipeCancelled)(index);
             }
           );
           if (activeSwipeX) {
             activeSwipeX.value = withSpring(0, SPRING_BACK);
           }
+          // A tap whose finger slipped: it still flips the card.
+          if (absX < TAP_SLIP_PX && Date.now() - panBeganAt.value < TAP_SLIP_MS) {
+            flipTopCard();
+          }
         });
-    }, [activeSwipeX, disabled, handleSwipeCancelled, maxIndex, panIndex, slots, startFlyOut, swipeOwner, swipeThreshold, uiActiveIndex, velocityThreshold]);
+    }, [activeSwipeX, disabled, flipTopCard, handleSwipeCancelled, maxIndex, panBaseX, panBeganAt, panIndex, slots, startFlyOut, swipeOwner, swipeThreshold, uiActiveIndex, velocityThreshold]);
 
     const tapGesture = useMemo(() => {
       return Gesture.Tap()
@@ -538,9 +675,14 @@ import {
         if (flightsRef.current > 0) return;
         runOnUI(flipTopCard)();
       },
+      flushLandings,
+      // ms until the flip that is playing ends (0: none)
+      flipTimeLeft: () => Math.max(0, flipEndsAtRef.current - Date.now()),
       reset: () => {
+        landedRef.current = [];
         flightsRef.current = 0;
         activeIndexRef.current = currentIndexRef.current;
+        nextCommitIndexRef.current = currentIndexRef.current;
         uiActiveIndex.value = currentIndexRef.current;
         slots.forEach((slot) => {
           cancelAnimation(slot.translateX);
@@ -551,12 +693,7 @@ import {
         });
         if (activeSwipeX) activeSwipeX.value = 0;
       },
-    }), [activeSwipeX, flipTopCard, slots, startImperativeSwipe, uiActiveIndex]);
-
-    const safeRender = useCallback((card, params) => {
-      if (!card) return null;
-      return renderCard?.(card, params);
-    }, [renderCard]);
+    }), [activeSwipeX, flipTopCard, flushLandings, slots, startImperativeSwipe, uiActiveIndex]);
 
     return (
       <View style={[styles.deck, { width: cardWidth, height: cardHeight }, style]}>
@@ -567,22 +704,22 @@ import {
           <View collapsable={false} style={styles.touchSurface} />
         </GestureDetector>
 
-        {visibleCards.map((card, offset) => {
-          const cardIndex = currentIndex + offset;
-          const isActive = offset === 0;
+        {POOL_SLOTS.map((slotNumber) => {
+          const cardIndex = indexForSlot(slotNumber, currentIndex);
+          const isActive = cardIndex === currentIndex;
 
           return (
             <SwipeCardLayer
-              key={String(card?.queue_id ?? card?.card_id ?? `card-${cardIndex}`)}
-              card={card}
+              key={slotNumber}
+              card={cards?.[cardIndex] ?? null}
               cardIndex={cardIndex}
               isActive={isActive}
-              canInteract={isActive || (offset === 1 && !holdNext)}
-              slot={slots[slotOf(cardIndex)]}
+              deep={cardIndex - currentIndex > PAINTED_UNDER_TOP}
+              slot={slots[slotNumber]}
               uiActiveIndex={uiActiveIndex}
               cardWidth={cardWidth}
               cardHeight={cardHeight}
-              renderCard={safeRender}
+              renderCard={renderCard}
               renderCardActions={renderCardActions}
               maxRotation={maxRotation}
               skipEntrance={isFirstRenderRef.current && isActive}
@@ -592,7 +729,7 @@ import {
       </View>
     );
   });
-  
+
   SwipeCardDeck.displayName = 'SwipeCardDeck';
 
   // Swipe card: fixed 2:3 portrait ratio, as big as fits: at most 88% of the
@@ -686,6 +823,7 @@ import {
             {...deckProps}
             cardWidth={size.width}
             cardHeight={size.height}
+            windowWidth={windowWidth}
             swipeThreshold={Math.max(MIN_SWIPE_THRESHOLD, size.width * SWIPE_THRESHOLD_RATIO)}
           />
         ) : null}
@@ -811,6 +949,9 @@ import {
       left: 0,
       top: 0,
       overflow: 'visible',
+      // Same compositor elevation for every card, so the cards cannot
+      // visually float relative to each other.
+      elevation: 10,
     },
     cardSurface: {
       width: '100%',

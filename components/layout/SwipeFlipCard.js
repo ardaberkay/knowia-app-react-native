@@ -16,8 +16,6 @@ import Reanimated, {
   Easing,
   interpolate,
   interpolateColor,
-  runOnJS,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -202,13 +200,29 @@ function SwipeFlipCard({
     ],
   }));
 
-  const backAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: flipProgress.value < 0.5 ? 0 : 1,
-    transform: [
-      { perspective: PERSPECTIVE },
-      { rotateY: `${180 + (180 * flipProgress.value)}deg` },
-    ],
-  }));
+  // At rest (not flipped) the back face lies flat behind the front face,
+  // fully covered but drawn. Hidden instead, it would be drawn for the first
+  // time halfway through the card's first flip, and that frame came late:
+  // the flip stuttered, more so with a long answer or an image.
+  const backAnimatedStyle = useAnimatedStyle(() => {
+    const progress = flipProgress.value;
+    if (progress <= 0) {
+      return {
+        opacity: 1,
+        transform: [
+          { perspective: PERSPECTIVE },
+          { rotateY: '0deg' },
+        ],
+      };
+    }
+    return {
+      opacity: progress < 0.5 ? 0 : 1,
+      transform: [
+        { perspective: PERSPECTIVE },
+        { rotateY: `${180 + (180 * progress)}deg` },
+      ],
+    };
+  });
 
   const contentEntranceStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -676,6 +690,9 @@ function areEqual(prev, next) {
 // card) but follow its entrance, swipe fade and flip timeline.
 const AnimatedActionPressable = Reanimated.createAnimatedComponent(Pressable);
 const ACTION_ENTRANCE_OFFSET = 8;
+// Where "see more" waits while it does not apply (far off the card), so it
+// cannot take a touch there.
+const SHOW_MORE_PARKED_X = 4000;
 
 export const SwipeCardActions = memo(function SwipeCardActions({
   cardId,
@@ -687,6 +704,10 @@ export const SwipeCardActions = memo(function SwipeCardActions({
   flipProgress,
   entranceProgress,
   entranceOpacity,
+  // In the deck: the index of the card this row belongs to and of the card
+  // on top right now (both UI-thread values). "See more" is for the top card.
+  shownIndex = null,
+  uiActiveIndex = null,
   // "See more" per face: the front (question) and the back (answer).
   showMoreFront = false,
   showMore = false,
@@ -741,8 +762,11 @@ export const SwipeCardActions = memo(function SwipeCardActions({
     ],
   }));
 
-  // "See more" lives on the back face only: fade it in with the second half
-  // of the flip so it never shows on the question side.
+  // "See more" belongs to one face of the card on top: it fades with that
+  // face's half of the flip, and anywhere else it is parked out of reach.
+  // All of it follows UI-thread values, so neither a flip nor a card taking
+  // over renders anything.
+  const hasShowMore = showMore || showMoreFront;
   const showMoreStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
     const labelDistance = Math.max(80, cardWidth * 0.28);
@@ -753,24 +777,18 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       'clamp'
     );
     const flip = flipProgress?.value ?? 0;
+    const onTop = !shownIndex || !uiActiveIndex || shownIndex.value === uiActiveIndex.value;
+    const applies = onTop && (flip < 0.5 ? showMoreFront : showMore);
     // each face's button fades with its own half of the flip
     const frontVisible = showMoreFront ? interpolate(flip, [0, 0.5], [1, 0], 'clamp') : 0;
     const backVisible = showMore ? interpolate(flip, [0.5, 1], [0, 1], 'clamp') : 0;
-    return { opacity: Math.max(frontVisible, backVisible) * swipeFade * (entranceOpacity?.value ?? 1) };
+    return {
+      opacity: applies
+        ? Math.max(frontVisible, backVisible) * swipeFade * (entranceOpacity?.value ?? 1)
+        : 0,
+      transform: [{ translateX: applies ? 0 : SHOW_MORE_PARKED_X }],
+    };
   });
-
-  // "See more" only takes touches on a face that has it. This small row
-  // learns the side from flipProgress when the flip passes halfway; nothing
-  // else renders.
-  const hasShowMore = showMore || showMoreFront;
-  const [backShowing, setBackShowing] = useState(false);
-  useAnimatedReaction(
-    () => (flipProgress?.value ?? 0) >= 0.5,
-    (isBack, wasBack) => {
-      if (hasShowMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
-    }
-  );
-  const showMoreTouchable = backShowing ? showMore : showMoreFront;
 
   const handleShowMorePress = useCallback(() => {
     triggerHaptic('light');
@@ -873,7 +891,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
 
       {hasShowMore ? (
         <View
-          pointerEvents={showMoreTouchable ? 'box-none' : 'none'}
+          pointerEvents="box-none"
           style={styles.showMoreRow}
         >
           <AnimatedActionPressable
