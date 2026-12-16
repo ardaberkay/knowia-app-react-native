@@ -421,7 +421,7 @@ export default function HomeScreen() {
               style={[styles.emptyInProgressButton, { backgroundColor: colors.buttonColor }]}
             >
               <PhosphorIcon icon={ICONS.readyDecks} size={18} color="#FFFFFF" />
-              <Text style={[styles.emptyInProgressButtonText, { color: '#FFFFFF' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={[styles.emptyInProgressButtonText, { color: '#FFFFFF' }]} numberOfLines={1}>
                 {t('home.pickReadyDeck', 'Hazır Deste Seç')}
               </Text>
             </TouchableOpacity>
@@ -436,7 +436,7 @@ export default function HomeScreen() {
               ]}
             >
               <PhosphorIcon icon={ICONS.add} size={18} color={colors.text} />
-              <Text style={[styles.emptyInProgressButtonText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={[styles.emptyInProgressButtonText, { color: colors.text }]} numberOfLines={1}>
                 {t('tabs.createDeck', 'Deste Oluştur')}
               </Text>
             </TouchableOpacity>
@@ -842,13 +842,19 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingHorizontal: 8,
   },
+  // Side by side when both labels fit; otherwise (long translations, narrow
+  // phones, large text) the second wraps below and both span the full width.
   emptyInProgressButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
     alignSelf: 'stretch',
   },
   emptyInProgressButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    maxWidth: '100%',
     height: 44,
     borderRadius: 22,
     flexDirection: 'row',

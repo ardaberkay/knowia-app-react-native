@@ -135,7 +135,7 @@
     "activeDeckCount_other": "{{count}} активные колоды",
     "noActiveDecks": "Нет активных колод",
     "emptyInProgressTitle": "Здесь появятся колоды, которые ты изучаешь",
-    "pickReadyDeck": "Выбрать готовую колоду"
+    "pickReadyDeck": "Готовые колоды"
   },
   "create": {
     "name": "Название",

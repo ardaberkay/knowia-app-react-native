@@ -125,7 +125,7 @@
     "activeDeckCount_other": "{{count}} ενεργές τράπουλες",
     "noActiveDecks": "Καμία ενεργή",
     "emptyInProgressTitle": "Οι τράπουλες που μελετάς θα εμφανίζονται εδώ",
-    "pickReadyDeck": "Διάλεξε έτοιμη τράπουλα"
+    "pickReadyDeck": "Έτοιμες τράπουλες"
   },
   "create": {
     "name": "Όνομα τράπουλας",
