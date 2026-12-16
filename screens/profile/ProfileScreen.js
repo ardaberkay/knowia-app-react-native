@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     paddingTop: 14,
-    marginTop: 12,
+    marginTop: 16,
     borderRadius: 26,
     borderCurve: 'continuous',
     marginBottom: 16,

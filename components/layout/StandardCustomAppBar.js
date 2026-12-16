@@ -21,6 +21,7 @@ export default function StandardCustomAppBar({
   const insets = useSafeAreaInsets();
 
   const textColor = isHeroBackground ? '#FFFFFF' : colors.text;
+  const pillColor = isHeroBackground && streak > 0 ? '#ff6b35' : textColor;
 
   return (
     <View
@@ -67,17 +68,17 @@ export default function StandardCustomAppBar({
               style={[
                 styles.streak,
                 {
-                  // No streak yet: same colours, just dimmer (a grey would
-                  // vanish on the orange hero); fully lit once a goal is met.
+                  // On the orange hero a live streak is a solid white pill
+                  // (like the hero's button); no streak yet stays see-through.
                   backgroundColor: isHeroBackground
-                    ? `rgba(255, 255, 255, ${streak > 0 ? 0.22 : 0.14})`
+                    ? (streak > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.14)')
                     : colors.cardBackground,
                 },
               ]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: streak > 0 ? 1 : 0.7 }}>
-                <PhosphorIcon icon={ICONS.fire} size={18} color={textColor} />
-                <Text style={[styles.streakText, { color: textColor }]}>{streak}</Text>
+                <PhosphorIcon icon={ICONS.fire} size={20} color={pillColor} />
+                <Text style={[styles.streakText, { color: pillColor }]}>{streak}</Text>
               </View>
             </TouchableOpacity>
           ) : null}
@@ -98,12 +99,12 @@ const styles = StyleSheet.create({
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 32,
-    paddingHorizontal: 12,
+    minHeight: 34,
+    paddingHorizontal: 13,
     borderRadius: 999,
   },
   streakText: {
-    fontSize: fontSizes.body,
+    fontSize: fontSizes.bodyLarge,
     fontFamily: fonts.bold,
   },
   header: {
