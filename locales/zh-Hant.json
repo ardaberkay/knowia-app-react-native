@@ -853,6 +853,7 @@
     "privateCardMessage": "若要分享卡片連結，請先將其所屬牌組分享到社群。你現在仍可以將這張卡片以圖片形式分享。",
     "deckUnavailable": "此牌組已無法使用或無法存取。",
     "cardUnavailable": "此卡片已無法使用。",
-    "shareError": "無法開啟分享選單"
+    "shareError": "無法開啟分享選單",
+    "shareButton": "分享"
   }
 }

@@ -925,6 +925,7 @@
     "privateCardMessage": "Chceš-li sdílet odkaz na kartičku, nejprve sdílej její balíček s komunitou. Kartičku však můžeš hned sdílet jako obrázek.",
     "deckUnavailable": "Tento balíček už není dostupný nebo k němu nemáš přístup.",
     "cardUnavailable": "Tato kartička už není dostupná.",
-    "shareError": "Sdílení se nepodařilo spustit"
+    "shareError": "Sdílení se nepodařilo spustit",
+    "shareButton": "Sdílet"
   }
 }

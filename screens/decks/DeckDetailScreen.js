@@ -17,6 +17,7 @@ import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ReportModal from '../../components/modals/ReportModal';
 import CardDetailSheet from '../../components/layout/CardDetailView';
+import SharePosterPreview from '../../components/layout/ShareCardPoster';
 import { isDeckShareable, isValidEntityId, shareDeckLink } from '../../lib/shareLinks';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { MenuView } from '@expo/ui/community/menu';
@@ -392,6 +393,8 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
   const [sharedCardVisible, setSharedCardVisible] = useState(false);
   const [sharedCardFavorite, setSharedCardFavorite] = useState(false);
   const handledCardLinkRef = useRef(null);
+  // Deck visual poster preview modal
+  const [deckPosterVisible, setDeckPosterVisible] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -412,6 +415,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
       cardsAnim.setValue(1);
       chapterSheetModalRef.current?.dismiss();
       setSharedCardVisible(false);
+      setDeckPosterVisible(false);
     };
     const beforeRemoveSub = navigation.addListener('beforeRemove', lockExitUi);
     const blurSub = navigation.addListener('blur', lockExitUi);
@@ -1238,6 +1242,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
     }),
     delete: handleDeleteDeck,
     shareLink: () => setTimeout(() => handleShareDeckLink(), 250),
+    shareImage: () => setTimeout(() => setDeckPosterVisible(true), 250),
     share: () => setTimeout(() => handleToggleShare(!isShared), 250),
     report: () => setTimeout(openReportDeckModal, 250),
     hide: handleHideDeck,
@@ -1293,6 +1298,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
                     ? [
                         { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
                         { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
+                        { id: 'shareImage', title: t('share.shareImage', 'Görsel olarak paylaş'), image: menuIcon('shareImage') },
                         isShared
                           ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
                           : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
@@ -1301,6 +1307,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
                       ]
                     : [
                         { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
+                        { id: 'shareImage', title: t('share.shareImage', 'Görsel olarak paylaş'), image: menuIcon('shareImage') },
                         widgetAction,
                         { id: 'report', title: t('moderation.reportDeck'), image: menuIcon('report') },
                         { id: 'hide', title: t('moderation.hideDeck'), image: menuIcon('hide'), attributes: { destructive: true } },
@@ -1971,6 +1978,20 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
         onEdit={isDeckOwner && !isShared ? handleEditSharedCard : undefined}
         onDelete={isDeckOwner && !isShared ? handleDeleteSharedCard : undefined}
         showCreatedAt={isDeckOwner}
+      />
+
+      <SharePosterPreview
+        visible={deckPosterVisible}
+        kind="deck"
+        deck={sheetDeck}
+        cardCount={progressLoading ? deck?.card_count : deckStats.total}
+        chapterCount={chapters.length}
+        presentation="modal"
+        onClose={() => setDeckPosterVisible(false)}
+        onError={(err) => {
+          console.error('Deck image share error:', err?.message || err);
+          showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+        }}
       />
 
       <ReportModal

@@ -925,6 +925,7 @@
     "privateCardMessage": "Aby udostępnić link do fiszki, najpierw opublikuj jej talię w społeczności. Możesz jednak od razu udostępnić tę fiszkę jako obraz.",
     "deckUnavailable": "Ta talia nie jest już dostępna lub nie można jej otworzyć.",
     "cardUnavailable": "Ta fiszka nie jest już dostępna.",
-    "shareError": "Nie udało się otworzyć udostępniania"
+    "shareError": "Nie udało się otworzyć udostępniania",
+    "shareButton": "Udostępnij"
   }
 }

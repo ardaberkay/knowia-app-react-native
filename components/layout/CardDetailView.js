@@ -30,7 +30,7 @@ import { getCardProgress } from '../../services/CardService';
 import { getDeckById } from '../../services/DeckService';
 import { isDeckShareable, shareCardLink } from '../../lib/shareLinks';
 import { useSnackbarHelpers } from '../ui/Snackbar';
-import ShareCardPoster from './ShareCardPoster';
+import SharePosterPreview from './ShareCardPoster';
 
 /**
  * Card browsing and card detail, used by the cards pages (deck, chapter,
@@ -392,7 +392,7 @@ export default function CardDetailSheet({
 
   const headerButtonStyle = [styles.headerButton, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }];
   const hasMenu = Boolean(card && menuActions.length > 0);
-  const isShareBusy = sharingImage || sharingLink;
+  const isShareBusy = sharingLink;
 
   return (
     <BottomSheetModal
@@ -466,17 +466,18 @@ export default function CardDetailSheet({
         ) : null}
       </BottomSheetScrollView>
 
-      {sharingImage && card ? (
-        <ShareCardPoster
-          card={card}
-          deck={cardDeck}
-          onDone={() => setSharingImage(false)}
-          onError={(err) => {
-            console.error('Card image share error:', err?.message || err);
-            showError(t('share.shareError', 'Paylaşım başlatılamadı'));
-          }}
-        />
-      ) : null}
+      <SharePosterPreview
+        visible={Boolean(sharingImage && card)}
+        kind="card"
+        card={card}
+        deck={cardDeck}
+        presentation="overlay"
+        onClose={() => setSharingImage(false)}
+        onError={(err) => {
+          console.error('Card image share error:', err?.message || err);
+          showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+        }}
+      />
     </BottomSheetModal>
   );
 }

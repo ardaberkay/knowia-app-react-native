@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback, memo, startTransition } from 'react';
-import { View, StyleSheet, ScrollView, Animated, Keyboard, Pressable } from 'react-native';
-import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { View, StyleSheet, ScrollView, Animated, Keyboard, TouchableOpacity } from 'react-native';
 import { MenuView } from '@expo/ui/community/menu';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,7 +48,6 @@ const CHIPS_HEIGHT = 52;
 const GLOW_STRENGTH = 0.18;
 const EMPTY_FAVORITES = [];
 const EMPTY_DECKS = [];
-const CHIP_PRESS_SPRING = { mass: 0.4, damping: 28, stiffness: 450 };
 const dismissKeyboard = () => Keyboard.dismiss();
 const bucketKeyFor = (tab, tf) => `${tab}_${TABS_WITH_TIME_FILTER.has(tab) ? tf : 'all'}`;
 
@@ -64,8 +62,6 @@ const sameDeckList = (a, b) => (
       && d.name === o.name;
   })
 );
-
-const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
 // One radial light per tab colour, stacked; the selected tab's layer is shown.
 // Memoised so switching tabs never rebuilds the 4 SVG trees.
@@ -86,18 +82,11 @@ const GlowLayer = memo(function GlowLayer({ id, color, opacity, height }) {
   );
 });
 
-// Tab chip with UI-thread press scale so taps feel instant even while the list updates.
 const DiscoverChip = memo(function DiscoverChip({ tab, label, selected, mutedColor, textColor, onPress }) {
-  const pressed = useSharedValue(0);
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: withSpring(pressed.value ? 0.94 : 1, CHIP_PRESS_SPRING) }],
-  }));
-
   return (
-    <AnimatedPressable
+    <TouchableOpacity
       onPress={() => onPress(tab.key)}
-      onPressIn={() => { pressed.value = 1; }}
-      onPressOut={() => { pressed.value = 0; }}
+      activeOpacity={0.75}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       style={[
@@ -105,14 +94,13 @@ const DiscoverChip = memo(function DiscoverChip({ tab, label, selected, mutedCol
         selected
           ? { backgroundColor: tab.color }
           : { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-        scaleStyle,
       ]}
     >
       <PhosphorIcon icon={tab.icon} size={15} color={selected ? '#FFFFFF' : mutedColor} />
       <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : textColor }]}>
         {label}
       </Text>
-    </AnimatedPressable>
+    </TouchableOpacity>
   );
 });
 

@@ -877,6 +877,7 @@
     "privateCardMessage": "Jotta voit jakaa korttilinkin, jaa sen pakka ensin yhteisölle. Voit kuitenkin jakaa tämän kortin kuvana heti.",
     "deckUnavailable": "Tämä pakka ei ole enää saatavilla tai sitä ei voi avata.",
     "cardUnavailable": "Tämä kortti ei ole enää saatavilla.",
-    "shareError": "Jakamista ei voitu avata"
+    "shareError": "Jakamista ei voitu avata",
+    "shareButton": "Jaa"
   }
 }

@@ -853,6 +853,7 @@
     "privateCardMessage": "Untuk membagikan tautan kartu, bagikan deknya ke komunitas terlebih dahulu. Kamu tetap bisa membagikan kartu ini sebagai gambar sekarang.",
     "deckUnavailable": "Dek ini tidak lagi tersedia atau tidak dapat diakses.",
     "cardUnavailable": "Kartu ini tidak lagi tersedia.",
-    "shareError": "Tidak dapat membuka menu berbagi"
+    "shareError": "Tidak dapat membuka menu berbagi",
+    "shareButton": "Bagikan"
   }
 }

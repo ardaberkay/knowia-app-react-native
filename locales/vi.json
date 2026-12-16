@@ -853,6 +853,7 @@
     "privateCardMessage": "Để chia sẻ liên kết thẻ, trước tiên hãy chia sẻ bộ thẻ của nó với cộng đồng. Bạn vẫn có thể chia sẻ thẻ này dưới dạng ảnh ngay bây giờ.",
     "deckUnavailable": "Bộ thẻ này không còn khả dụng hoặc không thể truy cập.",
     "cardUnavailable": "Thẻ này không còn khả dụng.",
-    "shareError": "Không thể mở bảng chia sẻ"
+    "shareError": "Không thể mở bảng chia sẻ",
+    "shareButton": "Chia sẻ"
   }
 }

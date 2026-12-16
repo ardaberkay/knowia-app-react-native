@@ -877,6 +877,7 @@
     "privateCardMessage": "Karta havolasini ulashish uchun avval uning dastasini hamjamiyat bilan ulashing. Istasangiz, kartani hoziroq rasm sifatida ulashishingiz mumkin.",
     "deckUnavailable": "Bu dasta endi mavjud emas yoki unga kirib boʻlmaydi.",
     "cardUnavailable": "Bu karta endi mavjud emas.",
-    "shareError": "Ulashishni boshlab boʻlmadi"
+    "shareError": "Ulashishni boshlab boʻlmadi",
+    "shareButton": "Ulashish"
   }
 }

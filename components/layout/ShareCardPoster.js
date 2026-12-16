@@ -1,113 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, Platform, Image as RNImage } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  Image as RNImage,
+  TouchableOpacity,
+  Modal,
+  ScrollView,
+  ActivityIndicator,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
-import { captureRef, releaseCapture } from 'react-native-view-shot';
+import ViewShot, { releaseCapture } from 'react-native-view-shot';
 import { useTranslation } from 'react-i18next';
 import { Image } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { useTheme } from '../../theme/theme';
-import { getCategoryColors } from '../../theme/colors';
-import { getCategoryIcon } from '../../theme/icons';
+import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR } from '../../theme/colors';
+import { getCategoryIcon, getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
+import { triggerHaptic } from '../../lib/hapticManager';
 
-const KNOWIA_MARK = require('../../assets/widget/mark.png');
+const KNOWIA_ICON = require('../../assets/images/app_icon.png');
 
-const POSTER_WIDTH = 360;
+const MAX_POSTER_WIDTH = 360;
 const LONG_QUESTION = 60;
-const IMAGE_LOAD_TIMEOUT_MS = 2500;
+const LONG_DECK_TITLE = 36;
+const SHARE_BUTTON_GRADIENT = ['#F98A21', '#FF6B35'];
+const VIEWSHOT_OPTIONS = { format: 'png', quality: 1, result: 'tmpfile' };
 
-/**
- * Mounted on demand while exporting a flashcard as a PNG image.
- *
- * Kept offscreen at full opacity (`left: -9999`, `collapsable={false}`) so
- * Android/iOS GPU capture never yields a blank frame. Once laid out (and the
- * optional card photo has loaded or timed out), captures at device pixel ratio,
- * opens the OS share sheet, deletes the temporary file, and calls `onDone`.
- */
-export default function ShareCardPoster({ card, deck, onDone, onError }) {
-  const { colors } = useTheme();
-  const { t, i18n } = useTranslation();
-  const posterRef = useRef(null);
-  const startedRef = useRef(false);
-  const onDoneRef = useRef(onDone);
-  onDoneRef.current = onDone;
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+function withHexAlpha(hex, alphaHex) {
+  if (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex)) {
+    return `${hex}${alphaHex}`;
+  }
+  return 'rgba(255, 255, 255, 0.14)';
+}
 
-  const hasRemoteImage = Boolean(card?.image);
-  const [layoutReady, setLayoutReady] = useState(false);
-  const [imageReady, setImageReady] = useState(!hasRemoteImage);
+function PosterFooter({ colors }) {
+  return (
+    <View style={[styles.footer, { borderTopColor: colors.cardBorder }]}>
+      <View style={styles.brandRow}>
+        <RNImage source={KNOWIA_ICON} style={styles.brandMark} resizeMode="cover" />
+        <Text style={[styles.brandName, { color: colors.text }]}>Knowia</Text>
+      </View>
+      <Text style={[styles.brandUrl, { color: colors.muted }]}>knowia.online</Text>
+    </View>
+  );
+}
 
-  // Never stall capture if a remote card photo is slow or offline.
-  useEffect(() => {
-    if (!hasRemoteImage || imageReady) return undefined;
-    const timer = setTimeout(() => setImageReady(true), IMAGE_LOAD_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [hasRemoteImage, imageReady]);
-
-  useEffect(() => {
-    if (!layoutReady || !imageReady || startedRef.current) return undefined;
-
-    let cancelled = false;
-    let raf1 = null;
-    let raf2 = null;
-
-    const run = async () => {
-      if (cancelled || startedRef.current) return;
-      startedRef.current = true;
-      let capturedUri = null;
-      try {
-        if (!posterRef.current) throw new Error('Poster view unavailable');
-        const available = await Sharing.isAvailableAsync();
-        if (!available) throw new Error('Sharing unavailable');
-
-        capturedUri = await captureRef(posterRef, {
-          format: 'png',
-          quality: 1,
-          result: 'tmpfile',
-          // On iOS, CALayer.render(in:) captures offscreen views reliably (drawViewHierarchyInRect can blank out).
-          ...(Platform.OS === 'ios' ? { useRenderInContext: true } : null),
-        });
-
-        if (cancelled) return;
-        const shareUri = capturedUri.startsWith('file://') ? capturedUri : `file://${capturedUri}`;
-        await Sharing.shareAsync(shareUri, {
-          mimeType: 'image/png',
-          UTI: 'public.png',
-          dialogTitle: t('share.shareImage', 'Görsel olarak paylaş'),
-        });
-      } catch (err) {
-        if (!cancelled) onErrorRef.current?.(err);
-      } finally {
-        if (capturedUri) {
-          try {
-            releaseCapture(capturedUri);
-          } catch {
-            // ignore cleanup errors
-          }
-        }
-        if (!cancelled) onDoneRef.current?.();
-      }
-    };
-
-    // Wait two frames so gradients, fonts and images finish painting before snapshot.
-    raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        if (!cancelled) run();
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      if (raf1 != null) cancelAnimationFrame(raf1);
-      if (raf2 != null) cancelAnimationFrame(raf2);
-    };
-  }, [layoutReady, imageReady, t]);
-
-  if (!card) return null;
-
+function CardPosterBody({ card, deck, colors, t, language }) {
   const sortOrder = deck?.categories?.sort_order;
   const categoryColors = getCategoryColors(colors, sortOrder);
   const accent = categoryColors[0];
@@ -115,117 +58,462 @@ export default function ShareCardPoster({ card, deck, onDone, onError }) {
     ? t(`categories.${sortOrder}`, deck?.categories?.name || '')
     : deck?.categories?.name;
   const deckTitle = deck?.name && deck?.to_name ? `${deck.name} → ${deck.to_name}` : deck?.name;
-  const label = (text) => String(text || '').toLocaleUpperCase(i18n.language);
-  const question = card.question || t('cardDetail.unnamed', 'İsimsiz Kart');
-  const answer = card.answer || t('cardDetail.noAnswer', 'Cevap yok');
+  const label = (text) => String(text || '').toLocaleUpperCase(language);
+  const question = card?.question || t('cardDetail.unnamed', 'İsimsiz Kart');
+  const answer = card?.answer || t('cardDetail.noAnswer', 'Cevap yok');
 
   return (
-    <View style={styles.offscreenHost} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
-      <View
-        ref={posterRef}
-        collapsable={false}
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          if (width > 0 && height > 0) setLayoutReady(true);
-        }}
-        style={[styles.canvas, { backgroundColor: colors.background, borderColor: colors.cardBorder }]}
-      >
-        {categoryName || deckTitle ? (
-          <View style={styles.metaRow}>
-            {categoryName ? (
-              <View style={[styles.categoryChip, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
-                <PhosphorIcon icon={getCategoryIcon(sortOrder)} size={13} color={accent} />
-                <Text style={[styles.categoryChipText, { color: colors.text }]} numberOfLines={1}>
-                  {categoryName}
-                </Text>
-              </View>
-            ) : null}
-            {deckTitle ? (
-              <Text style={[typography.styles.footnote, styles.deckTitle, { color: colors.muted }]} numberOfLines={1}>
-                {deckTitle}
+    <>
+      {categoryName || deckTitle ? (
+        <View style={styles.metaRow}>
+          {categoryName ? (
+            <View style={[styles.categoryChip, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+              <PhosphorIcon icon={getCategoryIcon(sortOrder)} size={13} color={accent} />
+              <Text style={[styles.categoryChipText, { color: colors.text }]} numberOfLines={1}>
+                {categoryName}
               </Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        <LinearGradient
-          colors={categoryColors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.questionHero}
-        >
-          <Text style={styles.heroLabel}>{label(t('cardDetail.question', 'Soru'))}</Text>
-          <Text
-            numberOfLines={8}
-            style={[
-              question.length > LONG_QUESTION ? typography.styles.title2 : typography.styles.title1,
-              styles.questionText,
-              { lineHeight: question.length > LONG_QUESTION ? lineHeights.title2 : lineHeights.title1 },
-            ]}
-          >
-            {question}
-          </Text>
-          {hasRemoteImage ? (
-            <View style={styles.imageBox}>
-              <Image
-                source={{ uri: card.image }}
-                style={styles.image}
-                contentFit="contain"
-                onLoadEnd={() => setImageReady(true)}
-                onError={() => setImageReady(true)}
-              />
             </View>
           ) : null}
-        </LinearGradient>
+          {deckTitle ? (
+            <Text style={[typography.styles.footnote, styles.deckTitleMeta, { color: colors.muted }]} numberOfLines={1}>
+              {deckTitle}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
-        <View style={[styles.answerSurface, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
-          <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-            {label(t('cardDetail.answer', 'Cevap'))}
-          </Text>
-          <Text numberOfLines={8} style={[typography.styles.title3, styles.answerText, { color: colors.text }]}>
-            {answer}
-          </Text>
+      <LinearGradient
+        colors={categoryColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.questionHero}
+      >
+        <LinearGradient
+          colors={CARD_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 0.8 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <Text style={styles.heroLabel}>{label(t('cardDetail.question', 'Soru'))}</Text>
+        <Text
+          numberOfLines={8}
+          style={[
+            question.length > LONG_QUESTION ? typography.styles.title2 : typography.styles.title1,
+            styles.questionText,
+            { lineHeight: question.length > LONG_QUESTION ? lineHeights.title2 : lineHeights.title1 },
+          ]}
+        >
+          {question}
+        </Text>
+        {card?.image ? (
+          <View style={styles.imageBox}>
+            <Image
+              source={{ uri: card.image }}
+              style={styles.image}
+              contentFit="contain"
+            />
+          </View>
+        ) : null}
+      </LinearGradient>
+
+      <View style={[styles.answerSurface, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+        <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+          {label(t('cardDetail.answer', 'Cevap'))}
+        </Text>
+        <Text numberOfLines={8} style={[typography.styles.title3, styles.answerText, { color: colors.text }]}>
+          {answer}
+        </Text>
+      </View>
+
+      {card?.example ? (
+        <View style={styles.exampleSection}>
+          <View style={[styles.exampleLine, { backgroundColor: accent }]} />
+          <View style={styles.exampleBody}>
+            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+              {label(t('cardDetail.example', 'Örnek'))}
+            </Text>
+            <Text numberOfLines={4} style={[typography.styles.body, styles.exampleText, { color: colors.text }]}>
+              {card.example}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      <PosterFooter colors={colors} />
+    </>
+  );
+}
+
+function DeckPosterBody({ deck, cardCount, chapterCount, colors, t }) {
+  const sortOrder = deck?.categories?.sort_order;
+  const categoryColors = getCategoryColors(colors, sortOrder);
+  const accent = categoryColors[0];
+  const accentTint = withHexAlpha(accent, '2E');
+  const categoryName = sortOrder != null
+    ? t(`categories.${sortOrder}`, deck?.categories?.name || '')
+    : deck?.categories?.name;
+  const title = deck?.name || 'Knowia';
+  const subtitle = deck?.to_name ? String(deck.to_name).trim() : null;
+  const description = deck?.description ? String(deck.description).trim() : null;
+  const isOfficial = Boolean(deck?.is_admin_created);
+  const authorName = isOfficial ? 'Knowia' : (deck?.profiles?.username || null);
+  const authorAvatar = !isOfficial ? deck?.profiles?.image_url : null;
+  const totalCards = Number(cardCount ?? deck?.card_count ?? 0);
+  const totalChapters = Number(chapterCount ?? 0);
+
+  return (
+    <>
+      <LinearGradient
+        colors={categoryColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.deckHero}
+      >
+        <LinearGradient
+          colors={CARD_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 0.8 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.deckHeroDecor} pointerEvents="none">
+          <PhosphorIcon
+            icon={getCategoryDecorIcon(sortOrder)}
+            size={144}
+            color={CATEGORY_DECOR_COLOR}
+          />
         </View>
 
-        {card.example ? (
-          <View style={styles.exampleSection}>
-            <View style={[styles.exampleLine, { backgroundColor: accent }]} />
-            <View style={styles.exampleBody}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-                {label(t('cardDetail.example', 'Örnek'))}
+        {categoryName ? (
+          <View style={styles.deckCategoryPill}>
+            <PhosphorIcon icon={getCategoryIcon(sortOrder)} size={13} color="#FFFFFF" />
+            <Text style={styles.deckCategoryPillText} numberOfLines={1}>
+              {categoryName}
+            </Text>
+          </View>
+        ) : null}
+
+        <Text
+          numberOfLines={3}
+          style={[
+            title.length > LONG_DECK_TITLE ? typography.styles.title2 : typography.styles.title1,
+            styles.deckHeroTitle,
+            { lineHeight: title.length > LONG_DECK_TITLE ? lineHeights.title2 : lineHeights.title1 },
+          ]}
+        >
+          {title}
+        </Text>
+
+        {subtitle ? (
+          <Text numberOfLines={2} style={[typography.styles.bodyLarge, styles.deckHeroSubtitle]}>
+            {subtitle}
+          </Text>
+        ) : null}
+
+        {description ? (
+          <Text numberOfLines={3} style={[typography.styles.subhead, styles.deckHeroDesc]}>
+            {description}
+          </Text>
+        ) : null}
+
+        {authorName ? (
+          <View style={styles.deckCreatorChip}>
+            {isOfficial ? (
+              <RNImage source={KNOWIA_ICON} style={styles.deckCreatorAvatar} resizeMode="cover" />
+            ) : authorAvatar ? (
+              <Image source={{ uri: authorAvatar }} style={styles.deckCreatorAvatar} contentFit="cover" />
+            ) : (
+              <View style={styles.deckCreatorIconFallback}>
+                <PhosphorIcon icon={ICONS.user} size={11} color="#FFFFFF" />
+              </View>
+            )}
+            <Text style={styles.deckCreatorName} numberOfLines={1}>
+              {authorName}
+            </Text>
+          </View>
+        ) : null}
+      </LinearGradient>
+
+      <View style={styles.statsRow}>
+        <View style={[styles.statTile, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+          <View style={[styles.statIconBox, { backgroundColor: accentTint }]}>
+            <PhosphorIcon icon={ICONS.stack} size={18} color={accent} />
+          </View>
+          <View style={styles.statTextWrap}>
+            <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1}>
+              {totalCards}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>
+              {t('deckDetail.cards', 'Kartlar')}
+            </Text>
+          </View>
+        </View>
+
+        {totalChapters > 0 ? (
+          <View style={[styles.statTile, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+            <View style={[styles.statIconBox, { backgroundColor: accentTint }]}>
+              <PhosphorIcon icon={ICONS.chapter} size={18} color={accent} />
+            </View>
+            <View style={styles.statTextWrap}>
+              <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1}>
+                {totalChapters}
               </Text>
-              <Text numberOfLines={4} style={[typography.styles.body, styles.exampleText, { color: colors.text }]}>
-                {card.example}
+              <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>
+                {t('deckDetail.chapters', 'Bölümler')}
               </Text>
             </View>
           </View>
         ) : null}
+      </View>
 
-        <View style={[styles.footer, { borderTopColor: colors.cardBorder }]}>
-          <View style={styles.brandRow}>
-            <RNImage source={KNOWIA_MARK} style={styles.brandMark} resizeMode="contain" />
-            <Text style={[styles.brandName, { color: colors.text }]}>Knowia</Text>
-          </View>
-          <Text style={[styles.brandUrl, { color: colors.muted }]}>knowia.online</Text>
+      <PosterFooter colors={colors} />
+    </>
+  );
+}
+
+/**
+ * On-screen share preview + PNG exporter for a Knowia card or deck.
+ *
+ * Rendering the poster visibly inside `<ViewShot>` avoids iOS Fabric offscreen
+ * layer culling (`left: -9999` / `renderInContext`) so gradients, text, icons
+ * and images capture cleanly every time.
+ *
+ * - `presentation="overlay"`: absolute full-screen overlay inside an already
+ *   open sheet (e.g., CardDetailSheet's BottomSheetModal) so no second native
+ *   Modal collides with SwiftUI's sheet presentation on iOS.
+ * - `presentation="modal"`: native RN `<Modal>` for full screens (DeckDetailScreen).
+ */
+export default function SharePosterPreview({
+  visible,
+  kind = 'card',
+  card,
+  deck,
+  cardCount,
+  chapterCount,
+  presentation = 'modal',
+  onClose,
+  onError,
+}) {
+  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const shotRef = useRef(null);
+  const [capturing, setCapturing] = useState(false);
+
+  const posterWidth = Math.min(Math.max(280, windowWidth - 40), MAX_POSTER_WIDTH);
+
+  const handleShare = useCallback(async () => {
+    if (capturing || !shotRef.current) return;
+    triggerHaptic('light');
+    setCapturing(true);
+    let capturedUri = null;
+    try {
+      const available = await Sharing.isAvailableAsync();
+      if (!available) throw new Error('Sharing unavailable');
+
+      // Let the press state commit before taking the snapshot.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      capturedUri = await shotRef.current.capture();
+      if (!capturedUri) throw new Error('Empty snapshot URI');
+
+      const shareUri = capturedUri.startsWith('file://') ? capturedUri : `file://${capturedUri}`;
+      await Sharing.shareAsync(shareUri, {
+        mimeType: 'image/png',
+        UTI: 'public.png',
+        dialogTitle: t('share.shareImage', 'Görsel olarak paylaş'),
+      });
+    } catch (err) {
+      onError?.(err);
+    } finally {
+      if (capturedUri) {
+        try {
+          releaseCapture(capturedUri);
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+      setCapturing(false);
+    }
+  }, [capturing, onError, t]);
+
+  if (!visible) return null;
+  if (kind === 'card' && !card) return null;
+  if (kind === 'deck' && !deck) return null;
+
+  const isOverlay = presentation === 'overlay';
+  const topPad = isOverlay ? 16 : Math.max(insets.top + 12, 20);
+  const bottomPad = Math.max(insets.bottom + 16, 24);
+
+  const body = (
+    <View style={[styles.backdrop, isOverlay ? styles.overlayBackdrop : null]}>
+      {/* Header */}
+      <View style={[styles.previewHeader, { paddingTop: topPad }]}>
+        <Text style={[typography.styles.headline, styles.previewTitle]}>
+          {t('share.shareImage', 'Görsel olarak paylaş')}
+        </Text>
+        <TouchableOpacity
+          onPress={() => {
+            if (capturing) return;
+            triggerHaptic('light');
+            onClose?.();
+          }}
+          disabled={capturing}
+          activeOpacity={0.7}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('cardDetail.close', 'Kapat')}
+          style={[styles.closeButton, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}
+        >
+          <PhosphorIcon icon={ICONS.close} size={20} color={colors.text} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Poster Preview (this exact ViewShot is captured as PNG) */}
+      <ScrollView
+        style={styles.previewScroll}
+        contentContainerStyle={styles.previewScrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.posterShadow}>
+          <ViewShot
+            ref={shotRef}
+            options={VIEWSHOT_OPTIONS}
+            style={[
+              styles.canvas,
+              {
+                width: posterWidth,
+                backgroundColor: colors.background,
+                borderColor: colors.cardBorder,
+              },
+            ]}
+          >
+            {kind === 'deck' ? (
+              <DeckPosterBody
+                deck={deck}
+                cardCount={cardCount}
+                chapterCount={chapterCount}
+                colors={colors}
+                t={t}
+              />
+            ) : (
+              <CardPosterBody
+                card={card}
+                deck={deck}
+                colors={colors}
+                t={t}
+                language={i18n.language}
+              />
+            )}
+          </ViewShot>
         </View>
+      </ScrollView>
+
+      {/* Primary Share CTA */}
+      <View style={[styles.previewFooter, { paddingBottom: bottomPad }]}>
+        <TouchableOpacity
+          onPress={handleShare}
+          disabled={capturing}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.shareButton', 'Paylaş')}
+          style={[styles.shareButton, capturing && styles.shareButtonDisabled]}
+        >
+          <LinearGradient
+            colors={SHARE_BUTTON_GRADIENT}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.shareButtonGradient}
+          >
+            {capturing ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <PhosphorIcon icon={ICONS.shareLink} size={20} color="#FFFFFF" />
+                <Text style={styles.shareButtonText}>
+                  {t('share.shareButton', 'Paylaş')}
+                </Text>
+              </>
+            )}
+          </LinearGradient>
+        </TouchableOpacity>
       </View>
     </View>
+  );
+
+  if (isOverlay) return body;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={() => {
+        if (!capturing) onClose?.();
+      }}
+    >
+      {body}
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  offscreenHost: {
-    position: 'absolute',
-    left: -9999,
-    top: 0,
-    width: POSTER_WIDTH,
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 10, 10, 0.94)',
+  },
+  overlayBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 50,
+    elevation: 50,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  previewTitle: {
+    color: '#FFFFFF',
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewScroll: {
+    flex: 1,
+  },
+  previewScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  posterShadow: {
+    borderRadius: 28,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    elevation: 12,
   },
   canvas: {
-    width: POSTER_WIDTH,
     borderRadius: 28,
     borderWidth: 1,
     padding: 20,
+    overflow: 'hidden',
   },
+  // Card poster
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -246,7 +534,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.caption,
     fontFamily: fonts.semibold,
   },
-  deckTitle: {
+  deckTitleMeta: {
     flex: 1,
     textAlign: 'right',
   },
@@ -256,12 +544,13 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 18,
     marginBottom: 14,
+    overflow: 'hidden',
   },
   heroLabel: {
     fontSize: fontSizes.micro,
     fontFamily: fonts.semibold,
     letterSpacing: 1.2,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.82)',
     marginBottom: 8,
   },
   questionText: {
@@ -311,6 +600,116 @@ const styles = StyleSheet.create({
   exampleText: {
     lineHeight: lineHeights.body,
   },
+  // Deck poster
+  deckHero: {
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 14,
+    overflow: 'hidden',
+  },
+  deckHeroDecor: {
+    position: 'absolute',
+    right: -28,
+    bottom: -24,
+    transform: [{ rotate: '-12deg' }],
+  },
+  deckCategoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    marginBottom: 14,
+  },
+  deckCategoryPillText: {
+    color: '#FFFFFF',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
+  },
+  deckHeroTitle: {
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
+  },
+  deckHeroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.86)',
+    fontFamily: fonts.semibold,
+    marginTop: 4,
+  },
+  deckHeroDesc: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    lineHeight: 20,
+    marginTop: 10,
+  },
+  deckCreatorChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 7,
+    paddingVertical: 5,
+    paddingLeft: 5,
+    paddingRight: 11,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+    marginTop: 14,
+  },
+  deckCreatorAvatar: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+  },
+  deckCreatorIconFallback: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deckCreatorName: {
+    color: '#FFFFFF',
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.semibold,
+    maxWidth: 200,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  statTile: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  statIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  statValue: {
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
+    lineHeight: 20,
+  },
+  statLabel: {
+    fontSize: fontSizes.caption,
+    fontFamily: fonts.medium,
+  },
+  // Footer
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -324,8 +723,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandMark: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: 6,
   },
   brandName: {
@@ -336,5 +735,30 @@ const styles = StyleSheet.create({
   brandUrl: {
     fontSize: fontSizes.caption,
     fontFamily: fonts.medium,
+  },
+  // Bottom CTA
+  previewFooter: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  shareButton: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: '#F98A21',
+  },
+  shareButtonDisabled: {
+    opacity: 0.7,
+  },
+  shareButtonGradient: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  shareButtonText: {
+    color: '#FFFFFF',
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.bold,
   },
 });

@@ -901,6 +901,7 @@
     "privateCardMessage": "Pentru a distribui linkul unui card, publică mai întâi pachetul său în comunitate. Poți distribui însă acest card ca imagine chiar acum.",
     "deckUnavailable": "Acest pachet nu mai este disponibil sau nu poate fi accesat.",
     "cardUnavailable": "Acest card nu mai este disponibil.",
-    "shareError": "Nu s-a putut deschide meniul de distribuire"
+    "shareError": "Nu s-a putut deschide meniul de distribuire",
+    "shareButton": "Distribuie"
   }
 }

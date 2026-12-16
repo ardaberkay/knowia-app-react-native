@@ -901,6 +901,7 @@
     "privateCardMessage": "Para compartir el enlace de una tarjeta, primero publica su mazo en la comunidad. Si quieres, puedes compartir esta tarjeta como imagen ahora mismo.",
     "deckUnavailable": "Este mazo ya no está disponible o no se puede abrir.",
     "cardUnavailable": "Esta tarjeta ya no está disponible.",
-    "shareError": "No se pudo abrir el menú para compartir"
+    "shareError": "No se pudo abrir el menú para compartir",
+    "shareButton": "Compartir"
   }
 }

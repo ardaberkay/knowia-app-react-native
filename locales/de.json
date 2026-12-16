@@ -877,6 +877,7 @@
     "privateCardMessage": "Um einen Kartenlink zu teilen, teile zuerst das zugehörige Deck mit der Community. Als Bild kannst du diese Karte sofort teilen.",
     "deckUnavailable": "Dieses Deck ist nicht mehr verfügbar oder kann nicht geöffnet werden.",
     "cardUnavailable": "Diese Karte ist nicht mehr verfügbar.",
-    "shareError": "Teilen konnte nicht gestartet werden"
+    "shareError": "Teilen konnte nicht gestartet werden",
+    "shareButton": "Teilen"
   }
 }

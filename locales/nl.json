@@ -877,6 +877,7 @@
     "privateCardMessage": "Om een kaartlink te delen, moet je eerst het bijbehorende deck met de community delen. Je kunt deze kaart wel direct als afbeelding delen.",
     "deckUnavailable": "Dit deck is niet meer beschikbaar of niet toegankelijk.",
     "cardUnavailable": "Deze kaart is niet meer beschikbaar.",
-    "shareError": "Delen kon niet worden gestart"
+    "shareError": "Delen kon niet worden gestart",
+    "shareButton": "Delen"
   }
 }

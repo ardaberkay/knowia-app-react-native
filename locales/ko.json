@@ -853,6 +853,7 @@
     "privateCardMessage": "카드 링크를 공유하려면 먼저 이 덱을 커뮤니티에 공개해야 합니다. 이미지로는 지금 바로 공유할 수 있어요.",
     "deckUnavailable": "이 덱은 더 이상 존재하지 않거나 접근할 수 없습니다.",
     "cardUnavailable": "이 카드는 더 이상 존재하지 않습니다.",
-    "shareError": "공유 화면을 열 수 없습니다"
+    "shareError": "공유 화면을 열 수 없습니다",
+    "shareButton": "공유"
   }
 }

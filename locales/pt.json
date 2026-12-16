@@ -901,6 +901,7 @@
     "privateCardMessage": "Para compartilhar o link de um cartão, publique o baralho dele na comunidade primeiro. Se quiser, você pode compartilhar este cartão como imagem agora mesmo.",
     "deckUnavailable": "Este baralho não está mais disponível ou não pode ser acessado.",
     "cardUnavailable": "Este cartão não está mais disponível.",
-    "shareError": "Não foi possível abrir o menu de compartilhamento"
+    "shareError": "Não foi possível abrir o menu de compartilhamento",
+    "shareButton": "Compartilhar"
   }
 }

@@ -901,6 +901,7 @@
     "privateCardMessage": "Per condividere il link di una carta, condividi prima il suo mazzo con la community. Puoi comunque condividere questa carta come immagine subito.",
     "deckUnavailable": "Questo mazzo non è più disponibile o non è accessibile.",
     "cardUnavailable": "Questa carta non è più disponibile.",
-    "shareError": "Impossibile avviare la condivisione"
+    "shareError": "Impossibile avviare la condivisione",
+    "shareButton": "Condividi"
   }
 }

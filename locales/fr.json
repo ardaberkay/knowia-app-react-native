@@ -901,6 +901,7 @@
     "privateCardMessage": "Pour partager le lien d'une carte, publie d'abord son paquet dans la communauté. Tu peux tout de même partager cette carte en image dès maintenant.",
     "deckUnavailable": "Ce paquet n'est plus disponible ou n'est pas accessible.",
     "cardUnavailable": "Cette carte n'est plus disponible.",
-    "shareError": "Impossible d'ouvrir le menu de partage"
+    "shareError": "Impossible d'ouvrir le menu de partage",
+    "shareButton": "Partager"
   }
 }

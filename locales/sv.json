@@ -877,6 +877,7 @@
     "privateCardMessage": "För att dela en kortlänk måste du först dela leken med communityn. Du kan ändå dela kortet som bild direkt.",
     "deckUnavailable": "Den här leken är inte längre tillgänglig eller kan inte öppnas.",
     "cardUnavailable": "Det här kortet är inte längre tillgängligt.",
-    "shareError": "Det gick inte att öppna delningen"
+    "shareError": "Det gick inte att öppna delningen",
+    "shareButton": "Dela"
   }
 }
