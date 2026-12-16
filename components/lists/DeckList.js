@@ -713,31 +713,33 @@ const DeckList = ({
               ))}
             </View>
           ) : (
-            [0, 1, 2].map((rowIndex) => (
-              <View
-                key={rowIndex}
-                style={[
-                  styles.deckRow,
-                  {
-                    paddingHorizontal: responsiveSpacing.listPaddingHorizontal,
-                    paddingVertical: responsiveSpacing.listPaddingVertical,
-                  },
-                ]}
-              >
-                {[0, 1].map((cardIndex) => (
-                  <GridDeckSkeletonCard
-                    key={cardIndex}
-                    variant={cardVariant}
-                    ranked={Boolean(showPopularityBadge)}
-                    height={DECK_CARD_VERTICAL_HEIGHT}
-                    delay={rowIndex * 100 + cardIndex * 50}
-                    style={
-                      cardIndex === 0 ? marginStyles.first : marginStyles.second
-                    }
-                  />
-                ))}
-              </View>
-            ))
+            <View>
+              {[0, 1, 2].map((rowIndex) => (
+                <View
+                  key={rowIndex}
+                  style={[
+                    styles.deckRow,
+                    {
+                      paddingHorizontal: responsiveSpacing.listPaddingHorizontal,
+                      paddingVertical: responsiveSpacing.listPaddingVertical,
+                    },
+                  ]}
+                >
+                  {[0, 1].map((cardIndex) => (
+                    <GridDeckSkeletonCard
+                      key={cardIndex}
+                      variant={cardVariant}
+                      ranked={Boolean(showPopularityBadge)}
+                      height={DECK_CARD_VERTICAL_HEIGHT}
+                      delay={rowIndex * 100 + cardIndex * 50}
+                      style={
+                        cardIndex === 0 ? marginStyles.first : marginStyles.second
+                      }
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
           )
         ) : (
           <View style={styles.noDecksEmpty}>

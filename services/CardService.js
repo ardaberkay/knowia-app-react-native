@@ -134,6 +134,56 @@ export const updateCardsChapter = async (cardIds, targetChapterId, deckId = null
   if (deckId && userId) await invalidateCache(`progress_chapters_${deckId}_${userId}`);
 };
 
+/**
+ * Bir bölümdeki (veya atanmamış kartlardaki) aktif filtre/aramaya uyan toplam kart sayısı.
+ * list_cards ile aynı filtre, şikayet ve search_match kurallarını kullanır.
+ */
+export const countChapterCards = async (deckId, chapterId = null, { filter = null, searchQuery = null } = {}) => {
+  const { data, error } = await supabase.rpc('count_chapter_cards', {
+    p_deck_id: deckId,
+    p_chapter_id: chapterId || null,
+    p_filter: filter || null,
+    p_search: searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
+  });
+  if (error) throw error;
+  return Number(data || 0);
+};
+
+/**
+ * Seçili kartları (manuel liste veya tümünü-seç + hariç tutulanlar) tek işlemde
+ * hedef bölüme (veya null = atanmamış kartlara) taşır. Taşınan kart sayısını döner.
+ */
+export const moveChapterCards = async ({
+  deckId,
+  sourceChapterId = null,
+  targetChapterId = null,
+  selectAll = false,
+  cardIds = [],
+  excludedIds = [],
+  filter = null,
+  searchQuery = null,
+  userId = null,
+}) => {
+  if (!deckId) return 0;
+  if (!selectAll && (!cardIds || cardIds.length === 0)) return 0;
+  const { data, error } = await supabase.rpc('move_chapter_cards', {
+    p_deck_id: deckId,
+    p_source_chapter_id: sourceChapterId || null,
+    p_target_chapter_id: targetChapterId || null,
+    p_select_all: Boolean(selectAll),
+    p_card_ids: selectAll ? null : cardIds,
+    p_excluded_ids: selectAll && excludedIds?.length ? excludedIds : null,
+    p_filter: selectAll ? (filter || null) : null,
+    p_search: selectAll && searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
+  });
+  if (error) throw error;
+  await invalidateCache(`cards_deck_${deckId}`);
+  await invalidateCache(`progress_deck_${deckId}_`);
+  if (userId) await invalidateCache(`progress_chapters_${deckId}_${userId}`);
+  else await invalidateCache(`progress_chapters_${deckId}_`);
+  return Number(data || 0);
+};
+
 // filter: null | 'learned' | 'unlearned' | 'fav', sortBy: 'original' | 'az'
 // A chapter's (or the unassigned cards') plain first page. Under the deck's
 // `cards_deck_<id>` prefix, so everything that invalidates the deck's card

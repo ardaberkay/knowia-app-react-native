@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
-import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
+import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
@@ -75,6 +75,12 @@ const SHARE_MIN_CARDS = 10;
 // Status colours (learned / learning / new) are shared: theme/colors.js.
 const PROGRESS_COLORS = STATUS_COLORS;
 const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
+
+// iOS 26: the first time the stack's navigation bar reveals (leaving MainTabs'
+// hidden bar), UIKit can initialize the top scroll-edge effect after
+// willMoveToParentViewController ran. Track whether we already re-applied
+// top:'hidden' once in this session so subsequent visits need no extra pass.
+let iosFirstScrollEdgeApplied = false;
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
@@ -297,12 +303,65 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
   const cardsAnim = useRef(new Animated.Value(entranceStart)).current;
 
   // Pull-to-refresh backdrop (see HeroPullBackdrop): measured hero size + a
-  // native scroll offset.
+  // native scroll offset. On iOS, keep it unmounted until the push transition
+  // finishes so Animated.ScrollView stays subviews[0] while react-native-screens
+  // binds scrollEdgeEffects: { top: 'hidden' }.
   const [heroSize, setHeroSize] = useState(null);
+  const [backdropReady, setBackdropReady] = useState(Platform.OS !== 'ios');
   const onHeroLayout = useCallback((e) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     setHeroSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return undefined;
+    let cancelled = false;
+    let raf1 = null;
+    let raf2 = null;
+    let fallbackTimer = null;
+    let applied = false;
+
+    const finalizeScrollEdge = () => {
+      if (cancelled || applied) return;
+      applied = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (!iosFirstScrollEdgeApplied) {
+        // Re-trigger RNSScreen's topScrollEdgeEffect prop diff once the nav bar
+        // is visible and laid out, while Animated.ScrollView is still subviews[0].
+        navigation.setOptions({
+          scrollEdgeEffects: { top: 'automatic', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+        });
+        raf1 = requestAnimationFrame(() => {
+          if (cancelled) return;
+          iosFirstScrollEdgeApplied = true;
+          navigation.setOptions({
+            scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+          });
+          raf2 = requestAnimationFrame(() => {
+            if (!cancelled) setBackdropReady(true);
+          });
+        });
+      } else {
+        setBackdropReady(true);
+      }
+    };
+
+    const unsub = navigation.addListener('transitionEnd', (e) => {
+      if (!e.data?.closing) finalizeScrollEdge();
+    });
+    fallbackTimer = setTimeout(finalizeScrollEdge, 400);
+
+    return () => {
+      cancelled = true;
+      unsub();
+      if (raf1 != null) cancelAnimationFrame(raf1);
+      if (raf2 != null) cancelAnimationFrame(raf2);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
+  }, [navigation]);
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef(null);
   const scrollOffsetRef = useRef(0); // JS copy of the offset (tutorial scrolls targets into view)
@@ -1195,31 +1254,15 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
     extrapolate: 'clamp',
   }), [scrollY, collapseStart, collapseEnd]);
 
-  // Header'a ikonları ekle
+  // Header'a sadece dinamik sağ ikonları ekle; sabit header ayarları AppNavigator'da,
+  // kaydırılınca beliren başlık ise collapsedBar içinde (ilk açılışta Android/iOS
+  // native header yenileme sapmalarını önler).
   React.useLayoutEffect(() => {
     if (!isFocused) return;
     const widgetAction = inWidget
       ? { id: 'widget', title: t('widget.removeFromWidget', "Widget'tan kaldır"), image: menuIcon('widgetRemove') }
       : { id: 'widget', title: t('widget.showInWidget', "Widget'ta göster"), image: menuIcon('widgetAdd') };
     navigation.setOptions({
-      headerTitle: () => (
-        <Animated.Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          style={[styles.headerTitle, { opacity: collapsedOpacity }]}
-        >
-          {deck?.name}
-        </Animated.Text>
-      ),
-      headerTransparent: true,
-      headerStyle: { backgroundColor: 'transparent' },
-      headerShadowVisible: false,
-      // iOS 26 draws a soft scroll-edge shadow under a transparent nav bar.
-      // The hero already starts under the bar, so the band would split the
-      // hero from the pull-to-refresh backdrop. Hide it at the top only.
-      scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
-      headerTintColor: '#FFFFFF',
-      title: '',
       headerRight: () => (
         <View
           style={{
@@ -1276,7 +1319,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
         </View>
       ),
     });
-  }, [navigation, colors.text, isFavorite, isShared, inWidget, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
+  }, [navigation, colors.text, isFavorite, isShared, inWidget, currentUserId, deck?.user_id, isFocused, t]);
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {
@@ -1455,13 +1498,15 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
   const sheetDeck = useMemo(() => ({ ...deck, is_shared: isShared }), [deck, isShared]);
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <HeroPullBackdrop
-        scrollY={scrollY}
-        heroSize={heroSize}
-        colors={heroGradientColors}
-        start={HERO_GRADIENT_START}
-        end={HERO_GRADIENT_END}
-      />
+      {backdropReady ? (
+        <HeroPullBackdrop
+          scrollY={scrollY}
+          heroSize={heroSize}
+          colors={heroGradientColors}
+          start={HERO_GRADIENT_START}
+          end={HERO_GRADIENT_END}
+        />
+      ) : null}
 
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -1787,6 +1832,11 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
           end={HERO_GRADIENT_END}
           style={StyleSheet.absoluteFill}
         />
+        <View style={[styles.collapsedBarTitleWrap, { paddingTop: insets.top }]}>
+          <Text numberOfLines={1} style={styles.headerTitle}>
+            {deck?.name}
+          </Text>
+        </View>
       </Animated.View>
 
       {showAddCardFab && (
@@ -2112,6 +2162,12 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
     zIndex: 2,
+  },
+  collapsedBarTitleWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 104,
   },
 
   section: {

@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, memo, startTransition } from 'react';
 import { View, StyleSheet, ScrollView, Animated, Keyboard, Pressable } from 'react-native';
+import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { MenuView } from '@expo/ui/community/menu';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +10,6 @@ import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
 import DeckList from '../../components/lists/DeckList';
-import DiscoverDecksSkeleton from '../../components/skeleton/DiscoverDecksSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDiscoverDecks, peekDiscoverDecks, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
@@ -47,9 +47,29 @@ const TITLE_HEIGHT = SCREEN_TITLE_HEIGHT;
 const CHIPS_HEIGHT = 52;
 // Softer than Profile's glow (0.26).
 const GLOW_STRENGTH = 0.18;
+const EMPTY_FAVORITES = [];
+const EMPTY_DECKS = [];
+const CHIP_PRESS_SPRING = { mass: 0.4, damping: 28, stiffness: 450 };
+const dismissKeyboard = () => Keyboard.dismiss();
+const bucketKeyFor = (tab, tf) => `${tab}_${TABS_WITH_TIME_FILTER.has(tab) ? tf : 'all'}`;
+
+const sameDeckList = (a, b) => (
+  Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((d, i) => {
+    const o = b[i];
+    return d.id === o.id
+      && d.is_favorite === o.is_favorite
+      && d.card_count === o.card_count
+      && d.favorite_count === o.favorite_count
+      && d.unique_started_count === o.unique_started_count
+      && d.name === o.name;
+  })
+);
+
+const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
 // One radial light per tab colour, stacked; the selected tab's layer is shown.
-function GlowLayer({ id, color, opacity, height }) {
+// Memoised so switching tabs never rebuilds the 4 SVG trees.
+const GlowLayer = memo(function GlowLayer({ id, color, opacity, height }) {
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { height, opacity }]}>
       <Svg width="100%" height="100%">
@@ -64,7 +84,37 @@ function GlowLayer({ id, color, opacity, height }) {
       </Svg>
     </Animated.View>
   );
-}
+});
+
+// Tab chip with UI-thread press scale so taps feel instant even while the list updates.
+const DiscoverChip = memo(function DiscoverChip({ tab, label, selected, mutedColor, textColor, onPress }) {
+  const pressed = useSharedValue(0);
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(pressed.value ? 0.94 : 1, CHIP_PRESS_SPRING) }],
+  }));
+
+  return (
+    <AnimatedPressable
+      onPress={() => onPress(tab.key)}
+      onPressIn={() => { pressed.value = 1; }}
+      onPressOut={() => { pressed.value = 0; }}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      style={[
+        styles.chip,
+        selected
+          ? { backgroundColor: tab.color }
+          : { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+        scaleStyle,
+      ]}
+    >
+      <PhosphorIcon icon={tab.icon} size={15} color={selected ? '#FFFFFF' : mutedColor} />
+      <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : textColor }]}>
+        {label}
+      </Text>
+    </AnimatedPressable>
+  );
+});
 
 export default function DiscoverScreen() {
   const navigation = useNavigation();
@@ -79,94 +129,92 @@ export default function DiscoverScreen() {
   const listBottomInset = useListBottomInset();
   const nativeHeaderHeight = useHeaderHeight();
 
+  // `activeTab` updates urgently (chip colour, glow, time pill on the first frame);
+  // `listTab` updates inside startTransition so swapping the 50-card list never blocks the tap.
   const [activeTab, setActiveTab] = useState('trend');
+  const [listTab, setListTab] = useState('trend');
   const [timeFilter, setTimeFilter] = useState('all');
+  const [listTimeFilter, setListTimeFilter] = useState('all');
   // Trend and Yeni always load "all": the window only applies to the others.
   const effectiveTimeFilter = TABS_WITH_TIME_FILTER.has(activeTab) ? timeFilter : 'all';
+  const listEffectiveTimeFilter = TABS_WITH_TIME_FILTER.has(listTab) ? listTimeFilter : 'all';
   const [refreshing, setRefreshing] = useState(false);
-  // The last Trend list (cache, no request) shows on the first frame instead of
-  // the skeleton; the effect below refreshes it as before.
-  const [peekedTrend] = useState(() => peekDiscoverDecks(userId, 'trend', 'all', 50));
-  const [loadedTabs, setLoadedTabs] = useState(() => new Set(peekedTrend ? ['trend'] : []));
-  const [decksMap, setDecksMap] = useState(() => ({ trend: peekedTrend || [], unique: [], favorites: [], new: [] }));
-  const loadDecksTimeoutRef = useRef(null);
 
-  const previousTimeFilterRef = useRef(effectiveTimeFilter);
-  const previousActiveTabRef = useRef(activeTab);
-  const isInitialMount = useRef(true);
+  // Peek all 4 tabs from the query cache (disk/RAM, no request) so cached tabs
+  // show immediately on the first tap without flashing a skeleton.
+  const [initialCache] = useState(() => {
+    const map = {};
+    const loaded = new Set();
+    for (const tab of TABS) {
+      const cached = peekDiscoverDecks(userId, tab.key, 'all', 50);
+      if (cached) {
+        const key = bucketKeyFor(tab.key, 'all');
+        map[key] = cached;
+        loaded.add(key);
+      }
+    }
+    return { map, loaded };
+  });
+  const [loadedBuckets, setLoadedBuckets] = useState(() => initialCache.loaded);
+  const [decksMap, setDecksMap] = useState(() => initialCache.map);
+  const decksMapRef = useRef(decksMap);
+  decksMapRef.current = decksMap;
+  const activeStateRef = useRef({ tab: activeTab, timeFilter: effectiveTimeFilter, rawTimeFilter: timeFilter });
+  activeStateRef.current = { tab: activeTab, timeFilter: effectiveTimeFilter, rawTimeFilter: timeFilter };
 
-  const loadFreshData = useCallback(async (forceRefresh = false) => {
+  const loadTabData = useCallback(async (tab, tf, forceRefresh = false) => {
+    const effectiveTf = TABS_WITH_TIME_FILTER.has(tab) ? tf : 'all';
+    const key = bucketKeyFor(tab, effectiveTf);
     try {
-      const decks = await getDiscoverDecks(userId, activeTab, effectiveTimeFilter, 50, forceRefresh);
-      setDecksMap(prev => ({ ...prev, [activeTab]: decks || [] }));
+      const decks = await getDiscoverDecks(userId, tab, effectiveTf, 50, forceRefresh);
+      const next = decks || [];
+      setDecksMap((prev) => (sameDeckList(prev[key], next) ? prev : { ...prev, [key]: next }));
     } catch (error) {
       console.error('Error loading decks:', error);
-      setDecksMap(prev => ({ ...prev, [activeTab]: [] }));
+      setDecksMap((prev) => (prev[key] ? prev : { ...prev, [key]: [] }));
     } finally {
-      setLoadedTabs(prev => new Set([...prev, activeTab]));
+      setLoadedBuckets((prev) => (prev.has(key) ? prev : new Set([...prev, key])));
     }
-  }, [activeTab, effectiveTimeFilter, userId]);
+  }, [userId]);
 
-  const loadDecks = useCallback(async (forceRefresh = false) => {
-    if (loadDecksTimeoutRef.current) {
-      clearTimeout(loadDecksTimeoutRef.current);
-      loadDecksTimeoutRef.current = null;
+  const ensureBucketPeeked = useCallback((tab, tf) => {
+    const effectiveTf = TABS_WITH_TIME_FILTER.has(tab) ? tf : 'all';
+    const key = bucketKeyFor(tab, effectiveTf);
+    if (decksMapRef.current[key]) return;
+    const peeked = peekDiscoverDecks(userId, tab, effectiveTf, 50);
+    if (peeked) {
+      decksMapRef.current = { ...decksMapRef.current, [key]: peeked };
+      setDecksMap((prev) => (prev[key] ? prev : { ...prev, [key]: peeked }));
+      setLoadedBuckets((prev) => (prev.has(key) ? prev : new Set([...prev, key])));
     }
-    await loadFreshData(forceRefresh);
-  }, [loadFreshData]);
+  }, [userId]);
 
   useEffect(() => {
-    const tabChanged = previousActiveTabRef.current !== activeTab;
-    const timeFilterChanged = previousTimeFilterRef.current !== effectiveTimeFilter;
+    ensureBucketPeeked(activeTab, effectiveTimeFilter);
+    loadTabData(activeTab, effectiveTimeFilter, false);
+  }, [activeTab, effectiveTimeFilter, ensureBucketPeeked, loadTabData]);
 
-    if (isInitialMount.current || tabChanged || timeFilterChanged) {
-      // A new time window invalidates this tab's list (show the skeleton).
-      if (timeFilterChanged && !tabChanged && !isInitialMount.current) {
-        setLoadedTabs(prev => {
-          const next = new Set(prev);
-          next.delete(activeTab);
-          return next;
-        });
-      }
-      if (loadDecksTimeoutRef.current) clearTimeout(loadDecksTimeoutRef.current);
-      if (isInitialMount.current) {
-        loadDecks();
-      } else {
-        // Debounce quick tab/filter changes.
-        loadDecksTimeoutRef.current = setTimeout(() => {
-          loadDecks();
-          loadDecksTimeoutRef.current = null;
-        }, 150);
-      }
-      isInitialMount.current = false;
-    }
-
-    previousActiveTabRef.current = activeTab;
-    previousTimeFilterRef.current = effectiveTimeFilter;
-
-    return () => {
-      if (loadDecksTimeoutRef.current) {
-        clearTimeout(loadDecksTimeoutRef.current);
-        loadDecksTimeoutRef.current = null;
-      }
-    };
-  }, [effectiveTimeFilter, activeTab, loadDecks]);
+  const listBucketKey = bucketKeyFor(listTab, listEffectiveTimeFilter);
+  const isListLoading = !loadedBuckets.has(listBucketKey);
 
   const displayDecks = useMemo(() => {
-    let decks = decksMap[activeTab] || [];
+    if (isListLoading) return EMPTY_DECKS;
+    let decks = decksMap[listBucketKey] || EMPTY_DECKS;
     // "Beğenilen" lists only decks someone (other than the owner) favourited.
-    if (activeTab === 'favorites') decks = decks.filter((deck) => Number(deck.favorite_count) > 0);
+    if (listTab === 'favorites') decks = decks.filter((deck) => Number(deck.favorite_count) > 0);
     return decks.map(withKnowiaAuthor);
-  }, [activeTab, decksMap]);
+  }, [isListLoading, listTab, listBucketKey, decksMap]);
 
-  const handleDeckPress = (deck) => {
+  const handleDeckPress = useCallback((deck) => {
     navigation.navigate('DeckDetail', { deck });
-  };
+  }, [navigation]);
 
-  const handleToggleFavorite = async (deckId) => {
+  const handleToggleFavorite = useCallback(async (deckId) => {
     try {
       if (!userId) return;
-      const deck = (decksMap[activeTab] || []).find(d => d.id === deckId);
+      const { tab, timeFilter: tf } = activeStateRef.current;
+      const currentList = decksMapRef.current[bucketKeyFor(tab, tf)] || EMPTY_DECKS;
+      const deck = currentList.find(d => d.id === deckId);
       const isFavorite = deck?.is_favorite === true;
       const updateDeckInLists = (nextFav) => {
         setDecksMap(prev => {
@@ -187,18 +235,19 @@ export default function DiscoverScreen() {
     } catch (error) {
       console.error('Error toggling favorite:', error);
     }
-  };
+  }, [userId]);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await loadDecks(true);
+      const { tab, timeFilter: tf } = activeStateRef.current;
+      await loadTabData(tab, tf, true);
     } catch (error) {
       console.error('Error refreshing:', error);
     } finally {
       setRefreshing(false);
     }
-  };
+  }, [loadTabData]);
 
   // ─── Header ───
   // Tab: own "Keşfet" title that scrolls away; the chip row stays pinned.
@@ -239,23 +288,33 @@ export default function DiscoverScreen() {
     extrapolate: 'clamp',
   })), [tabAnim]);
 
-  const handleTabPress = (key) => {
-    if (key === activeTab) return;
+  const handleTabPress = useCallback((key) => {
+    if (key === activeStateRef.current.tab) return;
     triggerHaptic('selection');
     setActiveTab(key);
-  };
+    listRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+    startTransition(() => {
+      ensureBucketPeeked(key, activeStateRef.current.rawTimeFilter);
+      setListTab(key);
+    });
+  }, [ensureBucketPeeked]);
 
   // Time window menu: a native menu laid over the pill (the pill's width
   // follows its label, so the trigger takes the measured size).
   const [timePillSize, setTimePillSize] = useState({ width: 0, height: 0 });
-  const onTimePillLayout = (e) => {
+  const onTimePillLayout = useCallback((e) => {
     const { width, height } = e.nativeEvent.layout;
     setTimePillSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-  };
-  const selectTimeFilter = (key) => {
+  }, []);
+  const selectTimeFilter = useCallback((key) => {
     triggerHaptic('selection');
     setTimeFilter(key);
-  };
+    listRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+    startTransition(() => {
+      ensureBucketPeeked(activeStateRef.current.tab, key);
+      setListTimeFilter(key);
+    });
+  }, [ensureBucketPeeked]);
   const activeTime = TIME_FILTERS.find((f) => f.key === timeFilter) || TIME_FILTERS[0];
   const showTimePill = TABS_WITH_TIME_FILTER.has(activeTab);
 
@@ -327,34 +386,22 @@ export default function DiscoverScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          delaysContentTouches={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.chipsContent}
           style={{ flex: 1 }}
         >
-          {TABS.map((tab) => {
-            const selected = tab.key === activeTab;
-            // Pressable, not TouchableOpacity: TouchableOpacity can stay at
-            // its pressed opacity when its style changes during the press.
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => handleTabPress(tab.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                style={({ pressed }) => [
-                  styles.chip,
-                  selected
-                    ? { backgroundColor: tab.color }
-                    : { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <PhosphorIcon icon={tab.icon} size={15} color={selected ? '#FFFFFF' : colors.muted} />
-                <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : colors.text }]}>
-                  {t(tab.labelKey, tab.fallback)}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {TABS.map((tab) => (
+            <DiscoverChip
+              key={tab.key}
+              tab={tab}
+              label={t(tab.labelKey, tab.fallback)}
+              selected={tab.key === activeTab}
+              mutedColor={colors.muted}
+              textColor={colors.text}
+              onPress={handleTabPress}
+            />
+          ))}
         </ScrollView>
 
         {/* Pushed-screen variant has no title row: the pill sits here. */}
@@ -366,29 +413,24 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.listContainer}>
-        {!loadedTabs.has(activeTab) ? (
-          <View style={{ paddingTop: headerHeight + 8, flex: 1 }}>
-            <DiscoverDecksSkeleton ranked={Boolean(BADGE_BY_TAB[activeTab])} />
-          </View>
-        ) : (
-          <DeckList
-            listRef={listRef}
-            decks={displayDecks}
-            favoriteDecks={[]}
-            onToggleFavorite={handleToggleFavorite}
-            onPressDeck={handleDeckPress}
-            cardVariant="favorite"
-            layoutMode="double"
-            onScrollBeginDrag={() => Keyboard.dismiss()}
-            onScroll={handleScroll}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            showPopularityBadge={BADGE_BY_TAB[activeTab] || false}
-            contentPaddingTop={headerHeight + 8}
-            progressViewOffset={headerHeight}
-            contentPaddingBottom={listBottomInset}
-          />
-        )}
+        <DeckList
+          listRef={listRef}
+          decks={displayDecks}
+          favoriteDecks={EMPTY_FAVORITES}
+          onToggleFavorite={handleToggleFavorite}
+          onPressDeck={handleDeckPress}
+          cardVariant="favorite"
+          layoutMode="double"
+          loading={isListLoading}
+          onScrollBeginDrag={dismissKeyboard}
+          onScroll={handleScroll}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          showPopularityBadge={BADGE_BY_TAB[listTab] || false}
+          contentPaddingTop={headerHeight + 8}
+          progressViewOffset={headerHeight}
+          contentPaddingBottom={listBottomInset}
+        />
       </View>
 
       {renderHeader()}

@@ -246,6 +246,7 @@ export default function AppNavigator() {
                 headerStyle: { backgroundColor: 'transparent' },
                 // no bar shadow on the first frame either (it showed on the first visit)
                 headerShadowVisible: false,
+                headerLargeTitleShadowVisible: false,
                 headerTintColor: '#FFFFFF',
                 scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
                 headerTitleAlign: 'center',
