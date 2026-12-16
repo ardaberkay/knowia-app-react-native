@@ -118,7 +118,9 @@
     "allDecks": "全部卡组",
     "allDecksDescription": "浏览全部卡组",
     "activeDeckCount_other": "{{count}} 个学习中",
-    "noActiveDecks": "没有学习中的卡组"
+    "noActiveDecks": "没有学习中的卡组",
+    "emptyInProgressTitle": "你正在学习的卡组会显示在这里",
+    "pickReadyDeck": "选择官方卡组"
   },
   "create": {
     "name": "卡组名称",

@@ -123,7 +123,9 @@
     "allDecksDescription": "Selaa kaikkia pakkoja",
     "activeDeckCount_one": "{{count}} aktiivinen pakka",
     "activeDeckCount_other": "{{count}} aktiivista pakkaa",
-    "noActiveDecks": "Ei aktiivisia pakkoja"
+    "noActiveDecks": "Ei aktiivisia pakkoja",
+    "emptyInProgressTitle": "Opiskelemasi pakat kertyvät tähän",
+    "pickReadyDeck": "Valitse valmis pakka"
   },
   "create": {
     "name": "Pakan nimi",

@@ -34,6 +34,9 @@ import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
 
+// Ghost deck cards in the empty "Çalıştığım Desteler" section, fading to the right
+const GHOST_OPACITIES = [1, 0.6, 0.3];
+
 // Kategoriye göre ikon seçen yardımcı fonksiyon
 function getCategoryIcon(category) {
   switch (category) {
@@ -381,6 +384,68 @@ export default function HomeScreen() {
     );
   };
 
+  // Empty "Çalıştığım Desteler": faded ghost deck cards (top only) behind a
+  // short line and two buttons: pick a ready deck or create one.
+  const renderInProgressEmpty = (onPickReadyDeck) => {
+    const ghostColors = isDarkMode
+      ? ['rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.02)', 'rgba(255, 255, 255, 0)']
+      : ['rgba(0, 0, 0, 0.06)', 'rgba(0, 0, 0, 0.015)', 'rgba(0, 0, 0, 0)'];
+    const ghostBar = isDarkMode ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.07)';
+    return (
+      <View style={[styles.emptyInProgress, { height: emptyDeckCardDimensions.height }]}>
+        <View style={styles.ghostRow} pointerEvents="none">
+          {GHOST_OPACITIES.map((opacity) => (
+            <LinearGradient
+              key={opacity}
+              colors={ghostColors}
+              locations={[0, 0.45, 0.8]}
+              style={[
+                styles.ghostCard,
+                { width: emptyDeckCardDimensions.width, height: emptyDeckCardDimensions.height, opacity },
+              ]}
+            >
+              <View style={[styles.ghostBar, { width: '68%', backgroundColor: ghostBar }]} />
+              <View style={[styles.ghostBar, { width: '44%', backgroundColor: ghostBar }]} />
+            </LinearGradient>
+          ))}
+        </View>
+        <View style={styles.emptyInProgressContent}>
+          <Text style={[styles.emptyInProgressTitle, { color: colors.text }]} numberOfLines={2}>
+            {t('home.emptyInProgressTitle', 'Çalıştığın desteler burada birikir')}
+          </Text>
+          <View style={styles.emptyInProgressButtons}>
+            <TouchableOpacity
+              onPress={onPickReadyDeck}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              style={[styles.emptyInProgressButton, { backgroundColor: colors.buttonColor }]}
+            >
+              <PhosphorIcon icon={ICONS.readyDecks} size={18} color="#FFFFFF" />
+              <Text style={[styles.emptyInProgressButtonText, { color: '#FFFFFF' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t('home.pickReadyDeck', 'Hazır Deste Seç')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('CreateDeck')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              style={[
+                styles.emptyInProgressButton,
+                styles.emptyInProgressButtonOutline,
+                { borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)' },
+              ]}
+            >
+              <PhosphorIcon icon={ICONS.add} size={18} color={colors.text} />
+              <Text style={[styles.emptyInProgressButtonText, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t('tabs.createDeck', 'Deste Oluştur')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
   const renderDeckSection = (category) => {
     const categoryData = decks[category];
     const categoryDecks = Array.isArray(categoryData) ? categoryData : categoryData?.decks;
@@ -395,6 +460,8 @@ export default function HomeScreen() {
     const activeDeckCount = isInProgressSection
       ? (totalActiveDeckCount ?? categoryDecks?.length ?? 0)
       : (categoryDecks?.length || 0);
+    // New user, nothing studied yet: ghost cards + two buttons instead of a list
+    const isInProgressEmpty = isInProgressSection && !isCategoryLoading && limitedDecks.length === 0;
 
     const handleSeeAll = () => {
       // Favori deck ID'lerini çıkar
@@ -428,7 +495,8 @@ export default function HomeScreen() {
       <SectionWrapper
         {...(isInProgressSection
           ? {
-            onPress: handleSeeAll,
+            // nothing to list yet: only the buttons inside are tappable
+            onPress: isInProgressEmpty ? undefined : handleSeeAll,
             style: [
               styles.glassCard,
               {
@@ -454,7 +522,7 @@ export default function HomeScreen() {
             />
             <View style={styles.sectionTitleBlock}>
               <Text style={[typography.styles.title3, { color: colors.text }]}>{DECK_CATEGORIES[category]}</Text>
-              {isInProgressSection ? (
+              {isInProgressSection && !isInProgressEmpty ? (
                 <Text style={[typography.styles.subhead, styles.inProgressMetaText, { color: colors.muted }]}>
                   {isCategoryLoading
                     ? t('common.loading', 'Yükleniyor...')
@@ -465,9 +533,11 @@ export default function HomeScreen() {
               ) : null}
             </View>
           </View>
-          <View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
-          </View>
+          {isInProgressEmpty ? null : (
+            <View>
+              <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
+            </View>
+          )}
         </HeaderWrapper>
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
@@ -492,6 +562,8 @@ export default function HomeScreen() {
               ))}
             </ScrollView>
           )
+        ) : isInProgressEmpty ? (
+          renderInProgressEmpty(handleEmptyDeckPress)
         ) : !loading && categoryDecks !== undefined && limitedDecks.length === 0 ? (
           <ScrollView
             horizontal
@@ -737,6 +809,61 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 180,
     overflow: 'hidden',
+  },
+  emptyInProgress: {
+    position: 'relative',
+    marginBottom: 8,
+  },
+  ghostRow: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+    gap: 10,
+  },
+  ghostCard: {
+    borderRadius: 18,
+    padding: 12,
+  },
+  ghostBar: {
+    height: 8,
+    borderRadius: 4,
+    marginBottom: 7,
+  },
+  emptyInProgressContent: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 4,
+  },
+  emptyInProgressTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+    marginBottom: 14,
+    paddingHorizontal: 8,
+  },
+  emptyInProgressButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    alignSelf: 'stretch',
+  },
+  emptyInProgressButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  emptyInProgressButtonOutline: {
+    borderWidth: 1.5,
+  },
+  emptyInProgressButtonText: {
+    flexShrink: 1,
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.body,
   },
   emptyDeckCard: {
     borderRadius: 18,

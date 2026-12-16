@@ -118,7 +118,9 @@
     "allDecks": "Semua dek",
     "allDecksDescription": "Jelajahi semua dek",
     "activeDeckCount_other": "{{count}} dek aktif",
-    "noActiveDecks": "Tidak ada dek aktif"
+    "noActiveDecks": "Tidak ada dek aktif",
+    "emptyInProgressTitle": "Dek yang kamu pelajari akan muncul di sini",
+    "pickReadyDeck": "Pilih dek siap pakai"
   },
   "create": {
     "name": "Nama dek",

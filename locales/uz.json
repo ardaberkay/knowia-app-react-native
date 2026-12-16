@@ -123,7 +123,9 @@
     "allDecksDescription": "Barcha toʻplamlarni koʻring",
     "activeDeckCount_one": "{{count}} faol toʻplam",
     "activeDeckCount_other": "{{count}} faol toʻplam",
-    "noActiveDecks": "Faol toʻplam yoʻq"
+    "noActiveDecks": "Faol toʻplam yoʻq",
+    "emptyInProgressTitle": "Oʻrganayotgan toʻplamlaringiz shu yerda chiqadi",
+    "pickReadyDeck": "Tayyor toʻplam tanlash"
   },
   "create": {
     "name": "Toʻplam nomi",

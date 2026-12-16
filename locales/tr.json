@@ -118,7 +118,9 @@
     "allDecks": "Tüm Desteler",
     "allDecksDescription": "Tüm desteleri keşfedin",
     "activeDeckCount": "{{count}} aktif deste",
-    "noActiveDecks": "Aktif deste yok"
+    "noActiveDecks": "Aktif deste yok",
+    "emptyInProgressTitle": "Çalıştığın desteler burada birikir",
+    "pickReadyDeck": "Hazır Deste Seç"
   },
   "create": {
     "name": "Deste Adı",

@@ -118,7 +118,9 @@
     "allDecks": "ชุดการ์ดทั้งหมด",
     "allDecksDescription": "ดูชุดการ์ดทั้งหมด",
     "activeDeckCount_other": "กำลังเรียน {{count}} ชุด",
-    "noActiveDecks": "ไม่มีชุดที่กำลังเรียน"
+    "noActiveDecks": "ไม่มีชุดที่กำลังเรียน",
+    "emptyInProgressTitle": "ชุดการ์ดที่คุณเรียนจะแสดงที่นี่",
+    "pickReadyDeck": "เลือกชุดการ์ดสำเร็จรูป"
   },
   "create": {
     "name": "ชื่อชุดการ์ด",

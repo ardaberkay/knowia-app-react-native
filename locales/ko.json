@@ -118,7 +118,9 @@
     "allDecks": "전체 덱",
     "allDecksDescription": "모든 덱 둘러보기",
     "activeDeckCount_other": "학습 중 {{count}}개",
-    "noActiveDecks": "학습 중인 덱 없음"
+    "noActiveDecks": "학습 중인 덱 없음",
+    "emptyInProgressTitle": "학습 중인 덱이 여기에 모여요",
+    "pickReadyDeck": "기본 덱 고르기"
   },
   "create": {
     "name": "덱 이름",

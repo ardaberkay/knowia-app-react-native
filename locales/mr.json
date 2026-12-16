@@ -123,7 +123,9 @@
     "allDecksDescription": "सर्व डेक पाहा",
     "activeDeckCount_one": "{{count}} सक्रिय डेक",
     "activeDeckCount_other": "{{count}} सक्रिय डेक",
-    "noActiveDecks": "सक्रिय डेक नाही"
+    "noActiveDecks": "सक्रिय डेक नाही",
+    "emptyInProgressTitle": "तुम्ही अभ्यास करत असलेले डेक इथे दिसतील",
+    "pickReadyDeck": "तयार डेक निवडा"
   },
   "create": {
     "name": "डेकचे नाव",

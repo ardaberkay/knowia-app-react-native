@@ -123,7 +123,9 @@
     "allDecksDescription": "எல்லா டெக்குகளையும் பாருங்கள்",
     "activeDeckCount_one": "{{count}} டெக் செயலில்",
     "activeDeckCount_other": "{{count}} டெக்குகள் செயலில்",
-    "noActiveDecks": "செயலில் டெக் இல்லை"
+    "noActiveDecks": "செயலில் டெக் இல்லை",
+    "emptyInProgressTitle": "நீங்கள் படிக்கும் டெக்குகள் இங்கே தோன்றும்",
+    "pickReadyDeck": "தயார் டெக்கைத் தேர்வுசெய்"
   },
   "create": {
     "name": "டெக் பெயர்",

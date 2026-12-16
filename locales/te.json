@@ -123,7 +123,9 @@
     "allDecksDescription": "అన్ని డెక్‌లను చూడండి",
     "activeDeckCount_one": "{{count}} యాక్టివ్ డెక్",
     "activeDeckCount_other": "{{count}} యాక్టివ్ డెక్‌లు",
-    "noActiveDecks": "యాక్టివ్ డెక్‌లు లేవు"
+    "noActiveDecks": "యాక్టివ్ డెక్‌లు లేవు",
+    "emptyInProgressTitle": "మీరు చదువుతున్న డెక్‌లు ఇక్కడ కనిపిస్తాయి",
+    "pickReadyDeck": "సిద్ధమైన డెక్ ఎంచుకోండి"
   },
   "create": {
     "name": "డెక్ పేరు",

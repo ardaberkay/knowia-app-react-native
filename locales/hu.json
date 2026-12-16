@@ -123,7 +123,9 @@
     "allDecksDescription": "Fedezd fel az összes paklit",
     "activeDeckCount_one": "{{count}} aktív pakli",
     "activeDeckCount_other": "{{count}} aktív pakli",
-    "noActiveDecks": "Nincs aktív pakli"
+    "noActiveDecks": "Nincs aktív pakli",
+    "emptyInProgressTitle": "Az általad tanult paklik itt jelennek meg",
+    "pickReadyDeck": "Kész pakli választása"
   },
   "create": {
     "name": "Név",

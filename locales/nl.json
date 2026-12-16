@@ -123,7 +123,9 @@
     "allDecksDescription": "Ontdek alle decks",
     "activeDeckCount_one": "{{count}} actief deck",
     "activeDeckCount_other": "{{count}} actieve decks",
-    "noActiveDecks": "Geen actieve decks"
+    "noActiveDecks": "Geen actieve decks",
+    "emptyInProgressTitle": "Decks die je leert verschijnen hier",
+    "pickReadyDeck": "Kies een startdeck"
   },
   "create": {
     "name": "Naam",

@@ -123,7 +123,9 @@
     "allDecksDescription": "সব ডেক দেখুন",
     "activeDeckCount_one": "{{count}}টি সক্রিয় ডেক",
     "activeDeckCount_other": "{{count}}টি সক্রিয় ডেক",
-    "noActiveDecks": "সক্রিয় ডেক নেই"
+    "noActiveDecks": "সক্রিয় ডেক নেই",
+    "emptyInProgressTitle": "তুমি যে ডেকগুলো পড়ছ, সেগুলো এখানে জমা হবে",
+    "pickReadyDeck": "রেডিমেড ডেক বাছো"
   },
   "create": {
     "name": "ডেকের নাম",

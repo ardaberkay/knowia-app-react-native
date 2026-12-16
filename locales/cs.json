@@ -133,7 +133,9 @@
     "activeDeckCount_few": "Aktivní: {{count}}",
     "activeDeckCount_many": "Aktivní: {{count}}",
     "activeDeckCount_other": "Aktivní: {{count}}",
-    "noActiveDecks": "Žádné aktivní balíčky"
+    "noActiveDecks": "Žádné aktivní balíčky",
+    "emptyInProgressTitle": "Balíčky, které studuješ, se zobrazí tady",
+    "pickReadyDeck": "Vybrat hotový balíček"
   },
   "create": {
     "name": "Název",

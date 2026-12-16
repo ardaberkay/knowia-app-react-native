@@ -128,7 +128,9 @@
     "activeDeckCount_one": "{{count}} baralho ativo",
     "activeDeckCount_many": "{{count}} baralhos ativos",
     "activeDeckCount_other": "{{count}} baralhos ativos",
-    "noActiveDecks": "Nenhum baralho ativo"
+    "noActiveDecks": "Nenhum baralho ativo",
+    "emptyInProgressTitle": "Os baralhos que estudas aparecem aqui",
+    "pickReadyDeck": "Escolher baralho pronto"
   },
   "create": {
     "name": "Nome",

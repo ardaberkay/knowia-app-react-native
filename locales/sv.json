@@ -123,7 +123,9 @@
     "allDecksDescription": "Utforska alla kortlekar",
     "activeDeckCount_one": "{{count}} aktiv kortlek",
     "activeDeckCount_other": "{{count}} aktiva kortlekar",
-    "noActiveDecks": "Inga aktiva lekar"
+    "noActiveDecks": "Inga aktiva lekar",
+    "emptyInProgressTitle": "Lekarna du övar på samlas här",
+    "pickReadyDeck": "Välj en färdig lek"
   },
   "create": {
     "name": "Lekens namn",

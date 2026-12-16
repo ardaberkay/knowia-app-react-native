@@ -133,7 +133,9 @@
     "activeDeckCount_few": "Aktywne talie: {{count}}",
     "activeDeckCount_many": "Aktywne talie: {{count}}",
     "activeDeckCount_other": "Aktywne talie: {{count}}",
-    "noActiveDecks": "Brak aktywnych talii"
+    "noActiveDecks": "Brak aktywnych talii",
+    "emptyInProgressTitle": "Tu pojawią się talie, których się uczysz",
+    "pickReadyDeck": "Wybierz gotową talię"
   },
   "create": {
     "name": "Nazwa",

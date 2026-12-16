@@ -118,7 +118,9 @@
     "allDecks": "全デッキ",
     "allDecksDescription": "すべてのデッキを見る",
     "activeDeckCount_other": "学習中{{count}}個",
-    "noActiveDecks": "学習中のデッキなし"
+    "noActiveDecks": "学習中のデッキなし",
+    "emptyInProgressTitle": "学習中のデッキはここに表示されます",
+    "pickReadyDeck": "公式デッキを選ぶ"
   },
   "create": {
     "name": "デッキ名",

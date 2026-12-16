@@ -123,7 +123,9 @@
     "allDecksDescription": "Entdecke alle Decks",
     "activeDeckCount_one": "{{count}} aktives Deck",
     "activeDeckCount_other": "{{count}} aktive Decks",
-    "noActiveDecks": "Keine aktiven Decks"
+    "noActiveDecks": "Keine aktiven Decks",
+    "emptyInProgressTitle": "Hier sammeln sich die Decks, die du lernst",
+    "pickReadyDeck": "Standard-Deck wählen"
   },
   "create": {
     "name": "Deckname",

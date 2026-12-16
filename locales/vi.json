@@ -118,7 +118,9 @@
     "allDecks": "Tất cả",
     "allDecksDescription": "Khám phá mọi bộ thẻ",
     "activeDeckCount_other": "{{count}} bộ đang học",
-    "noActiveDecks": "Chưa học bộ nào"
+    "noActiveDecks": "Chưa học bộ nào",
+    "emptyInProgressTitle": "Các bộ thẻ bạn học sẽ hiện ở đây",
+    "pickReadyDeck": "Chọn bộ thẻ có sẵn"
   },
   "create": {
     "name": "Tên",

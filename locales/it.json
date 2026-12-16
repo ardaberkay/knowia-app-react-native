@@ -128,7 +128,9 @@
     "activeDeckCount_one": "{{count}} mazzo attivo",
     "activeDeckCount_many": "{{count}} mazzi attivi",
     "activeDeckCount_other": "{{count}} mazzi attivi",
-    "noActiveDecks": "Nessun mazzo attivo"
+    "noActiveDecks": "Nessun mazzo attivo",
+    "emptyInProgressTitle": "Qui troverai i mazzi che studi",
+    "pickReadyDeck": "Scegli un mazzo pronto"
   },
   "create": {
     "name": "Nome",

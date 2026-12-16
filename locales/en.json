@@ -123,7 +123,9 @@
     "allDecksDescription": "Explore all decks",
     "activeDeckCount_one": "{{count}} active deck",
     "activeDeckCount_other": "{{count}} active decks",
-    "noActiveDecks": "No active decks"
+    "noActiveDecks": "No active decks",
+    "emptyInProgressTitle": "Decks you study will show up here",
+    "pickReadyDeck": "Pick a Default Deck"
   },
   "create": {
     "name": "Deck Name",

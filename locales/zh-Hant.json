@@ -118,7 +118,9 @@
     "allDecks": "全部牌組",
     "allDecksDescription": "瀏覽全部牌組",
     "activeDeckCount_other": "{{count}} 個學習中",
-    "noActiveDecks": "沒有學習中的牌組"
+    "noActiveDecks": "沒有學習中的牌組",
+    "emptyInProgressTitle": "你正在學習的牌組會顯示在這裡",
+    "pickReadyDeck": "選擇官方牌組"
   },
   "create": {
     "name": "牌組名稱",

@@ -128,7 +128,9 @@
     "activeDeckCount_one": "{{count}} deck actif",
     "activeDeckCount_many": "{{count}} decks actifs",
     "activeDeckCount_other": "{{count}} decks actifs",
-    "noActiveDecks": "Aucun deck actif"
+    "noActiveDecks": "Aucun deck actif",
+    "emptyInProgressTitle": "Les decks que tu étudies apparaîtront ici",
+    "pickReadyDeck": "Choisir un deck"
   },
   "create": {
     "name": "Nom",

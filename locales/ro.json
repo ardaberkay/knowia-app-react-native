@@ -128,7 +128,9 @@
     "activeDeckCount_one": "Active: {{count}}",
     "activeDeckCount_few": "Active: {{count}}",
     "activeDeckCount_other": "Active: {{count}}",
-    "noActiveDecks": "Niciun pachet activ"
+    "noActiveDecks": "Niciun pachet activ",
+    "emptyInProgressTitle": "Pachetele pe care le studiezi apar aici",
+    "pickReadyDeck": "Alege un pachet gata"
   },
   "create": {
     "name": "Nume",
