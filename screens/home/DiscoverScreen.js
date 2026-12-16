@@ -1,5 +1,9 @@
 import { useState, useMemo, useEffect, useRef, useCallback, memo, startTransition } from 'react';
-import { View, StyleSheet, ScrollView, Animated, Keyboard, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Animated, Keyboard } from 'react-native';
+import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
+// The chip row scrolls with the gesture handler's ScrollView so a drag
+// cancels a chip's tap cleanly on both platforms.
+import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
 import { MenuView } from '@expo/ui/community/menu';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,6 +52,7 @@ const CHIPS_HEIGHT = 52;
 const GLOW_STRENGTH = 0.18;
 const EMPTY_FAVORITES = [];
 const EMPTY_DECKS = [];
+const CHIP_SELECT_TIMING = { duration: 120 };
 const dismissKeyboard = () => Keyboard.dismiss();
 const bucketKeyFor = (tab, tf) => `${tab}_${TABS_WITH_TIME_FILTER.has(tab) ? tf : 'all'}`;
 
@@ -82,25 +87,50 @@ const GlowLayer = memo(function GlowLayer({ id, color, opacity, height }) {
   );
 });
 
-const DiscoverChip = memo(function DiscoverChip({ tab, label, selected, mutedColor, textColor, onPress }) {
+// Tab chip. The selected colour changes on the UI thread the moment the
+// finger lifts, so the chip answers at once even while JS is busy (first
+// open, list swap). React catches up behind it. No press scale or fade.
+// The selected look is a layer over the plain chip: same padding and content,
+// tab colour and white text, faded in by `selectedIndex`.
+const DiscoverChip = memo(function DiscoverChip({ tab, index, label, selected, selectedIndex, mutedColor, textColor, onPress }) {
+  const selectedStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(selectedIndex.value === index ? 1 : 0, CHIP_SELECT_TIMING),
+  }));
+
+  const tap = useMemo(() => Gesture.Tap()
+    .maxDistance(12)
+    .maxDuration(2000)
+    .onEnd((_event, success) => {
+      if (!success) return;
+      selectedIndex.value = index;
+      runOnJS(onPress)(tab.key);
+    }), [index, onPress, selectedIndex, tab.key]);
+
   return (
-    <TouchableOpacity
-      onPress={() => onPress(tab.key)}
-      activeOpacity={0.75}
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      style={[
-        styles.chip,
-        selected
-          ? { backgroundColor: tab.color }
-          : { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-      ]}
-    >
-      <PhosphorIcon icon={tab.icon} size={15} color={selected ? '#FFFFFF' : mutedColor} />
-      <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : textColor }]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
+    <GestureDetector gesture={tap}>
+      <Reanimated.View
+        accessible
+        accessibilityRole="tab"
+        accessibilityState={{ selected }}
+        accessibilityLabel={label}
+        onAccessibilityTap={() => onPress(tab.key)}
+        style={[styles.chip, styles.chipIdle]}
+      >
+        <PhosphorIcon icon={tab.icon} size={15} color={mutedColor} />
+        <Text style={[styles.chipText, { color: textColor }]}>
+          {label}
+        </Text>
+        <Reanimated.View
+          pointerEvents="none"
+          style={[styles.chip, styles.chipSelected, { backgroundColor: tab.color }, selectedStyle]}
+        >
+          <PhosphorIcon icon={tab.icon} size={15} color="#FFFFFF" />
+          <Text style={[styles.chipText, styles.chipTextSelected]}>
+            {label}
+          </Text>
+        </Reanimated.View>
+      </Reanimated.View>
+    </GestureDetector>
   );
 });
 
@@ -267,6 +297,12 @@ export default function DiscoverScreen() {
   // Glow colour follows the selected tab (cross-fade, native driver).
   const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
   const tabAnim = useRef(new Animated.Value(Math.max(0, tabIndex))).current;
+  // The chips' selected colour, on the UI thread: a tap sets it at once, and
+  // this keeps it in step when the tab changes any other way.
+  const selectedChip = useSharedValue(Math.max(0, tabIndex));
+  useEffect(() => {
+    selectedChip.value = Math.max(0, tabIndex);
+  }, [selectedChip, tabIndex]);
   useEffect(() => {
     Animated.timing(tabAnim, { toValue: Math.max(0, tabIndex), duration: 280, useNativeDriver: true }).start();
   }, [tabAnim, tabIndex]);
@@ -379,10 +415,12 @@ export default function DiscoverScreen() {
           contentContainerStyle={styles.chipsContent}
           style={{ flex: 1 }}
         >
-          {TABS.map((tab) => (
+          {TABS.map((tab, i) => (
             <DiscoverChip
               key={tab.key}
               tab={tab}
+              index={i}
+              selectedIndex={selectedChip}
               label={t(tab.labelKey, tab.fallback)}
               selected={tab.key === activeTab}
               mutedColor={colors.muted}
@@ -471,6 +509,15 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: fontSizes.subhead,
     fontFamily: fonts.bold,
+  },
+  chipIdle: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  chipSelected: {
+    ...StyleSheet.absoluteFill,
+  },
+  chipTextSelected: {
+    color: '#FFFFFF',
   },
   timePill: {
     flexDirection: 'row',
