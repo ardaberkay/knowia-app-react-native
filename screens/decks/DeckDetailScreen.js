@@ -1250,7 +1250,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
   };
 
   // Scrolled past the hero: a strip in the hero's colours fades in behind the
-  // transparent header, and the deck name moves into it.
+  // transparent header (no deck name: the hero already shows it).
   const collapseEnd = Math.max(1, (heroSize?.h ?? 400) - headerHeight);
   const collapseStart = Math.max(0, collapseEnd - 60);
   const collapsedOpacity = useMemo(() => scrollY.interpolate({
@@ -1260,8 +1260,8 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
   }), [scrollY, collapseStart, collapseEnd]);
 
   // Header'a sadece dinamik sağ ikonları ekle; sabit header ayarları AppNavigator'da,
-  // kaydırılınca beliren başlık ise collapsedBar içinde (ilk açılışta Android/iOS
-  // native header yenileme sapmalarını önler).
+  // başlıkta deste adı yok (ilk açılışta Android/iOS native header yenileme
+  // sapmalarını önler; adı hero zaten gösteriyor).
   React.useLayoutEffect(() => {
     if (!isFocused) return;
     const widgetAction = inWidget
@@ -1839,11 +1839,6 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
           end={HERO_GRADIENT_END}
           style={StyleSheet.absoluteFill}
         />
-        <View style={[styles.collapsedBarTitleWrap, { paddingTop: insets.top }]}>
-          <Text numberOfLines={1} style={styles.headerTitle}>
-            {deck?.name}
-          </Text>
-        </View>
       </Animated.View>
 
       {showAddCardFab && (
@@ -2168,11 +2163,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    color: '#fff',
-    fontFamily: fonts.semibold,
-    fontSize: fontSizes.bodyLarge,
-  },
   // In the hero's colours behind the transparent header (bottom corners like the hero).
   collapsedBar: {
     position: 'absolute',
@@ -2183,12 +2173,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
     zIndex: 2,
-  },
-  collapsedBarTitleWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 104,
   },
 
   section: {
