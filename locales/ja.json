@@ -715,7 +715,7 @@
     "createText": "カードを1枚ずつ書くか、CSVで数百枚をまとめて追加。みんなに共有もできます。",
     "dailyTitle": "毎日少しずつ",
     "dailyText": "1日の目標を決めて、連続記録をキープ。時間になったらリマインダーでお知らせします。",
-    "goalHint": "プロフィールからいつでも変更できます。",
+    "goalHint": "連続記録のページからいつでも変更できます。",
     "start": "始める",
     "haveAccount": "登録済みの方",
     "share": "共有",
@@ -857,5 +857,22 @@
     "cardUnavailable": "このカードは利用できません。",
     "shareError": "共有メニューを開けませんでした",
     "shareButton": "共有"
+  },
+  "streak": {
+    "title": "連続記録",
+    "daysLabel_other": "日連続",
+    "best_other": "最長記録：{{count}}日",
+    "today": "今日",
+    "legendGoal": "目標達成",
+    "legendStudied": "学習した日",
+    "badges": "バッジ",
+    "dayUnit_other": "日",
+    "daysLeft_other": "あと{{count}}日",
+    "lockTitle": "ロック画面で連続記録を見る",
+    "lockDesc": "連続記録ウィジェットの追加方法",
+    "lockIntro": "連続記録をロック画面に表示して、アプリを開かずに確認できます。",
+    "newBadge": "新しいバッジ",
+    "nextBadge_other": "次：{{count}}日",
+    "shareMessage_other": "Knowiaで{{count}}日連続学習中！🔥"
   }
 }

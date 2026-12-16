@@ -712,7 +712,7 @@
     "createText": "Schreibe deine Karten einzeln oder füge mit CSV Hunderte auf einmal hinzu. Teile sie, wenn du möchtest.",
     "dailyTitle": "Jeden Tag ein bisschen",
     "dailyText": "Wähle ein Tagesziel und halte deine Serie. Eine kleine Erinnerung kommt, wenn es Zeit ist.",
-    "goalHint": "Du kannst es jederzeit in deinem Profil ändern.",
+    "goalHint": "Du kannst es jederzeit auf der Serien-Seite ändern.",
     "start": "Los geht's",
     "haveAccount": "Ich habe schon ein Konto",
     "share": "Teilen",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Diese Karte ist nicht mehr verfügbar.",
     "shareError": "Teilen konnte nicht gestartet werden",
     "shareButton": "Teilen"
+  },
+  "streak": {
+    "title": "Serie",
+    "daysLabel_one": "Tag in Folge",
+    "daysLabel_other": "Tage in Folge",
+    "best_one": "Deine längste Serie: {{count}} Tag",
+    "best_other": "Deine längste Serie: {{count}} Tage",
+    "today": "Heute",
+    "legendGoal": "Ziel erreicht",
+    "legendStudied": "Gelernt",
+    "badges": "Abzeichen",
+    "dayUnit_one": "Tag",
+    "dayUnit_other": "Tage",
+    "daysLeft_one": "Noch {{count}} Tag",
+    "daysLeft_other": "Noch {{count}} Tage",
+    "lockTitle": "Serie auf dem Sperrbildschirm",
+    "lockDesc": "So fügst du das Serien-Widget hinzu",
+    "lockIntro": "Behalte deine Serie auf dem Sperrbildschirm im Blick, ohne die App zu öffnen.",
+    "newBadge": "Neues Abzeichen",
+    "nextBadge_one": "Nächstes: {{count}} Tag",
+    "nextBadge_other": "Nächstes: {{count}} Tage",
+    "shareMessage_one": "Ich lerne seit {{count}} Tag in Folge mit Knowia! 🔥",
+    "shareMessage_other": "Ich lerne seit {{count}} Tagen in Folge mit Knowia! 🔥"
   }
 }

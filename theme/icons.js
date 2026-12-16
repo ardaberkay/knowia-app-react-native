@@ -30,6 +30,7 @@ export const ICONS = {
   chevronRight: { name: 'caret-right', weight: 'bold' }, // rows, "see all", next
   arrowRight: { name: 'arrow-right', weight: 'bold' }, // "from → to"
   back: { name: 'arrow-left', weight: 'bold' }, // previous step (tutorial)
+  chevronLeft: { name: 'caret-left', weight: 'bold' }, // previous month
   dropdown: { name: 'caret-down', weight: 'fill' }, // pickers, expand
   dropdownOpen: { name: 'caret-up', weight: 'fill' }, // collapse
   more: { name: 'dots-three', weight: 'bold' }, // kebab menus
@@ -82,6 +83,7 @@ export const ICONS = {
   calendar: { name: 'calendar-blank', weight: 'fill' },
   time: { name: 'clock', weight: 'fill' },
   trophy: { name: 'trophy', weight: 'fill' },
+  medal: { name: 'medal', weight: 'fill' }, // streak badges
 
   // Deck / card forms (label icons stay regular so a form's column matches)
   deckName: { name: 'exam', weight: 'bold' },

@@ -721,7 +721,7 @@
     "createText": "Kartlarını tek tek yaz ya da CSV ile yüzlercesini birden ekle. İstersen toplulukla paylaş.",
     "dailyTitle": "Her gün biraz",
     "dailyText": "Günlük hedefini seç, serini koru. Zamanı gelince küçük bir hatırlatma gelsin.",
-    "goalHint": "İstediğin zaman profilinden değiştirebilirsin.",
+    "goalHint": "İstediğin zaman seri sayfasından değiştirebilirsin.",
     "start": "Hemen Başla",
     "haveAccount": "Zaten hesabım var",
     "share": "Paylaş",
@@ -863,5 +863,22 @@
     "cardUnavailable": "Bu kart artık mevcut değil.",
     "shareError": "Paylaşım başlatılamadı",
     "shareButton": "Paylaş"
+  },
+  "streak": {
+    "title": "Seri",
+    "daysLabel": "günlük seri",
+    "best": "En uzun serin {{count}} gün",
+    "today": "Bugün",
+    "legendGoal": "Hedef tamam",
+    "legendStudied": "Çalıştı",
+    "badges": "Rozetler",
+    "dayUnit": "gün",
+    "daysLeft": "{{count}} gün kaldı",
+    "lockTitle": "Seriyi kilit ekranında gör",
+    "lockDesc": "Seri widget'ı nasıl eklenir",
+    "lockIntro": "Serin kilit ekranında dursun, uygulamayı açmadan gör.",
+    "newBadge": "Yeni rozet",
+    "nextBadge": "Sıradaki: {{count}} gün",
+    "shareMessage": "Knowia'da {{count}} günlük serim var! 🔥"
   }
 }

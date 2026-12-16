@@ -738,7 +738,7 @@
     "createText": "Kirjoita kortit yksi kerrallaan tai lisää satoja kerralla CSV:llä. Jaa ne halutessasi.",
     "dailyTitle": "Vähän joka päivä",
     "dailyText": "Valitse päivän tavoite ja pidä putkesi käynnissä. Pieni muistutus tulee, kun on aika.",
-    "goalHint": "Voit muuttaa sitä milloin vain profiilissasi.",
+    "goalHint": "Voit muuttaa sitä milloin vain putkisivulla.",
     "start": "Aloita",
     "haveAccount": "Minulla on jo tili",
     "share": "Jaa",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Tämä kortti ei ole enää saatavilla.",
     "shareError": "Jakamista ei voitu avata",
     "shareButton": "Jaa"
+  },
+  "streak": {
+    "title": "Putki",
+    "daysLabel_one": "päivän putki",
+    "daysLabel_other": "päivän putki",
+    "best_one": "Pisin putkesi: {{count}} päivä",
+    "best_other": "Pisin putkesi: {{count}} päivää",
+    "today": "Tänään",
+    "legendGoal": "Tavoite täynnä",
+    "legendStudied": "Opiskeltu",
+    "badges": "Merkit",
+    "dayUnit_one": "päivä",
+    "dayUnit_other": "päivää",
+    "daysLeft_one": "{{count}} päivä jäljellä",
+    "daysLeft_other": "{{count}} päivää jäljellä",
+    "lockTitle": "Putki lukitusnäytölle",
+    "lockDesc": "Näin lisäät putki-widgetin",
+    "lockIntro": "Pidä putkesi lukitusnäytöllä ja katso sitä avaamatta sovellusta.",
+    "newBadge": "Uusi merkki",
+    "nextBadge_one": "Seuraava: {{count}} päivä",
+    "nextBadge_other": "Seuraava: {{count}} päivää",
+    "shareMessage_one": "Minulla on {{count}} päivän putki Knowiassa! 🔥",
+    "shareMessage_other": "Minulla on {{count}} päivän putki Knowiassa! 🔥"
   }
 }

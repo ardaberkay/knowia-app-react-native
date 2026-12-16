@@ -738,7 +738,7 @@
     "createText": "Write your cards one by one or add hundreds at once with CSV. Share them if you like.",
     "dailyTitle": "A little every day",
     "dailyText": "Pick a daily goal and keep your streak. A small reminder comes when it is time.",
-    "goalHint": "You can change it any time in your profile.",
+    "goalHint": "You can change it any time on the streak page.",
     "start": "Get Started",
     "haveAccount": "I already have an account",
     "share": "Share",
@@ -881,5 +881,28 @@
     "cardUnavailable": "This card is no longer available.",
     "shareError": "Could not open share sheet",
     "shareButton": "Share"
+  },
+  "streak": {
+    "title": "Streak",
+    "daysLabel_one": "day streak",
+    "daysLabel_other": "day streak",
+    "best_one": "Your longest streak: {{count}} day",
+    "best_other": "Your longest streak: {{count}} days",
+    "today": "Today",
+    "legendGoal": "Goal met",
+    "legendStudied": "Studied",
+    "badges": "Badges",
+    "dayUnit_one": "day",
+    "dayUnit_other": "days",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "lockTitle": "See your streak on the Lock Screen",
+    "lockDesc": "How to add the streak widget",
+    "lockIntro": "Keep your streak on the Lock Screen and see it without opening the app.",
+    "newBadge": "New badge",
+    "nextBadge_one": "Next: {{count}} day",
+    "nextBadge_other": "Next: {{count}} days",
+    "shareMessage_one": "I'm on a {{count}}-day streak on Knowia! 🔥",
+    "shareMessage_other": "I'm on a {{count}}-day streak on Knowia! 🔥"
   }
 }

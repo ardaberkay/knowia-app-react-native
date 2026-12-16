@@ -738,7 +738,7 @@
     "createText": "Schrijf kaarten één voor één of voeg er honderden tegelijk toe met CSV. Deel ze als je wilt.",
     "dailyTitle": "Elke dag een beetje",
     "dailyText": "Kies een dagdoel en houd je reeks vast. Op tijd krijg je een kleine herinnering.",
-    "goalHint": "Je kunt dit altijd wijzigen in je profiel.",
+    "goalHint": "Je kunt dit altijd wijzigen op de reekspagina.",
     "start": "Begin nu",
     "haveAccount": "Ik heb al een account",
     "share": "Deel",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Deze kaart is niet meer beschikbaar.",
     "shareError": "Delen kon niet worden gestart",
     "shareButton": "Delen"
+  },
+  "streak": {
+    "title": "Reeks",
+    "daysLabel_one": "dag op rij",
+    "daysLabel_other": "dagen op rij",
+    "best_one": "Je langste reeks: {{count}} dag",
+    "best_other": "Je langste reeks: {{count}} dagen",
+    "today": "Vandaag",
+    "legendGoal": "Doel gehaald",
+    "legendStudied": "Geleerd",
+    "badges": "Badges",
+    "dayUnit_one": "dag",
+    "dayUnit_other": "dagen",
+    "daysLeft_one": "Nog {{count}} dag",
+    "daysLeft_other": "Nog {{count}} dagen",
+    "lockTitle": "Je reeks op het toegangsscherm",
+    "lockDesc": "Zo voeg je de reekswidget toe",
+    "lockIntro": "Houd je reeks op het toegangsscherm en bekijk hem zonder de app te openen.",
+    "newBadge": "Nieuwe badge",
+    "nextBadge_one": "Volgende: {{count}} dag",
+    "nextBadge_other": "Volgende: {{count}} dagen",
+    "shareMessage_one": "Ik heb een reeks van {{count}} dag op Knowia! 🔥",
+    "shareMessage_other": "Ik heb een reeks van {{count}} dagen op Knowia! 🔥"
   }
 }

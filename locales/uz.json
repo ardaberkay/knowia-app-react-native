@@ -738,7 +738,7 @@
     "createText": "Kartalarni bittalab yozing yoki CSV bilan yuzlab kartani birdaniga qoʻshing. Xohlasangiz, ulashing.",
     "dailyTitle": "Har kuni ozgina",
     "dailyText": "Kunlik maqsadni tanlang, seriyangizni saqlang. Vaqti kelganda kichik eslatma keladi.",
-    "goalHint": "Istalgan vaqtda profilingizdan oʻzgartirishingiz mumkin.",
+    "goalHint": "Istalgan vaqtda seriya sahifasidan oʻzgartirishingiz mumkin.",
     "start": "Boshlash",
     "haveAccount": "Hisobim bor",
     "share": "Ulashish",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Bu karta endi mavjud emas.",
     "shareError": "Ulashishni boshlab boʻlmadi",
     "shareButton": "Ulashish"
+  },
+  "streak": {
+    "title": "Seriya",
+    "daysLabel_one": "kunlik seriya",
+    "daysLabel_other": "kunlik seriya",
+    "best_one": "Eng uzun seriyangiz: {{count}} kun",
+    "best_other": "Eng uzun seriyangiz: {{count}} kun",
+    "today": "Bugun",
+    "legendGoal": "Maqsad bajarildi",
+    "legendStudied": "Oʻqildi",
+    "badges": "Nishonlar",
+    "dayUnit_one": "kun",
+    "dayUnit_other": "kun",
+    "daysLeft_one": "{{count}} kun qoldi",
+    "daysLeft_other": "{{count}} kun qoldi",
+    "lockTitle": "Seriyani qulf ekranida koʻring",
+    "lockDesc": "Seriya vidjetini qanday qoʻshish mumkin",
+    "lockIntro": "Seriyangiz qulf ekranida tursin, ilovani ochmasdan koʻring.",
+    "newBadge": "Yangi nishon",
+    "nextBadge_one": "Keyingisi: {{count}} kun",
+    "nextBadge_other": "Keyingisi: {{count}} kun",
+    "shareMessage_one": "Knowiada {{count}} kunlik seriyam bor! 🔥",
+    "shareMessage_other": "Knowiada {{count}} kunlik seriyam bor! 🔥"
   }
 }

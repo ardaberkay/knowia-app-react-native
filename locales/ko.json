@@ -715,7 +715,7 @@
     "createText": "카드를 한 장씩 쓰거나 CSV로 수백 장을 한 번에 추가하세요. 원하면 커뮤니티에 공유도 할 수 있어요.",
     "dailyTitle": "매일 조금씩",
     "dailyText": "일일 목표를 정하고 연속 기록을 지키세요. 때가 되면 알림이 와요.",
-    "goalHint": "프로필에서 언제든 바꿀 수 있어요.",
+    "goalHint": "연속 기록 페이지에서 언제든 바꿀 수 있어요.",
     "start": "시작하기",
     "haveAccount": "이미 계정이 있어요",
     "share": "공유",
@@ -857,5 +857,22 @@
     "cardUnavailable": "이 카드는 더 이상 존재하지 않습니다.",
     "shareError": "공유 화면을 열 수 없습니다",
     "shareButton": "공유"
+  },
+  "streak": {
+    "title": "연속 기록",
+    "daysLabel_other": "일 연속",
+    "best_other": "최장 기록: {{count}}일",
+    "today": "오늘",
+    "legendGoal": "목표 달성",
+    "legendStudied": "학습함",
+    "badges": "배지",
+    "dayUnit_other": "일",
+    "daysLeft_other": "{{count}}일 남음",
+    "lockTitle": "잠금 화면에서 연속 기록 보기",
+    "lockDesc": "연속 기록 위젯 추가 방법",
+    "lockIntro": "연속 기록을 잠금 화면에 두고 앱을 열지 않고 확인하세요.",
+    "newBadge": "새 배지",
+    "nextBadge_other": "다음: {{count}}일",
+    "shareMessage_other": "Knowia에서 {{count}}일 연속 학습 중! 🔥"
   }
 }

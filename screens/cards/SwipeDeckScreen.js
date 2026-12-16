@@ -28,6 +28,7 @@ import {
 import { getSwipeStart, markSwipeSaving, SWIPE_SESSION_BATCH_LIMIT as SESSION_BATCH_LIMIT } from '../../services/SwipeStartLoader';
 import { invalidateCache, markCachedQueriesStale, hasSeenSwipeTutorial, markSwipeTutorialSeen } from '../../services/CacheService';
 import { getActivitySummary, invalidateActivitySummary } from '../../services/ProfileService';
+import { takeNewBadge } from '../../services/StreakService';
 import { listChapters } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -2073,9 +2074,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
           chaptersPromise,
           activityPromise,
         ]);
+        // A streak badge reached with this session (shown once).
+        const newBadge = activity ? await takeNewBadge(userId, activity.best_streak, 'celebrated') : null;
         if (cancelled) return;
 
-        setCompletionSummary({ sessionCounts, chapterProgress, reviews, activity });
+        setCompletionSummary({ sessionCounts, chapterProgress, reviews, activity, newBadge });
         if (hasChapterScope) {
           const chapterIndex = chapters.findIndex(item => item.id === chapter.id);
           const followingChapter = chapterIndex >= 0 ? chapters[chapterIndex + 1] : null;

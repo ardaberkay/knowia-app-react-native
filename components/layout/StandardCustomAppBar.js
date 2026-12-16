@@ -14,7 +14,7 @@ export default function StandardCustomAppBar({
   // Optional study streak pill (Home). null = not shown; 0 = shown dimmed.
   streak = null,
   onStreakPress,
-  // Home hides it: Profile has its own tab and the streak pill opens it.
+  // Home hides it: Profile has its own tab.
   showAvatar = true,
 }) {
   const { colors } = useTheme();

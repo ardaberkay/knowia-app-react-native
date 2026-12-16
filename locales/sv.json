@@ -738,7 +738,7 @@
     "createText": "Skriv korten ett och ett eller lägg till hundratals på en gång med CSV. Dela dem om du vill.",
     "dailyTitle": "Lite varje dag",
     "dailyText": "Välj ett dagsmål och behåll din svit. En liten påminnelse kommer när det är dags.",
-    "goalHint": "Du kan ändra det när som helst i din profil.",
+    "goalHint": "Du kan ändra det när som helst på svitsidan.",
     "start": "Kom igång",
     "haveAccount": "Jag har redan ett konto",
     "share": "Dela",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Det här kortet är inte längre tillgängligt.",
     "shareError": "Det gick inte att öppna delningen",
     "shareButton": "Dela"
+  },
+  "streak": {
+    "title": "Svit",
+    "daysLabel_one": "dag i rad",
+    "daysLabel_other": "dagar i rad",
+    "best_one": "Din längsta svit: {{count}} dag",
+    "best_other": "Din längsta svit: {{count}} dagar",
+    "today": "Idag",
+    "legendGoal": "Målet klart",
+    "legendStudied": "Pluggat",
+    "badges": "Märken",
+    "dayUnit_one": "dag",
+    "dayUnit_other": "dagar",
+    "daysLeft_one": "{{count}} dag kvar",
+    "daysLeft_other": "{{count}} dagar kvar",
+    "lockTitle": "Se din svit på låsskärmen",
+    "lockDesc": "Så lägger du till svit-widgeten",
+    "lockIntro": "Ha din svit på låsskärmen och se den utan att öppna appen.",
+    "newBadge": "Nytt märke",
+    "nextBadge_one": "Nästa: {{count}} dag",
+    "nextBadge_other": "Nästa: {{count}} dagar",
+    "shareMessage_one": "Jag har en svit på {{count}} dag på Knowia! 🔥",
+    "shareMessage_other": "Jag har en svit på {{count}} dagar på Knowia! 🔥"
   }
 }

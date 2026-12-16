@@ -738,7 +738,7 @@
     "createText": "কার্ড একে একে লিখুন বা CSV দিয়ে শত শত একসাথে যোগ করুন। চাইলে শেয়ার করুন।",
     "dailyTitle": "প্রতিদিন একটু",
     "dailyText": "দৈনিক লক্ষ্য বাছুন, স্ট্রিক ধরে রাখুন। সময় হলে ছোট একটি রিমাইন্ডার আসবে।",
-    "goalHint": "যেকোনো সময় প্রোফাইল থেকে বদলাতে পারবেন।",
+    "goalHint": "যেকোনো সময় স্ট্রিক পেজ থেকে বদলাতে পারবেন।",
     "start": "শুরু করুন",
     "haveAccount": "আমার অ্যাকাউন্ট আছে",
     "share": "শেয়ার",
@@ -881,5 +881,28 @@
     "cardUnavailable": "এই কার্ডটি আর উপলব্ধ নেই।",
     "shareError": "শেয়ার মেনু খোলা যায়নি",
     "shareButton": "শেয়ার করুন"
+  },
+  "streak": {
+    "title": "স্ট্রিক",
+    "daysLabel_one": "দিনের স্ট্রিক",
+    "daysLabel_other": "দিনের স্ট্রিক",
+    "best_one": "সবচেয়ে লম্বা স্ট্রিক: {{count}} দিন",
+    "best_other": "সবচেয়ে লম্বা স্ট্রিক: {{count}} দিন",
+    "today": "আজ",
+    "legendGoal": "লক্ষ্য পূরণ",
+    "legendStudied": "পড়েছেন",
+    "badges": "ব্যাজ",
+    "dayUnit_one": "দিন",
+    "dayUnit_other": "দিন",
+    "daysLeft_one": "আর {{count}} দিন",
+    "daysLeft_other": "আর {{count}} দিন",
+    "lockTitle": "লক স্ক্রিনে স্ট্রিক দেখুন",
+    "lockDesc": "স্ট্রিক উইজেট যোগ করার উপায়",
+    "lockIntro": "আপনার স্ট্রিক লক স্ক্রিনে রাখুন, অ্যাপ না খুলেই দেখুন।",
+    "newBadge": "নতুন ব্যাজ",
+    "nextBadge_one": "পরেরটি: {{count}} দিন",
+    "nextBadge_other": "পরেরটি: {{count}} দিন",
+    "shareMessage_one": "Knowia-তে আমার {{count}} দিনের স্ট্রিক চলছে! 🔥",
+    "shareMessage_other": "Knowia-তে আমার {{count}} দিনের স্ট্রিক চলছে! 🔥"
   }
 }

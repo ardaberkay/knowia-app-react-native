@@ -21,6 +21,7 @@ import {
   applyPendingDailyGoal,
   DEFAULT_DAILY_GOAL,
 } from '../../services/ProfileService';
+import { syncBadgeMarks } from '../../services/StreakService';
 import { registerForPushNotificationsAsync } from '../../services/NotificationService';
 import DeckSkeleton from '../../components/skeleton/DeckSkeleton';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
@@ -176,7 +177,10 @@ export default function HomeScreen() {
   const loadActivity = useCallback(async () => {
     if (!userId) return;
     const summary = await getActivitySummary(userId, { days: 1 });
-    if (summary) setActivity(summary);
+    if (summary) {
+      setActivity(summary);
+      syncBadgeMarks(userId, summary.best_streak); // first run: no celebration for old badges
+    }
   }, [userId]);
 
   useFocusEffect(
@@ -331,7 +335,7 @@ export default function HomeScreen() {
             showLogo
             isHeroBackground
             streak={activity?.current_streak ?? 0}
-            onStreakPress={() => navigation.navigate('Profile')}
+            onStreakPress={() => navigation.navigate('Streak')}
             showAvatar={false}
           />
 

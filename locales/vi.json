@@ -715,7 +715,7 @@
     "createText": "Viết từng thẻ hoặc thêm hàng trăm thẻ cùng lúc bằng CSV. Nếu muốn, hãy chia sẻ chúng.",
     "dailyTitle": "Mỗi ngày một chút",
     "dailyText": "Chọn mục tiêu ngày và giữ chuỗi. Đến giờ sẽ có lời nhắc nhỏ.",
-    "goalHint": "Bạn có thể đổi bất cứ lúc nào trong hồ sơ.",
+    "goalHint": "Bạn có thể đổi bất cứ lúc nào trong trang chuỗi.",
     "start": "Bắt đầu",
     "haveAccount": "Tôi đã có tài khoản",
     "share": "Chia sẻ",
@@ -857,5 +857,22 @@
     "cardUnavailable": "Thẻ này không còn khả dụng.",
     "shareError": "Không thể mở bảng chia sẻ",
     "shareButton": "Chia sẻ"
+  },
+  "streak": {
+    "title": "Chuỗi",
+    "daysLabel_other": "ngày liên tiếp",
+    "best_other": "Chuỗi dài nhất: {{count}} ngày",
+    "today": "Hôm nay",
+    "legendGoal": "Đạt mục tiêu",
+    "legendStudied": "Đã học",
+    "badges": "Huy hiệu",
+    "dayUnit_other": "ngày",
+    "daysLeft_other": "Còn {{count}} ngày",
+    "lockTitle": "Xem chuỗi trên Màn hình khóa",
+    "lockDesc": "Cách thêm widget chuỗi",
+    "lockIntro": "Giữ chuỗi trên Màn hình khóa và xem mà không cần mở ứng dụng.",
+    "newBadge": "Huy hiệu mới",
+    "nextBadge_other": "Tiếp theo: {{count}} ngày",
+    "shareMessage_other": "Mình đang có chuỗi {{count}} ngày trên Knowia! 🔥"
   }
 }

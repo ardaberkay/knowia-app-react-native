@@ -715,7 +715,7 @@
     "createText": "逐張寫卡片，或用 CSV 一次新增數百張。願意的話，還可以分享出去。",
     "dailyTitle": "每天一點點",
     "dailyText": "設定每日目標，保持連續學習。到時間會有一個小提醒。",
-    "goalHint": "你可以隨時在個人檔案中更改。",
+    "goalHint": "你可以隨時在連續學習頁面中更改。",
     "start": "開始",
     "haveAccount": "我已有帳號",
     "share": "分享",
@@ -857,5 +857,22 @@
     "cardUnavailable": "此卡片已無法使用。",
     "shareError": "無法開啟分享選單",
     "shareButton": "分享"
+  },
+  "streak": {
+    "title": "連續學習",
+    "daysLabel_other": "天連續學習",
+    "best_other": "最長連續：{{count}} 天",
+    "today": "今天",
+    "legendGoal": "目標達成",
+    "legendStudied": "已學習",
+    "badges": "徽章",
+    "dayUnit_other": "天",
+    "daysLeft_other": "還差 {{count}} 天",
+    "lockTitle": "在鎖定畫面查看連續天數",
+    "lockDesc": "如何加入連續學習小工具",
+    "lockIntro": "把連續天數放在鎖定畫面上，不用打開 App 就能看到。",
+    "newBadge": "新徽章",
+    "nextBadge_other": "下一個：{{count}} 天",
+    "shareMessage_other": "我在 Knowia 已連續學習 {{count}} 天！🔥"
   }
 }

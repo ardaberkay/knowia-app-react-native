@@ -738,7 +738,7 @@
     "createText": "कार्ड एक-एक लिहा किंवा CSV ने शेकडो एकदम जोडा. हवे तर शेअर करा.",
     "dailyTitle": "रोज थोडे",
     "dailyText": "रोजचे ध्येय निवडा आणि स्ट्रीक टिकवा. वेळ झाल्यावर छोटी आठवण येईल.",
-    "goalHint": "प्रोफाइलमधून कधीही बदलू शकता.",
+    "goalHint": "स्ट्रीक पेजवरून कधीही बदलू शकता.",
     "start": "सुरू करा",
     "haveAccount": "माझे आधीच खाते आहे",
     "share": "शेअर करा",
@@ -881,5 +881,28 @@
     "cardUnavailable": "हे कार्ड आता उपलब्ध नाही.",
     "shareError": "शेअर मेनू उघडता आला नाही",
     "shareButton": "शेअर करा"
+  },
+  "streak": {
+    "title": "स्ट्रीक",
+    "daysLabel_one": "दिवसाची स्ट्रीक",
+    "daysLabel_other": "दिवसांची स्ट्रीक",
+    "best_one": "सर्वात मोठी स्ट्रीक: {{count}} दिवस",
+    "best_other": "सर्वात मोठी स्ट्रीक: {{count}} दिवस",
+    "today": "आज",
+    "legendGoal": "लक्ष्य पूर्ण",
+    "legendStudied": "अभ्यास केला",
+    "badges": "बॅज",
+    "dayUnit_one": "दिवस",
+    "dayUnit_other": "दिवस",
+    "daysLeft_one": "{{count}} दिवस बाकी",
+    "daysLeft_other": "{{count}} दिवस बाकी",
+    "lockTitle": "लॉक स्क्रीनवर स्ट्रीक पाहा",
+    "lockDesc": "स्ट्रीक विजेट कसे जोडायचे",
+    "lockIntro": "तुमची स्ट्रीक लॉक स्क्रीनवर ठेवा, ॲप न उघडता पाहा.",
+    "newBadge": "नवीन बॅज",
+    "nextBadge_one": "पुढील: {{count}} दिवस",
+    "nextBadge_other": "पुढील: {{count}} दिवस",
+    "shareMessage_one": "Knowia वर माझी {{count}} दिवसाची स्ट्रीक आहे! 🔥",
+    "shareMessage_other": "Knowia वर माझी {{count}} दिवसांची स्ट्रीक आहे! 🔥"
   }
 }

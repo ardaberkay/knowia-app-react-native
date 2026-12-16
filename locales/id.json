@@ -715,7 +715,7 @@
     "createText": "Tulis kartu satu per satu atau tambah ratusan sekaligus dengan CSV. Bagikan kalau mau.",
     "dailyTitle": "Sedikit tiap hari",
     "dailyText": "Pilih target harian dan jaga runtunanmu. Pengingat kecil datang tepat waktu.",
-    "goalHint": "Kamu bisa mengubahnya kapan saja di profil.",
+    "goalHint": "Kamu bisa mengubahnya kapan saja di halaman runtunan.",
     "start": "Mulai",
     "haveAccount": "Saya sudah punya akun",
     "share": "Bagikan",
@@ -857,5 +857,22 @@
     "cardUnavailable": "Kartu ini tidak lagi tersedia.",
     "shareError": "Tidak dapat membuka menu berbagi",
     "shareButton": "Bagikan"
+  },
+  "streak": {
+    "title": "Runtunan",
+    "daysLabel_other": "hari runtunan",
+    "best_other": "Runtunan terpanjang: {{count}} hari",
+    "today": "Hari ini",
+    "legendGoal": "Target tercapai",
+    "legendStudied": "Belajar",
+    "badges": "Lencana",
+    "dayUnit_other": "hari",
+    "daysLeft_other": "{{count}} hari lagi",
+    "lockTitle": "Lihat runtunan di Layar Kunci",
+    "lockDesc": "Cara menambah widget runtunan",
+    "lockIntro": "Simpan runtunanmu di Layar Kunci dan lihat tanpa membuka aplikasi.",
+    "newBadge": "Lencana baru",
+    "nextBadge_other": "Berikutnya: {{count}} hari",
+    "shareMessage_other": "Aku punya runtunan {{count}} hari di Knowia! 🔥"
   }
 }

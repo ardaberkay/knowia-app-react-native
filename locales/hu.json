@@ -738,7 +738,7 @@
     "createText": "Írd a kártyákat egyenként, vagy add hozzá őket százával CSV-vel. Ha akarod, oszd meg őket.",
     "dailyTitle": "Minden nap egy kicsit",
     "dailyText": "Válassz napi célt, és tartsd a sorozatot. Időben jön egy kis emlékeztető.",
-    "goalHint": "Bármikor módosíthatod a profilodban.",
+    "goalHint": "Bármikor módosíthatod a sorozat oldalon.",
     "start": "Kezdjük",
     "haveAccount": "Már van fiókom",
     "share": "Megosztás",
@@ -881,5 +881,28 @@
     "cardUnavailable": "Ez a kártya már nem érhető el.",
     "shareError": "A megosztás nem indítható el",
     "shareButton": "Megosztás"
+  },
+  "streak": {
+    "title": "Sorozat",
+    "daysLabel_one": "napos sorozat",
+    "daysLabel_other": "napos sorozat",
+    "best_one": "Leghosszabb sorozatod: {{count}} nap",
+    "best_other": "Leghosszabb sorozatod: {{count}} nap",
+    "today": "Ma",
+    "legendGoal": "Cél teljesítve",
+    "legendStudied": "Tanultál",
+    "badges": "Jelvények",
+    "dayUnit_one": "nap",
+    "dayUnit_other": "nap",
+    "daysLeft_one": "Még {{count}} nap",
+    "daysLeft_other": "Még {{count}} nap",
+    "lockTitle": "Sorozat a zárolási képernyőn",
+    "lockDesc": "Így add hozzá a sorozat-widgetet",
+    "lockIntro": "Tartsd a sorozatod a zárolási képernyőn, és nézd meg az app megnyitása nélkül.",
+    "newBadge": "Új jelvény",
+    "nextBadge_one": "Következő: {{count}} nap",
+    "nextBadge_other": "Következő: {{count}} nap",
+    "shareMessage_one": "{{count}} napos sorozatom van a Knowián! 🔥",
+    "shareMessage_other": "{{count}} napos sorozatom van a Knowián! 🔥"
   }
 }
