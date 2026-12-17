@@ -26,7 +26,8 @@ import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 const HERO_RADIUS = 36;
 // Visible space from the hero to the first cards (grid) or to the creator
 // photo, which rises 16 above the community cards.
-const HERO_LIST_GAP = 10;
+const HERO_LIST_GAP = 12;
+const COMMUNITY_LIST_GAP = 10;
 // Grid rows add 5 of their own above the first cards.
 const GRID_ROW_PADDING = 5;
 // Hero content starts below the transparent navigation header.
@@ -490,7 +491,7 @@ export default function CategoryDeckListScreen({ route }) {
         showPopularityBadge={false}
         loadingMore={loadingMore}
         loading={loading && decks.length === 0}
-        contentPaddingTop={heroHeight + HERO_LIST_GAP - (category === 'communityDecks' ? 0 : GRID_ROW_PADDING)}
+        contentPaddingTop={heroHeight + (category === 'communityDecks' ? COMMUNITY_LIST_GAP : HERO_LIST_GAP - GRID_ROW_PADDING)}
         contentPaddingBottom={listBottomInset}
         initialNumToRender={FIRST_FRAME_ROWS}
       />
