@@ -72,7 +72,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
       subtitle: t('library.myDecksHeroText', 'Kendi destelerinle öğrenmeye başla.'),
       summary: summary ? { decks: summary.myDecks, cards: summary.myCards } : null,
       glow: colors.buttonColor,
-      image: require('../../assets/images/mydecks_item.webp'),
+      image: require('../../assets/images/mydecks_hedgehog.webp'),
     },
     {
       key: 'favorites',
@@ -191,7 +191,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 124;
+const IMAGE_SIZE = 150;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 8;
 const SURFACE_PADDING_BOTTOM = 4;
