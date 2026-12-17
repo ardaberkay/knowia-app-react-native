@@ -25,15 +25,17 @@ export const useDeckCardSize = () => {
 };
 
 const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
-  const { noMask } = useNavTimingFlags(); // temporary experiment (components/tools/NavTiming.js)
-  const shouldShowFade = !noMask && text && text.length > maxChars;
+  const { oldFade } = useNavTimingFlags(); // temporary experiment (components/tools/NavTiming.js)
+  const shouldShowFade = oldFade && text && text.length > maxChars;
 
+  // Long names end with "…" (the old fade mask cost an extra render pass
+  // per card on iOS; returns to Home were ~120 ms slower with it).
   if (!shouldShowFade) {
     return (
       <Text
         style={[style, { maxWidth }]}
         numberOfLines={1}
-        ellipsizeMode="clip" // Kısa metinlerde normal davranışı koruyoruz
+        ellipsizeMode="tail"
       >
         {text}
       </Text>

@@ -30,7 +30,7 @@ const BACK_ACTIONS = new Set(['GO_BACK', 'POP', 'POP_TO_TOP']);
 const FLAGS = [
   { key: 'noHero', label: 'herosuz' }, // Home without its gradient hero (app bar only)
   { key: 'noSections', label: 'kartsız' }, // Home without the three deck sections
-  { key: 'noMask', label: 'maskesiz' }, // deck titles without the fade mask
+  { key: 'oldFade', label: 'solma' }, // deck titles with the old fade mask instead of "…"
   { key: 'fourCards', label: '4 kart' }, // 4 cards per row instead of 10
 ];
 const NO_FLAGS = {};
