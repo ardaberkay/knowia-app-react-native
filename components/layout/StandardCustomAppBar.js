@@ -1,17 +1,19 @@
 import { View, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { Image as AppImage } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import ProfileAvatarButton from './ProfileAvatarButton';
-import PhosphorIcon from '../ui/PhosphorIcon';
-import { ICONS } from '../../theme/icons';
+import { streakFlame, FLAME_RATIO } from '../../services/StreakService';
+
+const STREAK_FLAME = 26;
 
 export default function StandardCustomAppBar({
   title,
   showLogo = false,
   isHeroBackground = false,
-  // Optional study streak pill (Home). null = not shown; 0 = shown dimmed.
+  // Optional streak button (Home). null = not shown; 0 = shown dimmed.
   streak = null,
   onStreakPress,
   // Home hides it: Profile has its own tab.
@@ -21,7 +23,6 @@ export default function StandardCustomAppBar({
   const insets = useSafeAreaInsets();
 
   const textColor = isHeroBackground ? '#FFFFFF' : colors.text;
-  const pillColor = isHeroBackground && streak > 0 ? '#ff6b35' : textColor;
 
   return (
     <View
@@ -59,26 +60,43 @@ export default function StandardCustomAppBar({
 
         <View style={styles.headerRight}>
           {streak != null ? (
+            // Round button like an avatar: the 3D flame in the streak's colour,
+            // the day count in a small badge on its corner.
             <TouchableOpacity
               onPress={onStreakPress}
               disabled={!onStreakPress}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
-              style={[
-                styles.streak,
-                {
-                  // On the orange hero a live streak is a solid white pill
-                  // (like the hero's button); no streak yet stays see-through.
-                  backgroundColor: isHeroBackground
-                    ? (streak > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.14)')
-                    : colors.cardBackground,
-                },
-              ]}
+              accessibilityLabel={String(streak)}
+              style={{ opacity: streak > 0 ? 1 : 0.75 }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: streak > 0 ? 1 : 0.7 }}>
-                <PhosphorIcon icon={ICONS.fire} size={20} color={pillColor} />
-                <Text style={[styles.streakText, { color: pillColor }]}>{streak}</Text>
+              <View
+                style={[
+                  styles.streak,
+                  {
+                    backgroundColor: isHeroBackground
+                      ? (streak > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.85)')
+                      : colors.cardBackground,
+                  },
+                ]}
+              >
+                <AppImage
+                  source={streakFlame(streak).image}
+                  style={{ width: STREAK_FLAME, height: STREAK_FLAME * FLAME_RATIO }}
+                  contentFit="contain"
+                />
+              </View>
+              <View
+                style={[
+                  styles.streakBadge,
+                  {
+                    backgroundColor: streak > 0 ? '#D9480F' : '#8C8C8C',
+                    borderColor: isHeroBackground ? '#FFFFFF' : colors.background,
+                  },
+                ]}
+              >
+                <Text style={styles.streakText} numberOfLines={1} maxFontSizeMultiplier={1}>{streak}</Text>
               </View>
             </TouchableOpacity>
           ) : null}
@@ -95,17 +113,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  // ~32pt tall: balanced against the 44pt logo, easy to tap.
+  // 44pt circle: same size as the logo, easy to tap.
   streak: {
-    flexDirection: 'row',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
-    minHeight: 34,
-    paddingHorizontal: 13,
-    borderRadius: 999,
+    justifyContent: 'center',
+    shadowColor: '#7A1E00',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  streakBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -4,
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   streakText: {
-    fontSize: fontSizes.bodyLarge,
+    color: '#FFFFFF',
+    fontSize: fontSizes.caption,
     fontFamily: fonts.bold,
+    lineHeight: 14,
   },
   header: {
     paddingHorizontal: 14,
