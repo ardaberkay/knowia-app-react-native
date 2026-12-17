@@ -1,4 +1,4 @@
-import { View, StyleSheet, Image, TouchableOpacity, Pressable } from 'react-native';
+import { View, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { Image as AppImage } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,8 +6,6 @@ import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import ProfileAvatarButton from './ProfileAvatarButton';
 import { streakFlame, FLAME_RATIO } from '../../services/StreakService';
-import { toggleNavTiming } from '../tools/NavTiming';
-import { triggerHaptic } from '../../lib/hapticManager';
 
 const STREAK_FLAME = 20;
 // The cream of the logo card, and a deep orange for the count on it.
@@ -42,8 +40,7 @@ export default function StandardCustomAppBar({
     >
       <View style={styles.headerContent}>
         {showLogo ? (
-          // Temporary: holding the logo switches the transition timing readout.
-          <Pressable style={styles.logoContainer} delayLongPress={1200} onLongPress={() => { toggleNavTiming(); triggerHaptic('medium'); }}>
+          <View style={styles.logoContainer}>
             <Image
               source={require('../../assets/images/home_logo.png')}
               style={styles.logoImage}
@@ -57,7 +54,7 @@ export default function StandardCustomAppBar({
             >
               Knowia
             </Text>
-          </Pressable>
+          </View>
         ) : (
           <Text style={[typography.styles.bodyLarge, styles.titleText, { color: textColor, fontSize: fontSizes.title2 }]}>
             {title}

@@ -33,7 +33,6 @@ import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
 import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
-import { useNavTimingFlags } from '../../components/tools/NavTiming';
 
 
 // Ghost deck cards in the empty "Çalıştığım Desteler" section, fading to the right
@@ -105,8 +104,6 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const listBottomInset = useListBottomInset();
   const emptyDeckCardDimensions = useDeckCardSize();
-  // Temporary experiments for the transition timing (components/tools/NavTiming.js).
-  const timingFlags = useNavTimingFlags();
 
   // Measured hero size: the pull-to-refresh backdrop continues the hero's top
   // row, whose colours depend on the hero's aspect ratio.
@@ -463,7 +460,7 @@ export default function HomeScreen() {
     const totalActiveDeckCount = Array.isArray(categoryData) ? undefined : categoryData?.totalCount;
     const limitedDecks = category === 'communityDecks'
       ? (categoryDecks || []).slice(0, COMMUNITY_HOME_COUNT)
-      : (categoryDecks || []).slice(0, timingFlags.fourCards ? 4 : undefined);
+      : (categoryDecks || []);
     const isCategoryLoading = loading || categoryDecks === undefined;
     const isInProgressSection = category === 'inProgressDecks';
     const isCommunityDecksSection = category === 'communityDecks';
@@ -714,15 +711,13 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
-      {timingFlags.noHero ? null : (
-        <HeroPullBackdrop
-          scrollY={scrollY}
-          heroSize={heroSize}
-          colors={HERO_GRADIENT_COLORS}
-          start={HERO_GRADIENT_START}
-          end={HERO_GRADIENT_END}
-        />
-      )}
+      <HeroPullBackdrop
+        scrollY={scrollY}
+        heroSize={heroSize}
+        colors={HERO_GRADIENT_COLORS}
+        start={HERO_GRADIENT_START}
+        end={HERO_GRADIENT_END}
+      />
 
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -742,15 +737,8 @@ export default function HomeScreen() {
           />
         }
       >
-        {timingFlags.noHero ? (
-          <StandardCustomAppBar
-            showLogo
-            streak={activity?.current_streak ?? 0}
-            onStreakPress={() => navigation.navigate('Streak')}
-            showAvatar={false}
-          />
-        ) : renderHeroHeader()}
-        {timingFlags.noSections ? null : Object.keys(DECK_CATEGORIES).map((category, index) => (
+        {renderHeroHeader()}
+        {Object.keys(DECK_CATEGORIES).map((category, index) => (
           <React.Fragment key={`category-${category}`}>
             {renderDeckSection(category)}
           </React.Fragment>

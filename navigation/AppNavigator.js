@@ -29,7 +29,6 @@ import { withTabBarInset } from '../components/ui/TabBarInset';
 import PhosphorIcon, { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
 import { TAB_ICONS, ICONS } from '../theme/icons';
 import { preloadMenuIcons } from '../theme/menuIcons';
-import { navTimingScreenListeners } from '../components/tools/NavTiming';
 import AddCardScreen from '../screens/cards/CreateCardScreen';
 import DeckCardsScreen from '../screens/cards/CardsOfDeckScreen';
 import { EditCardScreen } from '../components/layout/EditCardForm';
@@ -197,7 +196,7 @@ export default function AppNavigator() {
 
   return (
     <OnboardingFinishContext.Provider value={showOnboarding ? onFinishOnboarding : null}>
-      <Stack.Navigator screenListeners={navTimingScreenListeners} screenOptions={{
+      <Stack.Navigator screenOptions={{
         headerShown: false,
         headerStyle: { backgroundColor: colors.tabBarBackground },
         animation: 'default',
