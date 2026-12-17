@@ -24,10 +24,11 @@ import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 // description slide up and fade, the search + filter row stays pinned under the
 // navigation header. Bottom corners match Home's hero.
 const HERO_RADIUS = 36;
-// Space from the hero to the list content. Grid rows add 5 of their own
-// above the first cards (gap 15); community cards start with the creator
-// photo, 16 above the card (photo gap 10).
+// Visible space from the hero to the first cards (grid) or to the creator
+// photo, which rises 16 above the community cards.
 const HERO_LIST_GAP = 10;
+// Grid rows add 5 of their own above the first cards.
+const GRID_ROW_PADDING = 5;
 // Hero content starts below the transparent navigation header.
 const HERO_TOP_SPACE = 108;
 // Until the hero is measured (icon row + search row + paddings).
@@ -489,7 +490,7 @@ export default function CategoryDeckListScreen({ route }) {
         showPopularityBadge={false}
         loadingMore={loadingMore}
         loading={loading && decks.length === 0}
-        contentPaddingTop={heroHeight + HERO_LIST_GAP}
+        contentPaddingTop={heroHeight + HERO_LIST_GAP - (category === 'communityDecks' ? 0 : GRID_ROW_PADDING)}
         contentPaddingBottom={listBottomInset}
         initialNumToRender={FIRST_FRAME_ROWS}
       />
