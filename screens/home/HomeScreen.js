@@ -84,9 +84,11 @@ const AnimatedPressable = ({ onPress, children, style }) => {
 };
 
 // Hero gradient (evenly spaced stops) and its direction in unit coordinates.
-const HERO_GRADIENT_COLORS = ['#ffa726', '#ff6b35', '#ff6b35', '#ffa726'];
-const HERO_GRADIENT_START = { x: 1, y: 0.1 };
-const HERO_GRADIENT_END = { x: 0, y: 1 };
+// The app's button orange, one way: the deeper end sits top-left under the
+// text, the lighter end bottom-right by the image. Same as Çalıştığım Desteler.
+const HERO_GRADIENT_COLORS = ['#FF6B35', '#F98A21'];
+const HERO_GRADIENT_START = { x: 0, y: 0 };
+const HERO_GRADIENT_END = { x: 1, y: 1 };
 
 
 // Heart state on Home only needs the favourite deck ids (cached), not the

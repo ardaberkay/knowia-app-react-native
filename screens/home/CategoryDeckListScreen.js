@@ -268,10 +268,7 @@ export default function CategoryDeckListScreen({ route }) {
   }, [category, debouncedSearch, sort, selectedCategories, selectedLanguages, userId]);
 
   const heroConfig = useMemo(() => getCategoryConfig(category, t), [category, t]);
-  const heroGradientColors = useMemo(
-    () => [...heroConfig.gradient, ...heroConfig.gradient.slice().reverse()],
-    [heroConfig]
-  );
+  const heroGradientColors = heroConfig.gradient;
 
   const gradientPaddingTop = HERO_TOP_SPACE - heroDimensions.headerContentPaddingTop;
   const heroHeight = heroSize?.h ?? HERO_ESTIMATED_HEIGHT;
@@ -355,7 +352,6 @@ export default function CategoryDeckListScreen({ route }) {
                     height: heroDimensions.iconSize,
                     borderRadius: heroDimensions.iconBorderRadius,
                     borderWidth: heroDimensions.iconBorderWidth,
-                    backgroundColor: config.accentColor + '20',
                   }
                 ]}>
                   <PhosphorIcon icon={config.icon} size={heroDimensions.iconInnerSize} color="#fff" />
@@ -514,6 +510,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderColor: 'rgba(255, 255, 255, 0.3)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     // width, height, borderRadius, borderWidth dinamik olarak uygulanacak
   },
   heroTextContainer: {
