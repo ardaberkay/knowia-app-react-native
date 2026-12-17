@@ -3,14 +3,12 @@ import { TouchableOpacity, View, StyleSheet, useWindowDimensions } from 'react-n
 import { Image } from './AppImage';
 import { Text } from './AppText';
 import { LinearGradient } from 'expo-linear-gradient';
-import MaskedView from '@react-native-masked-view/masked-view';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { fontSizes, fonts } from '../../theme/typography';
 import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors } from '../../theme/colors';
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
-import { useNavTimingFlags } from '../tools/NavTiming';
 
 // Deck cards are always portrait rectangles: 140 wide (at most 36% of the
 // screen on narrow phones) with a fixed 1:1.4 ratio, so they never turn square.
@@ -24,50 +22,12 @@ export const useDeckCardSize = () => {
   }, [width]);
 };
 
-const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
-  const { oldFade } = useNavTimingFlags(); // temporary experiment (components/tools/NavTiming.js)
-  const shouldShowFade = oldFade && text && text.length > maxChars;
-
-  // Long names end with "…" (the old fade mask cost an extra render pass
-  // per card on iOS; returns to Home were ~120 ms slower with it).
-  if (!shouldShowFade) {
-    return (
-      <Text
-        style={[style, { maxWidth }]}
-        numberOfLines={1}
-        ellipsizeMode="tail"
-      >
-        {text}
-      </Text>
-    );
-  }
-
-  // SİHİRLİ DOKUNUŞ: Normal boşlukları "bölünemez boşluk" ile değiştiriyoruz.
-  // RN bunu tek bir kelime sanıp jilet gibi "clip" yapacak, kelimeyi bütün olarak yutmayacak.
-  const singleLineText = text.replace(/ /g, '\u00A0');
-
-  return (
-    <MaskedView
-      style={[styles.maskedView, { maxWidth, flexDirection: 'row' }]}
-      maskElement={
-        <LinearGradient
-          colors={['black', 'black', 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.96, y: 0 }}
-          style={[styles.maskGradient, { flex: 1, width: '100%' }]}
-        />
-      }
-    >
-      <Text
-        style={[style, { flexShrink: 0 }]}
-        numberOfLines={1}
-        ellipsizeMode="clip" // Tail riskinden kurtulduk, tekrar "clip" kullanıyoruz!
-      >
-        {singleLineText}
-      </Text>
-    </MaskedView>
-  );
-};
+// One-line name; a name that doesn't fit ends with "…".
+const OneLineText = ({ text, style, maxWidth = 120 }) => (
+  <Text style={[style, { maxWidth }]} numberOfLines={1} ellipsizeMode="tail">
+    {text}
+  </Text>
+);
 
 // Fonksiyonu React.memo ile sarmak için const yapısına çevirdik
 const DeckCard = ({
@@ -122,11 +82,10 @@ const DeckCard = ({
   const renderDeckTitle = (text) => {
     if (!text) return null;
     return (
-      <FadeText
+      <OneLineText
         text={text}
         style={[typography.styles.body, styles.deckTitleModern, isFeatured && styles.deckTitleFeatured, { color: colors.headText }]}
         maxWidth={'95%'}
-        maxChars={isFeatured ? 16 : 12}
       />
     );
   };
@@ -185,11 +144,10 @@ const DeckCard = ({
                   {deck.profiles?.username || 'Kullanıcı'}
                 </Text>
               ) : (
-                <FadeText
+                <OneLineText
                   text={deck.profiles?.username || 'Kullanıcı'}
                   style={styles.deckProfileUsername}
                   maxWidth={'75%'}
-                  maxChars={12}
                 />
               )}
             </View>
@@ -501,14 +459,6 @@ const styles = StyleSheet.create({
   backgroundCategoryIcon: {
     position: 'absolute',
     transform: [{ rotate: '-10deg' }],
-  },
-  // Fade efekti için stiller
-  maskedView: {
-    // flex: 1 kaldırıldı
-  },
-  maskGradient: {
-    flexDirection: 'row',
-    height: '100%',
   },
 });
 
