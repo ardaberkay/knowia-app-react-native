@@ -180,7 +180,9 @@ export default function HomeScreen() {
     if (!userId) return;
     const summary = await getActivitySummary(userId, { days: 1 });
     if (summary) {
-      setActivity(summary);
+      // a fresh copy every time: keep the old one when nothing changed, so
+      // coming back to Home doesn't redraw the whole screen
+      setActivity((prev) => (prev && JSON.stringify(prev) === JSON.stringify(summary) ? prev : summary));
       syncBadgeMarks(userId, summary.best_streak); // first run: no celebration for old badges
     }
   }, [userId]);
@@ -516,7 +518,7 @@ export default function HomeScreen() {
             style: styles.deckSection,
           })}
       >
-        <HeaderWrapper onPress={handleSeeAll} activeOpacity={0.9} style={[styles.sectionHeaderGradient, !isInProgressSection && styles.hairlineBorder, {
+        <HeaderWrapper onPress={handleSeeAll} activeOpacity={0.6} style={[styles.sectionHeaderGradient, !isInProgressSection && styles.hairlineBorder, {
           marginHorizontal: isInProgressSection ? 0 : 8,
         }]}>
           <View style={styles.sectionHeaderLeft}>

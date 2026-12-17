@@ -35,6 +35,14 @@ const PINNED_SEARCH_GAP = 8;
 const MAX_PULL = 1000;
 const HERO_GRADIENT_START = { x: 0, y: 0 };
 const HERO_GRADIENT_END = { x: 1, y: 1 };
+// Rows in the first frame: the hero covers the top, so about three rows show.
+// Fewer rows = the push animation starts sooner (it waits for the first frame).
+const FIRST_FRAME_ROWS = 3;
+// If the push's transitionEnd never comes, start loading anyway after this.
+const TRANSITION_FALLBACK_MS = 700;
+// Hero and search row sizes per category, kept for the next visit (no jump
+// from the estimated height to the measured one).
+const heroLayoutCache = {};
 
 export default function CategoryDeckListScreen({ route }) {
   const { category, title, decks: initialDecks, favoriteDecks: initialFavoriteDecks } = route.params || {};
@@ -53,17 +61,40 @@ export default function CategoryDeckListScreen({ route }) {
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
     [scrollY]
   );
-  const [heroSize, setHeroSize] = useState(null);
+  const cachedLayout = heroLayoutCache[category];
+  const [heroSize, setHeroSize] = useState(cachedLayout?.heroSize ?? null);
   const handleHeroLayout = useCallback((e) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     setHeroSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
   }, []);
   // Search row's top inside the hero's content block.
-  const [searchRowY, setSearchRowY] = useState(null);
+  const [searchRowY, setSearchRowY] = useState(cachedLayout?.searchRowY ?? null);
   const handleSearchRowLayout = useCallback((e) => {
     const { y } = e.nativeEvent.layout;
     setSearchRowY((prev) => (prev === y ? prev : y));
   }, []);
+  useEffect(() => {
+    if (category && heroSize && searchRowY != null) {
+      heroLayoutCache[category] = { heroSize, searchRowY };
+    }
+  }, [category, heroSize, searchRowY]);
+
+  // Home hands over its decks, so the page can open with them and fetch the
+  // full first page (plus languages, favourites and the filter sheet) once the
+  // slide-in has finished; that work then doesn't land in the animation.
+  const [ready, setReady] = useState(!(initialDecks && initialDecks.length));
+  useEffect(() => {
+    if (ready) return undefined;
+    const done = () => setReady(true);
+    const timer = setTimeout(done, TRANSITION_FALLBACK_MS);
+    const unsubscribe = navigation.addListener('transitionEnd', (e) => {
+      if (!e?.data?.closing) done();
+    });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [ready, navigation]);
 
   const heroDimensions = useMemo(() => ({
     iconSize: 64,
@@ -105,14 +136,16 @@ export default function CategoryDeckListScreen({ route }) {
   const isProgressDeck = category === 'inProgressDecks';
 
   useEffect(() => {
+    if (!ready) return;
     getLanguages().then(setAllLanguages).catch((e) => console.error('Error loading languages:', e));
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
+    if (!ready) return;
     if (!initialFavoriteDecks || initialFavoriteDecks.length === 0) {
       loadFavoriteDecks();
     }
-  }, []);
+  }, [ready]);
 
   useEffect(() => {
     if (initialFavoriteDecks) {
@@ -256,7 +289,7 @@ export default function CategoryDeckListScreen({ route }) {
   };
 
   useEffect(() => {
-    if (!category) return;
+    if (!category || !ready) return;
     loadDecks({
       pageOverride: 0,
       append: false,
@@ -265,7 +298,7 @@ export default function CategoryDeckListScreen({ route }) {
       languageIdsOverride: selectedLanguages,
       searchOverride: debouncedSearch,
     });
-  }, [category, debouncedSearch, sort, selectedCategories, selectedLanguages, userId]);
+  }, [category, debouncedSearch, sort, selectedCategories, selectedLanguages, userId, ready]);
 
   const heroConfig = useMemo(() => getCategoryConfig(category, t), [category, t]);
   const heroGradientColors = heroConfig.gradient;
@@ -453,10 +486,12 @@ export default function CategoryDeckListScreen({ route }) {
         // community cards: the creator photo already rises 16 above the card
         contentPaddingTop={heroHeight + HERO_LIST_GAP - (category === 'communityDecks' ? 10 : 0)}
         contentPaddingBottom={listBottomInset}
+        initialNumToRender={FIRST_FRAME_ROWS}
       />
 
       {heroHeader}
 
+      {ready && (
       <FilterModal
         visible={filterModalVisible}
         onClose={() => setFilterModalVisible(false)}
@@ -467,6 +502,7 @@ export default function CategoryDeckListScreen({ route }) {
         languages={filterLanguageOptions}
         currentLanguages={selectedLanguages}
       />
+      )}
     </SafeAreaView>
   );
 }

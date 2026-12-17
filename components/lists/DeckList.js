@@ -458,6 +458,9 @@ const DeckList = ({
   onScroll,
   onEndReached,
   renderLeadingItem = null,
+  // rows drawn in the first frame; a screen opened by a push can ask for
+  // fewer (only what fits on screen) so its slide-in starts sooner
+  initialNumToRender = 6,
   // iOS: 'automatic' for a list under a see-through header (SCROLL_EDGE_HEADER).
   contentInsetAdjustmentBehavior = "never",
   listRef,
@@ -700,7 +703,7 @@ const DeckList = ({
       }}
       ListHeaderComponent={ListHeaderComponent}
       removeClippedSubviews={true}
-      initialNumToRender={6}
+      initialNumToRender={initialNumToRender}
       maxToRenderPerBatch={4}
       windowSize={5}
       renderItem={renderListItem}
