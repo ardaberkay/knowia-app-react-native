@@ -301,7 +301,10 @@ export default function CategoryDeckListScreen({ route }) {
   }, [category, debouncedSearch, sort, selectedCategories, selectedLanguages, userId, ready]);
 
   const heroConfig = useMemo(() => getCategoryConfig(category, t), [category, t]);
-  const heroGradientColors = heroConfig.gradient;
+  const heroGradientColors = useMemo(
+    () => [...heroConfig.gradient, ...heroConfig.gradient.slice().reverse()],
+    [heroConfig]
+  );
 
   const gradientPaddingTop = HERO_TOP_SPACE - heroDimensions.headerContentPaddingTop;
   const heroHeight = heroSize?.h ?? HERO_ESTIMATED_HEIGHT;

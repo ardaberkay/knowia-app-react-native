@@ -9,7 +9,10 @@ import { streakFlame, FLAME_RATIO } from '../../services/StreakService';
 import { toggleNavTiming } from '../tools/NavTiming';
 import { triggerHaptic } from '../../lib/hapticManager';
 
-const STREAK_FLAME = 26;
+const STREAK_FLAME = 20;
+// The cream of the logo card, and a deep orange for the count on it.
+const STREAK_CREAM = '#FFF1DF';
+const STREAK_NUMBER = '#C2410C';
 
 export default function StandardCustomAppBar({
   title,
@@ -63,8 +66,8 @@ export default function StandardCustomAppBar({
 
         <View style={styles.headerRight}>
           {streak != null ? (
-            // Round button like an avatar: the 3D flame in the streak's colour,
-            // the day count in a small badge on its corner.
+            // Pill: the 3D flame in the streak's colour with the day count
+            // beside it, on the logo's cream on the hero.
             <TouchableOpacity
               onPress={onStreakPress}
               disabled={!onStreakPress}
@@ -72,35 +75,30 @@ export default function StandardCustomAppBar({
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel={String(streak)}
-              style={{ opacity: streak > 0 ? 1 : 0.75 }}
+              style={[
+                styles.streak,
+                { backgroundColor: isHeroBackground ? STREAK_CREAM : colors.cardBackground },
+              ]}
             >
-              <View
+              <AppImage
+                source={streakFlame(streak).image}
+                style={{ width: STREAK_FLAME, height: STREAK_FLAME * FLAME_RATIO }}
+                contentFit="contain"
+              />
+              <Text
                 style={[
-                  styles.streak,
+                  styles.streakText,
                   {
-                    backgroundColor: isHeroBackground
-                      ? (streak > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.85)')
-                      : colors.cardBackground,
+                    color: streak > 0
+                      ? (isHeroBackground ? STREAK_NUMBER : colors.text)
+                      : '#8C8C8C',
                   },
                 ]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1}
               >
-                <AppImage
-                  source={streakFlame(streak).image}
-                  style={{ width: STREAK_FLAME, height: STREAK_FLAME * FLAME_RATIO }}
-                  contentFit="contain"
-                />
-              </View>
-              <View
-                style={[
-                  styles.streakBadge,
-                  {
-                    backgroundColor: streak > 0 ? '#D9480F' : '#8C8C8C',
-                    borderColor: isHeroBackground ? '#FFFFFF' : colors.background,
-                  },
-                ]}
-              >
-                <Text style={styles.streakText} numberOfLines={1} maxFontSizeMultiplier={1}>{streak}</Text>
-              </View>
+                {streak}
+              </Text>
             </TouchableOpacity>
           ) : null}
           {showAvatar ? <ProfileAvatarButton /> : null}
@@ -116,36 +114,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  // 44pt circle: same size as the logo, easy to tap.
+  // 44pt high like the logo; grows with the number (0 .. 365+).
   streak: {
-    width: 44,
     height: 44,
     borderRadius: 22,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+    paddingLeft: 12,
+    paddingRight: 16,
     shadowColor: '#7A1E00',
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.14,
     shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-  },
-  streakBadge: {
-    position: 'absolute',
-    right: -6,
-    bottom: -4,
-    minWidth: 22,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   streakText: {
-    color: '#FFFFFF',
-    fontSize: fontSizes.caption,
+    fontSize: fontSizes.bodyLarge,
     fontFamily: fonts.bold,
-    lineHeight: 14,
   },
   header: {
     paddingHorizontal: 14,
