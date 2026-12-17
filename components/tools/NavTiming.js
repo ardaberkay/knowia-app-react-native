@@ -32,6 +32,8 @@ const FLAGS = [
   { key: 'noSections', label: 'kartsız' }, // Home without the three deck sections
   { key: 'noMask', label: 'maskesiz' }, // deck titles without the fade mask
   { key: 'fourCards', label: '4 kart' }, // 4 cards per row instead of 10
+  { key: 'rasterize', label: 'önbellek' }, // deck title fade masks cached as bitmaps (iOS)
+  { key: 'detach', label: 'ayrık' }, // off-screen cards in Home's rows detached (removeClippedSubviews)
 ];
 const NO_FLAGS = {};
 
@@ -230,6 +232,7 @@ const styles = StyleSheet.create({
   },
   chips: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
     marginBottom: 6,
   },
