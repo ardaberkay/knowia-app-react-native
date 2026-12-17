@@ -25,7 +25,7 @@ export const useDeckCardSize = () => {
 };
 
 const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
-  const { noMask, rasterize } = useNavTimingFlags(); // temporary experiments (components/tools/NavTiming.js)
+  const { noMask } = useNavTimingFlags(); // temporary experiment (components/tools/NavTiming.js)
   const shouldShowFade = !noMask && text && text.length > maxChars;
 
   if (!shouldShowFade) {
@@ -46,10 +46,6 @@ const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
 
   return (
     <MaskedView
-      // Experiment: iOS draws a mask in an extra offscreen pass on every
-      // frame; cached as a bitmap it may be drawn once. Without the masks,
-      // going back to Home was ~230 ms faster (iPhone 12, Low Power Mode).
-      shouldRasterizeIOS={!!rasterize}
       style={[styles.maskedView, { maxWidth, flexDirection: 'row' }]}
       maskElement={
         <LinearGradient

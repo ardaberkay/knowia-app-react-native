@@ -653,10 +653,11 @@ export default function HomeScreen() {
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
-            // Experiment: only the cards on screen stay in the view tree (the
-            // rest detached until scrolled to). 4 instead of 10 cards per row
-            // made pages opened from Home start ~120 ms sooner.
-            removeClippedSubviews={!isCommunityDecksSection && !!timingFlags.detach}
+            // Only the cards on screen stay in the native view tree (the rest
+            // are detached until scrolled to; cards clip, overflow hidden).
+            // Pages opened from Home started ~170 ms sooner with it (iPhone 12,
+            // Low Power Mode).
+            removeClippedSubviews={!isCommunityDecksSection}
           >
             {limitedDecks.map((deck) => {
               const modifiedDeck = withKnowiaAuthor(deck);
