@@ -456,6 +456,8 @@ export default function DiscoverScreen() {
           contentPaddingTop={headerHeight + 8}
           progressViewOffset={headerHeight}
           contentPaddingBottom={listBottomInset}
+          // 4 rows (8 decks) in the first frame: about 6 show, the push starts sooner
+          initialNumToRender={4}
         />
       </View>
 

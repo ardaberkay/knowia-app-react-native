@@ -266,6 +266,8 @@ export default function FavoriteDecks() {
           showPopularityBadge={false}
           contentPaddingBottom={listBottomInset}
           contentInsetAdjustmentBehavior="automatic"
+          // 4 rows (8 decks) in the first frame: about 6 show, the push starts sooner
+          initialNumToRender={4}
         />
       )}
 
