@@ -902,7 +902,7 @@
     "newBadge": "Új jelvény",
     "nextBadge_one": "Következő: {{count}} nap",
     "nextBadge_other": "Következő: {{count}} nap",
-    "shareMessage_one": "{{count}} napos sorozatom van a Knowián! 🔥",
-    "shareMessage_other": "{{count}} napos sorozatom van a Knowián! 🔥"
+    "longest": "Leghosszabb sorozat",
+    "thisWeek": "Ezen a héten"
   }
 }

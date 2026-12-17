@@ -873,6 +873,7 @@
     "lockIntro": "把連續天數放在鎖定畫面上，不用打開 App 就能看到。",
     "newBadge": "新徽章",
     "nextBadge_other": "下一個：{{count}} 天",
-    "shareMessage_other": "我在 Knowia 已連續學習 {{count}} 天！🔥"
+    "longest": "最長連續",
+    "thisWeek": "本週"
   }
 }

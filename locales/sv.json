@@ -902,7 +902,7 @@
     "newBadge": "Nytt märke",
     "nextBadge_one": "Nästa: {{count}} dag",
     "nextBadge_other": "Nästa: {{count}} dagar",
-    "shareMessage_one": "Jag har en svit på {{count}} dag på Knowia! 🔥",
-    "shareMessage_other": "Jag har en svit på {{count}} dagar på Knowia! 🔥"
+    "longest": "Längsta svit",
+    "thisWeek": "Den här veckan"
   }
 }

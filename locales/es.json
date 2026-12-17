@@ -931,8 +931,7 @@
     "nextBadge_one": "Siguiente: {{count}} día",
     "nextBadge_many": "Siguiente: {{count}} días",
     "nextBadge_other": "Siguiente: {{count}} días",
-    "shareMessage_one": "¡Llevo una racha de {{count}} día en Knowia! 🔥",
-    "shareMessage_many": "¡Llevo una racha de {{count}} días en Knowia! 🔥",
-    "shareMessage_other": "¡Llevo una racha de {{count}} días en Knowia! 🔥"
+    "longest": "Racha más larga",
+    "thisWeek": "Esta semana"
   }
 }

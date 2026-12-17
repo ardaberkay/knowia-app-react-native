@@ -902,7 +902,7 @@
     "newBadge": "Nieuwe badge",
     "nextBadge_one": "Volgende: {{count}} dag",
     "nextBadge_other": "Volgende: {{count}} dagen",
-    "shareMessage_one": "Ik heb een reeks van {{count}} dag op Knowia! 🔥",
-    "shareMessage_other": "Ik heb een reeks van {{count}} dagen op Knowia! 🔥"
+    "longest": "Langste reeks",
+    "thisWeek": "Deze week"
   }
 }

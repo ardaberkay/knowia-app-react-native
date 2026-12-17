@@ -931,8 +931,7 @@
     "nextBadge_one": "Próxima: {{count}} dia",
     "nextBadge_many": "Próxima: {{count}} dias",
     "nextBadge_other": "Próxima: {{count}} dias",
-    "shareMessage_one": "Estou com uma sequência de {{count}} dia no Knowia! 🔥",
-    "shareMessage_many": "Estou com uma sequência de {{count}} dias no Knowia! 🔥",
-    "shareMessage_other": "Estou com uma sequência de {{count}} dias no Knowia! 🔥"
+    "longest": "Maior sequência",
+    "thisWeek": "Esta semana"
   }
 }

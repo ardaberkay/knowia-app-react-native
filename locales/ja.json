@@ -873,6 +873,7 @@
     "lockIntro": "連続記録をロック画面に表示して、アプリを開かずに確認できます。",
     "newBadge": "新しいバッジ",
     "nextBadge_other": "次：{{count}}日",
-    "shareMessage_other": "Knowiaで{{count}}日連続学習中！🔥"
+    "longest": "最長記録",
+    "thisWeek": "今週"
   }
 }

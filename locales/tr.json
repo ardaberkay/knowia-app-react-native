@@ -879,6 +879,7 @@
     "lockIntro": "Serin kilit ekranında dursun, uygulamayı açmadan gör.",
     "newBadge": "Yeni rozet",
     "nextBadge": "Sıradaki: {{count}} gün",
-    "shareMessage": "Knowia'da {{count}} günlük serim var! 🔥"
+    "longest": "En uzun seri",
+    "thisWeek": "Bu hafta"
   }
 }

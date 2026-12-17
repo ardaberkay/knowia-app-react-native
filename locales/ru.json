@@ -960,9 +960,7 @@
     "nextBadge_few": "Следующая: {{count}} дня",
     "nextBadge_many": "Следующая: {{count}} дней",
     "nextBadge_other": "Следующая: {{count}} дня",
-    "shareMessage_one": "У меня серия {{count}} день в Knowia! 🔥",
-    "shareMessage_few": "У меня серия {{count}} дня в Knowia! 🔥",
-    "shareMessage_many": "У меня серия {{count}} дней в Knowia! 🔥",
-    "shareMessage_other": "У меня серия {{count}} дня в Knowia! 🔥"
+    "longest": "Самая длинная серия",
+    "thisWeek": "Эта неделя"
   }
 }

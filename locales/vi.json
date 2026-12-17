@@ -873,6 +873,7 @@
     "lockIntro": "Giữ chuỗi trên Màn hình khóa và xem mà không cần mở ứng dụng.",
     "newBadge": "Huy hiệu mới",
     "nextBadge_other": "Tiếp theo: {{count}} ngày",
-    "shareMessage_other": "Mình đang có chuỗi {{count}} ngày trên Knowia! 🔥"
+    "longest": "Chuỗi dài nhất",
+    "thisWeek": "Tuần này"
   }
 }

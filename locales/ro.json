@@ -931,8 +931,7 @@
     "nextBadge_one": "Următoarea: {{count}} zi",
     "nextBadge_few": "Următoarea: {{count}} zile",
     "nextBadge_other": "Următoarea: {{count}} de zile",
-    "shareMessage_one": "Am o serie de {{count}} zi pe Knowia! 🔥",
-    "shareMessage_few": "Am o serie de {{count}} zile pe Knowia! 🔥",
-    "shareMessage_other": "Am o serie de {{count}} de zile pe Knowia! 🔥"
+    "longest": "Cea mai lungă serie",
+    "thisWeek": "Săptămâna aceasta"
   }
 }

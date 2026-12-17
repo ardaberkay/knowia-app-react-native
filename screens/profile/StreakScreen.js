@@ -10,6 +10,7 @@ import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import TopGlow from '../../components/ui/TopGlow';
 import HowToGuideSheet from '../../components/modals/HowToGuideSheet';
 import DailyGoalSheet, { goalName } from '../../components/modals/DailyGoalSheet';
+import SharePosterPreview from '../../components/layout/ShareCardPoster';
 import StreakWeek from '../../components/streak/StreakWeek';
 import StreakCalendar from '../../components/streak/StreakCalendar';
 import { StreakMedalGrid } from '../../components/streak/StreakMedals';
@@ -80,9 +81,26 @@ export default function StreakScreen() {
     }, [userId, applySummary])
   );
 
+  // Header share button: the streak as a share image.
+  const [posterVisible, setPosterVisible] = useState(false);
   useLayoutEffect(() => {
-    navigation.setOptions({ title: t('streak.title', 'Seri') });
-  }, [navigation, t]);
+    navigation.setOptions({
+      title: t('streak.title', 'Seri'),
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => {
+            triggerHaptic('selection');
+            setPosterVisible(true);
+          }}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel={t('share.shareImage', 'Görsel olarak paylaş')}
+        >
+          <PhosphorIcon icon={ICONS.shareLink} size={22} color={colors.text} />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, t, colors.text]);
 
   const streak = activity?.current_streak ?? 0;
   const best = activity?.best_streak ?? 0;
@@ -221,6 +239,13 @@ export default function StreakScreen() {
         colors={colors}
         isDarkMode={isDarkMode}
         bottomInset={insets.bottom}
+      />
+      <SharePosterPreview
+        visible={posterVisible}
+        kind="streak"
+        summary={activity}
+        onClose={() => setPosterVisible(false)}
+        onError={() => showError(t('share.shareError', 'Paylaşım başlatılamadı'))}
       />
       {Platform.OS === 'ios' ? (
         <HowToGuideSheet

@@ -902,7 +902,7 @@
     "newBadge": "Νέο σήμα",
     "nextBadge_one": "Επόμενο: {{count}} ημέρα",
     "nextBadge_other": "Επόμενο: {{count}} ημέρες",
-    "shareMessage_one": "Έχω σερί {{count}} ημέρας στο Knowia! 🔥",
-    "shareMessage_other": "Έχω σερί {{count}} ημερών στο Knowia! 🔥"
+    "longest": "Μεγαλύτερο σερί",
+    "thisWeek": "Αυτή την εβδομάδα"
   }
 }

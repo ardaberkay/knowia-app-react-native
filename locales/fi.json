@@ -902,7 +902,7 @@
     "newBadge": "Uusi merkki",
     "nextBadge_one": "Seuraava: {{count}} päivä",
     "nextBadge_other": "Seuraava: {{count}} päivää",
-    "shareMessage_one": "Minulla on {{count}} päivän putki Knowiassa! 🔥",
-    "shareMessage_other": "Minulla on {{count}} päivän putki Knowiassa! 🔥"
+    "longest": "Pisin putki",
+    "thisWeek": "Tällä viikolla"
   }
 }

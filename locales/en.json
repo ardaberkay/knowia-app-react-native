@@ -902,7 +902,7 @@
     "newBadge": "New badge",
     "nextBadge_one": "Next: {{count}} day",
     "nextBadge_other": "Next: {{count}} days",
-    "shareMessage_one": "I'm on a {{count}}-day streak on Knowia! 🔥",
-    "shareMessage_other": "I'm on a {{count}}-day streak on Knowia! 🔥"
+    "longest": "Longest streak",
+    "thisWeek": "This week"
   }
 }

@@ -902,7 +902,7 @@
     "newBadge": "नया बैज",
     "nextBadge_one": "अगला: {{count}} दिन",
     "nextBadge_other": "अगला: {{count}} दिन",
-    "shareMessage_one": "Knowia पर मेरी {{count}} दिन की स्ट्रीक है! 🔥",
-    "shareMessage_other": "Knowia पर मेरी {{count}} दिन की स्ट्रीक है! 🔥"
+    "longest": "सबसे लंबी स्ट्रीक",
+    "thisWeek": "इस हफ़्ते"
   }
 }

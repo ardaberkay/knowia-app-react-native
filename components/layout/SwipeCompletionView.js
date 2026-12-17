@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Share } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Reanimated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { ICONS } from '../../theme/icons';
 import { Image } from '../ui/AppImage';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { STREAK_BADGES, MEDAL_RATIO } from '../../services/StreakService';
+import SharePosterPreview from './ShareCardPoster';
 
 // "in 5 min" / "in 2 h" / "in 3 days"; also used by the card detail sheet.
 export const formatFutureReview = (dateString, t) => {
@@ -64,18 +65,18 @@ export default function SwipeCompletionView({
   const todaySwipes = activity?.today_swipes ?? 0;
   const goalRatio = goal > 0 ? Math.min(1, todaySwipes / goal) : 0;
 
-  // A streak badge reached with this session: its medal pops in, with a share button.
+  // A streak badge reached with this session: its medal pops in, with a share
+  // button that opens the badge's share image.
   const newBadge = completionSummary?.newBadge != null ? STREAK_BADGES[completionSummary.newBadge] : null;
   const followingBadge = completionSummary?.newBadge != null ? STREAK_BADGES[completionSummary.newBadge + 1] : null;
   useEffect(() => {
     if (newBadge) triggerHaptic('success');
   }, [newBadge]);
+  const [posterVisible, setPosterVisible] = useState(false);
   const shareBadge = () => {
     if (!newBadge) return;
     triggerHaptic('selection');
-    Share.share({
-      message: t('streak.shareMessage', { count: newBadge.days, defaultValue: `Knowia'da ${newBadge.days} günlük serim var! 🔥` }),
-    }).catch(() => {});
+    setPosterVisible(true);
   };
 
   const chapterProgress = completionSummary?.chapterProgress;
@@ -283,6 +284,15 @@ export default function SwipeCompletionView({
           {actions}
         </Reanimated.View>
       </ScrollView>
+      {newBadge ? (
+        <SharePosterPreview
+          visible={posterVisible}
+          kind="badge"
+          badgeIndex={completionSummary.newBadge}
+          summary={activity}
+          onClose={() => setPosterVisible(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

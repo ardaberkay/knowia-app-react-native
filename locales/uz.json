@@ -902,7 +902,7 @@
     "newBadge": "Yangi nishon",
     "nextBadge_one": "Keyingisi: {{count}} kun",
     "nextBadge_other": "Keyingisi: {{count}} kun",
-    "shareMessage_one": "Knowiada {{count}} kunlik seriyam bor! 🔥",
-    "shareMessage_other": "Knowiada {{count}} kunlik seriyam bor! 🔥"
+    "longest": "Eng uzun seriya",
+    "thisWeek": "Shu hafta"
   }
 }

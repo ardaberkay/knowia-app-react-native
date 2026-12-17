@@ -902,7 +902,7 @@
     "newBadge": "కొత్త బ్యాడ్జ్",
     "nextBadge_one": "తదుపరి: {{count}} రోజు",
     "nextBadge_other": "తదుపరి: {{count}} రోజులు",
-    "shareMessage_one": "Knowiaలో నాకు {{count}} రోజు స్ట్రీక్ ఉంది! 🔥",
-    "shareMessage_other": "Knowiaలో నాకు {{count}} రోజుల స్ట్రీక్ ఉంది! 🔥"
+    "longest": "అత్యధిక స్ట్రీక్",
+    "thisWeek": "ఈ వారం"
   }
 }

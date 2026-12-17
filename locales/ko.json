@@ -873,6 +873,7 @@
     "lockIntro": "연속 기록을 잠금 화면에 두고 앱을 열지 않고 확인하세요.",
     "newBadge": "새 배지",
     "nextBadge_other": "다음: {{count}}일",
-    "shareMessage_other": "Knowia에서 {{count}}일 연속 학습 중! 🔥"
+    "longest": "최장 기록",
+    "thisWeek": "이번 주"
   }
 }

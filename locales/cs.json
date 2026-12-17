@@ -960,9 +960,7 @@
     "nextBadge_few": "Další: {{count}} dny",
     "nextBadge_many": "Další: {{count}} dne",
     "nextBadge_other": "Další: {{count}} dní",
-    "shareMessage_one": "Mám v Knowii sérii {{count}} den! 🔥",
-    "shareMessage_few": "Mám v Knowii sérii {{count}} dny! 🔥",
-    "shareMessage_many": "Mám v Knowii sérii {{count}} dne! 🔥",
-    "shareMessage_other": "Mám v Knowii sérii {{count}} dní! 🔥"
+    "longest": "Nejdelší série",
+    "thisWeek": "Tento týden"
   }
 }

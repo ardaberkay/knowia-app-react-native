@@ -960,9 +960,7 @@
     "nextBadge_few": "Następna: {{count}} dni",
     "nextBadge_many": "Następna: {{count}} dni",
     "nextBadge_other": "Następna: {{count}} dnia",
-    "shareMessage_one": "Mam w Knowii serię {{count}} dzień! 🔥",
-    "shareMessage_few": "Mam w Knowii serię {{count}} dni! 🔥",
-    "shareMessage_many": "Mam w Knowii serię {{count}} dni! 🔥",
-    "shareMessage_other": "Mam w Knowii serię {{count}} dnia! 🔥"
+    "longest": "Najdłuższa seria",
+    "thisWeek": "Ten tydzień"
   }
 }

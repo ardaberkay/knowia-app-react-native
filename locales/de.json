@@ -902,7 +902,7 @@
     "newBadge": "Neues Abzeichen",
     "nextBadge_one": "Nächstes: {{count}} Tag",
     "nextBadge_other": "Nächstes: {{count}} Tage",
-    "shareMessage_one": "Ich lerne seit {{count}} Tag in Folge mit Knowia! 🔥",
-    "shareMessage_other": "Ich lerne seit {{count}} Tagen in Folge mit Knowia! 🔥"
+    "longest": "Längste Serie",
+    "thisWeek": "Diese Woche"
   }
 }

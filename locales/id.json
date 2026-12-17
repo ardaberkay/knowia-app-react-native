@@ -873,6 +873,7 @@
     "lockIntro": "Simpan runtunanmu di Layar Kunci dan lihat tanpa membuka aplikasi.",
     "newBadge": "Lencana baru",
     "nextBadge_other": "Berikutnya: {{count}} hari",
-    "shareMessage_other": "Aku punya runtunan {{count}} hari di Knowia! 🔥"
+    "longest": "Runtunan terpanjang",
+    "thisWeek": "Minggu ini"
   }
 }

@@ -902,7 +902,7 @@
     "newBadge": "புதிய பேட்ஜ்",
     "nextBadge_one": "அடுத்து: {{count}} நாள்",
     "nextBadge_other": "அடுத்து: {{count}} நாட்கள்",
-    "shareMessage_one": "Knowia-வில் எனக்கு {{count}} நாள் ஸ்ட்ரீக்! 🔥",
-    "shareMessage_other": "Knowia-வில் எனக்கு {{count}} நாள் ஸ்ட்ரீக்! 🔥"
+    "longest": "நீண்ட ஸ்ட்ரீக்",
+    "thisWeek": "இந்த வாரம்"
   }
 }
