@@ -25,6 +25,7 @@ import { queryClient, persistOptions } from './lib/queryClient';
 import { getDeckById } from './services/DeckService';
 import { startWidgetUpdates, refreshWidgets } from './services/WidgetService';
 import { parseShareLink, setPendingShareLink, consumePendingShareLink } from './lib/shareLinks';
+import { NavTimingOverlay, noteNavTouchEnd, noteNavAction, noteNavState } from './components/tools/NavTiming';
 import * as Sentry from '@sentry/react-native';
 import { captureConsoleIntegration } from '@sentry/core';
 
@@ -292,6 +293,17 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
   // time (expo-font plugin, app.config.js): nothing to load at runtime.
   const isReady = !isAuthLoading;
 
+  // Temporary transition timing (components/tools/NavTiming.js): idle unless
+  // switched on from the Home logo.
+  useEffect(() => {
+    const offAction = navigationRef.addListener('__unsafe_action__', (e) => noteNavAction(e?.data?.action));
+    const offState = navigationRef.addListener('state', () => noteNavState(navigationRef.getCurrentRoute()?.name));
+    return () => {
+      offAction();
+      offState();
+    };
+  }, []);
+
   // 🔥 2. ADIM: Asıl sihir burada. 
   // Uygulama navigasyonu hazır olduğunda tetiklenir.
   const onNavReady = useCallback(() => {
@@ -307,7 +319,7 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
   if (!isReady) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }} onTouchEnd={noteNavTouchEnd}>
       <NavigationContainer
         ref={navigationRef}
         theme={navigationTheme}
@@ -317,6 +329,7 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
         <AppNavigator />
         <StatusBar style={isDarkMode ? "light" : "dark"} />
       </NavigationContainer>
+      <NavTimingOverlay />
     </View>
   );
 }
