@@ -10,6 +10,7 @@ import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
+import { useNavTimingFlags } from '../tools/NavTiming';
 
 // Deck cards are always portrait rectangles: 140 wide (at most 36% of the
 // screen on narrow phones) with a fixed 1:1.4 ratio, so they never turn square.
@@ -24,7 +25,8 @@ export const useDeckCardSize = () => {
 };
 
 const FadeText = ({ text, style, maxWidth = 120, maxChars = 15 }) => {
-  const shouldShowFade = text && text.length > maxChars;
+  const { noMask } = useNavTimingFlags(); // temporary experiment (components/tools/NavTiming.js)
+  const shouldShowFade = !noMask && text && text.length > maxChars;
 
   if (!shouldShowFade) {
     return (

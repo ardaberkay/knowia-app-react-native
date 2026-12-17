@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../ui/AppText';
 
@@ -15,6 +15,9 @@ import { Text } from '../ui/AppText';
 //   animasyon : native animation start -> end (a stall at the start shows here)
 //   takılma   : the longest gap between two frames while it ran
 //   dokunma   : finger lifted -> JS got the touch (only if the clocks match)
+//
+// The chips on the readout are experiments: each one takes something off the
+// Home page (read there with useNavTimingFlags) to see what the delay follows.
 
 const now = () => global.performance.now();
 
@@ -24,7 +27,16 @@ const GIVE_UP_MS = 2500; // an action that started no stack transition (tab swit
 const OPEN_ACTIONS = new Set(['NAVIGATE', 'PUSH']);
 const BACK_ACTIONS = new Set(['GO_BACK', 'POP', 'POP_TO_TOP']);
 
+const FLAGS = [
+  { key: 'noHero', label: 'herosuz' }, // Home without its gradient hero (app bar only)
+  { key: 'noSections', label: 'kartsız' }, // Home without the three deck sections
+  { key: 'noMask', label: 'maskesiz' }, // deck titles without the fade mask
+  { key: 'fourCards', label: '4 kart' }, // 4 cards per row instead of 10
+];
+const NO_FLAGS = {};
+
 let enabled = false;
+let flags = NO_FLAGS;
 let lines = [];
 const subscribers = new Set();
 let currentName = null; // focused route, as of the last state change
@@ -56,6 +68,12 @@ const frame = () => {
 const maxGapSince = (since) => recentGaps.reduce((max, g) => (g.at >= since ? Math.max(max, g.gap) : max), 0);
 
 export const isNavTimingEnabled = () => enabled;
+export const getNavTimingFlags = () => flags;
+export const useNavTimingFlags = () => useSyncExternalStore(subscribeNavTiming, getNavTimingFlags);
+export function toggleNavTimingFlag(key) {
+  flags = { ...flags, [key]: !flags[key] };
+  notify();
+}
 export const getNavTimingLines = () => lines;
 export const subscribeNavTiming = (fn) => {
   subscribers.add(fn);
@@ -64,6 +82,7 @@ export const subscribeNavTiming = (fn) => {
 
 export function toggleNavTiming() {
   enabled = !enabled;
+  flags = NO_FLAGS;
   lines = [];
   current = null;
   recentGaps = [];
@@ -115,6 +134,8 @@ const finish = () => {
   parts.push(`takılma ${ms(c.maxGap)}`);
   parts.push(`önce ${ms(c.before)}`);
   if (c.touchDelay != null) parts.push(`dokunma ${ms(c.touchDelay)}`);
+  const active = FLAGS.filter((f) => flags[f.key]).map((f) => f.label);
+  if (active.length) parts.push(`[${active.join(', ')}]`);
   lines = [...lines, parts.join('  ')].slice(-MAX_LINES);
   notify();
 };
@@ -164,18 +185,35 @@ export const navTimingScreenListeners = {
   transitionEnd: () => noteNavTransition('end'),
 };
 
-/** The readout, above the tab bar; lets every touch through. */
+/** The readout, above the tab bar; only the experiment chips take touches. */
 export function NavTimingOverlay() {
   const insets = useSafeAreaInsets();
   const shown = useSyncExternalStore(subscribeNavTiming, getNavTimingLines);
   const on = useSyncExternalStore(subscribeNavTiming, isNavTimingEnabled);
+  const activeFlags = useNavTimingFlags();
   if (!on) return null;
   return (
-    <View pointerEvents="none" style={[styles.overlay, { bottom: insets.bottom + 64 }]}>
-      <Text style={styles.line} maxFontSizeMultiplier={1}>Ölçüm açık (kapatmak için logoya basılı tut)</Text>
-      {shown.map((line, i) => (
-        <Text key={`${i}-${line}`} style={styles.line} maxFontSizeMultiplier={1}>{line}</Text>
-      ))}
+    <View pointerEvents="box-none" style={[styles.overlay, { bottom: insets.bottom + 64 }]}>
+      <View style={styles.chips}>
+        {FLAGS.map((flag) => (
+          <TouchableOpacity
+            key={flag.key}
+            onPress={() => toggleNavTimingFlag(flag.key)}
+            hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
+            style={[styles.chip, activeFlags[flag.key] && styles.chipOn]}
+          >
+            <Text style={[styles.chipText, activeFlags[flag.key] && styles.chipTextOn]} maxFontSizeMultiplier={1}>
+              {flag.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <View pointerEvents="none">
+        <Text style={styles.line} maxFontSizeMultiplier={1}>Ölçüm açık (kapatmak için logoya basılı tut)</Text>
+        {shown.map((line, i) => (
+          <Text key={`${i}-${line}`} style={styles.line} maxFontSizeMultiplier={1}>{line}</Text>
+        ))}
+      </View>
     </View>
   );
 }
@@ -189,6 +227,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
     backgroundColor: 'rgba(0, 0, 0, 0.82)',
+  },
+  chips: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 6,
+  },
+  chip: {
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+  },
+  chipOn: {
+    backgroundColor: '#F98A21',
+    borderColor: '#F98A21',
+  },
+  chipText: {
+    color: '#fff',
+    fontSize: 11,
+  },
+  chipTextOn: {
+    color: '#000',
   },
   line: {
     color: '#fff',
