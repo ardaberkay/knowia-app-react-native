@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
   },
 
   heroTextContent: {
-    maxWidth: '55%',
+    maxWidth: '50%',
     zIndex: 2,
   },
 
@@ -1028,8 +1028,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 14,
     bottom: 6,
-    width: 162,
-    height: 162,
+    width: 172,
+    height: 151,
     resizeMode: 'contain',
   },
   deckSection: {
