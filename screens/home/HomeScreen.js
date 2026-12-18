@@ -1026,7 +1026,7 @@ const styles = StyleSheet.create({
 
   heroIllustration: {
     position: 'absolute',
-    right: 8,
+    right: 14,
     bottom: 0,
     width: 166,
     height: 166,
