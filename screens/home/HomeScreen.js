@@ -1026,10 +1026,11 @@ const styles = StyleSheet.create({
 
   heroIllustration: {
     position: 'absolute',
-    right: 10,
+    right: 8,
     bottom: 0,
-    width: 160,
-    height: 160,
+    width: 180,
+    height: 180,
+    transform: [{ scaleX: -1 }],
     resizeMode: 'contain',
   },
   deckSection: {
