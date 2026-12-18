@@ -98,6 +98,10 @@ const STORE_URL = Platform.OS === 'ios'
 const PLAY_WEB_URL = 'https://play.google.com/store/apps/details?id=com.arda.knowia';
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
+// The card widget's tap only opens the app, where the user left it
+// (services/WidgetService.js): no screen to navigate to.
+const isWidgetOpenLink = (url) => typeof url === 'string' && /^knowia:\/\/open\/?$/i.test(url.trim());
+
 function isOlderVersion(current, minimum) {
   const a = String(current).split('.').map((n) => parseInt(n, 10) || 0);
   const b = String(minimum).split('.').map((n) => parseInt(n, 10) || 0);
@@ -351,16 +355,21 @@ function AppContent() {
       // Deck/card share links are handled by MainAppRunner (supports pending
       // auth handoff and keeps MainTabs underneath on cold launch).
       if (url && parseShareLink(url)) return null;
+      if (isWidgetOpenLink(url)) return null;
       return url;
     },
     subscribe(listener) {
       const sub = Linking.addEventListener('url', ({ url }) => {
         if (url && parseShareLink(url)) return;
+        if (isWidgetOpenLink(url)) return;
         listener(url);
       });
       return () => sub.remove();
     },
     config: {
+      // A link that opens the app (e.g. the widget's knowia://widget-settings
+      // on a cold start) puts its screen on top of MainTabs, so back works.
+      initialRouteName: 'MainTabs',
       screens: {
         MainTabs: {
           screens: {

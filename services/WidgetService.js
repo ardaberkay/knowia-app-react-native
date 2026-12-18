@@ -371,7 +371,7 @@ function pushCards(cards, startedAt, settings, images) {
         sm: card.sm,
         md: card.md,
         lk: card.lk,
-        url: 'knowia://widget-settings', // a tap opens the Widget page (decks, style)
+        url: 'knowia://open', // a tap opens the app where the user left it (App.js ignores this link)
         mode: settings.mode,
         color: settings.color || 'dark',
         fold: images.fold,
