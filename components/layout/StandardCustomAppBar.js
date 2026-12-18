@@ -111,10 +111,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  // 44pt high like the logo; grows with the number (0 .. 365+).
+  // 40pt high, a touch under the 44pt logo; grows with the number (0 .. 365+).
   streak: {
-    height: 44,
-    borderRadius: 22,
+    height: 40,
+    borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
