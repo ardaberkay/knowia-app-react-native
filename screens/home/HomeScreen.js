@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
   heroHeaderContainer: {
     width: '100%',
     position: 'relative',
-    marginBottom: 4,
+    marginBottom: 8,
   },
   heroHeader: {
     width: '100%',
