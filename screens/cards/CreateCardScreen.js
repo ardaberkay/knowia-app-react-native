@@ -39,7 +39,7 @@ export default function AddCardScreen() {
         header={(
           <FormHeader
             text={t('addCard.motivationText', 'Bilgini pekiştirmek için soru-cevap kartları oluştur ve öğrenme sürecini hızlandır.')}
-            image={require('../../assets/images/create_card_item.webp')}
+            image={require('../../assets/images/create_card_hedgehog.webp')}
             onHowTo={() => setHowToVisible(true)}
           />
         )}
