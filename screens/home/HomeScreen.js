@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
   heroHeaderContainer: {
     width: '100%',
     position: 'relative',
-    marginBottom: 24,
+    marginBottom: 4,
   },
   heroHeader: {
     width: '100%',
@@ -1026,10 +1026,10 @@ const styles = StyleSheet.create({
 
   heroIllustration: {
     position: 'absolute',
-    right: 8,
-    bottom: 6,
-    width: 180,
-    height: 180,
+    right: 10,
+    bottom: 0,
+    width: 160,
+    height: 160,
     resizeMode: 'contain',
   },
   deckSection: {
