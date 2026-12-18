@@ -707,6 +707,8 @@
   "onboarding": {
     "skip": "Bỏ qua",
     "next": "Tiếp",
+    "welcomeTitle": "Chào mừng bạn đến với Knowia",
+    "welcomeText": "Học bằng thẻ và để phương pháp lặp lại ngắt quãng lo phần còn lại. Thẻ bạn sắp quên sẽ quay lại đúng lúc.",
     "learnTitle": "Vuốt để học",
     "learnText": "Biết rồi thì vuốt phải, muốn ôn lại thì vuốt trái. Bạn tự quyết khi nào gặp lại.",
     "decksTitle": "Bộ thẻ có sẵn",

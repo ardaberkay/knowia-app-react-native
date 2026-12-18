@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Skip",
     "next": "Next",
+    "welcomeTitle": "Welcome to Knowia",
+    "welcomeText": "Learn with flashcards and let spaced repetition do the rest. The card you're about to forget comes back right on time.",
     "learnTitle": "Learn by swiping",
     "learnText": "Swipe right what you know, left what you want to repeat. You decide when you see it again.",
     "decksTitle": "Ready decks",

@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Kihagyás",
     "next": "Tovább",
+    "welcomeTitle": "Üdv a Knowiában",
+    "welcomeText": "Tanulj kártyákkal, a többit elintézi az időközönkénti ismétlés. Az a kártya, amelyet épp elfelejtenél, pont időben visszatér.",
     "learnTitle": "Tanulj húzással",
     "learnText": "Amit tudsz, húzd jobbra, amit ismételnél, balra. Te döntöd el, mikor látod újra.",
     "decksTitle": "Kész paklik",

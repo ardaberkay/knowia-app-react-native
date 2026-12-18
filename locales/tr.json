@@ -713,6 +713,8 @@
   "onboarding": {
     "skip": "Atla",
     "next": "İleri",
+    "welcomeTitle": "Knowia'ya hoş geldin",
+    "welcomeText": "Kartlarla öğren, aralıklı tekrar gerisini halletsin. Unutmak üzere olduğun kart tam zamanında karşına çıkar.",
     "learnTitle": "Kaydırarak öğren",
     "learnText": "Bildiğini sağa, tekrar etmek istediğini sola kaydır. Ne zaman tekrar göreceğine sen karar ver.",
     "decksTitle": "Hazır desteler",

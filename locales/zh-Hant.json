@@ -707,6 +707,8 @@
   "onboarding": {
     "skip": "跳過",
     "next": "下一步",
+    "welcomeTitle": "歡迎來到 Knowia",
+    "welcomeText": "用卡片學習，剩下的交給間隔重複。快要忘記的卡片，會在剛好的時候再次出現。",
     "learnTitle": "滑動學習",
     "learnText": "會了就右滑，想再看就左滑。什麼時候再看，由你決定。",
     "decksTitle": "官方牌組",

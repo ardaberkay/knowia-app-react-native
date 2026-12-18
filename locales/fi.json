@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Ohita",
     "next": "Seuraava",
+    "welcomeTitle": "Tervetuloa Knowiaan",
+    "welcomeText": "Opi korttien avulla ja anna jaksotetun kertauksen hoitaa loput. Kortti, jonka olet juuri unohtamassa, palaa juuri oikeaan aikaan.",
     "learnTitle": "Opi pyyhkäisemällä",
     "learnText": "Pyyhkäise oikealle, minkä osaat, ja vasemmalle, minkä haluat kerrata. Sinä päätät, milloin näet sen taas.",
     "decksTitle": "Valmiit pakat",

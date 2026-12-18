@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Sla over",
     "next": "Verder",
+    "welcomeTitle": "Welkom bij Knowia",
+    "welcomeText": "Leer met flashcards en laat gespreide herhaling de rest doen. De kaart die je bijna vergeet, komt precies op tijd terug.",
     "learnTitle": "Leer met swipen",
     "learnText": "Swipe naar rechts wat je weet, naar links wat je wilt herhalen. Jij bepaalt wanneer je het terugziet.",
     "decksTitle": "Startdecks",

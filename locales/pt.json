@@ -727,6 +727,8 @@
   "onboarding": {
     "skip": "Pular",
     "next": "Avançar",
+    "welcomeTitle": "Boas-vindas ao Knowia",
+    "welcomeText": "Aprenda com flashcards e deixe a repetição espaçada fazer o resto. O cartão que você está prestes a esquecer volta na hora certa.",
     "learnTitle": "Aprenda deslizando",
     "learnText": "Deslize para a direita o que você sabe e para a esquerda o que quer repetir. Você decide quando ver de novo.",
     "decksTitle": "Baralhos prontos",

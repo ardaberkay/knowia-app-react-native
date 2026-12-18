@@ -707,6 +707,8 @@
   "onboarding": {
     "skip": "건너뛰기",
     "next": "다음",
+    "welcomeTitle": "Knowia에 오신 걸 환영해요",
+    "welcomeText": "카드로 배우고 나머지는 간격 반복에 맡기세요. 잊어버릴 뻔한 카드가 딱 맞는 때에 다시 나타나요.",
     "learnTitle": "스와이프로 외우기",
     "learnText": "아는 건 오른쪽, 다시 볼 건 왼쪽으로 스와이프. 언제 다시 볼지는 직접 정해요.",
     "decksTitle": "기본 덱",

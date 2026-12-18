@@ -776,6 +776,8 @@
   "onboarding": {
     "skip": "Pomiń",
     "next": "Dalej",
+    "welcomeTitle": "Witaj w Knowii",
+    "welcomeText": "Ucz się z fiszkami, a resztą zajmie się powtarzanie w odstępach. Fiszka, która zaczyna ci umykać, wraca w samą porę.",
     "learnTitle": "Ucz się, przesuwając",
     "learnText": "To, co umiesz, przesuń w prawo, a to, co chcesz powtórzyć, w lewo. Ty decydujesz, kiedy wróci.",
     "decksTitle": "Gotowe talie",

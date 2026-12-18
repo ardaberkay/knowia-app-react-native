@@ -707,6 +707,8 @@
   "onboarding": {
     "skip": "Lewati",
     "next": "Lanjut",
+    "welcomeTitle": "Selamat datang di Knowia",
+    "welcomeText": "Belajar dengan kartu dan biarkan pengulangan berjarak mengurus sisanya. Kartu yang hampir kamu lupakan akan muncul tepat waktu.",
     "learnTitle": "Belajar dengan geser",
     "learnText": "Geser kanan yang kamu tahu, kiri yang ingin diulang. Kamu yang menentukan kapan melihatnya lagi.",
     "decksTitle": "Dek siap pakai",

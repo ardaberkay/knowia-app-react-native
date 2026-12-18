@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Hoppa över",
     "next": "Nästa",
+    "welcomeTitle": "Välkommen till Knowia",
+    "welcomeText": "Lär dig med flashcards och låt spridd repetition sköta resten. Kortet du håller på att glömma dyker upp precis i tid.",
     "learnTitle": "Lär dig med svep",
     "learnText": "Svep det du kan åt höger och det du vill repetera åt vänster. Du bestämmer när du ser det igen.",
     "decksTitle": "Färdiga lekar",

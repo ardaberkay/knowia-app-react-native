@@ -776,6 +776,8 @@
   "onboarding": {
     "skip": "Přeskočit",
     "next": "Dál",
+    "welcomeTitle": "Vítej v Knowii",
+    "welcomeText": "Uč se s kartičkami a zbytek zařídí rozložené opakování. Kartička, která ti začíná vypadávat z hlavy, se vrátí právě včas.",
     "learnTitle": "Uč se tažením",
     "learnText": "Co umíš, táhni doprava, co chceš zopakovat, doleva. Kdy to uvidíš znovu, rozhodneš ty.",
     "decksTitle": "Hotové balíčky",

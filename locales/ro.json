@@ -753,6 +753,8 @@
   "onboarding": {
     "skip": "Sari",
     "next": "Înainte",
+    "welcomeTitle": "Bun venit în Knowia",
+    "welcomeText": "Învață cu cartonașe și lasă repetiția spațiată să facă restul. Cartonașul pe care ești pe cale să-l uiți revine exact la timp.",
     "learnTitle": "Învață glisând",
     "learnText": "Ce știi, glisează spre dreapta, ce vrei să repeți, spre stânga. Tu decizi când îl revezi.",
     "decksTitle": "Pachete gata",

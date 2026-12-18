@@ -753,6 +753,8 @@
   "onboarding": {
     "skip": "Salta",
     "next": "Avanti",
+    "welcomeTitle": "Ti diamo il benvenuto su Knowia",
+    "welcomeText": "Impara con le flashcard e lascia che la ripetizione dilazionata faccia il resto. La carta che stai per dimenticare torna proprio al momento giusto.",
     "learnTitle": "Impara scorrendo",
     "learnText": "Scorri a destra ciò che sai, a sinistra ciò che vuoi ripetere. Decidi tu quando rivederlo.",
     "decksTitle": "Mazzi pronti",

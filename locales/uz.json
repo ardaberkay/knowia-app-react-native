@@ -730,6 +730,8 @@
   "onboarding": {
     "skip": "Oʻtkazish",
     "next": "Keyingi",
+    "welcomeTitle": "Knowia’ga xush kelibsiz",
+    "welcomeText": "Kartalar bilan oʻrganing, qolganini oraliqli takrorlash hal qiladi. Unutay deb turgan kartangiz aynan oʻz vaqtida qaytadi.",
     "learnTitle": "Surib oʻrganing",
     "learnText": "Bilganingizni oʻngga, takrorlamoqchi boʻlganingizni chapga suring. Qachon qayta koʻrishni oʻzingiz hal qilasiz.",
     "decksTitle": "Tayyor toʻplamlar",

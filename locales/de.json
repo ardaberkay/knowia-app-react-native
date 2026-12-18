@@ -704,6 +704,8 @@
   "onboarding": {
     "skip": "Überspringen",
     "next": "Weiter",
+    "welcomeTitle": "Willkommen bei Knowia",
+    "welcomeText": "Lerne mit Karteikarten, den Rest erledigt die verteilte Wiederholung. Die Karte, die du gleich vergessen würdest, kommt genau rechtzeitig zurück.",
     "learnTitle": "Lernen durch Wischen",
     "learnText": "Wische nach rechts, was du kannst, und nach links, was du wiederholen willst. Du entscheidest, wann du es wiedersiehst.",
     "decksTitle": "Fertige Decks",
