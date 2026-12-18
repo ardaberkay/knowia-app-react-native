@@ -1028,9 +1028,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 8,
     bottom: 0,
-    width: 180,
-    height: 180,
-    transform: [{ scaleX: -1 }],
+    width: 166,
+    height: 166,
     resizeMode: 'contain',
   },
   deckSection: {
