@@ -81,12 +81,7 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
       subtitle: t('library.favoritesHeroText', 'Beğendiğin desteler ve kartlar.'),
       summary: summary ? { decks: summary.favoriteDecks, cards: summary.favoriteCards } : null,
       glow: '#F5576C',
-      image: require('../../assets/images/shared.webp'),
-      // This drawing sits right of centre with empty space top-left (its box
-      // spans ~x 265-925, y 35-950 of 1024), so at the same size it read as
-      // smaller and lower than Destelerim's full-bleed one. Scale it to fill
-      // the frame and pull it back to centre.
-      imageStyle: { transform: [{ scale: 1.12 }, { translateX: -10 }] },
+      image: require('../../assets/images/favorites_hedgehog.webp'),
     },
   ];
 
