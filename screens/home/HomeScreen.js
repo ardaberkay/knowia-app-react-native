@@ -383,7 +383,7 @@ export default function HomeScreen() {
 
         {/* Görsel artık LinearGradient'in dışında */}
         <Image
-          source={require('../../assets/images/item.webp')}
+          source={require('../../assets/images/home_hedgehog.webp')}
           style={styles.heroIllustration}
           fadeDuration={0}
         />
@@ -1027,7 +1027,7 @@ const styles = StyleSheet.create({
   heroIllustration: {
     position: 'absolute',
     right: 8,
-    bottom: -40,
+    bottom: 6,
     width: 180,
     height: 180,
     resizeMode: 'contain',
