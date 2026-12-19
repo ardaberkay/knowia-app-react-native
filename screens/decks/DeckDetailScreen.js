@@ -330,10 +330,12 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
         fallbackTimer = null;
       }
       if (!iosFirstScrollEdgeApplied) {
-        // Re-trigger RNSScreen's topScrollEdgeEffect prop diff once the nav bar
-        // is visible and laid out, while Animated.ScrollView is still subviews[0].
+        // Re-apply the edge effects once the nav bar is visible and laid out,
+        // while Animated.ScrollView is still subviews[0]. Any changed edge makes
+        // RNSScreen re-apply all four, so flip only left/right (invisible on a
+        // vertical list) for one frame; top stays hidden, no dark flash.
         navigation.setOptions({
-          scrollEdgeEffects: { top: 'automatic', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+          scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'hidden', right: 'hidden' },
         });
         raf1 = requestAnimationFrame(() => {
           if (cancelled) return;
