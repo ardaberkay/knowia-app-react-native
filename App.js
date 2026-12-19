@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProfileProvider } from './contexts/ProfileContext';
 import { ThemeProvider, useTheme } from './theme/theme';
 import { SnackbarProvider, useSnackbarHelpers } from './components/ui/Snackbar';
-import AppNavigator from './navigation/AppNavigator';
+import AppNavigator, { whenTabsShown } from './navigation/AppNavigator';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Alert, AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -101,6 +101,9 @@ const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 // The card widget's tap only opens the app, where the user left it
 // (services/WidgetService.js): no screen to navigate to.
 const isWidgetOpenLink = (url) => typeof url === 'string' && /^knowia:\/\/open\/?$/i.test(url.trim());
+// The widget's "pick decks" / "all learned" tap (knowia://widget-settings):
+// opened by MainAppRunner over the tabs, not by the `linking` config.
+const isWidgetSettingsLink = (url) => typeof url === 'string' && /^knowia:\/\/widget-settings\/?$/i.test(url.trim());
 
 function isOlderVersion(current, minimum) {
   const a = String(current).split('.').map((n) => parseInt(n, 10) || 0);
@@ -208,10 +211,24 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
     setPendingShareLink(target);
   }, []);
 
+  // Widget page from the widget: once the tab bar is on screen (on a cold
+  // start Home shows first and the page slides in over it), so back works and
+  // the tab bar is laid out right.
+  const openWidgetPage = useCallback(() => {
+    whenTabsShown().then((shownAt) => {
+      setTimeout(() => {
+        if (canOpenShareLinkRef.current && navigationRef.isReady()) {
+          navigationRef.navigate('WidgetSettings');
+        }
+      }, Math.max(0, shownAt + 400 - Date.now()));
+    });
+  }, []);
+
   useEffect(() => {
     const handleIncomingUrl = (url, fromInitial = false) => {
       const target = parseShareLink(url);
-      if (!target) return;
+      const widgetPage = !target && isWidgetSettingsLink(url);
+      if (!target && !widgetPage) return;
       const now = Date.now();
       const last = lastShareUrlRef.current;
       // Cold start may deliver the same URL once via getInitialURL and once via 'url' (in either order).
@@ -220,7 +237,8 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
         return;
       }
       lastShareUrlRef.current = { url, at: now, fromInitial };
-      openShareTarget(target);
+      if (widgetPage) openWidgetPage();
+      else openShareTarget(target);
     };
 
     let cancelled = false;
@@ -235,7 +253,7 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
       cancelled = true;
       sub.remove();
     };
-  }, [openShareTarget]);
+  }, [openShareTarget, openWidgetPage]);
 
   // Once the authenticated stack is mounted and ready, hand off any deck/card
   // link that arrived before login/onboarding finished or during cold boot.
@@ -355,20 +373,20 @@ function AppContent() {
       // Deck/card share links are handled by MainAppRunner (supports pending
       // auth handoff and keeps MainTabs underneath on cold launch).
       if (url && parseShareLink(url)) return null;
-      if (isWidgetOpenLink(url)) return null;
+      if (isWidgetOpenLink(url) || isWidgetSettingsLink(url)) return null;
       return url;
     },
     subscribe(listener) {
       const sub = Linking.addEventListener('url', ({ url }) => {
         if (url && parseShareLink(url)) return;
-        if (isWidgetOpenLink(url)) return;
+        if (isWidgetOpenLink(url) || isWidgetSettingsLink(url)) return;
         listener(url);
       });
       return () => sub.remove();
     },
     config: {
-      // A link that opens the app (e.g. the widget's knowia://widget-settings
-      // on a cold start) puts its screen on top of MainTabs, so back works.
+      // A link that opens the app on a cold start puts its screen on top of
+      // MainTabs, so back works.
       initialRouteName: 'MainTabs',
       screens: {
         MainTabs: {
@@ -379,7 +397,6 @@ function AppContent() {
             Profile: 'profile',
           },
         },
-        WidgetSettings: 'widget-settings',
         SwipeDeck: 'swipe/:deckId',
         Login: 'login',
         Register: 'register',

@@ -105,10 +105,23 @@ function loadTabIcons() {
   return tabIconsPromise;
 }
 
+// Resolves (with the time) once the tab bar is on screen. A link that opens a
+// screen over the tabs on a cold start waits for it: the iOS 26 tab bar lays
+// its labels out too low when it is first built behind another screen.
+let markTabsShown;
+const tabsShown = new Promise((resolve) => {
+  markTabsShown = resolve;
+});
+export const whenTabsShown = () => tabsShown;
+
 function MainTabs() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [icons, setIcons] = React.useState(null);
+
+  React.useEffect(() => {
+    if (icons) markTabsShown(Date.now());
+  }, [icons]);
 
   React.useEffect(() => {
     let alive = true;
