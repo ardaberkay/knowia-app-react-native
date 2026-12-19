@@ -163,21 +163,6 @@ export default function WidgetSettingsScreen() {
           </Text>
           {Platform.OS === 'ios' ? <MenuSymbol name="rectangle.stack.badge.plus" color={colors.text} /> : null}
         </View>
-        <TouchableOpacity
-          onPress={() => {
-            triggerHaptic('selection');
-            navigation.navigate('MainTabs', { screen: 'Library' });
-          }}
-          activeOpacity={0.6}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          style={styles.goToDecks}
-        >
-          <Text style={[typography.styles.headline, { color: colors.buttonColor }]}>
-            {t('widget.goToDecks', 'Destelerime git')}
-          </Text>
-          <PhosphorIcon icon={ICONS.chevronRight} size={14} color={colors.buttonColor} />
-        </TouchableOpacity>
       </View>
     );
   } else {
@@ -389,12 +374,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
     borderCurve: 'continuous',
-  },
-  goToDecks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
   },
   gap: {
     height: 24,
