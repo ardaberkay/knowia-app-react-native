@@ -15,7 +15,7 @@ import { askWia, refreshWiaStatus, saveWiaCards, copyOfficialDeck, setCardsLeft 
 //     'text'      a reply
 //     'cards'     + proposal { deckId, isNew, deck, cards, plan, chapterIndex, added }
 //     'official'  + official { id, name, ... }, copied
-//     'limit'     + wanted, left
+//     'limit'     + wanted, left, chapterOf (the message whose next chapter was asked for)
 //     'crisis'    fixed text with a help link
 //     'failed'    + writing, code
 // pending: null, or { writing, done, total } while Wia works.
@@ -218,17 +218,25 @@ export const sendToWia = async (text) => {
   return run({ kind: 'chat' }, item.id);
 };
 
-/** Next chapter of a large deck, once the one before is in the deck. */
-export const prepareNextChapter = async (itemId) => {
+/**
+ * Next chapter of a large deck, once the one before is in the deck.
+ * cardsLeft: a shorter chapter, when the allowance doesn't cover all of it.
+ */
+export const prepareNextChapter = async (itemId, cardsLeft) => {
   const item = state.items.find((i) => i.id === itemId);
   if (!item || state.pending) return null;
-  const { plan, chapterIndex, deckId } = item.proposal;
+  const { plan, chapterIndex, deckId, chapterSize = plan.count } = item.proposal;
+  const count = Math.min(chapterSize, cardsLeft || chapterSize);
   patchProposal(itemId, () => ({ continued: true }));
-  const code = await run({ kind: 'chat', next: { plan: { ...plan, deck: deckId }, index: chapterIndex + 1 } }, null);
-  // not prepared: the button comes back
+  const code = await run({ kind: 'chat', next: { plan: { ...plan, deck: deckId, count }, index: chapterIndex + 1 } }, null);
   const last = state.items[state.items.length - 1];
-  if (last?.id === itemId || last?.kind !== 'cards') {
+  if (last?.id !== itemId && last?.kind === 'cards') {
+    // a chapter cut short by the allowance doesn't shorten the ones after it
+    patchProposal(last.id, () => ({ chapterSize }));
+  } else {
+    // not prepared: the button comes back
     patchProposal(itemId, () => ({ continued: false }));
+    if (last?.kind === 'limit') patchItem(last.id, { chapterOf: itemId });
   }
   return code;
 };

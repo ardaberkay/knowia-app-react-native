@@ -83,7 +83,7 @@ function Proposal({ item, onNextChapter, busy }) {
   const { t } = useTranslation();
   const { showError } = useSnackbarHelpers();
   const cardsText = useCardsText();
-  const { deck, cards, plan, chapterIndex, added, isNew, continued } = item.proposal;
+  const { deck, cards, plan, chapterIndex, added, continued } = item.proposal;
   const chapters = plan.chapters || [];
   const hasChapters = chapters.length > 1;
   const chapterNumber = chapterIndex + 1;
@@ -163,7 +163,7 @@ function Proposal({ item, onNextChapter, busy }) {
               style={styles.button}
               loading={item.saving}
               disabled={!cards.length}
-              text={hasChapters && isNew ? t('wia.addChapter', { n: chapterNumber }) : t('wia.add')}
+              text={hasChapters ? t('wia.addChapter', { n: chapterNumber }) : t('wia.add')}
               onPress={add}
             />
           </>
@@ -228,17 +228,19 @@ function OfficialDeck({ item }) {
   );
 }
 
-function Limit({ item, isLast, onSend, onUpgrade, isPlus }) {
+function Limit({ item, isLast, onSend, onNextChapter, onUpgrade, isPlus }) {
   const { t } = useTranslation();
   const cardsText = useCardsText();
   const wanted = cardsText(item.wanted);
   const left = cardsText(item.left);
+  const prepareText = t('wia.limitPrepare', { cards: left });
+  const prepare = () => (item.chapterOf ? onNextChapter(item.chapterOf, item.left) : onSend(prepareText));
   return (
     <>
       <WiaText>{t('wia.limitText', { wanted, left })}</WiaText>
       {isLast ? (
         <View style={styles.limitButtons}>
-          {item.left > 0 ? <WiaButton height={50} text={t('wia.limitPrepare', { cards: left })} onPress={() => onSend(t('wia.limitPrepare', { cards: left }))} /> : null}
+          {item.left > 0 ? <WiaButton height={50} text={prepareText} onPress={prepare} /> : null}
           <WiaButton
             height={50}
             outline={item.left > 0}
@@ -298,7 +300,7 @@ const WiaMessage = memo(function WiaMessage({ item, isLast, busy, isPlus, onSend
         </>
       );
     case 'limit':
-      return <Limit item={item} isLast={isLast && !busy} isPlus={isPlus} onSend={onSend} onUpgrade={onUpgrade} />;
+      return <Limit item={item} isLast={isLast && !busy} isPlus={isPlus} onSend={onSend} onNextChapter={onNextChapter} onUpgrade={onUpgrade} />;
     case 'crisis':
       return (
         <>

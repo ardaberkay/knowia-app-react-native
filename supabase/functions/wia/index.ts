@@ -122,8 +122,9 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
     .slice(-MAX_MESSAGES)
     .map((m: Any) => ({ from: m?.from === "wia" ? "wia" : "person", text: clip(m?.text, MAX_MESSAGE_CHARS) }))
     .filter((m: Any) => m.text);
-  const last = messages[messages.length - 1];
-  if (!last || last.from !== "person") throw new WiaError("bad_request");
+  // the next chapter is asked for with a button, after Wia's own message
+  const last = messages.findLast((m: Any) => m.from === "person");
+  if (!last || (!body.next && last !== messages[messages.length - 1])) throw new WiaError("bad_request");
   const language = clip(body.language, 12) || "en";
 
   const [mine, official] = await Promise.all([

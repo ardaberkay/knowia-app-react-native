@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ const HERO_HEIGHT = 172;
 // Wia waves only the first time the page is seen after the app starts.
 let hasWaved = false;
 
+const FOLLOW_MS = 600;
 const IS_IOS = Platform.OS === 'ios';
 
 /** How far the keyboard reaches into `rootRef`'s view (0 when closed). */
@@ -263,12 +264,12 @@ export default function WiaScreen() {
 
   // Keep the newest message in view.
   const lastId = items[items.length - 1]?.id;
-  const scrollPendingRef = useRef(false);
-  useEffect(() => { scrollPendingRef.current = true; }, [lastId, busy, pending?.writing]);
+  // The chat can grow more than once for one message (a button that comes back
+  // above it), so every size change right after it counts.
+  const followUntilRef = useRef(0);
+  useLayoutEffect(() => { followUntilRef.current = chatting ? Date.now() + FOLLOW_MS : 0; }, [chatting, lastId, busy, pending?.writing]);
   const handleContentSize = useCallback(() => {
-    if (!scrollPendingRef.current) return;
-    scrollPendingRef.current = false;
-    scrollRef.current?.scrollToEnd({ animated: true });
+    if (Date.now() < followUntilRef.current) scrollRef.current?.scrollToEnd({ animated: true });
   }, []);
   useEffect(() => {
     if (overlap > 0) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
@@ -303,7 +304,7 @@ export default function WiaScreen() {
 
   const send = useCallback((message) => withConsent(() => sendToWia(message)), [withConsent]);
   const retry = useCallback((itemId) => withConsent(() => retryWia(itemId)), [withConsent]);
-  const nextChapter = useCallback((itemId) => withConsent(() => prepareNextChapter(itemId)), [withConsent]);
+  const nextChapter = useCallback((itemId, cardsLeft) => withConsent(() => prepareNextChapter(itemId, cardsLeft)), [withConsent]);
 
   const canSend = Boolean(text.trim()) && !busy;
   const sendTyped = () => {
@@ -344,7 +345,7 @@ export default function WiaScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={IS_IOS ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
-        onContentSizeChange={chatting ? handleContentSize : undefined}
+        onContentSizeChange={handleContentSize}
       >
         {chatting ? (
           <View style={styles.messages}>
