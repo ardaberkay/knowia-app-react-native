@@ -29,6 +29,8 @@ const MAX_MESSAGE = 500; // the server cuts there too
 const WAVE_MS = 4600; // the waving clip, played once
 const IDEA_CARDS = 10; // cards the suggestion for the user's own deck asks for
 const HERO_HEIGHT = 172;
+const HERO_MIN_HEIGHT = 104; // small phones and long texts: the promo stays in view
+const HERO_TOP = 12;
 
 // Wia waves only the first time the page is seen after the app starts.
 let hasWaved = false;
@@ -69,7 +71,7 @@ const latestOwnDeck = (userId) => {
   return decks?.find((deck) => deck?.name && !deck.is_shared) || null;
 };
 
-function WiaHero() {
+function WiaHero({ height }) {
   const [waving, setWaving] = useState(false);
   useFocusEffect(useCallback(() => {
     if (hasWaved) return undefined;
@@ -81,7 +83,7 @@ function WiaHero() {
   // The still picture is the clip's last frame and stays underneath, so
   // nothing blinks when the clip is taken away.
   return (
-    <View style={styles.heroImage}>
+    <View style={[styles.heroImage, { height }]}>
       <Image source={WIA_IMAGES.still} style={[StyleSheet.absoluteFill, waving && styles.hidden]} contentFit="contain" />
       {waving ? <Image source={WIA_IMAGES.wave} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
     </View>
@@ -118,7 +120,11 @@ function Banner({ title, sub, button, icon, onPress }) {
 }
 
 /** The page before a chat starts: greeting, three things to tap, promo. */
-function Welcome({ status, userId, onSend, onUpgrade }) {
+function Welcome({ status, userId, height, onSend, onUpgrade }) {
+  const [textsHeight, setTextsHeight] = useState(0);
+  const heroHeight = height && textsHeight
+    ? Math.max(HERO_MIN_HEIGHT, Math.min(HERO_HEIGHT, height - textsHeight - HERO_TOP - spacing.lg))
+    : HERO_HEIGHT;
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
@@ -177,17 +183,19 @@ function Welcome({ status, userId, onSend, onUpgrade }) {
 
   return (
     <View>
-      <WiaHero />
-      <Text style={[styles.heroTitle, { color: colors.text }]}>{title}</Text>
-      <Text style={[styles.heroSub, { color: colors.muted }]}>{sub}</Text>
-      <View style={styles.suggestions}>
-        {suggestions.map((suggestion) => <Suggestion key={suggestion.text} {...suggestion} />)}
+      <WiaHero height={heroHeight} />
+      <View onLayout={(e) => setTextsHeight(Math.ceil(e.nativeEvent.layout.height))}>
+        <Text style={[styles.heroTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.heroSub, { color: colors.muted }]}>{sub}</Text>
+        <View style={styles.suggestions}>
+          {suggestions.map((suggestion) => <Suggestion key={suggestion.text} {...suggestion} />)}
+        </View>
+        {!isPlus ? (
+          <Banner title={t('wia.bannerTitle')} sub={t('wia.bannerSub')} button={t('wia.subscribe')} icon={ICONS.wia} onPress={onUpgrade} />
+        ) : left <= 0 ? (
+          <Banner title={t('wia.waitTitle')} sub={t('wia.waitSub')} button={t('wia.buyCards')} icon={ICONS.deck} onPress={onUpgrade} />
+        ) : null}
       </View>
-      {!isPlus ? (
-        <Banner title={t('wia.bannerTitle')} sub={t('wia.bannerSub')} button={t('wia.subscribe')} icon={ICONS.wia} onPress={onUpgrade} />
-      ) : left <= 0 ? (
-        <Banner title={t('wia.waitTitle')} sub={t('wia.waitSub')} button={t('wia.buyCards')} icon={ICONS.deck} onPress={onUpgrade} />
-      ) : null}
     </View>
   );
 }
@@ -246,6 +254,7 @@ export default function WiaScreen() {
   const status = useWiaStatus();
   const { items, pending } = useWiaChat(userId);
   const [text, setText] = useState('');
+  const [viewHeight, setViewHeight] = useState(0); // without the keyboard
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
   const consentRef = useRef(null);
@@ -345,6 +354,7 @@ export default function WiaScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={IS_IOS ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
+        onLayout={(e) => { if (!overlap) setViewHeight(Math.floor(e.nativeEvent.layout.height)); }}
         onContentSizeChange={handleContentSize}
       >
         {chatting ? (
@@ -366,7 +376,7 @@ export default function WiaScreen() {
             {pending ? <WiaPending pending={pending} /> : null}
           </View>
         ) : (
-          <Welcome status={status} userId={userId} onSend={send} onUpgrade={openUpgrade} />
+          <Welcome status={status} userId={userId} height={viewHeight} onSend={send} onUpgrade={openUpgrade} />
         )}
       </ScrollView>
 
@@ -427,7 +437,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   messages: { gap: 16, paddingTop: 14 },
 
-  heroImage: { height: HERO_HEIGHT, width: Math.round(HERO_HEIGHT * 355 / 440), alignSelf: 'center', marginTop: 12 },
+  heroImage: { aspectRatio: 355 / 440, alignSelf: 'center', marginTop: HERO_TOP },
   heroTitle: { fontSize: fontSizes.title2, lineHeight: lineHeights.title2, fontFamily: fonts.semibold, textAlign: 'center', marginTop: 12 },
   heroSub: { fontSize: fontSizes.body, lineHeight: lineHeights.body, fontFamily: fonts.regular, textAlign: 'center', marginTop: 4 },
   suggestions: { gap: 8, marginTop: 22 },
