@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { FILL, FILL_SCHEMA, PLAN, PLAN_SCHEMA, WRITE, WRITE_SCHEMA } from "./prompts.ts";
-import { addUsage, checkCards, checkPlan, clip, countWritten, LIMITS, NO_USAGE, type Plan, usageOf } from "./cards.ts";
+import { addUsage, checkCards, checkPlan, clip, countWritten, LIMITS, NO_USAGE, type Plan } from "./cards.ts";
+import { askModel, type Question, Refused } from "./models.ts";
 
 // Wia: turns a chat message into a card proposal, or completes one card.
 // Nothing is saved here; the app saves what the user confirms. Limits and
@@ -19,7 +19,8 @@ import { addUsage, checkCards, checkPlan, clip, countWritten, LIMITS, NO_USAGE, 
 //   { type: "error", code }        off | busy | too_fast | paused | daily_limit |
 //                                  no_cards | no_retry | bad_request | failed
 //
-// Secret: ANTHROPIC_API_KEY (Supabase → Edge Functions → Secrets).
+// Which model answers is set in wia_settings (model_fast, model_strong); each
+// company's key is a secret, see models.ts.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,11 +39,6 @@ function adminKey() {
 }
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, adminKey(), { auth: { persistSession: false } });
-const anthropic = new Anthropic({
-  apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
-  baseURL: Deno.env.get("ANTHROPIC_BASE_URL") || undefined,
-  maxRetries: 1,
-});
 
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 1000;
@@ -53,60 +49,15 @@ const MAX_EXISTING = 600;
 class WiaError extends Error {
   constructor(public code: string) { super(code); }
 }
-// The model declined for safety reasons (HTTP 200 with stop_reason "refusal").
-class Refused extends Error {}
-
 // deno-lint-ignore no-explicit-any
 type Any = any;
 type Ctx = { signal: AbortSignal; used: typeof NO_USAGE; model: string };
 
-/** One model call with a fixed output shape. onText gets the JSON text so far. */
-async function ask(ctx: Ctx, options: {
-  model: string; strong?: boolean; system: string[]; input: unknown; schema: Any;
-  effort: "low" | "medium"; maxTokens: number; onText?: (text: string) => void;
-}) {
-  const { model, system, input, schema, effort, maxTokens, onText } = options;
-  const params: Any = {
-    model,
-    max_tokens: maxTokens,
-    // the fixed part comes first, so repeated requests read it from the cache
-    system: system.map((text) => ({ type: "text", text, cache_control: { type: "ephemeral" } })),
-    messages: [{ role: "user", content: JSON.stringify(input) }],
-    output_config: { effort, format: { type: "json_schema", schema } },
-  };
-  // A declined study topic is answered by a fallback model instead.
-  if (options.strong) {
-    params.betas = ["server-side-fallback-2026-07-01"];
-    params.fallbacks = "default";
-  }
-  const stream: Any = options.strong
-    ? anthropic.beta.messages.stream(params, { signal: ctx.signal })
-    : anthropic.messages.stream(params, { signal: ctx.signal });
-  let text = "";
-  let usage: Any = null;
-  let served = model;
-  try {
-    for await (const event of stream) {
-      if (event.type === "message_start") {
-        usage = { ...event.message.usage };
-        served = event.message.model || model;
-      } else if (event.type === "content_block_start" && event.content_block.type === "text") {
-        text = ""; // the JSON is in the last text block
-      } else if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        text += event.delta.text;
-        onText?.(text);
-      } else if (event.type === "message_delta") {
-        usage = { ...usage, ...Object.fromEntries(Object.entries(event.usage ?? {}).filter(([, v]) => v != null)) };
-        if (event.delta.stop_reason === "refusal") throw new Refused();
-        if (event.delta.stop_reason !== "end_turn") throw new Error(`stopped: ${event.delta.stop_reason}`);
-      }
-    }
-    return JSON.parse(text);
-  } finally {
-    ctx.model = served;
-    ctx.used = addUsage(ctx.used, usageOf(served, usage));
-  }
-}
+const ask = async (ctx: Ctx, options: Omit<Question, "signal" | "onUsage">) =>
+  await askModel({
+    ...options, signal: ctx.signal,
+    onUsage: (model, used) => { ctx.model = model; ctx.used = addUsage(ctx.used, used); },
+  });
 
 // ── Chat ──
 

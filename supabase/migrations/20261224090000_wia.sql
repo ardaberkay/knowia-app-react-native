@@ -7,6 +7,7 @@
 --     update public.wia_settings set mode = 'testers', testers = array['<kullanıcı id>']::uuid[];
 --   Herkese aç:   update public.wia_settings set mode = 'on';
 --   Hemen kapat:  update public.wia_settings set mode = 'off';
+--   Google ile:   update public.wia_settings set model_fast = 'gemini-3.5-flash-lite', model_strong = 'gemini-helium';
 --
 -- Kart hakkı kuralları:
 --   Ücretsiz kullanıcı: tek seferlik free_cards kart.

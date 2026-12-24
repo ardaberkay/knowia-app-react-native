@@ -56,6 +56,8 @@ function givesAnswerAway({ question, answer }: Card) {
 const PRICES: Record<string, [number, number, number, number]> = {
   "claude-haiku-5-5": [0.1, 0.01, 0.125, 0.5],
   "claude-sonnet-5-6": [2, 0.1, 2.5, 10],
+  "gemini-3.5-flash-lite": [0.3, 0.03, 0.3, 2.5],
+  "gemini-helium": [1.5, 0.075, 1.5, 7.5],
 };
 const UNKNOWN_PRICE: [number, number, number, number] = [5, 0.5, 6.25, 25];
 
