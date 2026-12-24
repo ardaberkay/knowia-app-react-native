@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "A Knowia nem rögzít hangot. Ezt az engedélyt soha nem kéri.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Kártyák a paklijaidból, 30 percenként új.",
+      "Knowia streak": "Knowia-sorozat",
+      "Your study streak.": "A tanulási sorozatod.",
+      "Same as in the app": "Ahogy az appban",
+      "Widget style Configuration": "Widget nézet",
+      "Widget style": "Widget nézet",
+      "Open": "Nyitott",
+      "Tap to see": "Koppints a megnézéshez"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

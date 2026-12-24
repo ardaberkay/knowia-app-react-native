@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
-import { updateCardsChapter, deleteCard, getCardsByChapter, peekCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
+import { countChapterCards, moveChapterCards, deleteCard, getCardsByChapter, peekCardsByChapter, getCardDetail, filterCardsWhileSearching, normSearchText } from '../../services/CardService';
 import { useTranslation } from 'react-i18next';
 import FilterIcon from '../../components/modals/CardFilterIcon';
 import SearchBar from '../../components/tools/SearchBar';
@@ -96,8 +96,9 @@ export default function ChapterCardsScreen({ route, navigation }) {
     filter: ['fav', 'learned', 'unlearned'].includes(value) ? value : null,
     sortBy: value === 'az' ? 'az' : 'original',
   });
-  // the search the cards on screen were loaded for (see filterCardsWhileSearching)
+  // the search & filter the cards on screen were loaded for (see filterCardsWhileSearching)
   const [cardsSearch, setCardsSearch] = useState('');
+  const [cardsFilter, setCardsFilter] = useState(null);
   // Search runs on the server over the whole chapter (not just loaded pages).
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
@@ -112,10 +113,26 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const [distLoading, setDistLoading] = useState(false);
   const [chapters, setChapters] = useState([]);
   const [editMode, setEditMode] = useState(false);
-  const [selectedCards, setSelectedCards] = useState(new Set());
-  const selectedCardsRef = useRef(new Set());
+  // Selection supports both explicit picks (selectAllMode = false) and full
+  // filtered-set selection with individual exclusions (selectAllMode = true),
+  // so "Select All" covers unloaded 50-card pages as well.
+  const [selectAllMode, setSelectAllMode] = useState(false);
+  const [selectedCards, setSelectedCards] = useState(() => new Set());
+  const [excludedCards, setExcludedCards] = useState(() => new Set());
+  const selectionRef = useRef({ selectAll: false, selected: new Set(), excluded: new Set() });
+  // Exact total matching rows when a server search or status/fav filter is active.
+  const [filteredTotalCount, setFilteredTotalCount] = useState(null);
   const [showChapterModal, setShowChapterModal] = useState(false);
   const [moveLoading, setMoveLoading] = useState(false);
+
+  const resetSelection = useCallback(() => {
+    const emptySelected = new Set();
+    const emptyExcluded = new Set();
+    selectionRef.current = { selectAll: false, selected: emptySelected, excluded: emptyExcluded };
+    setSelectAllMode(false);
+    setSelectedCards(emptySelected);
+    setExcludedCards(emptyExcluded);
+  }, []);
   const { showSuccess, showError } = useSnackbarHelpers();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -185,17 +202,24 @@ export default function ChapterCardsScreen({ route, navigation }) {
   }, [chapter.id, deck?.id, userId]);
 
   // New search → first page again (skip the initial empty value; the effect
-  // above already loaded it).
+  // above already loaded it). Reset selection so select-all never leaks across queries.
   const searchBootRef = useRef(true);
   useEffect(() => {
     if (searchBootRef.current) { searchBootRef.current = false; return; }
+    resetSelection();
     // no full-screen loading: the list and the search bar (with the keyboard) stay
     fetchChapterCards({ silent: true });
   }, [debouncedSearch]);
 
   const sortBootRef = useRef(true);
+  const prevFilterRef = useRef(null);
   useEffect(() => {
     if (sortBootRef.current) { sortBootRef.current = false; return; }
+    const nextFilter = listOptionsFor(cardSort).filter;
+    if (prevFilterRef.current !== nextFilter) {
+      prevFilterRef.current = nextFilter;
+      resetSelection();
+    }
     fetchChapterCards({ silent: true });
   }, [cardSort]);
 
@@ -236,9 +260,10 @@ export default function ChapterCardsScreen({ route, navigation }) {
         <TouchableOpacity
           onPress={() => {
             triggerHaptic('light');
-            setEditMode(!editMode);
-            if (editMode) {
-              setSelectedCards(new Set());
+            const nextEditMode = !editMode;
+            setEditMode(nextEditMode);
+            if (!nextEditMode) {
+              resetSelection();
             }
           }}
           activeOpacity={0.7}
@@ -252,7 +277,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
         </TouchableOpacity>
       ) : () => null,
     });
-  }, [navigation, chapter?.id, chapter?.name, isOwnerUser, editMode, headerTitleOpacity, t]);
+  }, [navigation, chapter?.id, chapter?.name, isOwnerUser, editMode, headerTitleOpacity, resetSelection, t]);
 
   // The server applies the search; until its answer comes, the cards on
   // screen are filtered locally so typing shows a result at once.
@@ -270,21 +295,29 @@ export default function ChapterCardsScreen({ route, navigation }) {
       if (!silent) setLoading(true);
       const chapterId = chapter?.id || null;
       const searchForRequest = debouncedSearch;
+      const listOpts = listOptionsFor(cardSort);
+      const hasServerFilter = Boolean(listOpts.filter || searchForRequest);
       const emptyStats = { total: 0, learning: 0, learned: 0, new: 0 };
 
       // Header counts come from the same RPC as Chapters / DeckDetail, so every
-      // screen shows the same numbers.
-      const [cardsData, stats] = await Promise.all([
-        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null, searchForRequest || null, { ...listOptionsFor(cardSort), force: true }),
+      // screen shows the same numbers. When search or filter is active, also
+      // fetch the exact filtered total so "Select All" knows the real count.
+      const [cardsData, stats, matchedCount] = await Promise.all([
+        getCardsByChapter(deck.id, chapterId, 0, PAGE_SIZE, userId || null, searchForRequest || null, { ...listOpts, force: true }),
         userId
           ? getDeckChaptersProgressRpc(deck.id, userId, true).then((map) => map.get(chapterId || 'unassigned') || emptyStats)
           : Promise.resolve(emptyStats),
+        hasServerFilter
+          ? countChapterCards(deck.id, chapterId, { filter: listOpts.filter, searchQuery: searchForRequest || null })
+          : Promise.resolve(null),
       ]);
       if (requestId !== listRequestIdRef.current) return;
 
       setChapterStats(stats);
+      setFilteredTotalCount(hasServerFilter ? matchedCount : null);
       setCards(cardsData);
       setCardsSearch(searchForRequest);
+      setCardsFilter(listOpts.filter);
       setPageNum(0);
       setHasMoreCards(cardsData.length >= PAGE_SIZE);
 
@@ -297,6 +330,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
       setCards([]);
       setCardStatusMap(new Map());
       setChapterStats({ total: 0, learning: 0, learned: 0, new: 0 });
+      setFilteredTotalCount(null);
     } finally {
       if (requestId === listRequestIdRef.current) firstPageInFlightRef.current = false;
       setLoading(false);
@@ -425,6 +459,19 @@ export default function ChapterCardsScreen({ route, navigation }) {
             // page); only the counts are fetched again.
             setDetailVisible(false);
             setCards((prev) => prev.filter((c) => c.id !== card.id));
+            setFilteredTotalCount((prev) => (prev != null ? Math.max(0, prev - 1) : prev));
+            if (selectionRef.current.selected.has(card.id)) {
+              const nextSelected = new Set(selectionRef.current.selected);
+              nextSelected.delete(card.id);
+              selectionRef.current = { ...selectionRef.current, selected: nextSelected };
+              setSelectedCards(nextSelected);
+            }
+            if (selectionRef.current.excluded.has(card.id)) {
+              const nextExcluded = new Set(selectionRef.current.excluded);
+              nextExcluded.delete(card.id);
+              selectionRef.current = { ...selectionRef.current, excluded: nextExcluded };
+              setExcludedCards(nextExcluded);
+            }
             if (!userId || !deck?.id) return;
             try {
               const progress = await getDeckChaptersProgressRpc(deck.id, userId, true);
@@ -501,43 +548,86 @@ export default function ChapterCardsScreen({ route, navigation }) {
     }
   };
 
+  const activeFilter = listOptionsFor(cardSort).filter;
+  const hasServerFilter = Boolean(cardsFilter || cardsSearch);
+  const isFilterSyncing = normSearchText(search) !== normSearchText(cardsSearch) || activeFilter !== cardsFilter;
+  // Exact number of cards matching the current view (including unloaded pages).
+  const matchingTotalCount = (() => {
+    if (isFilterSyncing) return filteredCards.length;
+    if (hasServerFilter) {
+      if (filteredTotalCount != null) return Math.max(filteredTotalCount, filteredCards.length);
+      return filteredCards.length;
+    }
+    if (!hasMoreCards) return filteredCards.length;
+    return Math.max(chapterStats.total || 0, filteredCards.length);
+  })();
+  const matchingTotalRef = useRef(matchingTotalCount);
+  matchingTotalRef.current = matchingTotalCount;
+
   const handleToggleCardSelection = useCallback((cardId) => {
     triggerHaptic('light');
 
-    setSelectedCards((prevSelected) => {
-      const newSelected = new Set(prevSelected);
-
-      if (newSelected.has(cardId)) {
-        newSelected.delete(cardId);
+    const current = selectionRef.current;
+    if (current.selectAll) {
+      const nextExcluded = new Set(current.excluded);
+      if (nextExcluded.has(cardId)) {
+        nextExcluded.delete(cardId);
       } else {
-        newSelected.add(cardId);
+        nextExcluded.add(cardId);
       }
+      // If the user unchecked every single matching card, leave select-all mode.
+      if (matchingTotalRef.current > 0 && nextExcluded.size >= matchingTotalRef.current) {
+        resetSelection();
+        return;
+      }
+      selectionRef.current = { ...current, excluded: nextExcluded };
+      setExcludedCards(nextExcluded);
+      return;
+    }
 
-      // State'ten bağımsız olarak daima son seçimi tut
-      selectedCardsRef.current = newSelected;
+    const nextSelected = new Set(current.selected);
+    if (nextSelected.has(cardId)) {
+      nextSelected.delete(cardId);
+    } else {
+      nextSelected.add(cardId);
+    }
+    selectionRef.current = { ...current, selected: nextSelected };
+    setSelectedCards(nextSelected);
+  }, [resetSelection]);
 
-      return newSelected;
-    });
-  }, []);
+  const selectedCount = selectAllMode
+    ? Math.max(0, matchingTotalCount - excludedCards.size)
+    : selectedCards.size;
+
+  const allSelected = matchingTotalCount > 0 && (
+    (selectAllMode && excludedCards.size === 0)
+    || (!selectAllMode && selectedCards.size >= matchingTotalCount)
+  );
 
   const handleSelectAll = () => {
-    if (selectedCards.size === filteredCards.length) {
-      selectedCardsRef.current = new Set();
-      setSelectedCards(new Set());
+    if (matchingTotalCount === 0 || isFilterSyncing) return;
+    triggerHaptic('light');
+    if (allSelected) {
+      resetSelection();
     } else {
-      const allSelected = new Set(filteredCards.map(c => c.id));
-
-      selectedCardsRef.current = allSelected;
-      setSelectedCards(allSelected);
+      const emptySelected = new Set();
+      const emptyExcluded = new Set();
+      selectionRef.current = { selectAll: true, selected: emptySelected, excluded: emptyExcluded };
+      setSelectAllMode(true);
+      setSelectedCards(emptySelected);
+      setExcludedCards(emptyExcluded);
     }
   };
 
   const handleMoveToChapter = async (targetChapterId) => {
     // Modal içinden gelen callback eski render'a ait olsa bile
     // her zaman güncel seçimi ref'ten al.
-    const cardIds = Array.from(selectedCardsRef.current);
+    const { selectAll, selected, excluded } = selectionRef.current;
+    const expectedCount = selectAll
+      ? Math.max(0, matchingTotalRef.current - excluded.size)
+      : selected.size;
 
-    if (cardIds.length === 0) {
+    if (expectedCount === 0) {
       showError(
         t(
           'chapterCards.noCardsSelected',
@@ -550,27 +640,34 @@ export default function ChapterCardsScreen({ route, navigation }) {
     setMoveLoading(true);
 
     try {
-      await updateCardsChapter(
-        cardIds,
-        targetChapterId,
-        deck.id,
-        userId
-      );
+      const movedCount = await moveChapterCards({
+        deckId: deck.id,
+        sourceChapterId: chapter?.id || null,
+        targetChapterId: targetChapterId || null,
+        selectAll,
+        cardIds: selectAll ? [] : Array.from(selected),
+        excludedIds: selectAll ? Array.from(excluded) : [],
+        filter: cardsFilter,
+        searchQuery: cardsSearch || null,
+        userId,
+      });
 
+      const count = movedCount || expectedCount;
       showSuccess(
         targetChapterId
-          ? t('chapterCards.cardsMoved', '{{count}} kart bölüme taşındı.', { count: cardIds.length })
-          : t('chapterCards.cardsMovedUnassigned', '{{count}} kart atanmamış kartlara taşındı.', { count: cardIds.length })
+          ? t('chapterCards.cardsMoved', '{{count}} kart bölüme taşındı.', { count })
+          : t('chapterCards.cardsMovedUnassigned', '{{count}} kart atanmamış kartlara taşındı.', { count })
       );
 
       // Başarılı taşıma sonrası temizle
-      selectedCardsRef.current = new Set();
-      setSelectedCards(new Set());
-
+      resetSelection();
       setEditMode(false);
       setShowChapterModal(false);
 
-      await fetchChapterCards();
+      await Promise.all([
+        fetchChapterCards(),
+        checkOwnerAndLoadChapters(),
+      ]);
     } catch (e) {
       console.error('Move cards error:', e?.message || e);
       showError(t('chapterCards.moveError', 'Kartlar taşınamadı.'));
@@ -591,7 +688,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
         status={cardStatusMap.get(card.id) || 'new'}
         isFavorite={favoriteIdSet.has(card.id)}
         isSpeaking={speakingKey === `list_${card.id}`}
-        isSelected={selectedCards.has(card.id)}
+        isSelected={selectAllMode ? !excludedCards.has(card.id) : selectedCards.has(card.id)}
         editMode={editMode}
         onToggle={handleToggleCardSelection}
         onPress={handleCardPress}
@@ -599,7 +696,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
         onSpeak={isSpeechAvailable ? handleSpeakCard : undefined}
       />
     );
-  }, [cardStatusMap, favoriteIdSet, speakingKey, selectedCards, editMode, handleToggleCardSelection, handleCardPress, handleToggleFavoriteCard, handleSpeakCard]);
+  }, [cardStatusMap, favoriteIdSet, speakingKey, selectAllMode, excludedCards, selectedCards, editMode, handleToggleCardSelection, handleCardPress, handleToggleFavoriteCard, handleSpeakCard]);
 
   const handleConfirmDistribute = () => {
     if (!chapters?.length) {
@@ -621,7 +718,6 @@ export default function ChapterCardsScreen({ route, navigation }) {
   const chapterName = chapter?.name || t('chapterCards.noChapter', 'Atanmamış Kartlar');
   const chapterNumber = chapter?.id ? (chapters.find((c) => c.id === chapter.id)?.ordinal ?? null) : null;
   const pct = chapterStats.total > 0 ? Math.round((chapterStats.learned / chapterStats.total) * 100) : 0;
-  const allSelected = filteredCards.length > 0 && selectedCards.size === filteredCards.length;
   const showDistribute = isUnassigned && !editMode && isOwnerUser && cards.length > 0;
   const bottomBarSpace = editMode || showDistribute ? 76 : 0;
 
@@ -640,10 +736,6 @@ export default function ChapterCardsScreen({ route, navigation }) {
         end={HERO_GRADIENT_END}
         style={[styles.heroGradient, { paddingTop: heroTopSpace }]}
       >
-        {/* Watermark: the chapter (or unassigned) icon, in the top-right corner */}
-        <Animated.View pointerEvents="none" style={[styles.heroWatermark, { top: headerHeight - 36, opacity: heroContentOpacity }]}>
-          <PhosphorIcon icon={isUnassigned ? ICONS.unassigned : ICONS.chapter} size={170} color="rgba(255,255,255,0.09)" />
-        </Animated.View>
         <Animated.View pointerEvents="none" style={{ opacity: heroContentOpacity }}>
           <View style={styles.heroTitleRow}>
             <View style={styles.heroSquare}>
@@ -664,7 +756,7 @@ export default function ChapterCardsScreen({ route, navigation }) {
             <Text style={styles.heroPercent}>{t('deckDetail.percent', { pct, defaultValue: '%{{pct}}' })}</Text>
             <Text style={styles.heroPercentLabel}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
-          <View style={styles.heroTrack}>
+          <View style={[styles.heroTrack, chapterStats.total > 0 && styles.heroTrackFilled]}>
             {chapterStats.total > 0
               ? ['learned', 'learning', 'new'].filter((k) => chapterStats[k] > 0).map((k) => (
                 <LinearGradient key={k} colors={STATUS_GRADIENTS[k]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroSegment, { flex: chapterStats[k] }]} />
@@ -785,16 +877,16 @@ export default function ChapterCardsScreen({ route, navigation }) {
             </Text>
           </TouchableOpacity>
           <Text style={[styles.editCount, { color: colors.muted }]} numberOfLines={1}>
-            {selectedCards.size} {t('chapterCards.selected', 'seçili')}
+            {selectedCount} {t('chapterCards.selected', 'seçili')}
           </Text>
           <TouchableOpacity
             onPress={() => {
               triggerHaptic('light');
               requestAnimationFrame(() => setShowChapterModal(true));
             }}
-            disabled={selectedCards.size === 0 || moveLoading}
+            disabled={selectedCount === 0 || moveLoading}
             activeOpacity={0.8}
-            style={[styles.editMove, selectedCards.size === 0 && { opacity: 0.4 }]}
+            style={[styles.editMove, selectedCount === 0 && { opacity: 0.4 }]}
           >
             <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editMoveGradient}>
               {moveLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
@@ -906,11 +998,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: HERO_RADIUS,
     overflow: 'hidden',
   },
-  // About half past the right edge, like DeckDetail's category watermark.
-  heroWatermark: {
-    position: 'absolute',
-    right: -80,
-  },
   heroTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -970,6 +1057,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
+  // segments cover the whole track: no light track between them
+  heroTrackFilled: { backgroundColor: 'transparent' },
   heroSegment: {
     borderRadius: 5,
   },

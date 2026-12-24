@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia는 오디오를 녹음하지 않습니다. 이 권한은 요청되지 않습니다.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "내 덱의 카드, 30분마다 새 카드.",
+      "Knowia streak": "Knowia 연속 기록",
+      "Your study streak.": "학습 연속 기록.",
+      "Same as in the app": "앱 설정과 동일",
+      "Widget style Configuration": "위젯 보기",
+      "Widget style": "위젯 보기",
+      "Open": "펼침",
+      "Tap to see": "탭해서 보기"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

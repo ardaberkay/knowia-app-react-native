@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia ei tallenna ääntä. Tätä lupaa ei koskaan pyydetä.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Kortteja pakoistasi, uusi 30 minuutin välein.",
+      "Knowia streak": "Knowia-putki",
+      "Your study streak.": "Opiskeluputkesi.",
+      "Same as in the app": "Kuten sovelluksessa",
+      "Widget style Configuration": "Widgetin näkymä",
+      "Widget style": "Widgetin näkymä",
+      "Open": "Avoin",
+      "Tap to see": "Napauta nähdäksesi"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

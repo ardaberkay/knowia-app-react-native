@@ -5,8 +5,25 @@ import { removeUnusedCardImages } from './StorageService';
 
 const PAGE_SIZE = 50;
 
-// Same text rule as the server's norm_search: trim, İ/I/ı → i, lower case.
-export const normSearchText = (text) => String(text ?? '').trim().replace(/[İIı]/g, 'i').toLowerCase();
+// Accent folding shared with the server's norm_search. Keep both lists
+// identical to the translate() lists in the norm_search migration.
+const FOLD_FROM = 'àáâãäåāăąÀÁÂÃÄÅĀĂĄçćĉċčÇĆĈĊČďđĎĐèéêëēĕėęěÈÉÊËĒĔĖĘĚĝğġģĜĞĠĢĥħĤĦìíîïĩīĭįÌÍÎÏĨĪĬĮĵĴķĶĺļľŀłĹĻĽĿŁñńņňÑŃŅŇòóôõöøōŏőÒÓÔÕÖØŌŎŐŕŗřŔŖŘśŝşšșŚŜŞŠȘţťŧțŢŤŦȚùúûüũūŭůűųÙÚÛÜŨŪŬŮŰŲŵŴýÿŷÝŸŶźżžŹŻŽ';
+const FOLD_TO = 'aaaaaaaaaaaaaaaaaaccccccccccddddeeeeeeeeeeeeeeeeeegggggggghhhhiiiiiiiiiiiiiiiijjkkllllllllllnnnnnnnnoooooooooooooooooorrrrrrssssssssssttttttttuuuuuuuuuuuuuuuuuuuuwwyyyyyyzzzzzz';
+const FOLD = new Map([...FOLD_FROM].map((ch, i) => [ch, FOLD_TO[i]]));
+
+// Same text rule as the server's norm_search: trim, İ/I/ı → i, accents and
+// Turkish letters folded (é → e, ç → c, ş → s ...), lower case.
+export const normSearchText = (text) => [...String(text ?? '').normalize('NFC').trim().replace(/[İIı]/g, 'i')]
+  .map((ch) => FOLD.get(ch) ?? ch)
+  .join('')
+  .toLowerCase();
+
+// Words of a search, matched in any order (same as the server).
+const searchWords = (text) => normSearchText(text).split(/\s+/).filter(Boolean);
+
+// Exact answer key for the quiz: case and İ/I/ı only, accents kept, so
+// "papa" and "papá" stay two different options.
+export const normAnswerKey = (text) => String(text ?? '').trim().replace(/[İIı]/g, 'i').toLowerCase();
 
 /**
  * Instant search feedback: while the server answer for a new search is on its
@@ -17,7 +34,11 @@ export const normSearchText = (text) => String(text ?? '').trim().replace(/[İI�
 export const filterCardsWhileSearching = (cards, query, fetchedQuery) => {
   const q = normSearchText(query);
   if (!q || q === normSearchText(fetchedQuery)) return cards;
-  return cards.filter((card) => normSearchText(`${card.question || ''} ${card.answer || ''}`).includes(q));
+  const words = searchWords(query);
+  return cards.filter((card) => {
+    const text = normSearchText(`${card.question || ''} ${card.answer || ''}`);
+    return words.every((w) => text.includes(w));
+  });
 };
 
 // The user's own card reports (a short list), filtered here: sending the
@@ -43,7 +64,7 @@ const filterReportedCardsForUser = async (cards, userId) => {
  * One page of a deck's (or a chapter's) cards from the list_cards RPC. Reported
  * cards, the learned / unlearned / fav filter and the search run in SQL before
  * paging, so pages are always full and never mix (B5, B7, 3.3).
- * Search ignores case and treats İ/I/ı/i alike (norm_search).
+ * Search ignores case, accents and word order; İ/I/ı/i alike (norm_search).
  * Only the plain first page (no search, no filter, default sort) is cached.
  */
 const listCardsRpc = async ({ deckId, scope = 'deck', chapterId = null, filter = null, searchQuery = null, sortBy = 'original', page = 0, pageSize = PAGE_SIZE }) => {
@@ -111,6 +132,56 @@ export const updateCardsChapter = async (cardIds, targetChapterId, deckId = null
   if (deckId) await invalidateCache(`cards_deck_${deckId}`);
   if (deckId) await invalidateCache(`progress_deck_${deckId}_`);
   if (deckId && userId) await invalidateCache(`progress_chapters_${deckId}_${userId}`);
+};
+
+/**
+ * Bir bölümdeki (veya atanmamış kartlardaki) aktif filtre/aramaya uyan toplam kart sayısı.
+ * list_cards ile aynı filtre, şikayet ve search_match kurallarını kullanır.
+ */
+export const countChapterCards = async (deckId, chapterId = null, { filter = null, searchQuery = null } = {}) => {
+  const { data, error } = await supabase.rpc('count_chapter_cards', {
+    p_deck_id: deckId,
+    p_chapter_id: chapterId || null,
+    p_filter: filter || null,
+    p_search: searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
+  });
+  if (error) throw error;
+  return Number(data || 0);
+};
+
+/**
+ * Seçili kartları (manuel liste veya tümünü-seç + hariç tutulanlar) tek işlemde
+ * hedef bölüme (veya null = atanmamış kartlara) taşır. Taşınan kart sayısını döner.
+ */
+export const moveChapterCards = async ({
+  deckId,
+  sourceChapterId = null,
+  targetChapterId = null,
+  selectAll = false,
+  cardIds = [],
+  excludedIds = [],
+  filter = null,
+  searchQuery = null,
+  userId = null,
+}) => {
+  if (!deckId) return 0;
+  if (!selectAll && (!cardIds || cardIds.length === 0)) return 0;
+  const { data, error } = await supabase.rpc('move_chapter_cards', {
+    p_deck_id: deckId,
+    p_source_chapter_id: sourceChapterId || null,
+    p_target_chapter_id: targetChapterId || null,
+    p_select_all: Boolean(selectAll),
+    p_card_ids: selectAll ? null : cardIds,
+    p_excluded_ids: selectAll && excludedIds?.length ? excludedIds : null,
+    p_filter: selectAll ? (filter || null) : null,
+    p_search: selectAll && searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
+  });
+  if (error) throw error;
+  await invalidateCache(`cards_deck_${deckId}`);
+  await invalidateCache(`progress_deck_${deckId}_`);
+  if (userId) await invalidateCache(`progress_chapters_${deckId}_${userId}`);
+  else await invalidateCache(`progress_chapters_${deckId}_`);
+  return Number(data || 0);
 };
 
 // filter: null | 'learned' | 'unlearned' | 'fav', sortBy: 'original' | 'az'
@@ -317,12 +388,27 @@ export const deleteCard = async (cardId, deckId = null) => {
 export const getCardDetail = async (cardId, forceRefresh = false) => cachedQuery(`card_detail_${cardId}`, async () => {
   const { data, error } = await supabase
     .from('cards')
-    .select('id, question, answer, image, example, note, created_at')
+    .select('id, deck_id, question, answer, image, example, note, created_at')
     .eq('id', cardId)
     .single();
   if (error) throw error;
   return data;
 }, { staleTime: STALE.SHARED, force: forceRefresh, persist: false });
+
+/** Whether the current user has previously reported this card (used by deep links). */
+export const isCardReportedByUser = async (userId, cardId) => {
+  if (!userId || !cardId) return false;
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id')
+    .eq('reporter_id', userId)
+    .eq('report_type', 'card')
+    .eq('target_id', cardId)
+    .limit(1)
+    .maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+};
 
 // One card's learning state for the user: { status, next_review }, or null
 // when it has never been studied.
@@ -338,35 +424,11 @@ export const getCardProgress = async (userId, cardId) => {
   return data || null;
 };
 
-const startSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false }) => {
-  const { data, error } = await supabase.rpc('swipe_session_start', {
-    p_deck_id: deckId,
-    p_chapter_id: chapterId,
-    p_unassigned_only: unassignedOnly,
-  });
-  if (error) throw error;
-  return typeof data === 'string' ? data : data?.session_id;
-};
-
-const getSwipeSessionQueueCount = async (sessionId) => {
-  if (!sessionId) return 0;
-  const { count, error } = await supabase
-    .from('swipe_session_queue')
-    .select('*', { count: 'exact', head: true })
-    .eq('session_id', sessionId);
-  if (error) throw error;
-  return count || 0;
-};
-
-// PostgREST answers PGRST202 when the RPC doesn't exist on the server (yet).
-const isMissingRpc = (error) => error?.code === 'PGRST202';
-
 const toSessionCard = (card) => ({ ...card, id: card.card_id });
 
 /**
  * Opens a swipe session in one request (swipe_session_open): the session id,
- * how many cards it queued and its first cards. A database without that RPC
- * opens the session the old way (start, then count + first cards).
+ * how many cards it queued and its first cards.
  */
 export const openSwipeSession = async ({ deckId, chapterId = null, unassignedOnly = false, limit = 20 }) => {
   const { data, error } = await supabase.rpc('swipe_session_open', {
@@ -375,22 +437,13 @@ export const openSwipeSession = async ({ deckId, chapterId = null, unassignedOnl
     p_unassigned_only: unassignedOnly,
     p_limit: limit,
   });
-  if (!error) {
-    if (!data?.session_id) throw new Error('swipe_session_open returned no session');
-    return {
-      sessionId: data.session_id,
-      targetCount: Number(data.target_count || 0),
-      cards: (data.cards || []).map(toSessionCard),
-    };
-  }
-  if (!isMissingRpc(error)) throw error;
-
-  const sessionId = await startSwipeSession({ deckId, chapterId, unassignedOnly });
-  const [targetCount, cards] = await Promise.all([
-    getSwipeSessionQueueCount(sessionId),
-    getSwipeSessionNextCards({ sessionId, limit }),
-  ]);
-  return { sessionId, targetCount, cards };
+  if (error) throw error;
+  if (!data?.session_id) throw new Error('swipe_session_open returned no session');
+  return {
+    sessionId: data.session_id,
+    targetCount: Number(data.target_count || 0),
+    cards: (data.cards || []).map(toSessionCard),
+  };
 };
 
 /**

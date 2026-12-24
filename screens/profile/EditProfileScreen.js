@@ -26,6 +26,7 @@ import CreateButton from '../../components/tools/CreateButton';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
 
 const ACCENT = '#F98A21';
 const AVATAR_SIZE = 112;
@@ -266,8 +267,8 @@ export default function EditProfileScreen({ navigation }) {
   };
 
   const photoActions = [
-    { id: 'pick', title: t('editProfile.choosePhoto', 'Fotoğraf seç'), image: 'photo' },
-    values.image ? { id: 'remove', title: t('editProfile.removePhotoAction', 'Fotoğrafı kaldır'), image: 'trash', attributes: { destructive: true } } : null,
+    { id: 'pick', title: t('editProfile.choosePhoto', 'Fotoğraf seç'), image: menuIcon('photo') },
+    values.image ? { id: 'remove', title: t('editProfile.removePhotoAction', 'Fotoğrafı kaldır'), image: menuIcon('delete'), attributes: { destructive: true } } : null,
   ].filter(Boolean);
 
   const handleUndo = () => {

@@ -8,7 +8,7 @@ import { useProfile } from '../../contexts/ProfileContext';
 import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { qk, STALE } from '../../lib/queryClient';
-import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
@@ -21,6 +21,7 @@ import {
   applyPendingDailyGoal,
   DEFAULT_DAILY_GOAL,
 } from '../../services/ProfileService';
+import { syncBadgeMarks } from '../../services/StreakService';
 import { registerForPushNotificationsAsync } from '../../services/NotificationService';
 import DeckSkeleton from '../../components/skeleton/DeckSkeleton';
 import CommunityDeckSkeleton from '../../components/skeleton/CommunityDeckSkeleton';
@@ -29,10 +30,13 @@ import DeckCard, { useDeckCardSize } from '../../components/ui/DeckUi';
 import StandardCustomAppBar from '../../components/layout/StandardCustomAppBar';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
+
+// Ghost deck cards in the empty "Çalıştığım Desteler" section, fading to the right
+const GHOST_OPACITIES = [1, 0.6, 0.3];
 
 // Kategoriye göre ikon seçen yardımcı fonksiyon
 function getCategoryIcon(category) {
@@ -80,7 +84,8 @@ const AnimatedPressable = ({ onPress, children, style }) => {
 };
 
 // Hero gradient (evenly spaced stops) and its direction in unit coordinates.
-const HERO_GRADIENT_COLORS = ['#ffa726', '#ff6b35', '#ff6b35', '#ffa726'];
+// Same two oranges as Çalıştığım Desteler, mirrored.
+const HERO_GRADIENT_COLORS = ['#F99A2C', '#EE6A32', '#EE6A32', '#F99A2C'];
 const HERO_GRADIENT_START = { x: 1, y: 0.1 };
 const HERO_GRADIENT_END = { x: 0, y: 1 };
 
@@ -126,7 +131,7 @@ export default function HomeScreen() {
     communityDecks: t('home.communityDecks', 'Topluluk Desteleri'),
   };
 
-  useScrollToTop(scrollViewRef);
+  useTabScrollToTop(scrollViewRef);
 
   useEffect(() => {
     if (userId) {
@@ -173,7 +178,12 @@ export default function HomeScreen() {
   const loadActivity = useCallback(async () => {
     if (!userId) return;
     const summary = await getActivitySummary(userId, { days: 1 });
-    if (summary) setActivity(summary);
+    if (summary) {
+      // a fresh copy every time: keep the old one when nothing changed, so
+      // coming back to Home doesn't redraw the whole screen
+      setActivity((prev) => (prev && JSON.stringify(prev) === JSON.stringify(summary) ? prev : summary));
+      syncBadgeMarks(userId, summary.best_streak); // first run: no celebration for old badges
+    }
   }, [userId]);
 
   useFocusEffect(
@@ -328,7 +338,7 @@ export default function HomeScreen() {
             showLogo
             isHeroBackground
             streak={activity?.current_streak ?? 0}
-            onStreakPress={() => navigation.navigate('Profile')}
+            onStreakPress={() => navigation.navigate('Streak')}
             showAvatar={false}
           />
 
@@ -373,10 +383,72 @@ export default function HomeScreen() {
 
         {/* Görsel artık LinearGradient'in dışında */}
         <Image
-          source={require('../../assets/images/item.webp')}
+          source={require('../../assets/images/home_hedgehog.webp')}
           style={styles.heroIllustration}
           fadeDuration={0}
         />
+      </View>
+    );
+  };
+
+  // Empty "Çalıştığım Desteler": faded ghost deck cards (top only) behind a
+  // short line and two buttons: pick a ready deck or create one.
+  const renderInProgressEmpty = (onPickReadyDeck) => {
+    const ghostColors = isDarkMode
+      ? ['rgba(255, 255, 255, 0.08)', 'rgba(255, 255, 255, 0.02)', 'rgba(255, 255, 255, 0)']
+      : ['rgba(0, 0, 0, 0.06)', 'rgba(0, 0, 0, 0.015)', 'rgba(0, 0, 0, 0)'];
+    const ghostBar = isDarkMode ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.07)';
+    return (
+      <View style={[styles.emptyInProgress, { height: emptyDeckCardDimensions.height }]}>
+        <View style={styles.ghostRow} pointerEvents="none">
+          {GHOST_OPACITIES.map((opacity) => (
+            <LinearGradient
+              key={opacity}
+              colors={ghostColors}
+              locations={[0, 0.45, 0.8]}
+              style={[
+                styles.ghostCard,
+                { width: emptyDeckCardDimensions.width, height: emptyDeckCardDimensions.height, opacity },
+              ]}
+            >
+              <View style={[styles.ghostBar, { width: '68%', backgroundColor: ghostBar }]} />
+              <View style={[styles.ghostBar, { width: '44%', backgroundColor: ghostBar }]} />
+            </LinearGradient>
+          ))}
+        </View>
+        <View style={styles.emptyInProgressContent}>
+          <Text style={[styles.emptyInProgressTitle, { color: colors.text }]} numberOfLines={2}>
+            {t('home.emptyInProgressTitle', 'Çalıştığın desteler burada birikir')}
+          </Text>
+          <View style={styles.emptyInProgressButtons}>
+            <TouchableOpacity
+              onPress={onPickReadyDeck}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              style={[styles.emptyInProgressButton, { backgroundColor: colors.buttonColor }]}
+            >
+              <PhosphorIcon icon={ICONS.readyDecks} size={18} color="#FFFFFF" />
+              <Text style={[styles.emptyInProgressButtonText, { color: '#FFFFFF' }]} numberOfLines={1}>
+                {t('home.pickReadyDeck', 'Hazır Deste Seç')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('CreateDeck')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              style={[
+                styles.emptyInProgressButton,
+                styles.emptyInProgressButtonOutline,
+                { borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.2)' },
+              ]}
+            >
+              <PhosphorIcon icon={ICONS.add} size={18} color={colors.text} />
+              <Text style={[styles.emptyInProgressButtonText, { color: colors.text }]} numberOfLines={1}>
+                {t('tabs.createDeck', 'Deste Oluştur')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
     );
   };
@@ -395,6 +467,8 @@ export default function HomeScreen() {
     const activeDeckCount = isInProgressSection
       ? (totalActiveDeckCount ?? categoryDecks?.length ?? 0)
       : (categoryDecks?.length || 0);
+    // New user, nothing studied yet: ghost cards + two buttons instead of a list
+    const isInProgressEmpty = isInProgressSection && !isCategoryLoading && limitedDecks.length === 0;
 
     const handleSeeAll = () => {
       // Favori deck ID'lerini çıkar
@@ -420,14 +494,16 @@ export default function HomeScreen() {
       });
     };
 
-    const showEndIcon = hasMoreDecks;
+    // Community shows 3 decks in a column: no end link (the header opens the list).
+    const showEndIcon = hasMoreDecks && !isCommunityDecksSection;
     const SectionWrapper = isInProgressSection ? AnimatedPressable : View;
     const HeaderWrapper = isInProgressSection ? View : TouchableOpacity;
     return (
       <SectionWrapper
         {...(isInProgressSection
           ? {
-            onPress: handleSeeAll,
+            // nothing to list yet: only the buttons inside are tappable
+            onPress: isInProgressEmpty ? undefined : handleSeeAll,
             style: [
               styles.glassCard,
               {
@@ -441,7 +517,7 @@ export default function HomeScreen() {
             style: styles.deckSection,
           })}
       >
-        <HeaderWrapper onPress={handleSeeAll} activeOpacity={0.9} style={[styles.sectionHeaderGradient, !isInProgressSection && styles.hairlineBorder, {
+        <HeaderWrapper onPress={handleSeeAll} activeOpacity={0.6} style={[styles.sectionHeaderGradient, !isInProgressSection && styles.hairlineBorder, {
           marginHorizontal: isInProgressSection ? 0 : 8,
         }]}>
           <View style={styles.sectionHeaderLeft}>
@@ -453,7 +529,7 @@ export default function HomeScreen() {
             />
             <View style={styles.sectionTitleBlock}>
               <Text style={[typography.styles.title3, { color: colors.text }]}>{DECK_CATEGORIES[category]}</Text>
-              {isInProgressSection ? (
+              {isInProgressSection && !isInProgressEmpty ? (
                 <Text style={[typography.styles.subhead, styles.inProgressMetaText, { color: colors.muted }]}>
                   {isCategoryLoading
                     ? t('common.loading', 'Yükleniyor...')
@@ -464,14 +540,16 @@ export default function HomeScreen() {
               ) : null}
             </View>
           </View>
-          <View>
-            <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
-          </View>
+          {isInProgressEmpty ? null : (
+            <View>
+              <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} />
+            </View>
+          )}
         </HeaderWrapper>
         {isCategoryLoading ? (
           isCommunityDecksSection ? (
             // Topluluk Desteleri için Dikey Skeleton Dizilimi
-            <View>
+            <View style={styles.communityDecks}>
               {[...Array(3)].map((_, i) => (
                 <CommunityDeckSkeleton key={i} />
               ))}
@@ -491,6 +569,8 @@ export default function HomeScreen() {
               ))}
             </ScrollView>
           )
+        ) : isInProgressEmpty ? (
+          renderInProgressEmpty(handleEmptyDeckPress)
         ) : !loading && categoryDecks !== undefined && limitedDecks.length === 0 ? (
           <ScrollView
             horizontal
@@ -560,10 +640,21 @@ export default function HomeScreen() {
           <ScrollView
             horizontal={!isCommunityDecksSection}
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.decksContainer, { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: isInProgressSection ? 0 : 0 }]}
+            contentContainerStyle={[
+              styles.decksContainer,
+              // paddingLeft/Right win over paddingHorizontal, so set the sides directly
+              isCommunityDecksSection
+                ? styles.communityDecks
+                : { paddingLeft: isInProgressSection ? 0 : 10, paddingRight: 0 },
+            ]}
             decelerationRate="fast"
             snapToInterval={emptyDeckCardDimensions.width + 10}
             snapToAlignment="start"
+            // Only the cards on screen stay in the native view tree (the rest
+            // are detached until scrolled to; cards clip, overflow hidden).
+            // Pages opened from Home started ~170 ms sooner with it (iPhone 12,
+            // Low Power Mode).
+            removeClippedSubviews={!isCommunityDecksSection}
           >
             {limitedDecks.map((deck) => {
               const modifiedDeck = withKnowiaAuthor(deck);
@@ -691,6 +782,11 @@ const styles = StyleSheet.create({
   decksContainer: {
     paddingBottom: 8,
   },
+  // same side margins as the community list page (DeckList horizontalRow: 4 + card 8)
+  communityDecks: {
+    paddingLeft: 4,
+    paddingRight: 4,
+  },
   inProgressMetaText: {
     marginTop: 2,
     fontSize: fontSizes.caption,
@@ -725,6 +821,67 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 180,
     overflow: 'hidden',
+  },
+  emptyInProgress: {
+    position: 'relative',
+    marginBottom: 8,
+  },
+  ghostRow: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+    gap: 10,
+  },
+  ghostCard: {
+    borderRadius: 18,
+    padding: 12,
+  },
+  ghostBar: {
+    height: 8,
+    borderRadius: 4,
+    marginBottom: 7,
+  },
+  emptyInProgressContent: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 4,
+  },
+  emptyInProgressTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.body,
+    textAlign: 'center',
+    marginBottom: 14,
+    paddingHorizontal: 8,
+  },
+  // Side by side when both labels fit; otherwise (long translations, narrow
+  // phones, large text) the second wraps below and both span the full width.
+  emptyInProgressButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    alignSelf: 'stretch',
+  },
+  emptyInProgressButton: {
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    maxWidth: '100%',
+    height: 44,
+    borderRadius: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  emptyInProgressButtonOutline: {
+    borderWidth: 1.5,
+  },
+  emptyInProgressButtonText: {
+    flexShrink: 1,
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.body,
   },
   emptyDeckCard: {
     borderRadius: 18,
@@ -780,7 +937,7 @@ const styles = StyleSheet.create({
   heroHeaderContainer: {
     width: '100%',
     position: 'relative',
-    marginBottom: 24,
+    marginBottom: 8,
   },
   heroHeader: {
     width: '100%',
@@ -800,7 +957,7 @@ const styles = StyleSheet.create({
   },
 
   heroTextContent: {
-    maxWidth: '55%',
+    maxWidth: '50%',
     zIndex: 2,
   },
 
@@ -869,10 +1026,10 @@ const styles = StyleSheet.create({
 
   heroIllustration: {
     position: 'absolute',
-    right: 8,
-    bottom: -40,
-    width: 180,
-    height: 180,
+    right: 20,
+    bottom: 6,
+    width: 172,
+    height: 151,
     resizeMode: 'contain',
   },
   deckSection: {

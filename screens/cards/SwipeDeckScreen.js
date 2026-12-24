@@ -1,40 +1,38 @@
-import { useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Pressable, Platform, BackHandler, Image, useWindowDimensions } from 'react-native';
+import { memo, useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
+import { View, StyleSheet, TouchableOpacity, Pressable, Platform, BackHandler, useWindowDimensions } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
-  withRepeat,
+  Easing,
   interpolate,
   interpolateColor,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { useTheme } from '../../theme/theme';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import {
   getChapterProgressCounts,
-  getTotalLearnedCardsCount,
-  openSwipeSession,
   getSwipeSessionCompletionCounts,
   getChapterFutureReviewSummary,
   getSwipeSessionNextCards,
   recordSwipeSessionSwipe,
   undoLastSwipe,
   endSwipeSession,
-  getSwipeClientConfig,
 } from '../../services/CardService';
-import { getDeckById } from '../../services/DeckService';
+import { getSwipeStart, markSwipeSaving, SWIPE_SESSION_BATCH_LIMIT as SESSION_BATCH_LIMIT } from '../../services/SwipeStartLoader';
 import { invalidateCache, markCachedQueriesStale, hasSeenSwipeTutorial, markSwipeTutorialSeen } from '../../services/CacheService';
 import { getActivitySummary, invalidateActivitySummary } from '../../services/ProfileService';
+import { takeNewBadge } from '../../services/StreakService';
 import { listChapters } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { addFavoriteCard, removeFavoriteCard, getFavoriteCardIds } from '../../services/FavoriteService';
+import { addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import * as BlockService from '../../services/BlockService';
 import ReportModal from '../../components/modals/ReportModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -51,6 +49,7 @@ import { maybePromptForReview, getReviewMilestones } from '../../services/Review
 import { getCategoryColors } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
 
 // Eğer henüz yoksa AnimatedPressable'ı oluştur (önceki sayfalardaki gibi)
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
@@ -99,10 +98,125 @@ const CountUpText = ({ value, active, style }) => {
   );
 };
 
+// What the counters show can be a few swipes ahead of the screen: a number
+// changes the moment a card is let go, while the screen itself is drawn
+// again only later, in a quiet moment (drawing it while a card is moving
+// makes the card stutter). So a number is not one text that gets a new
+// value: the values around the one the screen last drew are all there, on
+// top of each other, and a UI-thread value picks the one to show. Changing
+// the number renders nothing.
+const RING_SIZE = 9;
+const RING_REACH = 4; // values from 4 below to 4 above the drawn one
+const RING_SLOTS = Array.from({ length: RING_SIZE }, (_, slot) => slot);
+// The value near `base` that belongs in a slot. A value keeps its slot while
+// `base` moves, so the texts already there are not touched.
+const ringValueFor = (slot, base) => {
+  const low = base - RING_REACH;
+  return low + ((((slot - low) % RING_SIZE) + RING_SIZE) % RING_SIZE);
+};
+
+// A set of card ids that small components can follow without the screen
+// being drawn again (favourites, the card being read aloud): a change draws
+// only the buttons of the card it concerns.
+const createIdStore = () => {
+  let ids = new Set();
+  const listeners = new Set();
+  return {
+    has: (id) => ids.has(id),
+    get: () => ids,
+    set: (next) => {
+      ids = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
+// How a number changes: the old value slides up and fades, the new one
+// comes up from below (the other way round when a number goes down).
+const ROLL_PX = 12;
+const ROLL_TIMING = { duration: 260, easing: Easing.out(Easing.cubic) };
+// The progress bar filling up to its new value: fast first, settling softly.
+const PROGRESS_FILL_TIMING = { duration: 500, easing: Easing.out(Easing.cubic) };
+
+const RingValue = memo(function RingValue({ value, position, style }) {
+  const animatedStyle = useAnimatedStyle(() => {
+    const offset = value - position.value;
+    const distance = Math.abs(offset);
+    return {
+      opacity: distance >= 1 ? 0 : 1 - distance,
+      transform: [{ translateY: offset * ROLL_PX }],
+    };
+  }, [position, value]);
+  return (
+    <Reanimated.Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} style={[style, animatedStyle]}>
+      {value >= 0 ? value : ''}
+    </Reanimated.Text>
+  );
+});
+
+// `value`: the number the screen last drew (it sizes the box). `position`:
+// where the number on screen is (shared value, moves from one number to the
+// next when it changes).
+// The box is as wide as `digits` digits (all digits are the same width, see
+// tabular-nums in the styles), so the number, what is next to it and the
+// row around it never move when it changes.
+const RingNumber = memo(function RingNumber({ value, digits = 1, position, textStyle, hostStyle, alignRight = false }) {
+  const valueStyle = useMemo(
+    () => [textStyle, alignRight ? styles.ringValueRight : styles.ringValueCentered],
+    [alignRight, textStyle]
+  );
+  return (
+    <Reanimated.View style={hostStyle}>
+      <Text numberOfLines={1} style={[textStyle, styles.ringSizer]}>{'0'.repeat(Math.max(1, digits))}</Text>
+      {RING_SLOTS.map((slot) => (
+        <RingValue key={slot} value={ringValueFor(slot, value)} position={position} style={valueStyle} />
+      ))}
+    </Reanimated.View>
+  );
+});
+
+// Left / right badge number: counts up once as the screen comes in, and
+// from then on follows `position`.
+const CounterNumber = memo(function CounterNumber({ value, digits, position, active, textStyle, fadeStyle }) {
+  const [countedUp, setCountedUp] = useState(false);
+  useEffect(() => {
+    if (!active || countedUp) return undefined;
+    const timer = setTimeout(() => setCountedUp(true), COUNT_UP_MS + 80);
+    return () => clearTimeout(timer);
+  }, [active, countedUp]);
+  const countUpStyle = useMemo(() => [textStyle, fadeStyle], [fadeStyle, textStyle]);
+
+  if (!countedUp) return <CountUpText value={value} active={active} style={countUpStyle} />;
+  return <RingNumber value={value} digits={digits} position={position} textStyle={textStyle} hostStyle={fadeStyle} />;
+});
+
+// "12/40" above the card, with the repeat mark (to its left) for a card that
+// came back.
+const MiddleProgress = memo(function MiddleProgress({ value, position, total, reinserted, textColor, markBackground }) {
+  const textStyle = useMemo(() => [styles.deckProgressText, { color: textColor }], [textColor]);
+  const markStyle = useAnimatedStyle(() => ({ opacity: reinserted.value }));
+  return (
+    <View style={styles.middleProgressRow}>
+      <Reanimated.View style={[styles.middleRepeatMark, { backgroundColor: markBackground }, markStyle]}>
+        <PhosphorIcon icon={ICONS.repeat} size={18} color={textColor} />
+      </Reanimated.View>
+      <RingNumber value={value} digits={String(Math.max(value, total)).length} position={position} textStyle={textStyle} alignRight />
+      <Text style={textStyle}>/{total}</Text>
+    </View>
+  );
+});
+
 // The reveal (placeholder deck gathering, counters and progress coming in)
 // waits until the first card has mounted under the placeholder and the
 // screen's push transition is over, so neither one stutters the animation.
-const REVEAL_MIN_MS = 500; // from the screen opening
+// Was 500 (from the screen opening). Off: the chapter sheet now closes before
+// the push starts, and the reveal already waits for the push (transitionEnd).
+// If the gather stutters again, put 500 back.
+const REVEAL_MIN_MS = 0;
 const REVEAL_SETTLE_MS = 120; // after the cards arrive
 // The rest of the screen (counters, progress, swiping) comes in once the
 // placeholder has gathered, so the gather plays alone (it stuttered when they
@@ -111,7 +225,7 @@ const CHROME_AFTER_REVEAL_MS = 320;
 const TRANSITION_FALLBACK_MS = 900; // reveal anyway if 'transitionEnd' never fires
 
 // --- Alt kontrol butonu ---
-const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) => {
+const AnimatedTimeButton = memo(function AnimatedTimeButton({ onPress, label, time, buttonStyle, textColor }) {
   const isPressed = useSharedValue(0);
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -139,7 +253,7 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
     >
       <View style={styles.timeButtonTextColumn}>
         <Text
-          style={[styles.timeButtonLabel, { color: textColor }]}
+          style={[styles.timeButtonLabel, { color: textColor, lineHeight: lineHeightFor(label, 18) }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
@@ -148,7 +262,7 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
           {label}
         </Text>
         <Text
-          style={[styles.timeButtonTime, { color: textColor }]}
+          style={[styles.timeButtonTime, { color: textColor, lineHeight: lineHeightFor(time, 14) }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
@@ -159,7 +273,253 @@ const AnimatedTimeButton = ({ onPress, label, time, buttonStyle, textColor }) =>
       </View>
     </AnimatedPressable>
   );
-};
+});
+
+// --- Top row: the two counters and "12/40" ---
+// On their own so that the screen being drawn again (after every swipe) does
+// not redo their animated styles; they are drawn again only when a number
+// the screen holds changes.
+const COUNTER_LEFT_INACTIVE = '#f3a14c';
+const COUNTER_RIGHT_INACTIVE = '#6faa72';
+const COUNTER_RIGHT_ACTIVE = '#3e8e41';
+// Counters follow the card's own swipe phases (components/layout/SwipeFlipCard):
+// the number fades out exactly while the card text fades (55–68% of the
+// label distance), and the icon + colour come in exactly while the card's
+// "Tekrar et" / "Öğrendim" label comes in (68–100%). Same distance formula.
+const SWIPE_TEXT_FADE = [0.55, 0.68];
+const SWIPE_LABEL_START = 0.68;
+const COUNTERS_IN_SPRING = { damping: 16, stiffness: 170, mass: 0.8 };
+
+const SwipeCounterRow = memo(function SwipeCounterRow({
+  leftCount,
+  rightCount,
+  middleValue,
+  total,
+  chromeRevealed,
+  leftShown,
+  rightShown,
+  middleShown,
+  reinsertedShown,
+  activeSwipeX,
+  cardWidthValue,
+  colors,
+}) {
+  const leftActiveColor = colors.buttonColor;
+  // A badge never counts past the session's total.
+  const counterDigits = String(Math.max(total, leftCount, rightCount)).length;
+
+  // Hidden off the screen edges while loading; they slide in with the cards.
+  const countersIn = useSharedValue(0);
+  useEffect(() => {
+    if (chromeRevealed) countersIn.value = withSpring(1, COUNTERS_IN_SPRING);
+  }, [countersIn, chromeRevealed]);
+
+  const leftInStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * -90 }],
+  }));
+  const rightInStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, countersIn.value * 1.5),
+    transform: [{ translateX: (1 - countersIn.value) * 90 }],
+  }));
+
+  const leftBoxStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      backgroundColor: interpolateColor(v, [0, 1], [COUNTER_LEFT_INACTIVE, leftActiveColor]),
+    };
+  });
+  const rightBoxStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      backgroundColor: interpolateColor(v, [0, 1], [COUNTER_RIGHT_INACTIVE, COUNTER_RIGHT_ACTIVE]),
+    };
+  });
+
+  const leftCountStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    return { opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp') };
+  });
+  const rightCountStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    return { opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp') };
+  });
+
+  const leftIconStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
+      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
+    };
+  });
+  const rightIconStyle = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
+    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
+    return {
+      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
+      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
+    };
+  });
+
+  return (
+    <View style={[styles.counterRow, { zIndex: 10, elevation: 10, backgroundColor: 'transparent' }]}>
+      <Reanimated.View style={[styles.counterBoxLeft, leftBoxStyle, leftInStyle]}>
+        <View style={styles.counterNumberHost}>
+          <CounterNumber value={leftCount} digits={counterDigits} position={leftShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={leftCountStyle} />
+          <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, leftIconStyle]}>
+            <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
+          </Reanimated.View>
+        </View>
+      </Reanimated.View>
+
+      <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
+        {!chromeRevealed ? null : (
+          <MiddleProgress
+            value={middleValue}
+            position={middleShown}
+            total={total}
+            reinserted={reinsertedShown}
+            textColor={colors.text}
+            markBackground={colors.cardBackground || 'rgba(128,128,128,0.15)'}
+          />
+        )}
+      </View>
+
+      <Reanimated.View style={[styles.counterBoxRight, rightBoxStyle, rightInStyle]}>
+        <View style={styles.counterNumberHost}>
+          <CounterNumber value={rightCount} digits={counterDigits} position={rightShown} active={chromeRevealed} textStyle={styles.counterText} fadeStyle={rightCountStyle} />
+          <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, rightIconStyle]}>
+            <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
+          </Reanimated.View>
+        </View>
+      </Reanimated.View>
+    </View>
+  );
+});
+
+// --- Bottom: repeat-time buttons, progress bar, undo and auto-play ---
+// Nothing here changes when a card is swiped (the bar moves through shared
+// values), so the screen being drawn again after a swipe skips all of it.
+const SKIP_MINUTES = { hard: 10, okay: 60, good: 24 * 60, easy: 7 * 24 * 60 };
+const BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+
+const SwipeBottomControls = memo(function SwipeBottomControls({
+  chromeRevealed,
+  colors,
+  onSkip,
+  onUndo,
+  undoDisabled,
+  autoPlay,
+  onToggleAutoPlay,
+  intervalTargetRef,
+  onIntervalLayout,
+  progressValue,
+}) {
+  const { t } = useTranslation();
+
+  // The fill is as wide as the bar and slides in from the left: only
+  // transforms change, never the layout (width
+  // and left made the screen lay itself out again on every frame).
+  const barWidth = useSharedValue(0);
+  const handleProgressBarLayout = useCallback((e) => {
+    barWidth.value = e.nativeEvent.layout.width;
+  }, [barWidth]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    // hidden until the bar is measured
+    opacity: barWidth.value > 0 ? 1 : 0,
+    transform: [{ translateX: (progressValue.value - 1) * barWidth.value }],
+  }));
+
+  const hardPress = useCallback(() => onSkip(SKIP_MINUTES.hard), [onSkip]);
+  const okayPress = useCallback(() => onSkip(SKIP_MINUTES.okay), [onSkip]);
+  const goodPress = useCallback(() => onSkip(SKIP_MINUTES.good), [onSkip]);
+  const easyPress = useCallback(() => onSkip(SKIP_MINUTES.easy), [onSkip]);
+
+  return (
+    <View
+      pointerEvents={chromeRevealed ? 'auto' : 'none'}
+      style={styles.bottomControls}
+    >
+      <View
+        ref={intervalTargetRef}
+        collapsable={false}
+        onLayout={onIntervalLayout}
+        style={[styles.horizontalButtonRow, { backgroundColor: colors.buttonColor }]}
+      >
+        <AnimatedTimeButton
+          onPress={hardPress}
+          label={t('swipeDeck.levelHard', 'Zor')}
+          time={t('swipeDeck.minutes', '10dk+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={okayPress}
+          label={t('swipeDeck.levelOkay', 'Orta')}
+          time={t('swipeDeck.hours', '1sa+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={goodPress}
+          label={t('swipeDeck.levelGood', 'İyi')}
+          time={t('swipeDeck.days', '1g+')}
+          buttonStyle={styles.horizontalButtonDivided}
+          textColor={colors.buttonText}
+        />
+
+        <AnimatedTimeButton
+          onPress={easyPress}
+          label={t('swipeDeck.levelEasy', 'Kolay')}
+          time={t('swipeDeck.sevenDays', '1hf+')}
+          buttonStyle={styles.horizontalButton}
+          textColor={colors.buttonText}
+        />
+      </View>
+
+      <View
+        onLayout={handleProgressBarLayout}
+        style={[styles.progressBarContainer, { backgroundColor: colors.progressBarSwipe }]}
+      >
+        <Reanimated.View
+          style={[
+            styles.progressBarFill,
+            { backgroundColor: colors.buttonColor },
+            fillStyle,
+          ]}
+        />
+      </View>
+
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={[styles.iconButton, undoDisabled && { opacity: 0.5 }]}
+          onPress={onUndo}
+          disabled={undoDisabled}
+          hitSlop={BUTTON_HIT_SLOP}
+        >
+          <PhosphorIcon icon={ICONS.undo} size={28} color={colors.orWhite} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={onToggleAutoPlay}
+          hitSlop={BUTTON_HIT_SLOP}
+        >
+          {autoPlay ? (
+            <PhosphorIcon icon={ICONS.pause} size={30} color={colors.orWhite} />
+          ) : (
+            <PhosphorIcon icon={ICONS.play} size={22} color={colors.orWhite} />
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+});
 
 export default function SwipeDeckScreen({ route, navigation }) {
   const { deck, chapter } = route.params || {};
@@ -186,9 +546,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // before the reveal: small chapters load so fast that the gather overlapped
   // them and stuttered. Fallback in case the event never comes.
   const [transitionDone, setTransitionDone] = useState(false);
+
   useEffect(() => {
     const unsubscribe = navigation.addListener('transitionEnd', (e) => {
-      if (!e?.data?.closing) setTransitionDone(true);
+      if (!e?.data?.closing) {
+        setTransitionDone(true);
+      }
     });
     const fallback = setTimeout(() => setTransitionDone(true), TRANSITION_FALLBACK_MS);
     return () => {
@@ -217,14 +580,15 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const pendingIncomingCardsRef = useRef([]);
+  const flushPendingIncomingCardsRef = useRef(null);
+  const incomingFlushTimerRef = useRef(null);
   const cardsRef = useRef([]);
 
   const prefetchCardImages = useCallback((list) => {
     if (!Array.isArray(list)) return;
-    list.slice(0, 4).forEach((card) => {
-      const uri = card?.cards?.image;
-      if (uri) Image.prefetch(uri).catch(() => { });
-    });
+    // Same library (and so the same cache) as the card's image.
+    const uris = list.slice(0, 4).map((card) => card?.cards?.image).filter(Boolean);
+    if (uris.length > 0) ExpoImage.prefetch(uris, 'memory-disk').catch(() => { });
   }, []);
 
   const activeCardId = cards[currentIndex]?.card_id;
@@ -261,6 +625,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // card_id -> 'new' | 'learning' | 'learned', as this screen last left it
   const cardStatusRef = useRef(new Map());
   const swipeDeckRef = useRef(null);
+  // The deck tells the screen about a swiped card a moment after it has gone
+  // (in a quiet moment). Calling this makes it tell right away: before
+  // leaving, and where the screen needs its real index.
+  const deckFlushRef = useRef(null);
   // Undo bookkeeping, read only when undoing: refs, kept to the undo limit.
   const historyRef = useRef([]); // card index per swipe
   const [undoDisabled, setUndoDisabled] = useState(false);
@@ -293,14 +661,21 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const [cardTargetLayout, setCardTargetLayout] = useState(null);
   const [intervalTargetLayout, setIntervalTargetLayout] = useState(null);
   const hasCheckedSwipeTutorialRef = useRef(false);
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  // The tutorial is over (seen before, or just closed): its targets are not
+  // measured any more. Measuring after every swipe re-rendered the screen.
+  const tutorialSettledRef = useRef(false);
+  // The user's favourite cards. A store, not state: the heart of one card
+  // changes without the screen being drawn again.
+  const [favoriteStore] = useState(createIdStore);
+  // The card being read aloud, the same way.
+  const [speakingStore] = useState(createIdStore);
   // Known from the deck passed in, so the loading placeholder already has the
   // card's colours; the fetched deck confirms it.
   const [categorySortOrder, setCategorySortOrder] = useState(deck?.categories?.sort_order ?? null);
-  // Back-face "see more": which cards overflow, and the card whose full
-  // content is open in the sheet. The content stays mounted until the sheet
-  // has finished closing, so it doesn't empty out mid-animation.
-  const [backOverflowIds, setBackOverflowIds] = useState(() => new Set());
+  // "See more": the card whose full content is open in the sheet. (Whether a
+  // card needs "see more" lives on the card's layer, see SwipeCardDeck.) The
+  // content stays mounted until the sheet has finished closing, so it doesn't
+  // empty out mid-animation.
   const [expandedCard, setExpandedCard] = useState(null);
   const [expandedVisible, setExpandedVisible] = useState(false);
   // The sheet's shapes: the card's own fields, and the deck with the
@@ -316,14 +691,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // Which card shows its back face. Written by the deck's flip callback; a
   // ref, not state, so flipping never re-renders this screen.
   const flippedCardIdRef = useRef(null);
-  const handleBackOverflowChange = useCallback((id, overflowing) => {
-    setBackOverflowIds((prev) => {
-      if (prev.has(id) === overflowing) return prev;
-      const next = new Set(prev);
-      if (overflowing) next.add(id); else next.delete(id);
-      return next;
-    });
-  }, []);
   // Reverse mode (answer first). Swipes still count toward normal progress.
   // Remembered per deck on this device.
   const [isReversed, setIsReversed] = useState(false);
@@ -354,6 +721,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     isReversed,
     currentIndex,
   });
+  useLayoutEffect(() => {
+    speakingStore.set(speakingCardId != null ? new Set([speakingCardId]) : new Set());
+  }, [speakingCardId, speakingStore]);
 
   // Called by the deck once per flip (the flip animation itself runs on the
   // UI thread). Only refs change here unless speech has to stop.
@@ -379,10 +749,15 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const { showSuccess, showError } = useSnackbarHelpers();
   const isOwner = userId && deck?.user_id === userId;
   const isAnimatingRef = useRef(false);
-  const SESSION_BATCH_LIMIT = 20;
   const SWIPE_ANIMATION_MS = 450;
+  // Cards flying off right now. The card under a flying one can already be
+  // swiped, so more than one can be on its way; isAnimatingRef stays true
+  // until the last one has landed.
+  const flightsInAirRef = useRef(0);
   const REVIEW_PROMPT_DELAY_MS = 600;
-  const PRE_FETCH_THRESHOLD = 5;
+  // New cards are asked for this many cards before the loaded ones run out
+  // (counted from the card on top, which can be ahead of the screen).
+  const PRE_FETCH_THRESHOLD = 10;
   // Every card_id this mount has received. A known card coming back from the
   // server is only accepted as a reinsert (its last local swipe was "left").
   const seenCardIdsRef = useRef(new Set());
@@ -411,6 +786,24 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const reviewPromptTimeoutRef = useRef(null);
   const hasInitializedGlobalLearnedRef = useRef(false);
   const lastTriggeredMilestoneRef = useRef(null);
+
+  // N/N is a hard boundary for this mounted swipe session.
+  // Reinserted cards may exist in the local queue, but once every original
+  // session card has been completed they must never become visible again.
+  // A fresh mount starts a new swipe session and can fetch them again then.
+  const originalFlowComplete =
+    sessionTargetCount > 0 &&
+    sessionProgressCount >= sessionTargetCount;
+
+  // The loaded cards have run out but the session goes on: the next ones are
+  // on their way. The deck shows its loading card instead of the end screen
+  // (which flashed up and went again when the user swiped very fast).
+  const [noMoreCards, setNoMoreCards] = useState(false);
+  const waitingForCards = !loading
+    && cards.length > 0
+    && currentIndex >= cards.length
+    && !originalFlowComplete
+    && !noMoreCards;
 
   const swipeTutorialSteps = useMemo(() => ([
     {
@@ -443,6 +836,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   ]), [t]);
 
   const measureTutorialTarget = useCallback((ref, setter) => {
+    if (tutorialSettledRef.current) return;
     requestAnimationFrame(() => {
       if (!ref.current || !tutorialOverlayRootRef.current) return;
       tutorialOverlayRootRef.current.measureInWindow((rootX, rootY, rootWidth, rootHeight) => {
@@ -461,6 +855,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   }, []);
 
   const completeSwipeTutorial = useCallback(async () => {
+    tutorialSettledRef.current = true;
     setShowSwipeTutorial(false);
     await markSwipeTutorialSeen();
   }, []);
@@ -498,6 +893,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     let isMounted = true;
     const loadSwipeTutorialState = async () => {
       const hasSeenTutorial = await hasSeenSwipeTutorial();
+      if (hasSeenTutorial) tutorialSettledRef.current = true;
       if (isMounted && !hasSeenTutorial) {
         setSwipeTutorialStep(0);
         setShowSwipeTutorial(true);
@@ -637,10 +1033,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
                 {
                   id: 'reverse',
                   title: isReversed ? t('swipeDeck.reverseOff', 'Normal çalış') : t('swipeDeck.reverseOn', 'Ters çevir'),
-                  image: 'arrow.up.arrow.down',
+                  image: menuIcon('reverse'),
                 },
-                isSpeechAvailable ? { id: 'voice', title: t('swipeDeck.voice.settings', 'Ses ayarları'), image: 'speaker.wave.2' } : null,
-                !isOwner && hasCurrentCard ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: 'exclamationmark.bubble' } : null,
+                isSpeechAvailable ? { id: 'voice', title: t('swipeDeck.voice.settings', 'Ses ayarları'), image: menuIcon('voice') } : null,
+                !isOwner && hasCurrentCard ? { id: 'report', title: t('moderation.reportCard', 'Kartı şikayet et'), image: menuIcon('report') } : null,
               ].filter(Boolean)}
               onOpenMenu={() => triggerHaptic('selection')}
               onPressAction={({ nativeEvent }) => moreMenuActionsRef.current[nativeEvent.event]?.()}
@@ -668,10 +1064,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
     t,
   ]);
 
-  const leftInactiveColor = '#f3a14c';
   const leftActiveColor = colors.buttonColor;
-  const rightInactiveColor = '#6faa72';
-  const rightActiveColor = '#3e8e41';
+  const rightActiveColor = COUNTER_RIGHT_ACTIVE;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -706,6 +1100,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       historyRef.current = [];
       historyDirectionsRef.current = [];
       cardStatusRef.current = new Map();
+      flightsInAirRef.current = 0;
       seenCardIdsRef.current = new Set();
       lastDirectionByCardRef.current = new Map();
       lastRecordPromiseRef.current = Promise.resolve();
@@ -720,29 +1115,25 @@ export default function SwipeDeckScreen({ route, navigation }) {
       setCompletionSummary(null);
       setNextChapter(null);
       hasMoreCardsRef.current = true;
+      setNoMoreCards(false);
 
       try {
         setUserId(authUserId);
-        const chapterId = typeof chapter === 'undefined'
-          ? null
-          : (chapter === null ? null : chapter.id);
-        const unassignedOnly = chapter === null;
 
         // Everything the first screen needs goes out at once: the session
         // opens in one request (id + queued count + first cards), next to the
         // deck, the favourites and the counters' starting point. The user's
         // total learned count only depends on the user.
         const shouldInitGlobalLearned = !hasInitializedGlobalLearnedRef.current || learnedRuntimeState.userId !== authUserId;
-        // The counters' starting point; a failure only leaves them at 0.
-        const progressScope = typeof chapter === 'undefined' ? undefined : chapterId;
-        const [opened, swipeConfig, fetchedLearnedCount, chapterCounts, deckData, favCardIds] = await Promise.all([
-          openSwipeSession({ deckId: deck.id, chapterId, unassignedOnly, limit: SESSION_BATCH_LIMIT }),
-          getSwipeClientConfig(),
-          shouldInitGlobalLearned ? getTotalLearnedCardsCount(authUserId) : null,
-          getChapterProgressCounts(authUserId, deck.id, progressScope).catch(() => null),
-          getDeckById(deck.id),
-          getFavoriteCardIds(authUserId),
-        ]);
+        // DeckDetail usually started these when the chapter was tapped (while
+        // its sheet closed); otherwise they start here. Same requests either way
+        // (services/SwipeStartLoader.js).
+        const [opened, swipeConfig, fetchedLearnedCount, chapterCounts, deckData, favCardIds] = await getSwipeStart({
+          userId: authUserId,
+          deckId: deck.id,
+          chapter,
+          withLearnedCount: shouldInitGlobalLearned,
+        });
         const { sessionId, targetCount, cards: rpcCards } = opened;
 
         if (cancelled || !isMountedRef.current) {
@@ -769,7 +1160,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           setCategorySortOrder(deckData.categories.sort_order);
         }
 
-        setFavoriteIds(new Set(favCardIds || []));
+        favoriteStore.set(new Set(favCardIds || []));
 
         const learningCards = rpcCards.map(card => ({
           queue_id: card.queue_id,
@@ -845,18 +1236,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
   }, []);
 
   useEffect(() => {
-    if (loading || currentIndex === 0) return;
-    const remaining = cards.length - currentIndex;
-    if (remaining > 0 && remaining <= PRE_FETCH_THRESHOLD && hasMoreCardsRef.current) {
-      fetchMoreCards();
-    }
-  }, [currentIndex, cards.length, loading, fetchMoreCards]);
-
-  useEffect(() => {
     let flushed = false;
     const handleExit = async () => {
       if (flushed) return;
       flushed = true;
+      // a card swiped just now is stored like any other
+      deckFlushRef.current?.();
       await clearDeckProgressCaches();
       const activeSessionId = sessionIdRef.current;
       if (activeSessionId) {
@@ -880,6 +1265,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const onHardwareBack = () => {
+      deckFlushRef.current?.();
       if (isAnimatingRef.current) return true;
       return false;
     };
@@ -894,100 +1280,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // post-swipe counter animation is triggered.
   const activeSwipeX = useSharedValue(0);
 
-  // The swipe itself drives the counter color/icon. After the swipe has
-  // committed, the new numeric value gets one small, separate pop so the
-  // count feels updated without relying on the old highlight animation.
-  const leftCounterPop = useSharedValue(1);
-  const rightCounterPop = useSharedValue(1);
-
-  useEffect(() => {
-    if (leftCount <= 0) return;
-    // Quick pop: overshoot, dip slightly, then settle. This is intentionally
-    // punchier than the previous grow -> pause -> shrink feeling.
-    leftCounterPop.value = withSequence(
-      withTiming(1.11, { duration: 45 }),
-      withTiming(1, { duration: 65 })
-    );
-  }, [leftCount, leftCounterPop]);
-
-  useEffect(() => {
-    if (rightCount <= 0) return;
-    rightCounterPop.value = withSequence(
-      withTiming(1.11, { duration: 45 }),
-      withTiming(1, { duration: 65 })
-    );
-  }, [rightCount, rightCounterPop]);
-
-  // Hidden off the screen edges while loading; they slide in with the cards.
-  const countersIn = useSharedValue(0);
-  useEffect(() => {
-    if (chromeRevealed) countersIn.value = withSpring(1, { damping: 16, stiffness: 170, mass: 0.8 });
-  }, [countersIn, chromeRevealed]);
-
-  const animatedLeftCounterPop = useAnimatedStyle(() => ({
-    opacity: Math.min(1, countersIn.value * 1.5),
-    transform: [{ translateX: (1 - countersIn.value) * -90 }, { scale: leftCounterPop.value }],
-  }));
-
-  const animatedRightCounterPop = useAnimatedStyle(() => ({
-    opacity: Math.min(1, countersIn.value * 1.5),
-    transform: [{ translateX: (1 - countersIn.value) * 90 }, { scale: rightCounterPop.value }],
-  }));
-
-  // Counters follow the card's own swipe phases (components/layout/SwipeFlipCard):
-  // the number fades out exactly while the card text fades (55–68% of the
-  // label distance), and the icon + colour come in exactly while the card's
-  // "Tekrar et" / "Öğrendim" label comes in (68–100%). Same distance formula.
-  const SWIPE_TEXT_FADE = [0.55, 0.68];
-  const SWIPE_LABEL_START = 0.68;
-
-  const animatedLeftCounter = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      backgroundColor: interpolateColor(v, [0, 1], [leftInactiveColor, leftActiveColor]),
-    };
-  }, [cardWidthValue, leftActiveColor, leftInactiveColor]);
-
-  const animatedRightCounter = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      backgroundColor: interpolateColor(v, [0, 1], [rightInactiveColor, rightActiveColor]),
-    };
-  }, [cardWidthValue, rightActiveColor, rightInactiveColor]);
-
-  const animatedLeftCount = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    return {
-      opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
-    };
-  }, [cardWidthValue]);
-
-  const animatedRightCount = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    return {
-      opacity: interpolate(p, SWIPE_TEXT_FADE, [1, 0], 'clamp'),
-    };
-  }, [cardWidthValue]);
-
-  const animatedLeftIcon = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, -activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
-      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
-    };
-  }, [cardWidthValue]);
-
-  const animatedRightIcon = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, activeSwipeX.value / Math.max(80, cardWidthValue.value * 0.28)));
-    const v = Math.min(1, Math.max(0, (p - SWIPE_LABEL_START) / (1 - SWIPE_LABEL_START)));
-    return {
-      opacity: interpolate(v, [0, 0.35, 1], [0, 0.35, 1]),
-      transform: [{ scale: interpolate(v, [0, 1], [0.9, 1]) }],
-    };
-  }, [cardWidthValue]);
+  // The swipe itself drives the counter color/icon; a new number rolls in
+  // (publishCounters).
 
   // The middle number and the bar run over the whole chapter: the cards dealt
   // with before this session come first (offset), then the session's own
@@ -999,32 +1293,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
   // progressTotal is the chapter total.
   const progressOffset = chapterTotal > 0 ? doneBeforeSession : 0;
   const progressTotal = progressOffset + sessionTargetCount;
-  // empty while loading, then it slides to its place with the cards
-  const currentProgress = chromeRevealed && progressTotal > 0
-    ? Math.min(100, ((progressOffset + sessionProgressCount) / progressTotal) * 100)
-    : 0;
 
-  const animatedProgressStyle = useAnimatedStyle(() => {
-    return {
-      width: withTiming(`${currentProgress}%`, { duration: 500 }),
-    };
-  });
-
-  const shimmerTranslate = useSharedValue(-1);
-
-  useEffect(() => {
-    shimmerTranslate.value = withRepeat(
-      withTiming(2, { duration: 2000 }),
-      -1,
-      false
-    );
-  }, []);
-
-  const shimmerStyle = useAnimatedStyle(() => {
-    return {
-      left: `${shimmerTranslate.value * 100}%`,
-    };
-  });
+  // The progress bar's fill (0..1), drawn by SwipeBottomControls and set in
+  // publishCounters.
+  const progressValue = useSharedValue(0);
+  const shownProgressRef = useRef(0);
 
   // Original-session progress is keyed ONLY by card_id.
   // A reinsert may receive a new queue_id, but it is still the same card.
@@ -1101,7 +1374,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const merged = [...consumed, ...protectedNext, ...rest];
     cardsRef.current = merged;
     setCards(merged);
-    prefetchCardImages(merged);
+    // the next cards (a card put back in the queue may land among them)
+    prefetchCardImages(merged.slice(safeActiveIndex + 1, safeActiveIndex + 5));
   }, [normalizeIncomingCards, prefetchCardImages]);
 
   const commitIncomingCards = useCallback((incomingCards) => {
@@ -1115,23 +1389,21 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const normalized = normalizeIncomingCards(incomingCards);
     if (normalized.length === 0) return;
 
-    if (isAnimatingRef.current) {
-      const current = normalizeIncomingCards(pendingIncomingCardsRef.current);
-      const existing = new Set(current.map(queueKey).filter(Boolean));
-      pendingIncomingCardsRef.current = [
-        ...current,
-        ...normalized.filter((c) => {
-          const key = queueKey(c);
-          if (!key || existing.has(key)) return false;
-          existing.add(key);
-          return true;
-        }),
-      ];
-      return;
-    }
-
-    mergeIncomingCardsNow(normalized);
-  }, [mergeIncomingCardsNow, normalizeIncomingCards, sessionTargetCount]);
+    // The cards wait in a list and go in when nothing is moving (a card
+    // flying off, a flip): adding them draws the screen again.
+    const current = normalizeIncomingCards(pendingIncomingCardsRef.current);
+    const existing = new Set(current.map(queueKey).filter(Boolean));
+    pendingIncomingCardsRef.current = [
+      ...current,
+      ...normalized.filter((c) => {
+        const key = queueKey(c);
+        if (!key || existing.has(key)) return false;
+        existing.add(key);
+        return true;
+      }),
+    ];
+    flushPendingIncomingCardsRef.current?.();
+  }, [normalizeIncomingCards, sessionTargetCount]);
 
   const flushPendingIncomingCards = useCallback(() => {
     if (sessionTargetCount > 0 && sessionProgressCountRef.current >= sessionTargetCount) {
@@ -1141,11 +1413,22 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
     if (isAnimatingRef.current) return;
     if (pendingIncomingCardsRef.current.length === 0) return;
+    // Adding cards draws the screen again: not in the middle of a flip.
+    const flipLeft = swipeDeckRef.current?.flipTimeLeft?.() ?? 0;
+    if (flipLeft > 0) {
+      if (incomingFlushTimerRef.current) clearTimeout(incomingFlushTimerRef.current);
+      incomingFlushTimerRef.current = setTimeout(() => {
+        incomingFlushTimerRef.current = null;
+        if (isMountedRef.current) flushPendingIncomingCardsRef.current?.();
+      }, flipLeft + 20);
+      return;
+    }
 
     const pending = pendingIncomingCardsRef.current;
     pendingIncomingCardsRef.current = [];
     mergeIncomingCardsNow(pending);
   }, [mergeIncomingCardsNow, sessionTargetCount]);
+  flushPendingIncomingCardsRef.current = flushPendingIncomingCards;
 
   // Sorts one next_cards response into what this mount should show, and moves
   // the pagination cursor. Rules:
@@ -1197,6 +1480,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
       if (moreCards.length === 0) {
         hasMoreCardsRef.current = false;
+        setNoMoreCards(true);
         return;
       }
       const newCards = ingestServerRows(moreCards);
@@ -1207,6 +1491,24 @@ export default function SwipeDeckScreen({ route, navigation }) {
       isFetchingMoreRef.current = false;
     }
   }, [userId, commitIncomingCards, ingestServerRows, sessionTargetCount]);
+
+  useEffect(() => {
+    if (loading || currentIndex === 0) return;
+    const remaining = cards.length - currentIndex;
+    if (remaining <= PRE_FETCH_THRESHOLD && hasMoreCardsRef.current) {
+      fetchMoreCards();
+    }
+  }, [currentIndex, cards.length, loading, fetchMoreCards]);
+
+  // Waiting for cards: ask again every few seconds (a request may fail).
+  useEffect(() => {
+    if (!waitingForCards) return undefined;
+    const timer = setInterval(() => {
+      fetchMoreCards();
+      flushPendingIncomingCardsRef.current?.();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [fetchMoreCards, waitingForCards]);
 
   const checkDueReinserts = useCallback(async () => {
     if (sessionTargetCount > 0 && sessionProgressCountRef.current >= sessionTargetCount) return;
@@ -1256,6 +1558,106 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
   };
 
+  // ---- Counters, ahead of the screen ----
+  // The screen's state (counts, progress, currentIndex) changes some time
+  // after a card has flown off. The counters show a swipe already when the
+  // card is let go: the screen's last state plus the cards it has not caught
+  // up with. They are shared values (see RingNumber), so that renders nothing.
+  const leftShown = useSharedValue(0);
+  const rightShown = useSharedValue(0);
+  const middleShown = useSharedValue(0);
+  const reinsertedShown = useSharedValue(0);
+  // Cards let go that the screen has not caught up with, in release order:
+  // { index, cardId, key, direction, left, right, addsProgress }.
+  const flightsListRef = useRef([]);
+  // The screen's state as last rendered, and what the counters last showed.
+  const committedCountsRef = useRef(null);
+  const publishedCountsRef = useRef(null);
+
+  // The counters for a screen state `c` plus the cards let go since.
+  const computeCounters = useCallback((c, flights, cardList) => {
+    let { left, right, progress } = c;
+    flights.forEach((f) => {
+      left += f.left;
+      right += f.right;
+      if (f.addsProgress) progress += 1;
+    });
+    if (c.target > 0) progress = Math.min(c.target, progress);
+
+    // The card on top: the one after the last card let go.
+    const topIndex = flights.length > 0 ? flights[flights.length - 1].index + 1 : c.currentIndex;
+    const top = cardList[topIndex];
+    const topKey = top?.card_id ? `card:${String(top.card_id)}` : null;
+    const topCounted = topKey
+      ? sessionCountedCardKeysRef.current.has(topKey) || flights.some((f) => f.key === topKey)
+      : true;
+    const cardNumber = c.target > 0 ? Math.min(c.target, progress + (topCounted ? 0 : 1)) : progress;
+    const reinserted = Boolean(top?.card_id) && (
+      leftCountedCardIds.current.has(top.card_id)
+      || flights.some((f) => f.cardId === top.card_id && f.direction !== 'right')
+    );
+
+    return {
+      left: Math.max(0, left),
+      right: Math.max(0, right),
+      middle: c.offset + cardNumber,
+      reinserted,
+      progress,
+    };
+  }, []);
+
+  const publishCounters = useCallback(() => {
+    const c = committedCountsRef.current;
+    if (!c) return;
+    const flights = flightsListRef.current.filter((f) => f.index >= c.currentIndex);
+    const next = computeCounters(c, flights, cardsRef.current);
+    const last = publishedCountsRef.current;
+    publishedCountsRef.current = next;
+
+    // A number that changes rolls to its new value (see RingValue).
+    const roll = (position, value) => {
+      position.value = last ? withTiming(value, ROLL_TIMING) : value;
+    };
+    if (!last || last.left !== next.left) roll(leftShown, next.left);
+    if (!last || last.right !== next.right) roll(rightShown, next.right);
+    if (!last || last.middle !== next.middle) roll(middleShown, next.middle);
+    if (!last || last.reinserted !== next.reinserted) {
+      reinsertedShown.value = last
+        ? withTiming(next.reinserted ? 1 : 0, { duration: 180 })
+        : (next.reinserted ? 1 : 0);
+    }
+
+    // empty while loading, then it slides to its place with the cards
+    const shown = c.revealed && c.total > 0 ? Math.min(1, (c.offset + next.progress) / c.total) : 0;
+    if (shown !== shownProgressRef.current) {
+      shownProgressRef.current = shown;
+      progressValue.value = withTiming(shown, PROGRESS_FILL_TIMING);
+    }
+  }, [
+    computeCounters, leftShown, middleShown, progressValue,
+    reinsertedShown, rightShown,
+  ]);
+
+  // What this render shows. After every render it becomes the base the
+  // counters count from, and the cards the screen has caught up with are
+  // dropped from the list.
+  const drawnCounts = {
+    left: leftCount,
+    right: rightCount,
+    progress: sessionProgressCount,
+    target: sessionTargetCount,
+    currentIndex,
+    offset: progressOffset,
+    total: progressTotal,
+    revealed: chromeRevealed,
+  };
+  const drawnMiddle = computeCounters(drawnCounts, [], cards).middle;
+  useLayoutEffect(() => {
+    committedCountsRef.current = drawnCounts;
+    flightsListRef.current = flightsListRef.current.filter((f) => f.index >= currentIndex);
+    publishCounters();
+  });
+
   const handleSwipe = useCallback(async (cardIndex, direction, meta = null) => {
     if (showSwipeTutorial) return;
 
@@ -1273,14 +1675,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     const nextIndex = cardIndex + 1;
     currentIndexRef.current = nextIndex;
     setCurrentIndex(nextIndex);
-    flippedCardIdRef.current = null;
-    isAnimatingRef.current = false;
-
-    if (actualDirection === 'left') {
-      triggerHaptic('selection');
-    } else if (actualDirection === 'right') {
-      triggerHaptic('light');
-    }
+    // The next card may already have been flipped while this one flew off.
+    if (flippedCardIdRef.current === swipedCardId) flippedCardIdRef.current = null;
+    isAnimatingRef.current = flightsInAirRef.current > 0;
 
     const prevStatus = cardStatusRef.current.get(swipedCardId) ?? 'new';
     const nextStatus = actualDirection === 'right' ? 'learned' : 'learning';
@@ -1384,6 +1781,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
     lastRecordPromiseRef.current = lastRecordPromiseRef.current
       .then(() => recordSwipeWithRetry(recordArgs))
       .catch(() => { });
+    // A new session start (next chapter, or this deck again) waits for this
+    // save: starting a session deletes this one, and an unsaved swipe with it.
+    markSwipeSaving(lastRecordPromiseRef.current);
     await lastRecordPromiseRef.current;
 
     if (!progressCachesClearedRef.current) {
@@ -1407,17 +1807,65 @@ export default function SwipeDeckScreen({ route, navigation }) {
     userId,
   ]);
 
-  const handleSwipeStart = useCallback(() => {
+  // A card was let go and is flying off (the swipe itself is handled when it
+  // has landed, in handleSwipe).
+  const handleSwipeStart = useCallback((cardIndex, direction, meta = null) => {
     if (showSwipeTutorial) return;
+    flightsInAirRef.current += 1;
     isAnimatingRef.current = true;
-  }, [showSwipeTutorial]);
 
-  const handleSwipeCancelled = useCallback(() => {
-    isAnimatingRef.current = false;
-  }, []);
+    const actualDirection = meta?.type === 'skip' ? 'skip' : direction;
+    if (actualDirection === 'left') {
+      triggerHaptic('selection');
+    } else if (actualDirection === 'right') {
+      triggerHaptic('light');
+    }
+    // the card that is read aloud is leaving
+    stopSpeaking();
+    // Running low on loaded cards (counted from the new top card): ask for
+    // more now, not when the screen catches up.
+    if (cardsRef.current.length - (cardIndex + 1) <= PRE_FETCH_THRESHOLD && hasMoreCardsRef.current) {
+      fetchMoreCards();
+    }
+
+    // The same counting as handleSwipe, worked out ahead for the counters.
+    const card = cardsRef.current[cardIndex];
+    if (!card?.card_id) return;
+    const earlier = flightsListRef.current.filter((f) => f.index < cardIndex);
+    const earlierSame = [...earlier].reverse().find((f) => f.cardId === card.card_id);
+    const prevStatus = earlierSame
+      ? (earlierSame.direction === 'right' ? 'learned' : 'learning')
+      : (cardStatusRef.current.get(card.card_id) ?? 'new');
+    const nextStatus = actualDirection === 'right' ? 'learned' : 'learning';
+    const key = `card:${String(card.card_id)}`;
+    flightsListRef.current = [
+      ...flightsListRef.current.filter((f) => f.index !== cardIndex),
+      {
+        index: cardIndex,
+        cardId: card.card_id,
+        key,
+        direction: actualDirection,
+        left: (nextStatus === 'learning' ? 1 : 0) - (prevStatus === 'learning' ? 1 : 0),
+        right: (nextStatus === 'learned' ? 1 : 0) - (prevStatus === 'learned' ? 1 : 0),
+        addsProgress: !sessionCountedCardKeysRef.current.has(key) && !earlier.some((f) => f.key === key),
+      },
+    ].sort((a, b) => a.index - b.index);
+    publishCounters();
+  }, [fetchMoreCards, publishCounters, showSwipeTutorial, stopSpeaking]);
+
+  // A drag that sprang back, or (flightAborted) a flight that was cut short.
+  const handleSwipeCancelled = useCallback((cardIndex, flightAborted = false) => {
+    if (flightAborted) {
+      flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+      flightsListRef.current = flightsListRef.current.filter((f) => f.index !== cardIndex);
+      publishCounters();
+    }
+    isAnimatingRef.current = flightsInAirRef.current > 0;
+  }, [publishCounters]);
 
   const handleSkip = useCallback((minutes) => {
     if (showSwipeTutorial) return;
+    deckFlushRef.current?.();
     if (isAnimatingRef.current) return;
     if (!cardsRef.current[currentIndexRef.current]) return;
     if (!userId) return;
@@ -1426,11 +1874,13 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   const handleUndo = async () => {
     if (showSwipeTutorial) return;
+    deckFlushRef.current?.();
     if (undoDisabled || historyRef.current.length === 0 || undoDepth === 0 || !sessionIdRef.current) return;
     if (isAnimatingRef.current) return;
 
     setUndoDisabled(true);
     flippedCardIdRef.current = null;
+    stopSpeaking();
 
     // Keep the local deck intact. Swiping advances currentIndex; it does not
     // remove cards from `cards`, so the server-side undo only needs the UI to
@@ -1517,42 +1967,48 @@ export default function SwipeDeckScreen({ route, navigation }) {
     }
   };
 
+  // Stable handlers for the bottom controls, so they are not drawn again
+  // with the rest of the screen after every swipe.
+  const handleUndoRef = useRef(null);
+  handleUndoRef.current = handleUndo;
+  const handleUndoPress = useCallback(() => handleUndoRef.current?.(), []);
+  const handleToggleAutoPlay = useCallback(() => {
+    if (showSwipeTutorial) return;
+    setAutoPlay((prev) => !prev);
+  }, [showSwipeTutorial]);
+  const handleIntervalLayout = useCallback(() => {
+    measureTutorialTarget(intervalTutorialTargetRef, setIntervalTargetLayout);
+  }, [measureTutorialTarget]);
+
+  // The card has landed off the screen.
   const handleSwipeCommitted = useCallback((cardIndex, direction, meta) => {
+    flightsInAirRef.current = Math.max(0, flightsInAirRef.current - 1);
+    isAnimatingRef.current = flightsInAirRef.current > 0;
     handleSwipe(cardIndex, direction, meta);
   }, [handleSwipe]);
 
   const toggleFavorite = useCallback(async (cardId) => {
     if (!userId) return;
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(cardId)) {
-        next.delete(cardId);
-      } else {
-        next.add(cardId);
-      }
-      return next;
-    });
+    const setFavorite = (favorite) => {
+      const next = new Set(favoriteStore.get());
+      if (favorite) next.add(cardId); else next.delete(cardId);
+      favoriteStore.set(next);
+    };
+    const wasFavorite = favoriteStore.has(cardId);
+    setFavorite(!wasFavorite);
     try {
-      if (favoriteIds.has(cardId)) {
+      if (wasFavorite) {
         await removeFavoriteCard(userId, cardId);
       } else {
         await addFavoriteCard(userId, cardId);
       }
     } catch {
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(cardId)) {
-          next.delete(cardId);
-        } else {
-          next.add(cardId);
-        }
-        return next;
-      });
+      setFavorite(wasFavorite);
     }
-  }, [userId, favoriteIds]);
+  }, [favoriteStore, userId]);
 
   useEffect(() => {
-    if (!autoPlay) return;
+    if (!autoPlay || waitingForCards) return;
     if (currentIndex >= cards.length) {
       setAutoPlay(false);
       return;
@@ -1571,7 +2027,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       if (autoPlayTimeout.current) clearTimeout(autoPlayTimeout.current);
       if (autoPlayFlipTimeout.current) clearTimeout(autoPlayFlipTimeout.current);
     };
-  }, [autoPlay, currentIndex, cards.length]);
+  }, [autoPlay, currentIndex, cards.length, waitingForCards]);
 
   useEffect(() => {
     return () => {
@@ -1579,58 +2035,6 @@ export default function SwipeDeckScreen({ route, navigation }) {
       if (autoPlayFlipTimeout.current) clearTimeout(autoPlayFlipTimeout.current);
     };
   }, []);
-
-  const texts = [
-    t('swipeDeck.swipe.tapLearn', 'Tıkla!\nÇevir ve Öğren'),
-    t('swipeDeck.swipe.swipeRight', 'Sağa Kaydır!\nBildim'),
-    t('swipeDeck.swipe.swipeLeft', 'Sola Kaydır!\nTekrar Et'),
-    t('swipeDeck.swipe.chooseTime', 'Tekrar Zamanını Seç..'),
-  ];
-
-  const translateX = useSharedValue(0);
-  const opacity = useSharedValue(1);
-  const [textIndex, setTextIndex] = useState(0);
-
-  useEffect(() => {
-    let swapTimeout = null;
-    const interval = setInterval(() => {
-      // Eski text'i çıkar
-      opacity.value = withTiming(0, { duration: 250 });
-      translateX.value = withTiming(-15, { duration: 250 });
-
-      // Text'i JS tarafında değiştir
-      swapTimeout = setTimeout(() => {
-        setTextIndex((prev) => (prev + 1) % texts.length);
-
-        // Yeni text sağdan gelsin
-        translateX.value = 15;
-
-        opacity.value = withTiming(1, { duration: 300 });
-        translateX.value = withTiming(0, { duration: 300 });
-      }, 250);
-    }, 3000);
-
-    return () => {
-      clearInterval(interval);
-      if (swapTimeout) clearTimeout(swapTimeout);
-    };
-  }, []);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [
-      {
-        translateX: translateX.value,
-      },
-    ],
-  }));
-  // N/N is a hard boundary for this mounted swipe session.
-  // Reinserted cards may exist in the local queue, but once every original
-  // session card has been completed they must never become visible again.
-  // A fresh mount starts a new swipe session and can fetch them again then.
-  const originalFlowComplete =
-    sessionTargetCount > 0 &&
-    sessionProgressCount >= sessionTargetCount;
 
   // Leaving the screen (finished or not) makes Home/Profile refetch today's
   // goal and streak: the swipes were counted on the server.
@@ -1640,7 +2044,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
   useEffect(() => {
     const isComplete = cards.length === 0 || currentIndex >= cards.length || originalFlowComplete;
-    if (!isComplete || !userId || !deck?.id || !sessionIdRef.current) return;
+    if (!isComplete || waitingForCards || !userId || !deck?.id || !sessionIdRef.current) return;
 
     let cancelled = false;
     const fetchCompletionSummary = async () => {
@@ -1670,9 +2074,11 @@ export default function SwipeDeckScreen({ route, navigation }) {
           chaptersPromise,
           activityPromise,
         ]);
+        // A streak badge reached with this session (shown once).
+        const newBadge = activity ? await takeNewBadge(userId, activity.best_streak, 'celebrated') : null;
         if (cancelled) return;
 
-        setCompletionSummary({ sessionCounts, chapterProgress, reviews, activity });
+        setCompletionSummary({ sessionCounts, chapterProgress, reviews, activity, newBadge });
         if (hasChapterScope) {
           const chapterIndex = chapters.findIndex(item => item.id === chapter.id);
           const followingChapter = chapterIndex >= 0 ? chapters[chapterIndex + 1] : null;
@@ -1688,7 +2094,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
 
     fetchCompletionSummary();
     return () => { cancelled = true; };
-  }, [cards.length, currentIndex, originalFlowComplete, userId, deck?.id, chapter?.id]);
+  }, [cards.length, currentIndex, originalFlowComplete, waitingForCards, userId, deck?.id, chapter?.id]);
 
   const renderSwipeCard = useCallback((card, {
     isActive,
@@ -1696,6 +2102,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
     flipProgress,
     entranceProgress,
     entranceOpacity,
+    overflow,
     cardWidth,
     cardHeight,
   } = {}) => {
@@ -1725,57 +2132,94 @@ export default function SwipeDeckScreen({ route, navigation }) {
           entranceOpacity={entranceOpacity}
           leftSwipeAccentColor={leftActiveColor}
           rightSwipeAccentColor={rightActiveColor}
-          onBackOverflowChange={handleBackOverflowChange}
+          overflowFlags={overflow}
           reversed={isReversed}
         />
       </View>
     );
-  }, [categorySortOrder, colors.cardBackground, colors.categoryColors, colors.text, handleBackOverflowChange, isReversed, leftActiveColor, rightActiveColor]);
+  }, [categorySortOrder, colors.cardBackground, colors.categoryColors, colors.text, isReversed, leftActiveColor, rightActiveColor]);
 
   const renderSwipeCardActions = useCallback((card, params = {}) => {
+    // Every card drawn has its buttons: a card becomes the top one on the UI
+    // thread, before this screen knows.
     const {
-      isActive,
       swipeX,
       flipProgress,
       entranceProgress,
       entranceOpacity,
+      shownIndex,
+      uiActiveIndex,
+      overflow,
       cardWidth,
     } = params;
 
-    if (!isActive || !card?.card_id) return null;
+    if (!card?.card_id) return null;
 
     return (
       <SwipeCardActions
         cardId={card.card_id}
         cardWidth={cardWidth}
-        isFavorite={favoriteIds.has(card.card_id)}
+        favoriteStore={favoriteStore}
         favoriteColor={colors.buttonColor}
         onFavoritePress={toggleFavorite}
         swipeX={swipeX}
         flipProgress={flipProgress}
         entranceProgress={entranceProgress}
         entranceOpacity={entranceOpacity}
-        showMore={backOverflowIds.has(card.card_id)}
+        shownIndex={shownIndex}
+        uiActiveIndex={uiActiveIndex}
+        // set by the card when its text does not fit; shown (and touchable)
+        // only while the card is the one on top
+        overflow={overflow}
         showMoreLabel={t('swipeDeck.showMore', 'Devamını gör')}
         onShowMorePress={handleShowMore}
         showMoreTextColor={colors.buttonColor}
         onSpeakPress={isSpeechAvailable ? handleSpeak : undefined}
-        isSpeaking={speakingCardId === card.card_id}
+        speakingStore={speakingStore}
         speakLabel={t('swipeDeck.speak', 'Sesli oku')}
         stopSpeakingLabel={t('swipeDeck.stopSpeaking', 'Okumayı durdur')}
       />
     );
-  }, [backOverflowIds, colors.buttonColor, favoriteIds, handleShowMore, handleSpeak, speakingCardId, t, toggleFavorite]);
+  }, [colors.buttonColor, favoriteStore, handleShowMore, handleSpeak, speakingStore, t, toggleFavorite]);
 
   const placeholderColors = useMemo(
     () => getCategoryColors(colors, categorySortOrder),
     [colors, categorySortOrder],
   );
 
+  // The report dialog and the "see more" sheet are closed nearly all the
+  // time: they are not drawn again when the screen is (after every swipe).
+  const reportModal = useMemo(() => (
+    <ReportModal
+      visible={reportModalVisible}
+      onClose={() => { setReportModalVisible(false); setReportCardId(null); }}
+      reportType="card"
+      alreadyReportedCodes={reportModalAlreadyCodes}
+      onSubmit={handleReportModalSubmit}
+    />
+  ), [handleReportModalSubmit, reportModalAlreadyCodes, reportModalVisible]);
+
+  // "See more": the card's full content in the cards pages' detail sheet,
+  // without actions, learning status or speech. Deck order is kept (question
+  // first) even in reverse mode.
+  const cardDetailSheet = useMemo(() => (
+    <CardDetailSheet
+      card={expandedSheetCard}
+      deck={expandedSheetDeck}
+      visible={expandedVisible}
+      onDismiss={() => {
+        setExpandedVisible(false);
+        setExpandedCard(null);
+      }}
+      showLearningStatus={false}
+      enableSpeech={false}
+    />
+  ), [expandedSheetCard, expandedSheetDeck, expandedVisible]);
+
   // While loading, the screen itself is already there (header, buttons) and a
   // placeholder deck holds the card's spot; counters and progress come in with
   // the cards.
-  if (!loading && (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete)) {
+  if (!loading && !waitingForCards && (cards.length === 0 || currentIndex >= cards.length || originalFlowComplete)) {
     return (
       <SwipeCompletionView
         isEmptyChapter={Boolean(chapter?.id) && sessionTargetCount === 0 && cards.length === 0}
@@ -1789,6 +2233,24 @@ export default function SwipeDeckScreen({ route, navigation }) {
         colors={colors}
       />
     );
+  }
+
+  // The card whose swipe ends the session is the last one that may come to
+  // the top: whatever lies under it (a card put back in the queue) must stay
+  // a plain preview while it flies off. Looked for among the cards drawn,
+  // because the deck can be a few swipes ahead of this screen.
+  let lastSwipeableIndex = null;
+  if (sessionTargetCount > 0) {
+    const uncounted = new Set();
+    const scanEnd = Math.min(cards.length, currentIndex + 6);
+    for (let i = currentIndex; i < scanEnd; i += 1) {
+      const key = getSessionProgressCardKey(cards[i]);
+      if (key && !sessionCountedCardKeysRef.current.has(key)) uncounted.add(key);
+      if (sessionProgressCount + uncounted.size >= sessionTargetCount) {
+        lastSwipeableIndex = i;
+        break;
+      }
+    }
   }
 
   return (
@@ -1806,84 +2268,30 @@ export default function SwipeDeckScreen({ route, navigation }) {
       ]}
     >
       {/* 1. Üst Sayaç Alanı */}
-      <View style={[styles.counterRow, { zIndex: 10, elevation: 10, backgroundColor: 'transparent' }]}>
-        <Reanimated.View
-          style={[
-            styles.counterBoxLeft,
-            animatedLeftCounter,
-            animatedLeftCounterPop,
-          ]}
-        >
-          <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={leftCount} active={chromeRevealed} style={[styles.counterText, animatedLeftCount]} />
-            <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedLeftIcon]}>
-              <PhosphorIcon icon={ICONS.time} size={18} color="#fff" />
-            </Reanimated.View>
-          </View>
-        </Reanimated.View>
-
-        <View style={[styles.deckProgressBox, { flexDirection: 'row' }]}>
-          {!chromeRevealed ? null : (() => {
-            // Header position remains 1-based for the currently visible card,
-            // while sessionProgressCount remains the real 0..N completion count.
-            const activeProgressKey = getSessionProgressCardKey(cards[currentIndex]);
-            const activeCardAlreadyCounted = activeProgressKey
-              ? sessionCountedCardKeysRef.current.has(activeProgressKey)
-              : true;
-            const currentCardNumber = sessionTargetCount > 0
-              ? Math.min(
-                sessionTargetCount,
-                sessionProgressCount + (activeCardAlreadyCounted ? 0 : 1),
-              )
-              : sessionProgressCount;
-
-            // (all original cards done = the completion view, rendered above)
-            const activeCardIsReinserted =
-              Boolean(cards[currentIndex]?.card_id) &&
-              leftCountedCardIds.current.has(cards[currentIndex].card_id);
-
-            const iconWrapStyle = {
-              borderRadius: 10,
-              padding: 6,
-              backgroundColor: colors.cardBackground || 'rgba(128,128,128,0.15)',
-              marginRight: 10,
-            };
-            return (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {activeCardIsReinserted && (
-                  <View style={iconWrapStyle}>
-                    <PhosphorIcon icon={ICONS.repeat} size={18} color={colors.text} />
-                  </View>
-                )}
-                <Text style={[styles.deckProgressText, { color: colors.text }]}>{progressOffset + currentCardNumber}/{progressTotal}</Text>
-              </View>
-            );
-          })()}
-        </View>
-
-        <Reanimated.View
-          style={[
-            styles.counterBoxRight,
-            animatedRightCounter,
-            animatedRightCounterPop,
-          ]}
-        >
-          <View style={{ position: 'relative', minWidth: 18, minHeight: 20, alignItems: 'center', justifyContent: 'center' }}>
-            <CountUpText value={rightCount} active={chromeRevealed} style={[styles.counterText, animatedRightCount]} />
-            <Reanimated.View pointerEvents="none" style={[styles.counterIconOverlay, animatedRightIcon]}>
-              <PhosphorIcon icon={ICONS.check} size={16} color="#fff" />
-            </Reanimated.View>
-          </View>
-        </Reanimated.View>
-      </View>
+      <SwipeCounterRow
+        leftCount={leftCount}
+        rightCount={rightCount}
+        middleValue={drawnMiddle}
+        total={progressTotal}
+        chromeRevealed={chromeRevealed}
+        leftShown={leftShown}
+        rightShown={rightShown}
+        middleShown={middleShown}
+        reinsertedShown={reinsertedShown}
+        activeSwipeX={activeSwipeX}
+        cardWidthValue={cardWidthValue}
+        colors={colors}
+      />
 
       {/* 2. Orta kart alanı */}
       <SwipeCardStage
         ref={swipeDeckRef}
         style={styles.cardStage}
         showDeck={cards.length > 0 && currentIndex < cards.length && !originalFlowComplete}
+        lastSwipeableIndex={lastSwipeableIndex}
+        flushRef={deckFlushRef}
         cardWidthValue={cardWidthValue}
-        loading={!revealed}
+        loading={!revealed || waitingForCards}
         placeholderColors={placeholderColors}
         cards={cards}
         currentIndex={currentIndex}
@@ -1901,102 +2309,18 @@ export default function SwipeDeckScreen({ route, navigation }) {
       />
 
       {/* 3. Alt Kontroller */}
-      <View
-        pointerEvents={chromeRevealed ? 'auto' : 'none'}
-        style={{ width: '100%', zIndex: 10, elevation: 10, backgroundColor: 'transparent', gap: 16 }}
-      >
-        <View
-          ref={intervalTutorialTargetRef}
-          collapsable={false}
-          onLayout={() => measureTutorialTarget(intervalTutorialTargetRef, setIntervalTargetLayout)}
-          style={[styles.horizontalButtonRow, { backgroundColor: colors.buttonColor }]}
-        >
-          <AnimatedTimeButton
-            onPress={() => handleSkip(10)}
-            label={t('swipeDeck.levelHard', 'Zor')}
-            time={t('swipeDeck.minutes', '10dk+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(60)}
-            label={t('swipeDeck.levelOkay', 'Orta')}
-            time={t('swipeDeck.hours', '1sa+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(24 * 60)}
-            label={t('swipeDeck.levelGood', 'İyi')}
-            time={t('swipeDeck.days', '1g+')}
-            buttonStyle={[styles.horizontalButton, { borderRightWidth: 1, borderRightColor: '#e0e0e0' }]}
-            textColor={colors.buttonText}
-          />
-
-          <AnimatedTimeButton
-            onPress={() => handleSkip(7 * 24 * 60)}
-            label={t('swipeDeck.levelEasy', 'Kolay')}
-            time={t('swipeDeck.sevenDays', '1hf+')}
-            buttonStyle={styles.horizontalButton}
-            textColor={colors.buttonText}
-          />
-        </View>
-
-        <View style={[styles.progressBarContainer, { backgroundColor: colors.progressBarSwipe }]}>
-          <Reanimated.View
-            style={[
-              styles.progressBarFill,
-              { backgroundColor: colors.buttonColor },
-              animatedProgressStyle
-            ]}
-          >
-            <Reanimated.View
-              style={[
-                {
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  width: '50%',
-                  backgroundColor: 'rgba(255, 255, 255, 0.3)',
-                },
-                shimmerStyle
-              ]}
-            />
-          </Reanimated.View>
-        </View>
-
-        <View style={[styles.buttonContainer]}>
-          <TouchableOpacity
-            style={[styles.iconButton, undoDisabled && { opacity: 0.5 }]}
-            onPress={handleUndo}
-            disabled={undoDisabled}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <PhosphorIcon icon={ICONS.undo} size={28} color={colors.orWhite} />
-          </TouchableOpacity>
-          <Reanimated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER} style={[animatedStyle, {
-            color: '#8A8A8A', ...typography.styles.footnote, textAlign: 'center', fontFamily: fonts.medium
-          }]}>
-            {texts[textIndex]}
-          </Reanimated.Text>
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={() => {
-              if (showSwipeTutorial) return;
-              setAutoPlay((prev) => !prev);
-            }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            {autoPlay ? (
-              <PhosphorIcon icon={ICONS.pause} size={30} color={colors.orWhite} />
-            ) : (
-              <PhosphorIcon icon={ICONS.play} size={22} color={colors.orWhite} />
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
+      <SwipeBottomControls
+        chromeRevealed={chromeRevealed}
+        colors={colors}
+        onSkip={handleSkip}
+        onUndo={handleUndoPress}
+        undoDisabled={undoDisabled}
+        autoPlay={autoPlay}
+        onToggleAutoPlay={handleToggleAutoPlay}
+        intervalTargetRef={intervalTutorialTargetRef}
+        onIntervalLayout={handleIntervalLayout}
+        progressValue={progressValue}
+      />
 
       {showSwipeTutorial ? (
         <SwipeTutorialOverlay
@@ -2009,28 +2333,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
           colors={colors}
         />
       ) : null}
-      <ReportModal
-        visible={reportModalVisible}
-        onClose={() => { setReportModalVisible(false); setReportCardId(null); }}
-        reportType="card"
-        alreadyReportedCodes={reportModalAlreadyCodes}
-        onSubmit={handleReportModalSubmit}
-      />
-
-      {/* "See more": the card's full content in the cards pages' detail sheet,
-          without actions, learning status or speech. Deck order is kept
-          (question first) even in reverse mode. */}
-      <CardDetailSheet
-        card={expandedSheetCard}
-        deck={expandedSheetDeck}
-        visible={expandedVisible}
-        onDismiss={() => {
-          setExpandedVisible(false);
-          setExpandedCard(null);
-        }}
-        showLearningStatus={false}
-        enableSpeech={false}
-      />
+      {reportModal}
+      {cardDetailSheet}
 
       {/* Voice settings: reading speed and a voice per deck language. */}
       <VoiceSettingsSheet
@@ -2124,6 +2428,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 18,
     borderBottomLeftRadius: 18,
   },
+  counterNumberHost: {
+    position: 'relative',
+    minWidth: 18,
+    minHeight: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   counterIconOverlay: {
     position: 'absolute',
     alignItems: 'center',
@@ -2131,10 +2442,22 @@ const styles = StyleSheet.create({
   },
   counterText: {
     ...typography.styles.headline,
+    fontVariant: ['tabular-nums'],
     color: '#fff',
     textAlign: 'center',
     includeFontPadding: false,
     textAlignVertical: 'center',
+  },
+  // On tablets the controls stay near the card's width instead of spanning
+  // the whole screen.
+  bottomControls: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    zIndex: 10,
+    elevation: 10,
+    backgroundColor: 'transparent',
+    gap: 14,
   },
   horizontalButtonRow: {
     flexDirection: 'row',
@@ -2142,6 +2465,17 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderRadius: 12,
     overflow: 'hidden',
+  },
+  horizontalButtonDivided: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 51,
+    paddingHorizontal: 4,
+    backgroundColor: 'transparent',
+    borderRightWidth: 1,
+    borderRightColor: '#e0e0e0',
   },
   horizontalButton: {
     flex: 1,
@@ -2201,9 +2535,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     height: 36,
   },
+  middleProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  // Left of the number, outside the row: the number stays centred whether
+  // the mark shows or not.
+  middleRepeatMark: {
+    position: 'absolute',
+    right: '100%',
+    borderRadius: 10,
+    padding: 6,
+    marginRight: 10,
+  },
+  // A number's values lie on top of its (unseen) sizer.
+  ringSizer: {
+    opacity: 0,
+  },
+  ringValueCentered: {
+    position: 'absolute',
+    top: 0,
+    left: -24,
+    right: -24,
+    textAlign: 'center',
+  },
+  // Room to the left for a number that has grown a digit before the box
+  // (sized by the number the screen drew) catches up.
+  ringValueRight: {
+    position: 'absolute',
+    top: 0,
+    left: -40,
+    right: 0,
+    textAlign: 'right',
+  },
   deckProgressText: {
     ...typography.styles.bodyLarge,
     fontFamily: fonts.bold,
+    fontVariant: ['tabular-nums'],
   },
   progressBarContainer: {
     width: '91%',
@@ -2213,6 +2581,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressBarFill: {
+    width: '100%',
     height: '100%',
     borderRadius: 8,
   },

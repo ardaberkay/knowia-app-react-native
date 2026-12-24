@@ -12,11 +12,11 @@ import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
 import { useTheme } from '../../theme/theme';
-import { getCategoryColors } from '../../theme/colors';
+import { getCategoryColors, STUDY_CORNER_LIGHT } from '../../theme/colors';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
-import { getQuizCardPool, normSearchText } from '../../services/CardService';
+import { getQuizCardPool, normAnswerKey } from '../../services/CardService';
 import {
   useSpeakText, isSpeechAvailable, readTtsPrefs, saveSpeechRate, SPEECH_RATES, SPEECH_RATE, formatRate,
 } from '../../lib/speech';
@@ -66,7 +66,7 @@ const shuffle = (list) => {
 const distinctBy = (cards, field) => {
   const seen = new Set();
   return cards.filter((c) => {
-    const key = normSearchText(c[field]);
+    const key = normAnswerKey(c[field]);
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -267,6 +267,15 @@ function ResultView({ gradient, title, score, stats, mistakes, onNewRound, onFin
   return (
     <View style={[styles.resultScreen, { paddingTop: topInset, paddingBottom: bottom }]}>
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.resultCard}>
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
         <PhosphorIcon icon={ICONS.trophy} size={30} color="rgba(255,255,255,0.9)" />
         <Text style={styles.resultScore}>{score}</Text>
         <Text style={styles.resultScoreLabel}>{t('quiz.points', 'Puan')}</Text>
@@ -390,8 +399,8 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
     const questions = [];
     for (const card of pickFresh(pool, askedIdsRef.current)) {
       if (questions.length >= size) break;
-      const correctKey = normSearchText(card.answer);
-      const wrong = shuffle(distinctBy(distractorPool, 'answer').filter((c) => normSearchText(c.answer) !== correctKey))
+      const correctKey = normAnswerKey(card.answer);
+      const wrong = shuffle(distinctBy(distractorPool, 'answer').filter((c) => normAnswerKey(c.answer) !== correctKey))
         .slice(0, CHOICES - 1);
       if (wrong.length < CHOICES - 1) continue;
       const options = shuffle([card, ...wrong]);
@@ -533,6 +542,15 @@ function QuizGame({ deck, pool, distractorPool, scopeLabel, gradient, colors, t,
       {/* Question: takes the space left above the options */}
       <Animated.View style={[styles.questionWrap, { transform: [{ scale: pulse }] }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
         <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.questionCard}>
+          {/* soft light in the top-left corner */}
+          <LinearGradient
+            colors={STUDY_CORNER_LIGHT}
+            locations={[0, 0.6]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.8, y: 0.8 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
           <View style={styles.questionWatermark} pointerEvents="none">
             <PhosphorIcon icon={categoryIcon} size={170} color="rgba(255,255,255,0.08)" />
           </View>
@@ -1115,10 +1133,12 @@ const styles = StyleSheet.create({
     padding: 24,
     overflow: 'hidden',
   },
+  // tilted like the deck cards' category icon
   questionWatermark: {
     position: 'absolute',
     right: -44,
     bottom: -36,
+    transform: [{ rotate: '-10deg' }],
   },
   questionBody: {
     flex: 1,
@@ -1403,6 +1423,7 @@ const styles = StyleSheet.create({
   resultCard: {
     borderRadius: 28,
     borderCurve: 'continuous',
+    overflow: 'hidden',
     paddingVertical: 28,
     paddingHorizontal: 24,
     alignItems: 'center',

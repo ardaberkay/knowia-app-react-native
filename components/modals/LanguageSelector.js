@@ -67,7 +67,7 @@ export default function LanguageSelector({ isVisible, onClose, onLanguageChange 
       >
         <View style={styles.iconWrapper}>
           <Text style={[styles.languageCode, { color: isSelected ? primaryColor : colors.subtext }]}>
-            {language.code.toUpperCase()}
+            {language.badge || language.code.toUpperCase()}
           </Text>
         </View>
         <Text style={[

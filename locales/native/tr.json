@@ -1,7 +1,17 @@
 {
   "ios": {
     "CFBundleDisplayName": "Knowia",
-    "NSMicrophoneUsageDescription": "Knowia ses kaydı yapmaz. Bu izin hiçbir zaman istenmez."
+    "NSMicrophoneUsageDescription": "Knowia ses kaydı yapmaz. Bu izin hiçbir zaman istenmez.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Destelerinden kartlar, 30 dakikada bir yenisi.",
+      "Knowia streak": "Knowia serisi",
+      "Your study streak.": "Çalışma serin.",
+      "Same as in the app": "Uygulamadaki ayar",
+      "Widget style Configuration": "Widget görünümü",
+      "Widget style": "Widget görünümü",
+      "Open": "Açık",
+      "Tap to see": "Tıkla gör"
+    }
   },
   "android": {
     "app_name": "Knowia"

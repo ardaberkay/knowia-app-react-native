@@ -1,12 +1,17 @@
+import { useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Reanimated, { FadeInDown } from 'react-native-reanimated';
+import Reanimated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../ui/AppText';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import CircularProgress from '../ui/CircularProgress';
 import { ICONS } from '../../theme/icons';
+import { Image } from '../ui/AppImage';
+import { triggerHaptic } from '../../lib/hapticManager';
+import { STREAK_BADGES, MEDAL_RATIO } from '../../services/StreakService';
+import SharePosterPreview from './ShareCardPoster';
 
 // "in 5 min" / "in 2 h" / "in 3 days"; also used by the card detail sheet.
 export const formatFutureReview = (dateString, t) => {
@@ -59,6 +64,20 @@ export default function SwipeCompletionView({
   const goal = activity?.daily_goal ?? 0;
   const todaySwipes = activity?.today_swipes ?? 0;
   const goalRatio = goal > 0 ? Math.min(1, todaySwipes / goal) : 0;
+
+  // A streak badge reached with this session: its medal pops in, with a share
+  // button that opens the badge's share image.
+  const newBadge = completionSummary?.newBadge != null ? STREAK_BADGES[completionSummary.newBadge] : null;
+  const followingBadge = completionSummary?.newBadge != null ? STREAK_BADGES[completionSummary.newBadge + 1] : null;
+  useEffect(() => {
+    if (newBadge) triggerHaptic('success');
+  }, [newBadge]);
+  const [posterVisible, setPosterVisible] = useState(false);
+  const shareBadge = () => {
+    if (!newBadge) return;
+    triggerHaptic('selection');
+    setPosterVisible(true);
+  };
 
   const chapterProgress = completionSummary?.chapterProgress;
   const chapterPercent = chapterProgress?.total
@@ -158,9 +177,39 @@ export default function SwipeCompletionView({
           ))}
         </Reanimated.View>
 
+        {/* New streak badge */}
+        {newBadge ? (
+          <Reanimated.View entering={enter(2)} style={[styles.card, styles.badgeCard, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+            <Reanimated.View entering={ZoomIn.springify().delay(500)}>
+              <Image source={newBadge.medal} style={{ width: 56, height: 56 * MEDAL_RATIO }} contentFit="contain" />
+            </Reanimated.View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.badgeEyebrow, { color: ORANGE }]} numberOfLines={1}>{t('streak.newBadge', 'Yeni rozet')}</Text>
+              <Text style={[styles.badgeTitle, { color: colors.text }]} numberOfLines={1}>
+                {t('swipeDeck.completion.streakDays', { count: newBadge.days, defaultValue: `${newBadge.days} günlük seri` })}
+              </Text>
+              {followingBadge ? (
+                <Text style={[styles.cardFooterText, { color: colors.muted }]} numberOfLines={1}>
+                  {t('streak.nextBadge', { count: followingBadge.days, defaultValue: `Sıradaki: ${followingBadge.days} gün` })}
+                </Text>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              onPress={shareBadge}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('onboarding.share', 'Paylaş')}
+              style={styles.badgeShare}
+            >
+              <PhosphorIcon icon={ICONS.shareLink} size={16} color={colors.text} />
+            </TouchableOpacity>
+          </Reanimated.View>
+        ) : null}
+
         {/* Today's goal + streak */}
         {activity ? (
-          <Reanimated.View entering={enter(2)} style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
+          <Reanimated.View entering={enter(newBadge ? 3 : 2)} style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
             <View style={styles.cardHeader}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>{t('swipeDeck.completion.todayGoal', 'Günlük hedef')}</Text>
               <Text style={[styles.cardValue, { color: activity.today_goal_met ? GREEN : colors.muted }]}>
@@ -235,6 +284,15 @@ export default function SwipeCompletionView({
           {actions}
         </Reanimated.View>
       </ScrollView>
+      {newBadge ? (
+        <SharePosterPreview
+          visible={posterVisible}
+          kind="badge"
+          badgeIndex={completionSummary.newBadge}
+          summary={activity}
+          onClose={() => setPosterVisible(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -264,6 +322,10 @@ const styles = StyleSheet.create({
   fill: { height: '100%', borderRadius: 4 },
   cardFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardFooterText: { fontSize: fontSizes.footnote, fontFamily: fonts.medium },
+  badgeCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  badgeEyebrow: { fontSize: fontSizes.caption, fontFamily: fonts.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  badgeTitle: { fontSize: fontSizes.bodyLarge, fontFamily: fonts.bold, marginTop: 2 },
+  badgeShare: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(150, 150, 150, 0.16)' },
 
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -30,8 +30,25 @@ import { DAILY_GOAL_PRESETS, goalMinutes, savePendingDailyGoal } from '../../ser
 const ACCENT = '#F98A21';
 const GREEN = '#3E8E41';
 const REPEAT = '#F3A14C';
-const SLIDE_COUNT = 4;
+const SLIDE_COUNT = 5;
 const SWIPE_OUT = 90; // px past which a demo swipe counts
+
+// ---------------------------------------------------------------- slide 0
+/** Welcome: the mascot with its card spines. */
+function WelcomeVisual() {
+  const { width, height } = useWindowDimensions();
+  const size = Math.round(Math.min(width - 48, height * 0.4, 320));
+  return (
+    <View style={styles.visual}>
+      <Image
+        source={require('../../assets/images/onboarding_hedgehog.webp')}
+        style={{ width: size, height: size }}
+        resizeMode="contain"
+        fadeDuration={0}
+      />
+    </View>
+  );
+}
 
 // ---------------------------------------------------------------- slide 1
 /** A real-feeling card: tap to flip, swipe right (learned) or left (repeat). */
@@ -194,7 +211,7 @@ function DecksVisual() {
   const { colors } = useTheme();
   const decks = [
     { order: 3, name: t('categories.3', 'Matematik'), count: 48, rotate: '-10deg', x: -78, y: 14 },
-    { order: 6, name: t('categories.6', 'Sanat ve Kültür'), count: 64, rotate: '10deg', x: 78, y: 14 },
+    { order: 6, name: t('categories.6', 'Sanat ve Edebiyat'), count: 64, rotate: '10deg', x: 78, y: 14 },
     { order: 1, name: t('categories.1', 'Dil'), count: 120, rotate: '0deg', x: 0, y: 0 },
   ];
   return (
@@ -202,8 +219,9 @@ function DecksVisual() {
       {decks.map((deck) => (
         <View
           key={deck.order}
-          style={[styles.deckTile, { transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
+          style={[styles.deckTile, { backgroundColor: getCategoryColors(colors, deck.order)[1], transform: [{ translateX: deck.x }, { translateY: deck.y }, { rotate: deck.rotate }] }]}
         >
+          {/* backgroundColor: solid base under the gradient, cheap iOS shadow */}
           <LinearGradient colors={getCategoryColors(colors, deck.order)} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           <View style={styles.deckWatermark}>
             <PhosphorIcon icon={getCategoryIcon(deck.order)} size={96} color="rgba(0, 0, 0, 0.1)" />
@@ -323,8 +341,8 @@ function SlideText({ index, position, title, text, colors }) {
 
 // ---------------------------------------------------------------- screen
 /**
- * First-run introduction (before sign-in): 4 slides — swipe to learn (a card
- * to try), ready + community decks, your own decks, a little every day (daily
+ * First-run introduction (before sign-in): 5 slides — welcome, swipe to
+ * learn (a card to try), ready + community decks, your own decks, a little every day (daily
  * goal). "Atla" jumps to the last slide; there "Hemen Başla" opens sign-up and
  * "Zaten hesabım var" opens sign-in.
  */
@@ -341,6 +359,7 @@ export default function OnboardingScreen() {
   const [cardTouched, setCardTouched] = useState(false);
 
   const slides = [
+    { key: 'welcome', title: t('onboarding.welcomeTitle', "Knowia'ya hoş geldin"), text: t('onboarding.welcomeText', 'Kartlarla öğren, aralıklı tekrar gerisini halletsin. Unutmak üzere olduğun kart tam zamanında karşına çıkar.'), body: <WelcomeVisual /> },
     { key: 'learn', title: t('onboarding.learnTitle', 'Kaydırarak öğren'), text: t('onboarding.learnText', 'Bildiğini sağa, tekrar etmek istediğini sola kaydır. Ne zaman tekrar göreceğine sen karar ver.'), body: <SwipeDemo onTouchCard={setCardTouched} /> },
     { key: 'decks', title: t('onboarding.decksTitle', 'Hazır desteler'), text: t('onboarding.decksText', "Knowia'nın hazır desteleriyle hemen başla ya da topluluğun paylaştıklarını keşfet."), body: <DecksVisual /> },
     { key: 'create', title: t('onboarding.createTitle', 'Kendi desten'), text: t('onboarding.createText', 'Kartlarını tek tek yaz ya da CSV ile yüzlercesini birden ekle. İstersen toplulukla paylaş.'), body: <CreateVisual /> },

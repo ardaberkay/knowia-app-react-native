@@ -7,8 +7,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 //
 // Each run, push_claim_due() picks the users whose local time is 20:xx and
 // who should get a reminder today, chooses the kind and the text variant
-// (rules in supabase/migrations/20261129120000_faz6_push_rules.sql) and marks
-// them as sent. This function only fills in the text and sends it.
+// (rules in supabase/migrations/20261129120000_faz6_push_rules.sql, deck choice
+// in 20261205090000_push_latest_deck.sql) and marks them as sent. This function
+// only fills in the text and sends it.
 
 const EXPO_BATCH_SIZE = 100; // Expo accepts up to 100 messages per request
 
@@ -28,7 +29,7 @@ type Row = {
 };
 
 // [title, body]. {streak} {due} {left} {deck} {pct} are filled in per user.
-// The number of texts per kind must match push_claim_due (4, 4, 5, 4, 7).
+// The number of texts per kind must match push_claim_due (4, 4, 5, 4, 7, 3).
 // Turkish texts never put a suffix right after a number or a deck name
 // (%60'ta / %50'de changes with the number).
 const TEXTS: Record<Lang, Record<number, [string, string][]>> = {
@@ -36,21 +37,21 @@ const TEXTS: Record<Lang, Record<number, [string, string][]>> = {
     1: [ // streak in danger
       ['🔥 {streak} günlük serin tehlikede', 'Birkaç kart çalış, serin devam etsin.'],
       ['Serini bozma!', '{streak} gündür buradasın. Bugünü de ekle.'],
-      ['{streak} gün oldu, bugün de var mısın?', 'Gün bitmeden kısa bir tekrar yeter.'],
+      ['Bugün de var mısın?', '{streak} gün oldu. Gün bitmeden kısa bir tekrar yeter.'],
       ['Serin bitmek üzere ⏳', '2 dakikalık bir tekrar serini kurtarır.'],
     ],
-    2: [ // cards due
-      ['{due} kart seni bekliyor', 'Tekrar zamanı geldi.'],
-      ['Tekrar vakti 📚', '{due} kartın hazır. İlk durak: {deck}.'],
-      ['Hafızanı tazele', '{due} kart tekrarını bekliyor. 5 dakika yeter.'],
-      ['Unutmayı yen 🧠', 'Şimdi tekrar edersen {due} kartı bir daha unutmazsın.'],
+    2: [ // cards due: {due} is the count in {deck} (the latest deck with due cards), so every text names the deck
+      ['{due} kart seni bekliyor', '{deck} destesinde tekrar zamanı geldi.'],
+      ['Tekrar vakti 📚', '{deck} destesinde {due} kart hazır.'],
+      ['5 dakikada hafızanı tazele', '{deck} destesinde {due} kart tekrarını bekliyor.'],
+      ['Unutmayı yen 🧠', '{deck} destesindeki {due} kartı şimdi tekrar et.'],
     ],
-    3: [ // daily goal half done
-      ['Hedefine {left} kart kaldı', 'Az kaldı, bugünü tamamla.'],
-      ['Neredeyse bitti 💪', '{left} kart daha ve günlük hedefin tamam.'],
-      ['Bugün iyi başladın', 'Hedefe {left} kart var, bitirelim mi?'],
-      ['Son düzlük 🏁', '{left} kartla bugünü kapat.'],
-      ['Hayalin büyükse, emeğin de büyük olmalı 💪', 'Bugünkü hedefine {left} kart kaldı.'],
+    3: [ // daily goal started, not done: {left} can be large, so no "almost there" wording
+      ['Hedefine {left} kart kaldı', 'Bugünü tamamlamak için devam et.'],
+      ['Bugün iyi başladın 💪', 'Günlük hedefine {left} kart var.'],
+      ['Devam edelim mi?', 'Hedefe {left} kart kaldı, bugünü birlikte kapatalım.'],
+      ['Günü güzel kapat 🏁', '{left} kartla bugünkü hedefini tamamla.'],
+      ['Büyük hayaller için 💪', 'Hayalin büyükse, emeğin de büyük olmalı. Hedefine {left} kart kaldı.'],
     ],
     4: [ // deck half done
       ['Kaldığın yerden devam et', '{deck} destesinde ilerlemen %{pct}. Biraz daha!'],
@@ -61,32 +62,37 @@ const TEXTS: Record<Lang, Record<number, [string, string][]>> = {
     5: [ // come back
       ['Kartların seni özledi 👀', 'Kısa bir tekrarla geri dön, kaldığın yer hazır.'],
       ['Bir süredir görüşemedik', '5 dakikan var mı? Bugün birkaç kartla başla.'],
-      ['Yeniden başlamak için güzel bir gün ✨', 'Küçük adımlar büyük fark yaratır.'],
+      ['Bugün senin günün ✨', 'Yeniden başlamak için güzel bir gün. Küçük adımlar büyük fark yaratır.'],
       ['Öğrendiklerini unutma', 'Hızlı bir tekrar, bildiklerini taze tutar.'],
       ['Seni bekleyen desteler var', 'Kaldığın yerden devam et ya da yeni bir deste keşfet.'],
       ['Bugünü iyi yaşa ✨', 'Dünün mutlu, yarının umutlu olması bugüne bağlı. Birkaç kartla başla.'],
-      ['Hiçbir çiçek vaktinden önce açmaz 🌱', 'Her gün biraz tekrar, gerisi zamanla gelir.'],
+      ['Sabırlı ol 🌱', 'Hiçbir çiçek vaktinden önce açmaz. Her gün biraz tekrar yeter.'],
+    ],
+    6: [ // first step: signed up, never studied a card
+      ['İlk desteni seç ✨', 'Birkaç kartla başla, 5 dakika yeter.'],
+      ['Öğrenmeye bugün başla 📚', 'Hazır destelerden birini aç, ilk kartlarını çevir.'],
+      ['Küçük bir adım 🌱', 'Bugün birkaç kart çalış, gerisi kendiliğinden gelir.'],
     ],
   },
   en: {
     1: [
-      ['🔥 Your {streak}-day streak is at risk', 'Study a few cards to keep it going.'],
+      ['🔥 Streak at risk', 'Your {streak}-day streak is at risk. Study a few cards to keep it going.'],
       ["Don't break your streak!", "You've been here {streak} days in a row. Make it one more."],
       ['{streak} days strong. In for today?', 'A quick review before the day ends is enough.'],
       ['Your streak is about to end ⏳', 'A 2-minute review saves it.'],
     ],
     2: [
-      ['{due} cards are waiting for you', "It's time to review."],
-      ['Review time 📚', '{due} cards are ready. First stop: {deck}.'],
-      ['Refresh your memory', '{due} cards are due. 5 minutes is enough.'],
-      ['Beat forgetting 🧠', "Review {due} cards now and they'll stick for good."],
+      ['{due} cards are waiting for you', "It's review time in {deck}."],
+      ['Review time 📚', '{due} cards are ready in {deck}.'],
+      ['Refresh your memory', '{due} cards in {deck} are due. 5 minutes is enough.'],
+      ['Beat forgetting 🧠', "Review {due} cards in {deck} now and they'll stick."],
     ],
     3: [
-      ['{left} cards to your goal', 'Almost there. Finish today strong.'],
-      ['Nearly done 💪', '{left} more cards and your daily goal is complete.'],
-      ['Great start today', '{left} cards to go. Shall we finish?'],
-      ['Final stretch 🏁', 'Wrap up today with {left} cards.'],
-      ['Big dreams take big effort 💪', '{left} cards left for today\'s goal.'],
+      ['{left} cards to your goal', 'Keep going to finish today.'],
+      ['Great start today 💪', '{left} cards to go for your daily goal.'],
+      ['Shall we continue?', "{left} cards left. Let's wrap up today."],
+      ['End the day strong 🏁', "Finish today's goal with {left} cards."],
+      ['Big dreams take big effort 💪', "{left} cards left for today's goal."],
     ],
     4: [
       ['Pick up where you left off', "You're {pct}% through {deck}. Keep going!"],
@@ -100,8 +106,13 @@ const TEXTS: Record<Lang, Record<number, [string, string][]>> = {
       ['A great day to start again ✨', 'Small steps make a big difference.'],
       ["Don't forget what you learned", 'A quick review keeps it fresh.'],
       ['Your decks are waiting', 'Continue where you left off or discover a new deck.'],
-      ['Make today count ✨', 'A happy yesterday and a hopeful tomorrow start today. Begin with a few cards.'],
-      ['No flower blooms before its time 🌱', 'A little review every day; the rest comes with time.'],
+      ['Make today count ✨', 'A happy yesterday and a hopeful tomorrow start today. Study a few cards.'],
+      ['Be patient 🌱', 'No flower blooms before its time. A little review every day is enough.'],
+    ],
+    6: [
+      ['Pick your first deck ✨', 'Start with a few cards. 5 minutes is enough.'],
+      ['Start learning today 📚', 'Open a ready-made deck and flip your first cards.'],
+      ['One small step 🌱', 'Study a few cards today; the rest will follow.'],
     ],
   },
 };
@@ -153,7 +164,7 @@ function messageFor(row: Row) {
     // No channelId: Android uses the app's 'default' channel (created by the
     // app; older installs without it still get the notification).
     // Read by the app when the notification is tapped (K19):
-    // cards / deck reminders open that deck, the others open Home.
+    // cards / deck reminders open that deck, the others (6 too) open Home.
     data: { kind: 'study_reminder', type: row.push_type, deckId: row.deck_id ?? null },
   };
 }

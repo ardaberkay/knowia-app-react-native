@@ -1,21 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, Pressable, Animated, RefreshControl, Alert, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
-import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
+import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getDeckById, getDeckLanguages, deleteDeck, updateDeckShare, insertDeckStats, withKnowiaAuthor } from '../../services/DeckService';
-import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
+import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck, getFavoriteCardIds, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
-import { getDeckProgressCounts, peekDeckProgressCounts } from '../../services/CardService';
+import { getDeckProgressCounts, peekDeckProgressCounts, getCardDetail, deleteCard, isCardReportedByUser } from '../../services/CardService';
 import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import ReportModal from '../../components/modals/ReportModal';
+import CardDetailSheet from '../../components/layout/CardDetailView';
+import SharePosterPreview from '../../components/layout/ShareCardPoster';
+import { isDeckShareable, isValidEntityId, shareDeckLink } from '../../lib/shareLinks';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { MenuView } from '@expo/ui/community/menu';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -23,11 +26,14 @@ import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom
 import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
-import { STATUS_COLORS, STATUS_GRADIENTS } from '../../theme/colors';
+import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
+import { menuIcon } from '../../theme/menuIcons';
+import { STATUS_COLORS, STATUS_GRADIENTS, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR } from '../../theme/colors';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import SwipeTutorialOverlay from '../../components/layout/SwipeTutorialOverlay';
 import { ChapterRow, ChapterSheetHeader } from '../../components/modals/ChapterSelector';
+import { prefetchSwipeStart } from '../../services/SwipeStartLoader';
+import { isDeckInWidget, peekWidgetDecks, setDeckInWidget, subscribeWidgetChanges, WIDGET_MAX_DECKS } from '../../services/WidgetService';
 
 // First-run guide of the deck page: one for the deck's owner, one for decks
 // made by others. Each is shown once (its own flag).
@@ -50,18 +56,32 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const HERO_GRADIENT_START = { x: 0, y: 0 };
 const HERO_GRADIENT_END = { x: 1, y: 1 };
 // Category watermark size in the hero.
-const HERO_ICON_SIZE = 240;
+const HERO_ICON_SIZE = 200;
 // Hero bottom corners, same as Home's and the deck lists' heroes.
 const HERO_RADIUS = 36;
 const SIDE_PADDING = 16;
 // Study modes on this page. Picking one opens the chapter sheet; picking a
 // chapter starts it. Test and listen are practice only (no progress).
 const STUDY_MODES = { swipe: 'swipe', quiz: 'quiz', match: 'match' };
+// The swipe screen's chapter param: "Tüm kartlar" (id 'action') is no chapter.
+const swipeChapterParam = (chapter) => (chapter?.id === 'action' ? undefined : chapter);
+// A mode picked in the chapter sheet starts when the sheet reports it has
+// closed. If that report never comes, it starts after this long anyway.
+const PENDING_START_FALLBACK_MS = 400;
 // Both games need at least 4 cards (a question has 3 wrong answers from other cards).
 const GAME_MIN_CARDS = 4;
+// A deck can be shared with the community only from this many cards on.
+// The database checks the same limit (decks trigger enforce_min_cards_to_share).
+const SHARE_MIN_CARDS = 10;
 // Status colours (learned / learning / new) are shared: theme/colors.js.
 const PROGRESS_COLORS = STATUS_COLORS;
 const PROGRESS_GRADIENTS = STATUS_GRADIENTS;
+
+// iOS 26: the first time the stack's navigation bar reveals (leaving MainTabs'
+// hidden bar), UIKit can initialize the top scroll-edge effect after
+// willMoveToParentViewController ran. Track whether we already re-applied
+// top:'hidden' once in this session so subsequent visits need no extra pass.
+let iosFirstScrollEdgeApplied = false;
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 
@@ -95,13 +115,94 @@ function EntranceBlock({ anim, style, children, scaleFrom, translateYFrom = 0, o
 }
 
 export default function DeckDetailScreen({ route, navigation }) {
+  const { colors } = useTheme();
+  const { session } = useAuth();
+  const { t } = useTranslation();
+  const { showError } = useSnackbarHelpers();
+  const userId = session?.user?.id || null;
+
+  const paramDeck = route.params?.deck || null;
+  const paramId = route.params?.id || null;
+  const paramCardId = route.params?.card || null;
+  const paramLinkKey = route.params?.linkKey || null;
+
+  const [loadedDeck, setLoadedDeck] = useState(null);
+  const resolvedDeck = paramDeck || (loadedDeck && paramId && String(loadedDeck.id) === String(paramId) ? loadedDeck : null);
+
+  const exitUnavailable = useCallback(() => {
+    showError(t('share.deckUnavailable', 'Bu deste artık mevcut değil veya erişilemiyor.'));
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Home' });
+    }
+  }, [navigation, showError, t]);
+
+  useEffect(() => {
+    if (paramDeck) return undefined;
+    if (!paramId || !isValidEntityId(paramId)) {
+      exitUnavailable();
+      return undefined;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const [fetchedDeck, blockedHidden] = await Promise.all([
+          getDeckById(paramId),
+          userId ? BlockService.getCachedBlockedAndHidden(userId) : Promise.resolve([new Set(), new Set()]),
+        ]);
+        if (cancelled) return;
+        const [blockedIds, hiddenIds] = blockedHidden;
+        const isOwner = Boolean(userId && fetchedDeck?.user_id === userId);
+        const hiddenByUser = Boolean(fetchedDeck && hiddenIds.has(fetchedDeck.id));
+        const blockedOwner = Boolean(
+          fetchedDeck && !fetchedDeck.is_admin_created && fetchedDeck.user_id && blockedIds.has(fetchedDeck.user_id)
+        );
+        if (!fetchedDeck || (!isOwner && (!isDeckShareable(fetchedDeck) || hiddenByUser || blockedOwner))) {
+          exitUnavailable();
+          return;
+        }
+        setLoadedDeck(fetchedDeck);
+      } catch {
+        if (!cancelled) exitUnavailable();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [paramDeck, paramId, paramLinkKey, userId, exitUnavailable]);
+
+  if (!resolvedDeck) {
+    return (
+      <SafeAreaView style={[styles.container, styles.loaderContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.buttonColor} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <DeckDetailContent
+      key={String(resolvedDeck.id)}
+      initialDeck={resolvedDeck}
+      initialCardId={paramCardId}
+      linkKey={paramLinkKey}
+      navigation={navigation}
+      routeKey={route.key}
+      editedCard={route.params?.editedCard}
+    />
+  );
+}
+
+function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, routeKey, editedCard }) {
 
   const insets = useSafeAreaInsets();
   // Also records the real header height for the next screens (swipe etc.).
   const headerHeight = useStableHeaderHeight();
   const listBottomInset = useListBottomInset();
   // Official decks show Knowia as the author from the first frame.
-  const [deck, setDeck] = useState(() => withKnowiaAuthor(route.params?.deck));
+  const [deck, setDeck] = useState(() => withKnowiaAuthor(initialDeck));
   const { colors } = useTheme();
   const { session } = useAuth();
   const userId = session?.user?.id;
@@ -159,11 +260,9 @@ export default function DeckDetailScreen({ route, navigation }) {
   // Session'dan user ID'yi al (eğer varsa)
   const initialUserId = session?.user?.id || null;
   const [currentUserId, setCurrentUserId] = useState(initialUserId);
-  // Başlangıçta session varsa ve kullanıcı deste sahibi ise true yap
-  const [shareComponentVisible, setShareComponentVisible] = useState(
-    initialUserId ? deck?.user_id === initialUserId : false
-  );
   const [isShared, setIsShared] = useState(deck?.is_shared || false);
+  // Known at once when the widget's decks were read before (no badge pop-in).
+  const [inWidget, setInWidget] = useState(() => !!peekWidgetDecks(initialUserId)?.some((d) => d.id === deck?.id));
   const [shareLoading, setShareLoading] = useState(false);
   const [categoryInfo, setCategoryInfo] = useState(deck?.categories || null);
   const { t } = useTranslation();
@@ -182,6 +281,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   /** onRefresh gibi üstte tanımlı callback'ler güncel fetchChapterProgress'e erişsin */
   const fetchChapterProgressRef = useRef(async () => { });
   const chapterSheetModalRef = useRef(null);
+  // A chapter picked in the sheet ({ mode, chapter }). Its mode starts once the
+  // sheet has closed (onChange(-1)), not while it closes: starting both at once
+  // ran the sheet's closing and the next screen's push together, and the sheet
+  // was sometimes still over the swipe screen while its cards came in.
+  const pendingStartRef = useRef(null);
+  const pendingStartTimerRef = useRef(null);
+  const startModeRef = useRef(null);
   // Study mode the chapter sheet was opened for; picking a chapter starts it.
   const [sheetMode, setSheetMode] = useState(STUDY_MODES.swipe);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -198,12 +304,67 @@ export default function DeckDetailScreen({ route, navigation }) {
   const cardsAnim = useRef(new Animated.Value(entranceStart)).current;
 
   // Pull-to-refresh backdrop (see HeroPullBackdrop): measured hero size + a
-  // native scroll offset.
+  // native scroll offset. On iOS, keep it unmounted until the push transition
+  // finishes so Animated.ScrollView stays subviews[0] while react-native-screens
+  // binds scrollEdgeEffects: { top: 'hidden' }.
   const [heroSize, setHeroSize] = useState(null);
+  const [backdropReady, setBackdropReady] = useState(Platform.OS !== 'ios');
   const onHeroLayout = useCallback((e) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     setHeroSize((prev) => (prev && Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5 ? prev : { w, h }));
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return undefined;
+    let cancelled = false;
+    let raf1 = null;
+    let raf2 = null;
+    let fallbackTimer = null;
+    let applied = false;
+
+    const finalizeScrollEdge = () => {
+      if (cancelled || applied) return;
+      applied = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (!iosFirstScrollEdgeApplied) {
+        // Re-apply the edge effects once the nav bar is visible and laid out,
+        // while Animated.ScrollView is still subviews[0]. Any changed edge makes
+        // RNSScreen re-apply all four, so flip only left/right (invisible on a
+        // vertical list) for one frame; top stays hidden, no dark flash.
+        navigation.setOptions({
+          scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'hidden', right: 'hidden' },
+        });
+        raf1 = requestAnimationFrame(() => {
+          if (cancelled) return;
+          iosFirstScrollEdgeApplied = true;
+          navigation.setOptions({
+            scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+          });
+          raf2 = requestAnimationFrame(() => {
+            if (!cancelled) setBackdropReady(true);
+          });
+        });
+      } else {
+        setBackdropReady(true);
+      }
+    };
+
+    const unsub = navigation.addListener('transitionEnd', (e) => {
+      if (!e.data?.closing) finalizeScrollEdge();
+    });
+    fallbackTimer = setTimeout(finalizeScrollEdge, 400);
+
+    return () => {
+      cancelled = true;
+      unsub();
+      if (raf1 != null) cancelAnimationFrame(raf1);
+      if (raf2 != null) cancelAnimationFrame(raf2);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
+  }, [navigation]);
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollViewRef = useRef(null);
   const scrollOffsetRef = useRef(0); // JS copy of the offset (tutorial scrolls targets into view)
@@ -229,6 +390,14 @@ export default function DeckDetailScreen({ route, navigation }) {
   const deckTutorialBusyRef = useRef(false);
   const addCardFabPressed = useSharedValue(0);
 
+  // Deep-linked card sheet (`https://www.knowia.online/deck/:id?card=:cardId`)
+  const [sharedCard, setSharedCard] = useState(null);
+  const [sharedCardVisible, setSharedCardVisible] = useState(false);
+  const [sharedCardFavorite, setSharedCardFavorite] = useState(false);
+  const handledCardLinkRef = useRef(null);
+  // Deck visual poster preview modal
+  const [deckPosterVisible, setDeckPosterVisible] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
       detailScreenActiveRef.current = true;
@@ -247,6 +416,8 @@ export default function DeckDetailScreen({ route, navigation }) {
       statsAnim.setValue(1);
       cardsAnim.setValue(1);
       chapterSheetModalRef.current?.dismiss();
+      setSharedCardVisible(false);
+      setDeckPosterVisible(false);
     };
     const beforeRemoveSub = navigation.addListener('beforeRemove', lockExitUi);
     const blurSub = navigation.addListener('blur', lockExitUi);
@@ -300,14 +471,6 @@ export default function DeckDetailScreen({ route, navigation }) {
       }),
     ]).start();
   }, [heroAnim, statsAnim, cardsAnim]);
-
-  if (!deck) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorText, typography.styles.body, { color: colors.error }]}>{t('deckDetail.errorMessage', 'Deste bilgisi bulunamadı.')}</Text>
-      </SafeAreaView>
-    );
-  }
 
   const fetchProgressFromAPI = async (showLoading = true, forceRefresh = false) => {
     if (!canApplyDetailState()) return;
@@ -416,6 +579,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         if (canApplyDetailState()) {
           setDeck(withKnowiaAuthor(deckData));
           setCategoryInfo(deckData.categories);
+          setIsShared(deckData.is_shared || false);
           setIsFavorite(uid ? favDeckIds.includes(deck.id) : false);
         }
       }
@@ -442,14 +606,7 @@ export default function DeckDetailScreen({ route, navigation }) {
   useEffect(() => {
     const userId = session?.user?.id || null;
     setCurrentUserId(userId);
-
-    // Eğer kullanıcı deste sahibi ise share component'i göster, değilse gizle
-    if (userId && deck?.user_id === userId) {
-      setShareComponentVisible(true);
-    } else {
-      setShareComponentVisible(false);
-    }
-  }, [session, deck?.user_id]);
+  }, [session]);
 
 
   // Son seçilen chapter'ı AsyncStorage'dan yükle
@@ -623,7 +780,9 @@ export default function DeckDetailScreen({ route, navigation }) {
       if (userId) {
         insertDeckStats(deck.id, userId).catch((error) => console.log('Deck stats log error:', error));
       }
-      const chapterParam = chapter?.id === 'action' ? undefined : chapter;
+      const chapterParam = swipeChapterParam(chapter);
+      // Usually already started when the chapter was tapped; does nothing then.
+      prefetchSwipeStart({ userId, deckId: deck.id, chapter: chapterParam });
       navigation.navigate('SwipeDeck', { deck, chapter: chapterParam });
     },
     [userId, deck, navigation]
@@ -640,10 +799,30 @@ export default function DeckDetailScreen({ route, navigation }) {
       mode,
     });
   }, [navigateToSwipeDeck, navigation, deck]);
+  startModeRef.current = startMode;
+
+  // Starts the mode picked in the sheet, once: when the sheet has closed, or
+  // from the fallback timer.
+  const flushPendingStart = useCallback(() => {
+    if (pendingStartTimerRef.current) {
+      clearTimeout(pendingStartTimerRef.current);
+      pendingStartTimerRef.current = null;
+    }
+    const pending = pendingStartRef.current;
+    pendingStartRef.current = null;
+    if (!pending || !canApplyDetailState()) return;
+    startModeRef.current?.(pending.mode, pending.chapter);
+  }, [canApplyDetailState]);
+
+  useEffect(() => () => {
+    if (pendingStartTimerRef.current) clearTimeout(pendingStartTimerRef.current);
+  }, []);
 
   // A mode opens the chapter sheet (the last chapter picked stays marked).
   // Without chapters there is nothing to pick: it starts on the whole deck.
   const openModeSheet = useCallback((mode) => {
+    // A mode picked in the sheet is starting (the sheet is closing).
+    if (pendingStartRef.current) return;
     // Games need a few cards; say so instead of opening an empty game.
     if (mode !== STUDY_MODES.swipe && !progressLoading && deckStats.total < GAME_MIN_CARDS) {
       triggerHaptic('warning');
@@ -710,6 +889,16 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Too few cards to share: say how many are needed and how many there are.
+  const showShareNeedsCards = (current) => {
+    triggerHaptic('warning');
+    const needs = t('deckDetail.shareNeedsCards', { count: SHARE_MIN_CARDS, defaultValue: 'Toplulukta paylaşmak için destede en az {{count}} kart olmalı.' });
+    const now = current != null
+      ? `\n\n${t('deckDetail.shareCardCount', { current, defaultValue: 'Destedeki kart sayısı: {{current}}' })}`
+      : '';
+    Alert.alert(t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), `${needs}${now}`);
+  };
+
   const updateShareSetting = async (newValue) => {
     if (shareLoading) return;
     setShareLoading(true);
@@ -719,8 +908,13 @@ export default function DeckDetailScreen({ route, navigation }) {
       setIsShared(newValue);
       setDeck((prev) => (prev ? { ...prev, is_shared: newValue } : prev));
       Alert.alert(t('common.success', 'Success'), t('deckDetail.shareUpdated', 'Sharing settings updated'));
-    } catch {
-      Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+    } catch (e) {
+      // The database refused: the deck has fewer cards than it may be shared with.
+      if (String(e?.message || '').includes('min_cards_to_share')) {
+        showShareNeedsCards(null);
+      } else {
+        Alert.alert(t('common.error', 'Error'), t('deckDetail.shareUpdateError', 'Sharing settings could not be updated'));
+      }
     } finally {
       setShareLoading(false);
     }
@@ -729,6 +923,13 @@ export default function DeckDetailScreen({ route, navigation }) {
   // From the ⋯ menu. Nothing changes until the user confirms.
   const handleToggleShare = (nextValue) => {
     if (shareLoading) return;
+    if (nextValue) {
+      const cardCount = progressLoading ? deck?.card_count : deckStats.total;
+      if (cardCount != null && cardCount < SHARE_MIN_CARDS) {
+        showShareNeedsCards(cardCount);
+        return;
+      }
+    }
     triggerHaptic('medium');
     if (nextValue) {
       Alert.alert(
@@ -865,6 +1066,13 @@ export default function DeckDetailScreen({ route, navigation }) {
         await BlockService.reportUser(userId, reportModalTargetId, reasonCode, reasonText);
       } else if (reportModalType === 'deck') {
         await BlockService.reportDeck(userId, reportModalTargetId, reasonCode, reasonText);
+      } else if (reportModalType === 'card') {
+        await BlockService.reportCard(userId, reportModalTargetId, reasonCode, reasonText);
+        if (sharedCard?.id === reportModalTargetId) {
+          setSharedCardVisible(false);
+          setSharedCard(null);
+        }
+        fetchProgressFromAPI(false, true);
       }
       showSuccess(t('moderation.reportReceived'));
     } catch (e) {
@@ -877,6 +1085,155 @@ export default function DeckDetailScreen({ route, navigation }) {
     }
   };
 
+  // Widget: is this deck one of the decks the home/lock screen widget shows?
+  useEffect(() => {
+    if (!currentUserId || !deck?.id) return undefined;
+    let alive = true;
+    const load = () => isDeckInWidget(currentUserId, deck.id).then((v) => { if (alive) setInWidget(v); });
+    load();
+    const unsubscribe = subscribeWidgetChanges(load);
+    return () => { alive = false; unsubscribe(); };
+  }, [currentUserId, deck?.id]);
+
+  const handleToggleWidget = async () => {
+    const next = !inWidget;
+    try {
+      const ok = await setDeckInWidget(currentUserId, { id: deck.id, name: deck.name }, next);
+      if (!ok) {
+        showError(t('widget.tooManyDecks', { count: WIDGET_MAX_DECKS, defaultValue: 'Widget en fazla {{count}} deste gösterebilir' }));
+        return;
+      }
+      setInWidget(next);
+      showSuccess(next ? t('widget.addedToWidget', "Deste widget'a eklendi") : t('widget.removedFromWidget', "Deste widget'tan kaldırıldı"));
+    } catch (e) {
+      console.error('Widget deck toggle error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
+    }
+  };
+
+  // Deep-linked card (`?card=<cardId>`): open CardDetailSheet over this deck.
+  useEffect(() => {
+    if (!initialCardId || !deck?.id) return undefined;
+    const token = `${initialCardId}:${linkKey ?? ''}`;
+    if (handledCardLinkRef.current === token) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const [card, reported, favCardIds] = await Promise.all([
+          getCardDetail(initialCardId),
+          userId ? isCardReportedByUser(userId, initialCardId) : Promise.resolve(false),
+          userId ? getFavoriteCardIds(userId) : Promise.resolve([]),
+        ]);
+        if (cancelled || !canApplyDetailState() || handledCardLinkRef.current === token) return;
+        handledCardLinkRef.current = token;
+        if (!card || reported || String(card.deck_id) !== String(deck.id)) {
+          showError(t('share.cardUnavailable', 'Bu kart artık mevcut değil.'));
+          return;
+        }
+        setSharedCard(card);
+        setSharedCardFavorite(Boolean(favCardIds?.includes(card.id)));
+        setSharedCardVisible(true);
+      } catch {
+        if (!cancelled && canApplyDetailState() && handledCardLinkRef.current !== token) {
+          handledCardLinkRef.current = token;
+          showError(t('share.cardUnavailable', 'Bu kart artık mevcut değil.'));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialCardId, linkKey, deck?.id, userId, canApplyDetailState, showError, t]);
+
+  // Back from EditCard after editing the deep-linked card.
+  useEffect(() => {
+    if (!editedCard) return;
+    navigation.setParams({ editedCard: undefined });
+    setSharedCard((prev) => ({ ...(prev || {}), ...editedCard }));
+    setSharedCardVisible(true);
+  }, [editedCard, navigation]);
+
+  const handleToggleSharedCardFavorite = useCallback(async (card) => {
+    if (!userId || !card?.id) return;
+    const prev = sharedCardFavorite;
+    setSharedCardFavorite(!prev);
+    try {
+      if (prev) await removeFavoriteCard(userId, card.id);
+      else await addFavoriteCard(userId, card.id);
+    } catch {
+      setSharedCardFavorite(prev);
+    }
+  }, [userId, sharedCardFavorite]);
+
+  const openReportSharedCardModal = useCallback(async (card) => {
+    if (!card?.id || !userId) return;
+    try {
+      const codes = await BlockService.getMyReportReasonCodesForTarget(userId, 'card', card.id);
+      setReportModalAlreadyCodes(codes);
+      setReportModalType('card');
+      setReportModalTargetId(card.id);
+      setReportModalVisible(true);
+    } catch (e) {
+      console.error('Moderation action error:', e?.message || e);
+      showError(t('common.error', 'Bir hata oluştu'));
+    }
+  }, [userId, showError, t]);
+
+  const handleEditSharedCard = useCallback((card) => {
+    navigation.navigate('EditCard', { card, deck, returnKey: routeKey });
+  }, [navigation, deck, routeKey]);
+
+  const handleDeleteSharedCard = useCallback((card) => {
+    Alert.alert(
+      t('cardDetail.warningTitle', 'Uyarı'),
+      t('cardDetail.deleteConfirm', 'Kartı silmek istediğinize emin misiniz?'),
+      [
+        { text: t('common.cancel', 'İptal'), style: 'cancel' },
+        {
+          text: t('common.delete', 'Sil'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteCard(card.id, deck.id);
+              setSharedCardVisible(false);
+              setSharedCard(null);
+              showSuccess(t('cardDetail.deleteSuccess', 'Kart başarıyla silindi'));
+              fetchProgressFromAPI(false, true);
+            } catch {
+              showError(t('cardDetail.deleteError', 'Kart silinemedi'));
+            }
+          },
+        },
+      ]
+    );
+  }, [deck.id, showSuccess, showError, t]);
+
+  const handleShareDeckLink = async () => {
+    const shareDeck = { ...deck, is_shared: isShared };
+    if (!isDeckShareable(shareDeck)) {
+      Alert.alert(
+        t('share.privateDeckTitle', 'Deste şu an gizli'),
+        t('share.privateDeckMessage', 'Bağlantı paylaşmak için önce desteyi toplulukta paylaşmalısın.'),
+        [
+          { text: t('common.cancel', 'İptal'), style: 'cancel' },
+          {
+            text: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'),
+            onPress: () => handleToggleShare(true),
+          },
+        ]
+      );
+      return;
+    }
+    try {
+      await shareDeckLink(shareDeck, t);
+    } catch (e) {
+      console.error('Deck share error:', e?.message || e);
+      showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+    }
+  };
+
   // A native menu runs its action as it closes; wait for that before
   // presenting a sheet so the two animations don't overlap.
   moreMenuActionsRef.current = {
@@ -886,13 +1243,16 @@ export default function DeckDetailScreen({ route, navigation }) {
       selectedLanguageIds: decksLanguages,
     }),
     delete: handleDeleteDeck,
+    shareLink: () => setTimeout(() => handleShareDeckLink(), 250),
+    shareImage: () => setTimeout(() => setDeckPosterVisible(true), 250),
     share: () => setTimeout(() => handleToggleShare(!isShared), 250),
     report: () => setTimeout(openReportDeckModal, 250),
     hide: handleHideDeck,
+    widget: handleToggleWidget,
   };
 
   // Scrolled past the hero: a strip in the hero's colours fades in behind the
-  // transparent header, and the deck name moves into it.
+  // transparent header (no deck name: the hero already shows it).
   const collapseEnd = Math.max(1, (heroSize?.h ?? 400) - headerHeight);
   const collapseStart = Math.max(0, collapseEnd - 60);
   const collapsedOpacity = useMemo(() => scrollY.interpolate({
@@ -901,28 +1261,15 @@ export default function DeckDetailScreen({ route, navigation }) {
     extrapolate: 'clamp',
   }), [scrollY, collapseStart, collapseEnd]);
 
-  // Header'a ikonları ekle
+  // Header'a sadece dinamik sağ ikonları ekle; sabit header ayarları AppNavigator'da,
+  // başlıkta deste adı yok (ilk açılışta Android/iOS native header yenileme
+  // sapmalarını önler; adı hero zaten gösteriyor).
   React.useLayoutEffect(() => {
     if (!isFocused) return;
+    const widgetAction = inWidget
+      ? { id: 'widget', title: t('widget.removeFromWidget', "Widget'tan kaldır"), image: menuIcon('widgetRemove') }
+      : { id: 'widget', title: t('widget.showInWidget', "Widget'ta göster"), image: menuIcon('widgetAdd') };
     navigation.setOptions({
-      headerTitle: () => (
-        <Animated.Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          style={[styles.headerTitle, { opacity: collapsedOpacity }]}
-        >
-          {deck?.name}
-        </Animated.Text>
-      ),
-      headerTransparent: true,
-      headerStyle: { backgroundColor: 'transparent' },
-      headerShadowVisible: false,
-      // iOS 26 draws a soft scroll-edge shadow under a transparent nav bar.
-      // The hero already starts under the bar, so the band would split the
-      // hero from the pull-to-refresh backdrop. Hide it at the top only.
-      scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
-      headerTintColor: '#FFFFFF',
-      title: '',
       headerRight: () => (
         <View
           style={{
@@ -951,15 +1298,21 @@ export default function DeckDetailScreen({ route, navigation }) {
                 actions={
                   deck?.user_id === currentUserId
                     ? [
-                        { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: 'pencil' },
+                        { id: 'edit', title: t('deckDetail.edit', 'Desteyi Düzenle'), image: menuIcon('edit') },
+                        { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
+                        { id: 'shareImage', title: t('share.shareImage', 'Görsel olarak paylaş'), image: menuIcon('shareImage') },
                         isShared
-                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: 'person.2.slash' }
-                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: 'person.2' },
-                        { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: 'trash', attributes: { destructive: true } },
+                          ? { id: 'share', title: t('deckDetail.unshare', 'Paylaşımdan kaldır'), image: menuIcon('unshare') }
+                          : { id: 'share', title: t('deckDetail.shareWithCommunity', 'Toplulukta Paylaş'), image: menuIcon('share') },
+                        widgetAction,
+                        { id: 'delete', title: t('deckDetail.deleteDeck', 'Desteyi Sil'), image: menuIcon('delete'), attributes: { destructive: true } },
                       ]
                     : [
-                        { id: 'report', title: t('moderation.reportDeck'), image: 'exclamationmark.bubble' },
-                        { id: 'hide', title: t('moderation.hideDeck'), image: 'eye.slash', attributes: { destructive: true } },
+                        { id: 'shareLink', title: t('share.shareLink', 'Bağlantıyı paylaş'), image: menuIcon('shareLink') },
+                        { id: 'shareImage', title: t('share.shareImage', 'Görsel olarak paylaş'), image: menuIcon('shareImage') },
+                        widgetAction,
+                        { id: 'report', title: t('moderation.reportDeck'), image: menuIcon('report') },
+                        { id: 'hide', title: t('moderation.hideDeck'), image: menuIcon('hide'), attributes: { destructive: true } },
                       ]
                 }
                 onOpenMenu={() => triggerHaptic('selection')}
@@ -975,7 +1328,7 @@ export default function DeckDetailScreen({ route, navigation }) {
         </View>
       ),
     });
-  }, [navigation, colors.text, isFavorite, isShared, currentUserId, deck?.user_id, deck?.name, isFocused, t, collapsedOpacity]);
+  }, [navigation, colors.text, isFavorite, isShared, inWidget, currentUserId, deck?.user_id, isFocused, t]);
 
   // Kategori gradient'i al
   const getCategoryGradient = (sortOrder) => {
@@ -1096,7 +1449,7 @@ export default function DeckDetailScreen({ route, navigation }) {
 
   // Start once per mount, after the numbers loaded and the entrance animation ran.
   useEffect(() => {
-    if (deckTutorialCheckedRef.current || progressLoading || !isFocused || !deck?.id) return;
+    if (deckTutorialCheckedRef.current || progressLoading || !isFocused || !deck?.id || sharedCardVisible || initialCardId) return;
     deckTutorialCheckedRef.current = true;
     const kind = isDeckOwner ? 'owner' : 'visitor';
     (async () => {
@@ -1114,7 +1467,7 @@ export default function DeckDetailScreen({ route, navigation }) {
       setDeckTutorialStep(-1); // hidden until the first target is measured
       setDeckTutorial(kind);
     })();
-  }, [progressLoading, isFocused, deck?.id, isDeckOwner]);
+  }, [progressLoading, isFocused, deck?.id, isDeckOwner, sharedCardVisible, initialCardId]);
 
   // First step: measured once the steps for the chosen guide exist.
   useEffect(() => {
@@ -1151,15 +1504,18 @@ export default function DeckDetailScreen({ route, navigation }) {
   const scrollContentPaddingBottom = listBottomInset + (showAddCardFab ? 76 : 0);
 
   const heroGradientColors = getCategoryGradient(categoryInfo?.sort_order);
+  const sheetDeck = useMemo(() => ({ ...deck, is_shared: isShared }), [deck, isShared]);
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <HeroPullBackdrop
-        scrollY={scrollY}
-        heroSize={heroSize}
-        colors={heroGradientColors}
-        start={HERO_GRADIENT_START}
-        end={HERO_GRADIENT_END}
-      />
+      {backdropReady ? (
+        <HeroPullBackdrop
+          scrollY={scrollY}
+          heroSize={heroSize}
+          colors={heroGradientColors}
+          start={HERO_GRADIENT_START}
+          end={HERO_GRADIENT_END}
+        />
+      ) : null}
 
       <Animated.ScrollView
         ref={scrollViewRef}
@@ -1189,20 +1545,26 @@ export default function DeckDetailScreen({ route, navigation }) {
             style={[styles.heroGradient, { paddingTop: insets.top + 60 }]}
             onLayout={onHeroLayout}
           >
-            {/* Decor. Nothing touches the hero's top edge, so the
-                pull-to-refresh stretch never reveals a clipped shape: the
-                category watermark bleeds off the right edge, balanced by a
-                circle bleeding off the bottom-left. */}
+            {/* Decor, same language as the deck cards: a soft light from the
+                top-left corner and the category icon large and tilted,
+                bleeding off the right edge. Nothing touches the hero's top
+                edge, so the pull-to-refresh stretch never reveals a clipped
+                shape. */}
             <View style={styles.heroDecor} pointerEvents="none">
+              <LinearGradient
+                colors={CARD_CORNER_LIGHT}
+                locations={[0, 0.6]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.7, y: 0.8 }}
+                style={StyleSheet.absoluteFill}
+              />
               <View style={styles.heroDecorIcon}>
-                <PhosphorIcon icon={getCategoryIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color="rgba(255,255,255,0.08)" />
+                <PhosphorIcon icon={getCategoryDecorIcon(categoryInfo?.sort_order)} size={HERO_ICON_SIZE} color={CATEGORY_DECOR_COLOR} />
               </View>
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleSmall]} />
-              <View style={[styles.heroDecorCircle, styles.heroDecorCircleBig]} />
             </View>
 
-            <Text style={styles.heroTitle}>{deck.name}</Text>
-            {deck.to_name ? <Text style={styles.heroSubtitle}>{deck.to_name}</Text> : null}
+            <Text style={[styles.heroTitle, { lineHeight: lineHeightFor(deck.name, 32) }]}>{deck.name}</Text>
+{deck.to_name ? <Text style={[styles.heroSubtitle, { lineHeight: lineHeightFor(deck.to_name, 24) }]}>{deck.to_name}</Text> : null}
 
             {/* Description - Expandable */}
             {deck.description && deck.description.trim().length > 0 && (
@@ -1257,15 +1619,15 @@ export default function DeckDetailScreen({ route, navigation }) {
                       }
                       style={styles.creatorAvatar}
                     />
-                    <Text style={styles.creatorName} numberOfLines={1}>
+                    <Text style={styles.creatorName}>
                       {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                     </Text>
                     <PhosphorIcon icon={ICONS.dropdown} size={12} color="rgba(255,255,255,0.9)" />
                   </View>
                   <MenuView
                     actions={[
-                      { id: 'reportUser', title: t('moderation.reportUser'), image: 'exclamationmark.bubble' },
-                      { id: 'blockUser', title: t('moderation.blockUser'), image: 'hand.raised', attributes: { destructive: true } },
+                      { id: 'reportUser', title: t('moderation.reportUser'), image: menuIcon('report') },
+                      { id: 'blockUser', title: t('moderation.blockUser'), image: menuIcon('block'), attributes: { destructive: true } },
                     ]}
                     onOpenMenu={() => triggerHaptic('selection')}
                     onPressAction={({ nativeEvent }) => {
@@ -1289,19 +1651,29 @@ export default function DeckDetailScreen({ route, navigation }) {
                     }
                     style={styles.creatorAvatar}
                   />
-                  <Text style={styles.creatorName} numberOfLines={1}>
+                  <Text style={styles.creatorName}>
                     {deck.profiles?.username || t('common.user', 'Kullanıcı')}
                   </Text>
                 </View>
               )
             )}
-            {shareComponentVisible && isShared ? (
-              <View
-                style={styles.sharedBadge}
-                accessible
-                accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
-              >
-                <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+            {/* Badges on the right: in the widget, shared in the community. */}
+            {inWidget || (isShared && !deck?.is_admin_created) ? (
+              <View style={styles.badges}>
+                {inWidget ? (
+                  <View style={styles.sharedBadge} accessible accessibilityLabel={t('widget.title', 'Widget')}>
+                    <PhosphorIcon icon={ICONS.widget} size={16} color="#fff" />
+                  </View>
+                ) : null}
+                {isShared && !deck?.is_admin_created ? (
+                  <View
+                    style={styles.sharedBadge}
+                    accessible
+                    accessibilityLabel={t('deckDetail.sharedChip', 'Toplulukta')}
+                  >
+                    <PhosphorIcon icon={ICONS.community} size={16} color="#fff" />
+                  </View>
+                ) : null}
               </View>
             ) : null}
             </View>
@@ -1317,7 +1689,13 @@ export default function DeckDetailScreen({ route, navigation }) {
             <Text style={[styles.progressPercentLabel, { color: colors.muted }]}>{t('deckDetail.learned', 'Öğrenildi')}</Text>
           </View>
           {/* Rounded segments with a small gap; empty ones are left out */}
-          <View style={[styles.progressTrack, { backgroundColor: colors.progressBar || 'rgba(255,255,255,0.08)' }]}>
+          <View
+            style={[
+              styles.progressTrack,
+              // the grey track only while there is nothing to fill it, so it never shows between the segments
+              { backgroundColor: !progressLoading && deckStats.total > 0 ? 'transparent' : (colors.progressBar || 'rgba(255,255,255,0.08)') },
+            ]}
+          >
             {!progressLoading && deckStats.total > 0
               ? ['learned', 'learning', 'new'].filter((key) => deckStats[key] > 0).map((key) => (
                 <LinearGradient
@@ -1347,7 +1725,7 @@ export default function DeckDetailScreen({ route, navigation }) {
                 </Text>
                 <View style={styles.statLabelRow}>
                   <PhosphorIcon icon={stat.icon} size={12} color={stat.color} />
-                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
+                  <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{stat.label}</Text>
                 </View>
               </View>
             ))}
@@ -1520,6 +1898,8 @@ export default function DeckDetailScreen({ route, navigation }) {
             if (canApplyDetailState()) {
               setChapterSheetVisible(false);
             }
+            // Fully closed now (iOS: after the closing animation; Android: after hide()).
+            flushPendingStart();
           }
         }}
         backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
@@ -1559,10 +1939,19 @@ export default function DeckDetailScreen({ route, navigation }) {
                 selected={selectedChapter?.id === item.id}
                 disabled={tooSmall}
                 note={tooSmall ? t('deckDetail.modeNeedsCards', 'En az 4 kart gerekir') : null}
-                onPress={async () => {
+                onPress={() => {
+                  // One start per pick: another tap while the sheet closes does nothing.
+                  if (pendingStartRef.current) return;
                   handleChapterSelect(item);
+                  pendingStartRef.current = { mode: sheetMode, chapter: item };
+                  // The swipe session's requests go out now, while the sheet closes.
+                  if (sheetMode === STUDY_MODES.swipe) {
+                    prefetchSwipeStart({ userId, deckId: deck.id, chapter: swipeChapterParam(item) });
+                  }
+                  // Close first (the effect on chapterSheetVisible calls dismiss()
+                  // once); the mode starts in onChange(-1) above.
                   setChapterSheetVisible(false);
-                  await startMode(sheetMode, item);
+                  pendingStartTimerRef.current = setTimeout(flushPendingStart, PENDING_START_FALLBACK_MS);
                 }}
                 first={index === 0}
                 last={index === chapters.length}
@@ -1574,6 +1963,33 @@ export default function DeckDetailScreen({ route, navigation }) {
         />
         </View>
       </BottomSheetModal>
+
+      <CardDetailSheet
+        card={sharedCard}
+        deck={sheetDeck}
+        visible={sharedCardVisible}
+        onDismiss={() => setSharedCardVisible(false)}
+        isFavorite={sharedCardFavorite}
+        onToggleFavorite={handleToggleSharedCardFavorite}
+        onReport={isDeckOwner ? undefined : openReportSharedCardModal}
+        onEdit={isDeckOwner && !isShared ? handleEditSharedCard : undefined}
+        onDelete={isDeckOwner && !isShared ? handleDeleteSharedCard : undefined}
+        showCreatedAt={isDeckOwner}
+      />
+
+      <SharePosterPreview
+        visible={deckPosterVisible}
+        kind="deck"
+        deck={sheetDeck}
+        cardCount={progressLoading ? deck?.card_count : deckStats.total}
+        chapterCount={chapters.length}
+        presentation="modal"
+        onClose={() => setDeckPosterVisible(false)}
+        onError={(err) => {
+          console.error('Deck image share error:', err?.message || err);
+          showError(t('share.shareError', 'Paylaşım başlatılamadı'));
+        }}
+      />
 
       <ReportModal
         visible={reportModalVisible && isFocused}
@@ -1593,6 +2009,10 @@ export default function DeckDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  loaderContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   errorText: {
     fontSize: fontSizes.body,
@@ -1638,35 +2058,16 @@ const styles = StyleSheet.create({
   heroDecor: {
     ...StyleSheet.absoluteFillObject,
   },
-  // Category watermark: ~47% off the right edge, a little below the centre.
+  // Category watermark: tilted like the cards' icon, ~45% off the right
+  // edge, a little below the centre.
   heroDecorIcon: {
     position: 'absolute',
     width: HERO_ICON_SIZE,
     height: HERO_ICON_SIZE,
-    right: -HERO_ICON_SIZE * 0.6,
+    right: -HERO_ICON_SIZE * 0.45,
     top: '50%',
     marginTop: -HERO_ICON_SIZE / 2 + 30,
-  },
-  heroDecorCircle: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  // Bottom-left counterweight to the watermark. The hero is short, so both
-  // circles hug the bottom-left corner: the big one mostly below the edge.
-  heroDecorCircleBig: {
-    width: 110,
-    height: 110,
-    bottom: -66,
-    left: -34,
-  },
-  // Small partner, right of the big one, just above the bottom edge.
-  heroDecorCircleSmall: {
-    width: 32,
-    height: 32,
-    bottom: 16,
-    left: 84,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    transform: [{ rotate: '-10deg' }],
   },
   heroTitle: {
     ...typography.styles.title1,
@@ -1713,12 +2114,16 @@ const styles = StyleSheet.create({
   creatorChipSlot: {
     flexShrink: 1,
   },
+  badges: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 'auto',
+  },
   // Same look as the creator chip, icon only.
   sharedBadge: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    marginLeft: 'auto',
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1727,13 +2132,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 8,
+    gap: 6,
     paddingVertical: 6,
     paddingLeft: 6,
     paddingRight: 12,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.18)',
-    maxWidth: '80%',
+    // the whole username shows; a very long one wraps instead of cutting
+    flexShrink: 1,
   },
   creatorAvatar: {
     width: 24,
@@ -1758,11 +2164,6 @@ const styles = StyleSheet.create({
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitle: {
-    color: '#fff',
-    fontFamily: fonts.semibold,
-    fontSize: fontSizes.bodyLarge,
   },
   // In the hero's colours behind the transparent header (bottom corners like the hero).
   collapsedBar: {

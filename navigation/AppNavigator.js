@@ -21,11 +21,14 @@ import EditProfileScreen from '../screens/profile/EditProfileScreen';
 import BlockedScreen from '../screens/profile/BlockedScreen';
 import AccountScreen from '../screens/profile/AccountScreen';
 import SettingsScreen from '../screens/profile/SettingsScreen';
+import WidgetSettingsScreen from '../screens/profile/WidgetSettingsScreen';
+import StreakScreen from '../screens/profile/StreakScreen';
 import InfoScreen from '../screens/profile/InfoScreen';
 import DeckEditScreen from '../screens/decks/EditDeckScreen';
 import { withTabBarInset } from '../components/ui/TabBarInset';
 import PhosphorIcon, { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
 import { TAB_ICONS, ICONS } from '../theme/icons';
+import { preloadMenuIcons } from '../theme/menuIcons';
 import AddCardScreen from '../screens/cards/CreateCardScreen';
 import DeckCardsScreen from '../screens/cards/CardsOfDeckScreen';
 import { EditCardScreen } from '../components/layout/EditCardForm';
@@ -102,14 +105,31 @@ function loadTabIcons() {
   return tabIconsPromise;
 }
 
+// Resolves (with the time) once the tab bar is on screen. A link that opens a
+// screen over the tabs on a cold start waits for it: the iOS 26 tab bar lays
+// its labels out too low when it is first built behind another screen.
+let markTabsShown;
+const tabsShown = new Promise((resolve) => {
+  markTabsShown = resolve;
+});
+export const whenTabsShown = () => tabsShown;
+
 function MainTabs() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [icons, setIcons] = React.useState(null);
 
   React.useEffect(() => {
+    if (icons) markTabsShown(Date.now());
+  }, [icons]);
+
+  React.useEffect(() => {
     let alive = true;
-    loadTabIcons().then((loaded) => alive && setIcons(loaded));
+    loadTabIcons().then((loaded) => {
+      if (alive) setIcons(loaded);
+      // Android menu icons next, off the startup path (theme/menuIcons.js).
+      preloadMenuIcons();
+    });
     return () => {
       alive = false;
     };
@@ -130,6 +150,9 @@ function MainTabs() {
         // Tab screens lay out their own top/bottom spacing; don't let iOS add
         // automatic scroll insets (that would push the Home hero down).
         overrideScrollViewContentInsetAdjustmentBehavior: false,
+        // Tab screens handle scroll-to-top themselves via useTabScrollToTop so
+        // it works consistently across backdrops, glows, and Library's pager.
+        tabBarRepeatedPressBehavior: { scrollToTop: false },
         tabBarActiveTintColor: colors.buttonColor,
         tabBarInactiveTintColor: colors.subtext,
         tabBarStyle: { backgroundColor: colors.tabBarBackground }, // Android, iOS ≤18
@@ -237,6 +260,7 @@ export default function AppNavigator() {
                 headerStyle: { backgroundColor: 'transparent' },
                 // no bar shadow on the first frame either (it showed on the first visit)
                 headerShadowVisible: false,
+                headerLargeTitleShadowVisible: false,
                 headerTintColor: '#FFFFFF',
                 scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
                 headerTitleAlign: 'center',
@@ -305,6 +329,8 @@ export default function AppNavigator() {
             <Stack.Screen name="Blocked" component={BlockedScreen} options={{ headerShown: true, title: t('profile.blockedSection', 'Engellenenler'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="ProfileAccount" component={AccountScreen} options={{ headerShown: true, title: t('profile.account', 'Hesap'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="ProfileSettings" component={SettingsScreen} options={{ headerShown: true, title: t('profile.settings', 'Ayarlar'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
+            <Stack.Screen name="WidgetSettings" component={WidgetSettingsScreen} options={{ headerShown: true, title: t('widget.title', 'Widget'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
+            <Stack.Screen name="Streak" component={StreakScreen} options={{ headerShown: true, title: t('streak.title', 'Seri'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="ProfileInfo" component={InfoScreen} options={{ headerShown: true, title: t('profile.info', 'Bilgi ve destek'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="DeckEdit" component={DeckEditScreen} options={{ headerShown: true, title: t('tabs.deckEdit', 'Desteyi Düzenle'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen

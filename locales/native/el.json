@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Το Knowia δεν ηχογραφεί. Αυτή η άδεια δεν ζητείται ποτέ.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Κάρτες από τις τράπουλές σου, μία νέα κάθε 30 λεπτά.",
+      "Knowia streak": "Σερί Knowia",
+      "Your study streak.": "Το σερί μελέτης σου.",
+      "Same as in the app": "Όπως στην εφαρμογή",
+      "Widget style Configuration": "Εμφάνιση widget",
+      "Widget style": "Εμφάνιση widget",
+      "Open": "Ανοιχτή",
+      "Tap to see": "Πάτα για να δεις"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

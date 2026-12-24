@@ -1,10 +1,43 @@
-const APP_LANGUAGES = ["en", "tr", "de", "es", "fr", "pt"];
+const APP_LANGUAGES = [
+  "en",
+  "tr",
+  "de",
+  "es",
+  "fr",
+  "pt",
+  "pt-PT",
+  "it",
+  "nl",
+  "pl",
+  "cs",
+  "sk",
+  "ro",
+  "hu",
+  "sv",
+  "fi",
+  "el",
+  "ru",
+  "uk",
+  "uz",
+  "vi",
+  "id",
+  "th",
+  "ja",
+  "ko",
+  "zh-Hans",
+  "zh-Hant",
+  "hi",
+  "bn",
+  "mr",
+  "te",
+  "ta",
+];
 export default {
   expo: {
     name: "Knowia",
     slug: "knowia",
     backgroundColor: "#FF8D1A",
-    version: "1.3.1",
+    version: "1.4.0",
     owner: "imati",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
@@ -19,6 +52,7 @@ export default {
       supportsTablet: true,
       bundleIdentifier: "com.arda.knowia",
       usesAppleSignIn: true,
+      associatedDomains: ["applinks:www.knowia.online"],
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         CFBundleDevelopmentRegion: "en",
@@ -36,14 +70,9 @@ export default {
         policy: "appVersion",
       },
     },
-    locales: {
-      en: "./locales/native/en.json",
-      tr: "./locales/native/tr.json",
-      de: "./locales/native/de.json",
-      es: "./locales/native/es.json",
-      fr: "./locales/native/fr.json",
-      pt: "./locales/native/pt.json",
-    },
+    locales: Object.fromEntries(
+      APP_LANGUAGES.map((l) => [l, `./locales/native/${l}.json`]),
+    ),
     android: {
       backgroundColor: "#FF8D1A",
       adaptiveIcon: {
@@ -66,6 +95,18 @@ export default {
           data: [
             {
               scheme: "knowia",
+            },
+          ],
+          category: ["BROWSABLE", "DEFAULT"],
+        },
+        {
+          action: "VIEW",
+          autoVerify: true,
+          data: [
+            {
+              scheme: "https",
+              host: "www.knowia.online",
+              pathPrefix: "/deck",
             },
           ],
           category: ["BROWSABLE", "DEFAULT"],
@@ -131,6 +172,55 @@ export default {
           recordAudioAndroid: false,
         },
       ],
+      // Home screen and Lock Screen widgets (widgets/). The app fills them
+      // (services/WidgetService.js); they never fetch anything themselves.
+      [
+        "expo-widgets",
+        {
+          enableAndroid: true,
+          widgets: [
+            {
+              name: "KnowiaCard",
+              displayName: "Knowia",
+              description: "Cards from your decks, a new one every 30 minutes.",
+              ios: {
+                supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
+                contentMarginsDisabled: true,
+                configuration: {
+                  title: "Widget style",
+                  parameters: {
+                    mode: {
+                      title: "Widget style",
+                      type: "enum",
+                      default: "app",
+                      values: [
+                        { name: "Same as in the app", value: "app" },
+                        { name: "Open", value: "open" },
+                        { name: "Tap to see", value: "flip" },
+                      ],
+                    },
+                  },
+                },
+              },
+              android: {
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                minWidth: 250,
+                minHeight: 110,
+              },
+            },
+            {
+              name: "KnowiaStreak",
+              displayName: "Knowia streak",
+              description: "Your study streak.",
+              ios: { supportedFamilies: ["accessoryCircular"] },
+              android: null,
+            },
+          ],
+        },
+      ],
+      // Android: moves the widget to its next card about every 30 minutes.
+      "expo-background-task",
       "./plugins/withAndroidKeyboardMode",
       "./plugins/withAndroidShortCmakePaths",
       // Crash reports. Org and project slugs come from .env. Source maps are

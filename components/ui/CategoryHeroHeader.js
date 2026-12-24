@@ -1,34 +1,31 @@
 import { ICONS } from '../../theme/icons';
 
 // The hero look of the Home deck lists (Hazır / Çalıştığım / Topluluk) on
-// CategoryDeckListScreen: icon, gradient, accent and the one-line description.
+// CategoryDeckListScreen: icon, gradient and the one-line description.
+// Two close hues per list; the screen mirrors them (a, b, b, a) so the deeper
+// hue runs through the middle under the title. Çalıştığım = Home hero orange.
 export function getCategoryConfig(category, t) {
   const configs = {
     inProgressDecks: {
       icon: ICONS.inProgressDecks,
-      // Canlı turuncu-kırmızı: enerji ve ilerleme hissi (belirgin gradyant)
-      gradient: ['#ffa726', '#ff6b35'],
-      accentColor: '#ff6b35',
+      gradient: ['#F99A2C', '#EE6A32'],
       description: t('home.inProgressDecksDescription', 'Çalıştığınız destelerle bilginizi pekiştirin'),
     },
     defaultDecks: {
       icon: ICONS.readyDecks,
-      gradient: ['#667eea', '#764ba2'], // Sakin mor-mavi - güvenilir
-      accentColor: '#f093fb',
+      gradient: ['#5B6AD0', '#6A45AA'],
       description: t('home.defaultDecksDescription', 'Hazır destelerle hızlıca öğrenmeye başlayın'),
     },
     communityDecks: {
       icon: ICONS.community,
-      gradient: ['#f093fb', '#f5576c'], // Sosyal pembe-kırmızı - sıcak ve davetkar
-      accentColor: '#ff6b9d',
+      gradient: ['#0A999D', '#038268'],
       description: t('home.communityDecksDescription', 'Topluluk destelerini keşfedin ve paylaşın'),
     },
   };
 
   return configs[category] || {
     icon: ICONS.deck,
-    gradient: ['#38f9d7', '#43e97b'],
-    accentColor: '#6f8ead',
+    gradient: ['#F99A2C', '#EE6A32'],
     description: t('home.allDecksDescription', 'Tüm desteleri keşfedin'),
   };
 }

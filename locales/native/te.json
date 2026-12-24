@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia ఆడియో రికార్డ్ చేయదు. ఈ అనుమతిని ఎప్పుడూ అడగదు.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "మీ డెక్‌ల నుండి కార్డులు, ప్రతి 30 నిమిషాలకు కొత్తది.",
+      "Knowia streak": "Knowia వరుస",
+      "Your study streak.": "మీ చదువు వరుస.",
+      "Same as in the app": "యాప్‌లో ఉన్నట్లే",
+      "Widget style Configuration": "విడ్జెట్ రూపం",
+      "Widget style": "విడ్జెట్ రూపం",
+      "Open": "తెరిచిన",
+      "Tap to see": "నొక్కి చూడండి"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

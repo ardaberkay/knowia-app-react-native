@@ -3,9 +3,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from '../ui/AppImage';
 import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../ui/AppText';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -15,17 +17,22 @@ import Reanimated, {
   Easing,
   interpolate,
   interpolateColor,
-  runOnJS,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import { typography, fontSizes, fonts, lineHeightFor  } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
+import { STUDY_CORNER_LIGHT } from '../../theme/colors';
+
+// Where the swipe's colour wash and border are drawn. On iOS they sit inside
+// each face: drawn on their own over a tilted card, the border's edge came out
+// jagged. On Android they sit over the faces, so a face kept as a picture
+// while it turns is not drawn again on every frame of a drag.
+const ACCENT_IN_FACES = Platform.OS === 'ios';
 
 const PERSPECTIVE = 1200;
 const ENTRANCE_OFFSET = 8;
@@ -59,7 +66,9 @@ function SwipeFlipCard({
   flipProgress: externalFlipProgress = null,
   entranceProgress: externalEntranceProgress = null,
   entranceOpacity: externalEntranceOpacity = null,
-  onBackOverflowChange,
+  // Shared value the card writes what of its text does not fit into
+  // (1: front, 2: back), for the "see more" button (SwipeCardActions).
+  overflowFlags = null,
   reversed = false,
 }) {
   const { t } = useTranslation();
@@ -71,14 +80,61 @@ function SwipeFlipCard({
   // Back face is not scrollable (scrolling fights the swipe/tap gestures).
   // Instead we measure whether the content fits and let the parent show a
   // "see more" affordance that opens the full content.
-  const [backViewportHeight, setBackViewportHeight] = useState(0);
-  const [backContentHeight, setBackContentHeight] = useState(0);
-  const isBackOverflowing = backViewportHeight > 0 && backContentHeight > backViewportHeight + 1;
+  // The measured heights live in refs and only the outcome is state, so a
+  // card whose content fits (nearly all of them) is not rendered again after
+  // it has been measured.
+  const backHeightsRef = useRef({ viewport: 0, content: 0 });
+  const [isBackOverflowing, setIsBackOverflowing] = useState(false);
+  const measureBack = useCallback((key, height) => {
+    const heights = backHeightsRef.current;
+    heights[key] = height;
+    setIsBackOverflowing(heights.viewport > 0 && heights.content > heights.viewport + 1);
+  }, []);
+  const handleBackViewportLayout = useCallback((e) => measureBack('viewport', e.nativeEvent.layout.height), [measureBack]);
+  const handleBackContentLayout = useCallback((e) => measureBack('content', e.nativeEvent.layout.height), [measureBack]);
 
+
+  // Front face, same idea in two steps: text that doesn't fit first drops to
+  // a smaller size; if it still doesn't fit, the parent shows "see more".
+  // The content's height is kept with the text size it was measured at: a
+  // height from the other size must not decide anything.
+  const frontHeightsRef = useRef({ viewport: 0, content: 0, contentCompact: false });
+  const frontCompactRef = useRef(false);
+  const [frontCompact, setFrontCompact] = useState(false);
+  const [isFrontOverflowing, setIsFrontOverflowing] = useState(false);
+  const judgeFront = useCallback(() => {
+    const heights = frontHeightsRef.current;
+    if (heights.contentCompact !== frontCompactRef.current) return; // measured at the other size
+    const doesNotFit = heights.viewport > 0 && heights.content > heights.viewport + 1;
+    if (frontCompactRef.current) {
+      setIsFrontOverflowing(doesNotFit);
+    } else if (doesNotFit) {
+      frontCompactRef.current = true;
+      setFrontCompact(true);
+    }
+  }, []);
+  const handleFrontViewportLayout = useCallback((e) => {
+    frontHeightsRef.current.viewport = e.nativeEvent.layout.height;
+    judgeFront();
+  }, [judgeFront]);
+  const handleFrontContentLayout = useCallback((e) => {
+    frontHeightsRef.current.content = e.nativeEvent.layout.height;
+    frontHeightsRef.current.contentCompact = frontCompact;
+    judgeFront();
+  }, [frontCompact, judgeFront]);
+
+  // Other text or another card size: measure again from the normal size.
   useEffect(() => {
-    if (isPlaceholder || !cardId) return;
-    onBackOverflowChange?.(cardId, isBackOverflowing);
-  }, [cardId, isBackOverflowing, isPlaceholder, onBackOverflowChange]);
+    frontCompactRef.current = false;
+    setFrontCompact(false);
+    setIsFrontOverflowing(false);
+  }, [frontText, frontImage, cardWidth, cardHeight]);
+
+  // Written straight to the UI thread: nothing else renders for it.
+  useEffect(() => {
+    if (isPlaceholder || !cardId || !overflowFlags) return;
+    overflowFlags.value = (isFrontOverflowing ? 1 : 0) | (isBackOverflowing ? 2 : 0);
+  }, [cardId, isBackOverflowing, isFrontOverflowing, isPlaceholder, overflowFlags]);
 
   const backFadeColors = useMemo(() => {
     const base = gradientColors?.[gradientColors.length - 1] || '#7A5F3A';
@@ -149,13 +205,29 @@ function SwipeFlipCard({
     ],
   }));
 
-  const backAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: flipProgress.value < 0.5 ? 0 : 1,
-    transform: [
-      { perspective: PERSPECTIVE },
-      { rotateY: `${180 + (180 * flipProgress.value)}deg` },
-    ],
-  }));
+  // At rest (not flipped) the back face lies flat behind the front face,
+  // fully covered but drawn. Hidden instead, it would be drawn for the first
+  // time halfway through the card's first flip, and that frame came late:
+  // the flip stuttered, more so with a long answer or an image.
+  const backAnimatedStyle = useAnimatedStyle(() => {
+    const progress = flipProgress.value;
+    if (progress <= 0) {
+      return {
+        opacity: 1,
+        transform: [
+          { perspective: PERSPECTIVE },
+          { rotateY: '0deg' },
+        ],
+      };
+    }
+    return {
+      opacity: progress < 0.5 ? 0 : 1,
+      transform: [
+        { perspective: PERSPECTIVE },
+        { rotateY: `${180 + (180 * progress)}deg` },
+      ],
+    };
+  });
 
   const contentEntranceStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -183,7 +255,7 @@ function SwipeFlipCard({
         },
       ],
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // The back face skips the entrance spring: it is hidden while a new card
   // arrives, and a quick flip would otherwise show its text still scaling and
@@ -199,7 +271,7 @@ function SwipeFlipCard({
         'clamp'
       ),
     };
-  }, [cardWidth, swipeX]);
+  });
 
   // Precompute all scaling outside UI-thread worklets. These helpers are regular
   // JavaScript functions and must never be called from useAnimatedStyle.
@@ -216,21 +288,25 @@ function SwipeFlipCard({
       ? 0
       : (progress - start) / (1 - start);
     const accentColor = x < 0 ? leftSwipeAccentColor : rightSwipeAccentColor;
+    // Flat on the card, so it fades out while the card is turning (a drag
+    // right after a tap) and is whole again once a face lies flat.
+    const flat = Math.abs(Math.cos(Math.PI * flipProgress.value));
 
     return {
-      opacity: interpolate(accentProgress, [0, 1], [0, 0.18]),
+      opacity: interpolate(accentProgress, [0, 1], [0, 0.18]) * flat,
       backgroundColor: accentColor,
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   const swipeBorderStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
     const distance = Math.max(80, cardWidth * 0.28);
     const progress = Math.min(1, Math.abs(x) / distance);
     const accentColor = x < 0 ? leftSwipeAccentColor : rightSwipeAccentColor;
+    const flat = Math.abs(Math.cos(Math.PI * flipProgress.value));
 
     return {
-      opacity: interpolate(progress, [0, 0.08, 1], [0, 0.55, 1]),
+      opacity: interpolate(progress, [0, 0.08, 1], [0, 0.55, 1]) * flat,
       borderColor: x === 0
         ? 'rgba(0, 0, 0, 0)'
         : interpolateColor(
@@ -239,7 +315,7 @@ function SwipeFlipCard({
           ['rgba(0, 0, 0, 0)', accentColor]
         ),
     };
-  }, [cardWidth, leftSwipeAccentColor, rightSwipeAccentColor, swipeX]);
+  });
 
   // Direction-aware labels. A single style is used so there is no JS-side
   // state change during the gesture.
@@ -255,7 +331,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const rightSwipeLabelStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
@@ -269,7 +345,7 @@ function SwipeFlipCard({
         { translateY: interpolate(visibleProgress, [0, 1], [swipeLabelOffset, 0]) },
       ],
     };
-  }, [cardWidth, swipeLabelOffset, swipeX]);
+  });
 
   const containerStyle = useMemo(() => ({
     width: cardWidth,
@@ -290,7 +366,8 @@ function SwipeFlipCard({
       marginBottom: frontImage ? 16 : 0,
       textAlign: 'center',
     },
-  ], [frontImage, textColor]);
+    frontCompact ? { fontSize: fontSizes.bodyLarge, lineHeight: lineHeightFor(frontText, 23) } : null,
+  ], [frontCompact, frontImage, frontText, textColor]);
 
   const answerTextStyle = useMemo(() => [
     typography.styles.title2,
@@ -341,6 +418,19 @@ function SwipeFlipCard({
     );
   }
 
+  const swipeAccent = (
+    <>
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentWash, swipeAccentStyle]}
+      />
+      <Reanimated.View
+        pointerEvents="none"
+        style={[styles.swipeAccentBorder, swipeBorderStyle]}
+      />
+    </>
+  );
+
   return (
     <View style={containerStyle}>
       <Reanimated.View
@@ -354,14 +444,28 @@ function SwipeFlipCard({
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
         />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, contentEntranceStyle]}>
           <View style={styles.frontPressable}>
               <View
                 style={[
                   styles.frontContent,
-                  { justifyContent: frontImage ? 'flex-start' : 'center' },
+                  { justifyContent: frontImage || isFrontOverflowing ? 'flex-start' : 'center' },
                 ]}
+                onLayout={handleFrontViewportLayout}
+              >
+              <View
+                style={styles.frontInner}
+                onLayout={handleFrontContentLayout}
               >
                 {frontImage ? (
                   <View
@@ -387,17 +491,18 @@ function SwipeFlipCard({
                   {frontText}
                 </Text>
               </View>
+              </View>
           </View>
+          {isFrontOverflowing ? (
+            <LinearGradient
+              pointerEvents="none"
+              colors={backFadeColors}
+              locations={[0, 0.6, 1]}
+              style={styles.backFade}
+            />
+          ) : null}
         </Reanimated.View>
-
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentWash, swipeAccentStyle]}
-        />
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentBorder, swipeBorderStyle]}
-        />
+        {ACCENT_IN_FACES ? swipeAccent : null}
       </Reanimated.View>
 
       <Reanimated.View
@@ -411,6 +516,15 @@ function SwipeFlipCard({
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
         />
+        {/* soft light in the top-left corner */}
+        <LinearGradient
+          colors={STUDY_CORNER_LIGHT}
+          locations={[0, 0.6]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.8, y: 0.8 }}
+          style={styles.gradient}
+          pointerEvents="none"
+        />
 
         <Reanimated.View pointerEvents="box-none" style={[styles.faceContent, backContentStyle]}>
           <View style={styles.backPadding}>
@@ -419,11 +533,11 @@ function SwipeFlipCard({
               styles.backViewport,
               { justifyContent: isBackOverflowing ? 'flex-start' : 'center' },
             ]}
-            onLayout={(e) => setBackViewportHeight(e.nativeEvent.layout.height)}
+            onLayout={handleBackViewportLayout}
           >
             <View
               style={styles.backContent}
-              onLayout={(e) => setBackContentHeight(e.nativeEvent.layout.height)}
+              onLayout={handleBackContentLayout}
             >
               <View style={styles.answerSection}>
                 <Pill
@@ -431,7 +545,7 @@ function SwipeFlipCard({
                   icon={
                     <PhosphorIcon
                       icon={ICONS.answer}
-                      size={18}
+                      size={14}
                       color="#fff"
                     />
                   }
@@ -445,8 +559,8 @@ function SwipeFlipCard({
                     />
                   </View>
                 ) : null}
-                <Text
-                  style={answerTextStyle}
+                <Text maxFontSizeMultiplier={1} 
+                  style={[answerTextStyle, { lineHeight: lineHeightFor(backPrimaryText, 28) }]}
                 >
                   {backPrimaryText}
                 </Text>
@@ -458,10 +572,10 @@ function SwipeFlipCard({
                   <View style={styles.answerSection}>
                     <Pill
                       label={t('swipeDeck.example', 'Example')}
-                      icon={<PhosphorIcon icon={ICONS.hint} size={18} color="#fff" />}
+                      icon={<PhosphorIcon icon={ICONS.hint} size={14} color="#fff" />}
                     />
-                    <Text
-                      style={subTextStyle}
+                    <Text maxFontSizeMultiplier={1}
+                      style={[subTextStyle, { lineHeight: lineHeightFor(card.cards.example, 22) }]}
                     >
                       {card.cards.example}
                     </Text>
@@ -478,13 +592,13 @@ function SwipeFlipCard({
                       icon={
                         <PhosphorIcon
                           icon={ICONS.note}
-                          size={18}
+                          size={14}
                           color="#fff"
                         />
                       }
                     />
-                    <Text
-                      style={noteTextStyle}
+                    <Text maxFontSizeMultiplier={1}
+                      style={[noteTextStyle, { lineHeight: lineHeightFor(card.cards.note, 22) }]}
                     >
                       {card.cards.note}
                     </Text>
@@ -503,16 +617,10 @@ function SwipeFlipCard({
             />
           ) : null}
         </Reanimated.View>
-
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentWash, swipeAccentStyle]}
-        />
-        <Reanimated.View
-          pointerEvents="none"
-          style={[styles.swipeAccentBorder, swipeBorderStyle]}
-        />
+        {ACCENT_IN_FACES ? swipeAccent : null}
       </Reanimated.View>
+
+      {ACCENT_IN_FACES ? null : swipeAccent}
 
       <Reanimated.View
         pointerEvents="none"
@@ -545,12 +653,14 @@ const SectionDivider = memo(function SectionDivider() {
 
 function areEqual(prev, next) {
   if (prev.isPlaceholder !== next.isPlaceholder) return false;
-  if (prev.isActive !== next.isActive) return false;
+  // With the deck's own entrance values, isActive changes nothing on screen:
+  // the card is not drawn again when it becomes the top card.
+  if (prev.isActive !== next.isActive && !(next.entranceProgress && next.entranceOpacity)) return false;
   if (prev.cardId !== next.cardId) return false;
   if (prev.cardWidth !== next.cardWidth || prev.cardHeight !== next.cardHeight) return false;
   if (prev.cardBackground !== next.cardBackground) return false;
   if (prev.textColor !== next.textColor) return false;
-  if (prev.onBackOverflowChange !== next.onBackOverflowChange) return false;
+  if (prev.overflowFlags !== next.overflowFlags) return false;
   if (prev.reversed !== next.reversed) return false;
   if (prev.swipeX !== next.swipeX) return false;
   if (prev.leftSwipeAccentColor !== next.leftSwipeAccentColor) return false;
@@ -587,26 +697,54 @@ function areEqual(prev, next) {
 // card) but follow its entrance, swipe fade and flip timeline.
 const AnimatedActionPressable = Reanimated.createAnimatedComponent(Pressable);
 const ACTION_ENTRANCE_OFFSET = 8;
+// Where "see more" waits while it does not apply (far off the card), so it
+// cannot take a touch there.
+const SHOW_MORE_PARKED_X = 4000;
+
+const NO_STORE_SUBSCRIBE = () => () => {};
 
 export const SwipeCardActions = memo(function SwipeCardActions({
   cardId,
   cardWidth,
-  isFavorite,
+  isFavorite: isFavoriteProp = false,
+  // Optional: the favourites as a store, so a change draws only this row.
+  favoriteStore = null,
   favoriteColor,
   onFavoritePress,
   swipeX,
   flipProgress,
   entranceProgress,
   entranceOpacity,
+  // In the deck: the index of the card this row belongs to and of the card
+  // on top right now (both UI-thread values). "See more" is for the top card.
+  shownIndex = null,
+  uiActiveIndex = null,
+  // "See more" per face: the front (question) and the back (answer), or
+  // `overflow` (shared value, 1: front, 2: back) set by the card itself.
+  overflow = null,
+  showMoreFront = false,
   showMore = false,
   showMoreLabel,
   onShowMorePress,
   showMoreTextColor = '#1C1C1C',
   onSpeakPress,
-  isSpeaking = false,
+  isSpeaking: isSpeakingProp = false,
+  // Optional: the card being read aloud as a store (see favoriteStore).
+  speakingStore = null,
   speakLabel,
   stopSpeakingLabel,
 }) {
+  const isFavoriteInStore = useSyncExternalStore(
+    favoriteStore ? favoriteStore.subscribe : NO_STORE_SUBSCRIBE,
+    () => (favoriteStore ? favoriteStore.has(cardId) : false)
+  );
+  const isFavorite = favoriteStore ? isFavoriteInStore : isFavoriteProp;
+  const isSpeakingInStore = useSyncExternalStore(
+    speakingStore ? speakingStore.subscribe : NO_STORE_SUBSCRIBE,
+    () => (speakingStore ? speakingStore.has(cardId) : false)
+  );
+  const isSpeaking = speakingStore ? isSpeakingInStore : isSpeakingProp;
+
   // This timeline intentionally mirrors SwipeFlipCard.contentEntranceStyle.
   // The action row is outside the ScrollView/face content, but it uses the
   // exact same shared entrance/fade values as the card content.
@@ -632,7 +770,7 @@ export const SwipeCardActions = memo(function SwipeCardActions({
         { scale: 0.96 + (0.04 * entrance) },
       ],
     };
-  }, [cardWidth, entranceOpacity, entranceProgress, swipeX]);
+  });
 
   // The action row itself never participates in the card content ScrollView.
   // Only the visual heart faces use the same Y-axis flip timeline as the card.
@@ -641,17 +779,20 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       { perspective: 1200 },
       { rotateY: `${180 * (flipProgress?.value ?? 0)}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
   const backFlipStyle = useAnimatedStyle(() => ({
     transform: [
       { perspective: 1200 },
       { rotateY: `${180 + (180 * (flipProgress?.value ?? 0))}deg` },
     ],
-  }), [flipProgress]);
+  }));
 
-  // "See more" lives on the back face only: fade it in with the second half
-  // of the flip so it never shows on the question side.
+  // "See more" belongs to one face of the card on top: it fades with that
+  // face's half of the flip, and anywhere else it is parked out of reach.
+  // All of it follows UI-thread values, so neither a flip nor a card taking
+  // over renders anything.
+  const hasShowMore = Boolean(overflow) || showMore || showMoreFront;
   const showMoreStyle = useAnimatedStyle(() => {
     const x = swipeX?.value ?? 0;
     const labelDistance = Math.max(80, cardWidth * 0.28);
@@ -661,20 +802,22 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       [1, 0],
       'clamp'
     );
-    const flipVisible = interpolate(flipProgress?.value ?? 0, [0.5, 1], [0, 1], 'clamp');
-    return { opacity: flipVisible * swipeFade * (entranceOpacity?.value ?? 1) };
-  }, [cardWidth, entranceOpacity, flipProgress, swipeX]);
-
-  // "See more" only takes touches on the back face. This small row learns the
-  // side from flipProgress when the flip passes halfway; nothing else renders.
-  const [backShowing, setBackShowing] = useState(false);
-  useAnimatedReaction(
-    () => (flipProgress?.value ?? 0) >= 0.5,
-    (isBack, wasBack) => {
-      if (showMore && isBack !== wasBack) runOnJS(setBackShowing)(isBack);
-    },
-    [flipProgress, showMore]
-  );
+    const flip = flipProgress?.value ?? 0;
+    const flags = overflow ? overflow.value : 0;
+    const front = overflow ? (flags & 1) !== 0 : showMoreFront;
+    const back = overflow ? (flags & 2) !== 0 : showMore;
+    const onTop = !shownIndex || !uiActiveIndex || shownIndex.value === uiActiveIndex.value;
+    const applies = onTop && (flip < 0.5 ? front : back);
+    // each face's button fades with its own half of the flip
+    const frontVisible = front ? interpolate(flip, [0, 0.5], [1, 0], 'clamp') : 0;
+    const backVisible = back ? interpolate(flip, [0.5, 1], [0, 1], 'clamp') : 0;
+    return {
+      opacity: applies
+        ? Math.max(frontVisible, backVisible) * swipeFade * (entranceOpacity?.value ?? 1)
+        : 0,
+      transform: [{ translateX: applies ? 0 : SHOW_MORE_PARKED_X }],
+    };
+  });
 
   const handleShowMorePress = useCallback(() => {
     triggerHaptic('light');
@@ -775,9 +918,9 @@ export const SwipeCardActions = memo(function SwipeCardActions({
       </AnimatedActionPressable>
     </View>
 
-      {showMore ? (
+      {hasShowMore ? (
         <View
-          pointerEvents={backShowing ? 'box-none' : 'none'}
+          pointerEvents="box-none"
           style={styles.showMoreRow}
         >
           <AnimatedActionPressable
@@ -958,6 +1101,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     width: '100%',
+    overflow: 'hidden',
+  },
+  frontInner: {
+    alignItems: 'center',
+    width: '100%',
   },
   backContent: {
     width: '100%',
@@ -981,21 +1129,21 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   pillIcon: {
-    marginRight: 8,
+    marginRight: 6,
   },
   pillText: {
     color: '#fff',
     fontFamily: fonts.bold,
-    fontSize: fontSizes.subhead,
+    fontSize: fontSizes.caption,
     letterSpacing: 0.5,
   },
   sectionDivider: {

@@ -3,6 +3,7 @@ import { getCachedBlockedAndHidden } from './BlockService';
 import { invalidateCache, cachedQuery, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 import { getFavoriteDeckIds } from './FavoriteService';
+import { listDecksRpc } from './DeckListService';
 import { removeUnusedCardImages } from './StorageService';
 
 const DECK_LIST_SELECT = 'id, name, to_name, description, card_count, user_id, category_id, is_shared, is_admin_created, shared_at, updated_at, created_at, profiles:profiles(username, image_url), categories:categories(id, name, sort_order), decks_languages(language_id), chapters:chapters(count)';
@@ -15,29 +16,6 @@ const DECK_SELECT_SINGLE = 'id, name, to_name, description, card_count, user_id,
 // null = legacy row or filter-only language (not used for speech).
 const SIDE_ORDER = { front: 0, back: 1 };
 const sideRank = (side) => (side in SIDE_ORDER ? SIDE_ORDER[side] : 2);
-
-/**
- * One page of decks from the list_decks RPC. Block/hide, category, language,
- * favourites-only, search (Türkçe harf eşitlemeli) and A–Z all run in SQL
- * before paging, so pages are complete and A–Z sorts the whole list.
- * Rows come back in the same shape as DECK_LIST_SELECT (+ chapter_count,
- * is_favorite, favorited_at).
- */
-export const listDecksRpc = async ({ category, searchQuery = '', sortBy = 'default', categorySortOrders = [], languageIds = [], favoritesOnly = false, offset = 0, limit = null }) => {
-  const pageLimit = typeof limit === 'number' && limit > 0 ? limit : null;
-  const { data, error } = await supabase.rpc('list_decks', {
-    p_category: category,
-    p_search: searchQuery && String(searchQuery).trim() ? String(searchQuery).trim() : null,
-    p_sort: sortBy === 'az' ? 'az' : 'default',
-    p_category_sort_orders: categorySortOrders?.length ? categorySortOrders : null,
-    p_language_ids: languageIds?.length ? languageIds : null,
-    p_favorites_only: !!favoritesOnly,
-    p_offset: offset || 0,
-    p_limit: pageLimit,
-  });
-  if (error) throw error;
-  return data || [];
-};
 
 export const getDecksByCategory = async (userId, category, options = false) => {
   // options = { page, limit, includeHasMore, searchQuery, sortBy, ... }. Caching
@@ -140,6 +118,15 @@ export const getDeckById = async (deckId, forceRefresh = false) => cachedQuery(`
   if (error) throw error;
   return data;
 }, { staleTime: STALE.SHARED, force: forceRefresh });
+
+/** Decks by id, in the given order, for lists (adds chapter_count). Missing ones are left out. */
+export const getDecksByIds = async (deckIds) => {
+  if (!deckIds?.length) return [];
+  const { data, error } = await supabase.from('decks').select(DECK_LIST_SELECT).in('id', deckIds);
+  if (error) throw error;
+  const byId = new Map((data || []).map((d) => [d.id, { ...d, chapter_count: d.chapters?.[0]?.count ?? 0 }]));
+  return deckIds.map((id) => byId.get(id)).filter(Boolean);
+};
 
 export const deleteDeck = async (deckId) => {
   try {

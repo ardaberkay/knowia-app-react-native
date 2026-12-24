@@ -7,23 +7,29 @@ import { useTheme } from '../../theme/theme';
 import { fontSizes, fonts } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
+import { Image } from '../ui/AppImage';
 import { ICONS } from '../../theme/icons';
-import { STATUS_COLORS } from '../../theme/colors';
 
 const ACCENT = '#F98A21';
 const PRESS_SPRING = { mass: 0.5, damping: 30, stiffness: 400 };
+const WATERMARK_SIZE = 96;
 
-// Learning status → watermark icon + colour (same colours as the deck page stats)
+// Learning status → faded 3D watermark (trophy, flame, sparkle) + label.
+// The images already carry their fade (35% alpha, softened colour), so the
+// rows draw them as they are: three small files shared by every row.
 const STATUS_LOOK = {
-  learned: { icon: ICONS.learned, color: STATUS_COLORS.learned, labelKey: 'deckDetail.learned', fallback: 'Öğrenildi', mirror: true },
-  learning: { icon: ICONS.fire, color: STATUS_COLORS.learning, labelKey: 'deckDetail.learning', fallback: 'Öğreniliyor' },
-  new: { icon: ICONS.statusNew, color: STATUS_COLORS.new, labelKey: 'deckDetail.new', fallback: 'Yeni' },
+  learned: { image: require('../../assets/images/status/learned.webp'), labelKey: 'deckDetail.learned', fallback: 'Öğrenildi' },
+  learning: { image: require('../../assets/images/status/learning.webp'), labelKey: 'deckDetail.learning', fallback: 'Öğreniliyor' },
+  new: { image: require('../../assets/images/status/new.webp'), labelKey: 'deckDetail.new', fallback: 'Yeni' },
 };
+// Buttons a little more solid than iconBackground, so the watermark behind
+// them only shows through faintly and their icons stay sharp.
+const ICON_BUTTON_BG = 'rgba(58, 58, 58, 0.72)';
 
 /**
  * One card in a cards list (deck cards, chapter cards, favourites, Library).
  * Question and answer one line each; favourite and read-aloud on the right;
- * the learning status as a large faded icon in the bottom-right corner.
+ * the learning status as a large faded 3D image in the bottom-right corner.
  *
  * status: 'learned' | 'learning' | 'new' | undefined (no icon)
  * onToggleFavorite: may return a promise; a rejection (or false) undoes the
@@ -95,14 +101,7 @@ function CardListItem({
       >
         {/* status watermark, clipped by the card's corner */}
         {look ? (
-          <View pointerEvents="none" style={styles.watermark}>
-            <PhosphorIcon
-              icon={look.icon}
-              size={88}
-              color={look.color}
-              style={[styles.watermarkIcon, look.mirror && styles.watermarkMirror]}
-            />
-          </View>
+          <Image source={look.image} style={styles.watermark} contentFit="contain" />
         ) : null}
 
         <View style={styles.textCol}>
@@ -132,7 +131,7 @@ function CardListItem({
                 accessibilityLabel={localFavorite
                   ? t('cardDetail.removeFavorite', 'Favorilerden çıkar')
                   : t('cardDetail.addFavorite', 'Favorilere ekle')}
-                style={({ pressed: p }) => [styles.iconBtn, { backgroundColor: colors.iconBackground, opacity: p ? 0.7 : 1 }]}
+                style={({ pressed: p }) => [styles.iconBtn, { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 }]}
               >
                 <PhosphorIcon
                   icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
@@ -149,7 +148,7 @@ function CardListItem({
                 accessibilityLabel={isSpeaking ? t('cardDetail.stopReading', 'Okumayı durdur') : t('cardDetail.readQuestion', 'Soruyu sesli oku')}
                 style={({ pressed: p }) => [
                   styles.iconBtn,
-                  { backgroundColor: colors.iconBackground, opacity: p ? 0.7 : 1 },
+                  { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 },
                 ]}
               >
                 <PhosphorIcon icon={isSpeaking ? ICONS.stopSpeak : ICONS.speak} size={18} color={colors.muted} />
@@ -175,9 +174,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  watermark: { position: 'absolute', right: -16, bottom: -22 },
-  watermarkIcon: { opacity: 0.14 },
-  watermarkMirror: { transform: [{ scaleX: -1 }] },
+  // under the read-aloud button, half past the bottom-right corner
+  watermark: { position: 'absolute', right: -19, bottom: -26, width: WATERMARK_SIZE, height: WATERMARK_SIZE },
   // same height as the two buttons, so the card keeps its size in edit mode
   checkboxSlot: { width: 36, height: 80, alignItems: 'center', justifyContent: 'center' },
   checkbox: {

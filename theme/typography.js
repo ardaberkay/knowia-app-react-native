@@ -71,3 +71,10 @@ export const typography = {
   lineHeights,
   styles: textStyles,
 };
+
+// Thai and Indic scripts draw vowel marks above/below the line; give their
+// text ~15% more line height so Android doesn't clip the marks.
+// Any other text keeps its line height unchanged.
+const TALL_SCRIPT = /[\u0900-\u0DFF\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF]/;
+export const lineHeightFor = (text, lineHeight) =>
+  TALL_SCRIPT.test(String(text ?? '')) ? Math.round(lineHeight * 1.15) : lineHeight;

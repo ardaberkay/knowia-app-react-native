@@ -1,0 +1,19 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Knowia",
+    "NSMicrophoneUsageDescription": "Knowia tidak merekam audio. Izin ini tidak pernah diminta.",
+    "Localizable.strings": {
+      "Cards from your decks, a new one every 30 minutes.": "Kartu dari dekmu, yang baru setiap 30 menit.",
+      "Knowia streak": "Runtunan Knowia",
+      "Your study streak.": "Runtunan belajarmu.",
+      "Same as in the app": "Sama seperti di aplikasi",
+      "Widget style Configuration": "Tampilan widget",
+      "Widget style": "Tampilan widget",
+      "Open": "Terbuka",
+      "Tap to see": "Ketuk untuk lihat"
+    }
+  },
+  "android": {
+    "app_name": "Knowia"
+  }
+}

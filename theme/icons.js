@@ -30,6 +30,7 @@ export const ICONS = {
   chevronRight: { name: 'caret-right', weight: 'bold' }, // rows, "see all", next
   arrowRight: { name: 'arrow-right', weight: 'bold' }, // "from → to"
   back: { name: 'arrow-left', weight: 'bold' }, // previous step (tutorial)
+  chevronLeft: { name: 'caret-left', weight: 'bold' }, // previous month
   dropdown: { name: 'caret-down', weight: 'fill' }, // pickers, expand
   dropdownOpen: { name: 'caret-up', weight: 'fill' }, // collapse
   more: { name: 'dots-three', weight: 'bold' }, // kebab menus
@@ -47,7 +48,11 @@ export const ICONS = {
   notifications: { name: 'bell', weight: 'bold' },
   community: { name: 'users-three', weight: 'fill' },
   settings: { name: 'gear', weight: 'bold' },
+  widget: { name: 'squares-four', weight: 'bold' }, // home / lock screen widget settings
+  widgetAdd: { name: 'stack-plus', weight: 'bold' }, // widget: no decks yet
   block: { name: 'prohibit', weight: 'bold' },
+  shareLink: { name: 'share-network', weight: 'bold' }, // external share link
+  shareImage: { name: 'image-square', weight: 'bold' }, // share card as image
 
   // Account / auth forms
   email: { name: 'envelope-simple', weight: 'bold' },
@@ -70,14 +75,15 @@ export const ICONS = {
   favorite: { name: 'heart', weight: 'fill' },
   favoriteOff: { name: 'heart', weight: 'bold' },
   fire: { name: 'fire', weight: 'fill' }, // learning, streak
-  learned: { name: 'graduation-cap', weight: 'fill' },
+  learned: { name: 'trophy', weight: 'fill' }, // card status: learned (same shape as the card rows' 3D trophy)
   trending: { name: 'trend-up', weight: 'bold' }, // trend tab, popularity score
   popular: { name: 'crown-simple', weight: 'fill' },
   newDecks: { name: 'sparkle', weight: 'fill' }, // decks published recently (Keşfet 'Yeni')
-  statusNew: { name: 'star-four', weight: 'fill' }, // card status: not studied yet
+  statusNew: { name: 'sparkle', weight: 'fill' }, // card status: not studied yet (same as the card rows' 3D sparkle)
   calendar: { name: 'calendar-blank', weight: 'fill' },
   time: { name: 'clock', weight: 'fill' },
   trophy: { name: 'trophy', weight: 'fill' },
+  medal: { name: 'medal', weight: 'fill' }, // streak badges
 
   // Deck / card forms (label icons stay regular so a form's column matches)
   deckName: { name: 'exam', weight: 'bold' },
@@ -101,7 +107,6 @@ export const ICONS = {
   image: { name: 'image', weight: 'fill' },
 
   // Study session
-  start: { name: 'rocket-launch', weight: 'fill' },
   play: { name: 'play', weight: 'fill' },
   pause: { name: 'pause', weight: 'fill' },
   speak: { name: 'speaker-high', weight: 'fill' },
@@ -134,8 +139,8 @@ export const CATEGORY_ICONS = {
   3: { name: 'compass-tool', weight: 'fill' }, // Matematik
   4: { name: 'castle-turret', weight: 'fill' }, // Tarih
   5: { name: 'globe-hemisphere-east', weight: 'fill' }, // Coğrafya
-  6: { name: 'mask-happy', weight: 'fill' }, // Sanat ve Kültür
-  7: { name: 'flower-lotus', weight: 'fill' }, // Kişisel Gelişim
+  6: { name: 'mask-happy', weight: 'fill' }, // Sanat ve Edebiyat
+  7: { name: 'flower-lotus', weight: 'fill' }, // Zihin ve Gelişim
   8: { name: 'lightbulb-filament', weight: 'fill' }, // Genel Kültür (trying; fallbacks: lightbulb, star-four)
 };
 // Used when the category isn't known (e.g. card lists don't load the deck's
@@ -144,3 +149,11 @@ const DEFAULT_CATEGORY_ICON = CATEGORY_ICONS[1];
 
 /** Icon of a category as <PhosphorIcon> props: { name, weight }. */
 export const getCategoryIcon = (sortOrder) => CATEGORY_ICONS[sortOrder] || DEFAULT_CATEGORY_ICON;
+
+// The large tilted icon behind deck cards and the deck hero is cut by the
+// card's right edge: for Geography its western face reads better there.
+const CATEGORY_DECOR_ICONS = {
+  5: { name: 'globe-hemisphere-west', weight: 'fill' },
+};
+/** Category icon for the large background decor of cards and the deck hero. */
+export const getCategoryDecorIcon = (sortOrder) => CATEGORY_DECOR_ICONS[sortOrder] || getCategoryIcon(sortOrder);

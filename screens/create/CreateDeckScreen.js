@@ -23,7 +23,7 @@ export default function CreateScreen() {
         header={(
           <FormHeader
             text={t('createDeck.motivationText', 'Kişiselleştirilmiş destelerle öğrenme yolculuğunu tasarla ve bilgini pekiştir.')}
-            image={require('../../assets/images/create_deck_item.webp')}
+            image={require('../../assets/images/create_deck_hedgehog.webp')}
             onHowTo={() => setHowToVisible(true)}
           />
         )}

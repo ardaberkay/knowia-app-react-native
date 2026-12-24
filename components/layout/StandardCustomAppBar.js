@@ -1,20 +1,25 @@
 import { View, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { Image as AppImage } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import ProfileAvatarButton from './ProfileAvatarButton';
-import PhosphorIcon from '../ui/PhosphorIcon';
-import { ICONS } from '../../theme/icons';
+import { streakFlame, FLAME_RATIO } from '../../services/StreakService';
+
+const STREAK_FLAME = 20;
+// The cream of the logo card, and a deep orange for the count on it.
+const STREAK_CREAM = '#FFF1DF';
+const STREAK_NUMBER = '#C2410C';
 
 export default function StandardCustomAppBar({
   title,
   showLogo = false,
   isHeroBackground = false,
-  // Optional study streak pill (Home). null = not shown; 0 = shown dimmed.
+  // Optional streak button (Home). null = not shown; 0 = shown dimmed.
   streak = null,
   onStreakPress,
-  // Home hides it: Profile has its own tab and the streak pill opens it.
+  // Home hides it: Profile has its own tab.
   showAvatar = true,
 }) {
   const { colors } = useTheme();
@@ -58,27 +63,39 @@ export default function StandardCustomAppBar({
 
         <View style={styles.headerRight}>
           {streak != null ? (
+            // Pill: the 3D flame in the streak's colour with the day count
+            // beside it, on the logo's cream on the hero.
             <TouchableOpacity
               onPress={onStreakPress}
               disabled={!onStreakPress}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
+              accessibilityLabel={String(streak)}
               style={[
                 styles.streak,
-                {
-                  // No streak yet: same colours, just dimmer (a grey would
-                  // vanish on the orange hero); fully lit once a goal is met.
-                  backgroundColor: isHeroBackground
-                    ? `rgba(255, 255, 255, ${streak > 0 ? 0.22 : 0.14})`
-                    : colors.cardBackground,
-                },
+                { backgroundColor: isHeroBackground ? STREAK_CREAM : colors.cardBackground },
               ]}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: streak > 0 ? 1 : 0.7 }}>
-                <PhosphorIcon icon={ICONS.fire} size={18} color={textColor} />
-                <Text style={[styles.streakText, { color: textColor }]}>{streak}</Text>
-              </View>
+              <AppImage
+                source={streakFlame(streak).image}
+                style={{ width: STREAK_FLAME, height: STREAK_FLAME * FLAME_RATIO }}
+                contentFit="contain"
+              />
+              <Text
+                style={[
+                  styles.streakText,
+                  {
+                    color: streak > 0
+                      ? (isHeroBackground ? STREAK_NUMBER : colors.text)
+                      : '#8C8C8C',
+                  },
+                ]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1}
+              >
+                {streak}
+              </Text>
             </TouchableOpacity>
           ) : null}
           {showAvatar ? <ProfileAvatarButton /> : null}
@@ -94,16 +111,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  // ~32pt tall: balanced against the 44pt logo, easy to tap.
+  // 38pt high, a touch under the 44pt logo; grows with the number (0 .. 365+).
   streak: {
+    height: 38,
+    borderRadius: 19,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 32,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    gap: 6,
+    paddingLeft: 12,
+    paddingRight: 16,
+    shadowColor: '#7A1E00',
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   streakText: {
-    fontSize: fontSizes.body,
+    fontSize: fontSizes.bodyLarge,
     fontFamily: fonts.bold,
   },
   header: {

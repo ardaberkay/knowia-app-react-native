@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 import i18n from '../lib/i18n';
 
@@ -8,6 +9,10 @@ import i18n from '../lib/i18n';
 import Constants from 'expo-constants';
 
 const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+
+// This phone's token, as last saved on the account. Kept so signing out can
+// take exactly this phone off the account (releasePushToken).
+const PUSH_TOKEN_KEY = 'push_token_registered';
 
 /**
  * Kullanıcıdan push bildirim izni alır ve Expo push token'ı Supabase'deki profiles tablosuna kaydeder.
@@ -83,6 +88,7 @@ export async function registerForPushNotificationsAsync(userId) {
       return null;
     }
 
+    AsyncStorage.setItem(PUSH_TOKEN_KEY, token).catch(() => { });
     return token;
   } catch (e) {
     // Gerçek teknik hatalar burada yakalanır.
@@ -94,5 +100,25 @@ export async function registerForPushNotificationsAsync(userId) {
     }
 
     return null;
+  }
+}
+
+/**
+ * Sign-out: takes this phone's token off the account, so a signed-out phone
+ * stops getting that account's study reminders. Another device's token is
+ * left alone (the server compares it: release_push_token). Must run before
+ * signOut (it needs the session); never holds the sign-out up for long.
+ */
+export async function releasePushToken() {
+  try {
+    const token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
+    if (!token) return;
+    await Promise.race([
+      supabase.rpc('release_push_token', { p_token: token }),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
+    await AsyncStorage.removeItem(PUSH_TOKEN_KEY);
+  } catch {
+    // signing out matters more than this
   }
 }

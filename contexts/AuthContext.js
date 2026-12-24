@@ -8,6 +8,7 @@ import * as Linking from 'expo-linking';
 import { updateLastActiveAt } from '../services/ProfileService';
 import i18n from '../lib/i18n';
 import { clearAllCaches } from '../services/CacheService';
+import { releasePushToken } from '../services/NotificationService';
 
 const OAUTH_REDIRECT = 'knowia://auth/callback';
 const RESET_REDIRECT = 'knowia://auth/reset';
@@ -159,6 +160,9 @@ export function AuthProvider({ children }) {
   // Logout fonksiyonu
   const logout = async () => {
     try {
+      // First, while still signed in: this phone stops getting this
+      // account's study reminders.
+      await releasePushToken();
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       return { error: null };

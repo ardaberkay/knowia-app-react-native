@@ -137,9 +137,6 @@ export const peekCachedQuery = (cacheKey) => {
   return data == null ? null : JSON.parse(JSON.stringify(data));
 };
 
-/** Drop one cachedQuery entry (e.g. an incomplete answer that must not be reused). */
-export const dropCachedQuery = (cacheKey) => queryClient.removeQueries({ queryKey: ['kv', cacheKey], exact: true });
-
 
 /**
  * After a change: every cachedQuery entry starting with keyPrefix, and the

@@ -9,9 +9,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProfileProvider } from './contexts/ProfileContext';
 import { ThemeProvider, useTheme } from './theme/theme';
-import { SnackbarProvider } from './components/ui/Snackbar';
-import AppNavigator from './navigation/AppNavigator';
-import { useEffect, useCallback, useRef, useState } from 'react';
+import { SnackbarProvider, useSnackbarHelpers } from './components/ui/Snackbar';
+import AppNavigator, { whenTabsShown } from './navigation/AppNavigator';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Alert, AppState, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -23,6 +23,8 @@ import * as Notifications from 'expo-notifications';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistOptions } from './lib/queryClient';
 import { getDeckById } from './services/DeckService';
+import { startWidgetUpdates, refreshWidgets } from './services/WidgetService';
+import { parseShareLink, setPendingShareLink, consumePendingShareLink } from './lib/shareLinks';
 import * as Sentry from '@sentry/react-native';
 import { captureConsoleIntegration } from '@sentry/core';
 
@@ -96,6 +98,13 @@ const STORE_URL = Platform.OS === 'ios'
 const PLAY_WEB_URL = 'https://play.google.com/store/apps/details?id=com.arda.knowia';
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
+// The card widget's tap only opens the app, where the user left it
+// (services/WidgetService.js): no screen to navigate to.
+const isWidgetOpenLink = (url) => typeof url === 'string' && /^knowia:\/\/open\/?$/i.test(url.trim());
+// The widget's "pick decks" / "all learned" tap (knowia://widget-settings):
+// opened by MainAppRunner over the tabs, not by the `linking` config.
+const isWidgetSettingsLink = (url) => typeof url === 'string' && /^knowia:\/\/widget-settings\/?$/i.test(url.trim());
+
 function isOlderVersion(current, minimum) {
   const a = String(current).split('.').map((n) => parseInt(n, 10) || 0);
   const b = String(minimum).split('.').map((n) => parseInt(n, 10) || 0);
@@ -167,8 +176,108 @@ function useForcedUpdateCheck(enabled) {
 
 function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
   const { loading: isAuthLoading, session, isRecoveryMode } = useAuth();
+  const { showError } = useSnackbarHelpers();
   const [navReady, setNavReady] = useState(false);
   useForcedUpdateCheck(navReady);
+
+  // Shared deck/card links (`https://www.knowia.online/deck/:id[?card=:cardId]`,
+  // `knowia://deck/:id`) are handled here instead of React Navigation's
+  // `linking` config so:
+  //   1. MainTabs stays underneath DeckDetail on cold start (back works).
+  //   2. Signed-out / onboarding users keep their target until login finishes.
+  //   3. Cold-start duplicate events (getInitialURL + 'url') only fire once.
+  const canOpenShareLinkRef = useRef(false);
+  canOpenShareLinkRef.current = Boolean(navReady && session && !isRecoveryMode);
+  const showErrorRef = useRef(showError);
+  showErrorRef.current = showError;
+  const lastShareUrlRef = useRef({ url: null, at: 0, fromInitial: false });
+
+  const openShareTarget = useCallback((target) => {
+    if (!target) return;
+    if (target.invalid) {
+      if (canOpenShareLinkRef.current) {
+        showErrorRef.current(i18n.t('share.deckUnavailable', 'Bu deste artık mevcut değil veya erişilemiyor.'));
+      }
+      return;
+    }
+    if (canOpenShareLinkRef.current && navigationRef.isReady()) {
+      navigationRef.navigate('DeckDetail', {
+        id: target.deckId,
+        card: target.cardId || null,
+        linkKey: Date.now(),
+      });
+      return;
+    }
+    setPendingShareLink(target);
+  }, []);
+
+  // Widget page from the widget: once the tab bar is on screen (on a cold
+  // start Home shows first and the page slides in over it), so back works and
+  // the tab bar is laid out right.
+  const openWidgetPage = useCallback(() => {
+    whenTabsShown().then((shownAt) => {
+      setTimeout(() => {
+        if (canOpenShareLinkRef.current && navigationRef.isReady()) {
+          navigationRef.navigate('WidgetSettings');
+        }
+      }, Math.max(0, shownAt + 400 - Date.now()));
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleIncomingUrl = (url, fromInitial = false) => {
+      const target = parseShareLink(url);
+      const widgetPage = !target && isWidgetSettingsLink(url);
+      if (!target && !widgetPage) return;
+      const now = Date.now();
+      const last = lastShareUrlRef.current;
+      // Cold start may deliver the same URL once via getInitialURL and once via 'url' (in either order).
+      if (last.url === url && last.fromInitial !== fromInitial && now - last.at < 3000) {
+        lastShareUrlRef.current = { url: null, at: 0, fromInitial: false };
+        return;
+      }
+      lastShareUrlRef.current = { url, at: now, fromInitial };
+      if (widgetPage) openWidgetPage();
+      else openShareTarget(target);
+    };
+
+    let cancelled = false;
+    const sub = Linking.addEventListener('url', ({ url }) => handleIncomingUrl(url, false));
+    Linking.getInitialURL()
+      .then((url) => {
+        if (!cancelled && url) handleIncomingUrl(url, true);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
+  }, [openShareTarget, openWidgetPage]);
+
+  // Once the authenticated stack is mounted and ready, hand off any deck/card
+  // link that arrived before login/onboarding finished or during cold boot.
+  useEffect(() => {
+    if (!navReady || !session || isRecoveryMode) return undefined;
+    let cancelled = false;
+    let rafId = null;
+    consumePendingShareLink().then((target) => {
+      if (cancelled || !target) return;
+      rafId = requestAnimationFrame(() => {
+        if (!cancelled && navigationRef.isReady()) {
+          navigationRef.navigate('DeckDetail', {
+            id: target.deckId,
+            card: target.cardId || null,
+            linkKey: Date.now(),
+          });
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
+  }, [navReady, session, isRecoveryMode]);
 
   // The reminder that opened (or was tapped in) the app, once the navigator
   // is ready and the user is signed in. Cleared after use, so a reload
@@ -184,6 +293,23 @@ function MainAppRunner({ colors, isDarkMode, linking, navigationTheme }) {
     if (data?.kind === 'study_reminder') openStudyReminder(data);
     Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
   }, [navReady, session, isRecoveryMode, lastResponse]);
+
+  // Widgets: rebuilt when the user leaves the app, and when the signed-in
+  // user changes (a signed-out widget asks to pick decks).
+  const widgetUserId = session?.user?.id ?? null;
+  const widgetUserRef = useRef(undefined);
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (widgetUserRef.current === undefined) {
+      widgetUserRef.current = widgetUserId;
+      startWidgetUpdates();
+      return;
+    }
+    if (widgetUserRef.current !== widgetUserId) {
+      widgetUserRef.current = widgetUserId;
+      refreshWidgets({ force: true });
+    }
+  }, [isAuthLoading, widgetUserId]);
   // All fonts (Inter, Phosphor regular / fill / bold) are embedded at build
   // time (expo-font plugin, app.config.js): nothing to load at runtime.
   const isReady = !isAuthLoading;
@@ -240,10 +366,28 @@ function AppContent() {
     },
   };
 
-  const linking = {
-    // ... (Linking ayarların aynı)
-    prefixes: ['knowia://', Linking.createURL('/')],
+  const linking = useMemo(() => ({
+    prefixes: ['knowia://', 'https://www.knowia.online', 'https://knowia.online', Linking.createURL('/')],
+    async getInitialURL() {
+      const url = await Linking.getInitialURL();
+      // Deck/card share links are handled by MainAppRunner (supports pending
+      // auth handoff and keeps MainTabs underneath on cold launch).
+      if (url && parseShareLink(url)) return null;
+      if (isWidgetOpenLink(url) || isWidgetSettingsLink(url)) return null;
+      return url;
+    },
+    subscribe(listener) {
+      const sub = Linking.addEventListener('url', ({ url }) => {
+        if (url && parseShareLink(url)) return;
+        if (isWidgetOpenLink(url) || isWidgetSettingsLink(url)) return;
+        listener(url);
+      });
+      return () => sub.remove();
+    },
     config: {
+      // A link that opens the app on a cold start puts its screen on top of
+      // MainTabs, so back works.
+      initialRouteName: 'MainTabs',
       screens: {
         MainTabs: {
           screens: {
@@ -253,13 +397,12 @@ function AppContent() {
             Profile: 'profile',
           },
         },
-        DeckDetail: 'deck/:id',
         SwipeDeck: 'swipe/:deckId',
         Login: 'login',
         Register: 'register',
       },
     },
-  };
+  }), []);
 
   return (
     <View style={styles.appContainer}>
