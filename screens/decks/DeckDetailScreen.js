@@ -11,7 +11,7 @@ import { getFavoriteDeckIds, addFavoriteDeck, removeFavoriteDeck, getFavoriteCar
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
-import { listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
+import { chapterTitle, listChapters, getDeckChaptersProgressRpc } from '../../services/ChapterService';
 import { getDeckProgressCounts, peekDeckProgressCounts, getCardDetail, deleteCard, isCardReportedByUser } from '../../services/CardService';
 import * as BlockService from '../../services/BlockService';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -858,7 +858,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
     if (chaptersFetchedRef.current && chapters.length === 0) return allCards;
     if (selectedChapter?.id === 'action') return t('deckDetail.action', 'Tüm kartlar');
     if (selectedChapter?.id) {
-      const name = `${t('chapters.chapter', 'Bölüm')} ${selectedChapter.ordinal}`;
+      const name = chapterTitle(selectedChapter, t);
       const p = chapterProgressMap.get(selectedChapter.id);
       if (!p?.total) return name;
       return `${name} · ${formatPercent(Math.round((p.learned / p.total) * 100))} ${t('deckDetail.learned', 'Öğrenildi')}`;
@@ -1931,7 +1931,7 @@ function DeckDetailContent({ initialDeck, initialCardId, linkKey, navigation, ro
             const tooSmall = sheetMode !== STUDY_MODES.swipe && stats != null && stats.total < GAME_MIN_CARDS;
             return (
               <ChapterRow
-                title={isAction ? t('deckDetail.action', 'Tüm kartlar') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
+                title={isAction ? t('deckDetail.action', 'Tüm kartlar') : chapterTitle(item, t)}
                 badge={isAction ? null : item.ordinal}
                 icon={isAction ? ICONS.stack : null}
                 accent={isAction}

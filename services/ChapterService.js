@@ -2,6 +2,9 @@ import { supabase } from '../lib/supabase';
 import { cachedQuery, invalidateCache, peekCachedQuery } from './CacheService';
 import { STALE } from '../lib/queryClient';
 
+/** What a chapter is called: its own name, or "Bölüm 3". */
+export const chapterTitle = (chapter, t) => chapter?.name?.trim() || `${t('chapters.chapter', 'Bölüm')} ${chapter?.ordinal}`;
+
 /** @param {string} deckId @param {string} userId */
 export const chaptersProgressCacheKey = (deckId, userId) => `progress_chapters_${deckId}_${userId}`;
 
@@ -15,7 +18,7 @@ export async function listChapters(deckId, forceRefresh = false) {
   return cachedQuery(`chapters_${deckId}`, async () => {
     const { data, error } = await supabase
       .from('chapters')
-      .select('id, ordinal, created_at')
+      .select('*')
       .eq('deck_id', deckId)
       .order('ordinal', { ascending: true })
       .order('created_at', { ascending: true });
@@ -33,12 +36,19 @@ export async function createChapter(deckId, ordinal, userId = null) {
   const { data, error } = await supabase
     .from('chapters')
     .insert({ deck_id: deckId, ordinal })
-    .select('id, ordinal, created_at')
+    .select('*')
     .single();
   if (error) throw error;
   await invalidateCache(`chapters_${deckId}`);
   if (userId) await invalidateCache(chaptersProgressCacheKey(deckId, userId));
   return data;
+}
+
+/** Gives a chapter a name; an empty one goes back to "Bölüm 3". */
+export async function renameChapter(chapterId, name, deckId) {
+  const { error } = await supabase.rpc('rename_chapter', { p_chapter_id: chapterId, p_name: name });
+  if (error) throw error;
+  await invalidateCache(`chapters_${deckId}`);
 }
 
 /**

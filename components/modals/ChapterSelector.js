@@ -1,7 +1,7 @@
-import { useRef, useEffect, useCallback, memo } from 'react';
+import { useRef, useEffect, useCallback, useState, memo } from 'react';
 import { View, TouchableOpacity, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BottomSheetModal, BottomSheetFlatList } from '@expo/ui/community/bottom-sheet';
+import { BottomSheetModal, BottomSheetFlatList, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
 import { STATUS_GRADIENTS } from '../../theme/colors';
@@ -9,7 +9,11 @@ import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useTranslation } from 'react-i18next';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
+import CreateButton from '../tools/CreateButton';
+import { FormField } from '../layout/FormField';
+import { CHAPTER_NAME_LIMIT } from '../../lib/limits';
 import { ICONS } from '../../theme/icons';
+import { chapterTitle } from '../../services/ChapterService';
 
 const ORANGE = ['#F98A21', '#FF6B35'];
 const ROW_RADIUS = 26;
@@ -115,6 +119,55 @@ export function ChapterSheetHeader({ title, subtitle, onClose, colors, t }) {
   );
 }
 
+// Android: full height, so the keyboard never covers the field. iOS lifts the
+// sheet above the keyboard by itself.
+const NAME_SNAP_POINTS = Platform.OS === 'android' ? ['100%'] : undefined;
+
+/** Name of one chapter (Chapters page, edit mode); open while `chapter` is set. */
+export function ChapterNameSheet({ chapter, onClose, onSave }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const sheetRef = useRef(null);
+  const [name, setName] = useState('');
+
+  useEffect(() => {
+    if (!chapter) { sheetRef.current?.dismiss(); return; }
+    setName(chapter.name || '');
+    sheetRef.current?.present();
+  }, [chapter]);
+
+  const save = () => {
+    const next = name.trim();
+    if (next !== (chapter.name || '')) onSave(chapter, next);
+    onClose();
+  };
+
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      snapPoints={NAME_SNAP_POINTS}
+      onChange={(index) => { if (index === -1) onClose(); }}
+      backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
+      enablePanDownToClose
+    >
+      <BottomSheetView>
+        <ChapterSheetHeader title={t('chapters.name', 'Bölüm Adı')} onClose={onClose} colors={colors} t={t} />
+        <View style={styles.nameForm}>
+          <FormField
+            value={name}
+            onChangeText={setName}
+            maxLength={CHAPTER_NAME_LIMIT}
+            placeholder={chapter ? chapterTitle({ ordinal: chapter.ordinal }, t) : ''}
+            returnKeyType="done"
+            onSubmitEditing={save}
+          />
+          <CreateButton style={styles.nameSave} text={t('create.save', 'Kaydet')} onPress={save} />
+        </View>
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+}
+
 /**
  * Move-cards sheet (Bölüm Kartları, edit mode): the deck's chapters, plus
  * "Atanmamışa taşı" when the cards are in a chapter. The chapter the cards
@@ -155,7 +208,7 @@ export default function ChapterSelector({
     const isHere = item.id === currentChapterId;
     return (
       <ChapterRow
-        title={item.unassigned ? t('chapterCards.moveToUnassigned', 'Atanmamışa taşı') : `${t('chapters.chapter', 'Bölüm')} ${item.ordinal ?? index + 1}`}
+        title={item.unassigned ? t('chapterCards.moveToUnassigned', 'Atanmamışa taşı') : chapterTitle({ ...item, ordinal: item.ordinal ?? index + 1 }, t)}
         badge={item.unassigned ? null : item.ordinal ?? index + 1}
         icon={item.unassigned ? ICONS.unassigned : null}
         stats={progressMap?.get(item.unassigned ? 'unassigned' : item.id) || null}
@@ -205,6 +258,8 @@ export default function ChapterSelector({
 }
 
 const styles = StyleSheet.create({
+  nameForm: { paddingHorizontal: 16, paddingBottom: 24, gap: 18 },
+  nameSave: { flex: 0, alignSelf: 'stretch' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

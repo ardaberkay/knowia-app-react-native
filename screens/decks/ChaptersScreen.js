@@ -6,7 +6,7 @@ import { useTheme } from '../../theme/theme';
 import { fontSizes, fonts } from '../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { listChapters, getNextOrdinal, createChapter, getDeckChaptersProgressRpc, deleteChapter, reorderChapterOrdinals } from '../../services/ChapterService';
+import { chapterTitle, listChapters, renameChapter, getNextOrdinal, createChapter, getDeckChaptersProgressRpc, deleteChapter, reorderChapterOrdinals } from '../../services/ChapterService';
 import { useAuth } from '../../contexts/AuthContext';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
@@ -15,7 +15,7 @@ import Reanimated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
-import { ChapterRow } from '../../components/modals/ChapterSelector';
+import { ChapterNameSheet, ChapterRow } from '../../components/modals/ChapterSelector';
 
 const AnimatedPressable = Reanimated.createAnimatedComponent(Pressable);
 const MAX_CHAPTERS = 40;
@@ -36,6 +36,7 @@ export default function ChaptersScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [progressMap, setProgressMap] = useState(new Map());
   const [editMode, setEditMode] = useState(false);
+  const [renaming, setRenaming] = useState(null); // the chapter whose name is being changed
   // Owner of a deck that isn't shared (a shared deck's chapters can't change).
   // Known on the first render (session + deck params).
   const isOwner = Boolean(userId) && userId === deck?.user_id && !deck?.is_shared;
@@ -220,31 +221,58 @@ export default function ChaptersScreen({ route, navigation }) {
     );
   }, [deck?.id, userId, t, showSuccess, showError]);
 
+  // Shown at once; the old name comes back if it couldn't be saved.
+  const handleRename = async (chapter, name) => {
+    const setName = (value) => setChapters((prev) => prev.map((c) => (c.id === chapter.id ? { ...c, name: value } : c)));
+    setName(name);
+    try {
+      await renameChapter(chapter.id, name, deck.id);
+    } catch (e) {
+      console.error('Chapter rename error:', e?.message || e);
+      setName(chapter.name);
+      showError(t('chapters.nameError', 'Bölüm adı kaydedilemedi.'));
+    }
+  };
+
   const handleChapterPress = useCallback((item) => {
-    navigation.navigate('ChapterCards', { chapter: { id: item.id, name: `${t('chapters.chapter', 'Bölüm')} ${item.ordinal}` }, deck });
+    navigation.navigate('ChapterCards', { chapter: { id: item.id, name: chapterTitle(item, t) }, deck });
   }, [navigation, deck, t]);
 
   const renderChapterItem = useCallback(({ item, index }) => (
     <ChapterRow
-      title={`${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
+      title={chapterTitle(item, t)}
       badge={item.ordinal}
       stats={progressMap.get(item.id) || null}
       chevron={!editMode}
       onPress={editMode ? undefined : () => handleChapterPress(item)}
       right={editMode ? (
-        <TouchableOpacity
-          onPress={() => {
-            triggerHaptic('heavy');
-            requestAnimationFrame(() => handleDeleteChapter(item.id));
-          }}
-          style={styles.deleteButton}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel={t('chapters.deleteTitle', 'Bölümü Sil')}
-        >
-          <PhosphorIcon icon={ICONS.delete} size={18} color={DELETE_RED} />
-        </TouchableOpacity>
+        <View style={styles.editButtons}>
+          {'name' in item ? (
+            <TouchableOpacity
+              onPress={() => { triggerHaptic('light'); setRenaming(item); }}
+              style={[styles.editButton, { backgroundColor: colors.iconBackground }]}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('chapters.name', 'Bölüm Adı')}
+            >
+              <PhosphorIcon icon={ICONS.edit} size={18} color={colors.text} />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            onPress={() => {
+              triggerHaptic('heavy');
+              requestAnimationFrame(() => handleDeleteChapter(item.id));
+            }}
+            style={styles.deleteButton}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('chapters.deleteTitle', 'Bölümü Sil')}
+          >
+            <PhosphorIcon icon={ICONS.delete} size={18} color={DELETE_RED} />
+          </TouchableOpacity>
+        </View>
       ) : undefined}
       first={index === 0}
       last={index === chapters.length - 1}
@@ -347,6 +375,7 @@ export default function ChaptersScreen({ route, navigation }) {
             </LinearGradient>
           </AnimatedPressable>
         )}
+        <ChapterNameSheet chapter={renaming} onClose={() => setRenaming(null)} onSave={handleRename} />
       </SafeAreaView>
     </View>
   );
@@ -381,6 +410,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 25,
     minHeight: 300,
   },
+  editButtons: { flexDirection: 'row', gap: 8 },
+  editButton: { width: 36, height: 36, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   deleteButton: {
     width: 36,
     height: 36,

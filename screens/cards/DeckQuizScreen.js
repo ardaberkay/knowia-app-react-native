@@ -17,6 +17,7 @@ import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { useAuth } from '../../contexts/AuthContext';
 import { getQuizCardPool, normAnswerKey } from '../../services/CardService';
+import { chapterTitle } from '../../services/ChapterService';
 import {
   useSpeakText, isSpeechAvailable, readTtsPrefs, saveSpeechRate, SPEECH_RATES, SPEECH_RATE, formatRate,
 } from '../../lib/speech';
@@ -945,7 +946,7 @@ export default function DeckQuizScreen({ route, navigation }) {
 
   const gradient = getCategoryColors(colors, deck?.categories?.sort_order);
   const scopeLabel = chapter?.id
-    ? `${t('chapters.chapter', 'Bölüm')} ${chapter.ordinal}`
+    ? chapterTitle(chapter, t)
     : t('deckDetail.allCards', 'Tüm kartlar');
 
   useLayoutEffect(() => {
