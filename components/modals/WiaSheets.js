@@ -14,7 +14,7 @@ import CreateButton from '../tools/CreateButton';
 import { FormField } from '../layout/FormField';
 import { useTheme } from '../../theme/theme';
 import { ICONS } from '../../theme/icons';
-import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
+import { typography, fontSizes, fonts } from '../../theme/typography';
 import { DECK_LIMITS } from '../../lib/limits';
 import { triggerHaptic } from '../../lib/hapticManager';
 import {
