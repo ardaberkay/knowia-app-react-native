@@ -85,7 +85,7 @@ export function WiaButton({ text, onPress, outline = false, loading = false, dis
 }
 
 // Same shape as the button in the Home hero.
-export function WiaPill({ text, icon = ICONS.wia, onPress, onOrange = false, style }) {
+export function WiaPill({ text, icon = ICONS.plus, onPress, onOrange = false, style }) {
   const color = onOrange ? PROMO_TEXT : WHITE;
   const content = (
     <>

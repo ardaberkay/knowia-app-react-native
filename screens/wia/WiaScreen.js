@@ -191,7 +191,7 @@ function Welcome({ status, userId, height, onSend, onUpgrade }) {
           {suggestions.map((suggestion) => <Suggestion key={suggestion.text} {...suggestion} />)}
         </View>
         {!isPlus ? (
-          <Banner title={t('wia.bannerTitle')} sub={t('wia.bannerSub')} button={t('wia.subscribe')} icon={ICONS.wia} onPress={onUpgrade} />
+          <Banner title={t('wia.bannerTitle')} sub={t('wia.bannerSub')} button={t('wia.subscribe')} icon={ICONS.plus} onPress={onUpgrade} />
         ) : left <= 0 ? (
           <Banner title={t('wia.waitTitle')} sub={t('wia.waitSub')} button={t('wia.buyCards')} icon={ICONS.deck} onPress={onUpgrade} />
         ) : null}
