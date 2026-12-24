@@ -8,7 +8,8 @@ import { addUsage, checkCards, checkPlan, clip, countWritten, LIMITS, NO_USAGE, 
 // allowance live in the database (wia_begin / wia_finish, migration
 // 20261224090000_wia.sql). Message texts are never stored or logged.
 //
-// POST { kind: "chat", language, add_button, messages: [{ from, text }], next? }
+// POST { kind: "chat", language, add_button, messages: [{ from, text }], prepared?, next? }
+//      prepared: questions of the cards already proposed in this chat
 // POST { kind: "fill" | "retry", language, deck_id, card, parent?, previous? }
 //
 // The answer is a stream of JSON lines:
@@ -46,6 +47,7 @@ const anthropic = new Anthropic({
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 1000;
 const MAX_DECKS = 60;
+const MAX_PREPARED = 120;
 const MAX_EXISTING = 600;
 
 class WiaError extends Error {
@@ -232,6 +234,7 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
         ...(plan.chapters.length ? { chapter: plan.chapters[chapterIndex], all_chapters: plan.chapters } : {}),
       },
       existing_questions: existing.map((q) => clip(q, 100)),
+      cards_in_chat: (Array.isArray(body.prepared) ? body.prepared : []).slice(-MAX_PREPARED).map((q: unknown) => clip(q, 100)).filter(Boolean),
     },
     schema: WRITE_SCHEMA,
     effort: "medium",
