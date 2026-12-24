@@ -57,10 +57,9 @@ const IOS_TAB_BAR_HEIGHT = 49;
 const ANDROID_TAB_BAR_HEIGHT = 80; // Material 3 bottom navigation
 const TAB_EXTRA = 12;
 
-export function useListBottomInset(
-  extra = 0,
-  { automaticInsets = false } = {},
-) {
+// Height of what covers the bottom of the screen: the tab bar on tab screens
+// (with the system inset), otherwise the system inset alone.
+export function useBottomBarHeight() {
   const tabInset = useContext(TabBarInsetContext);
   const insets = useSafeAreaInsets();
   const inTabs = tabInset !== undefined;
@@ -70,6 +69,16 @@ export function useListBottomInset(
   const bottom = inTabs
     ? Math.max(tabInset ?? insets.bottom, tabFloor)
     : insets.bottom;
+  return bottom;
+}
+
+export function useListBottomInset(
+  extra = 0,
+  { automaticInsets = false } = {},
+) {
+  const bottom = useBottomBarHeight();
+  const insets = useSafeAreaInsets();
+  const inTabs = useContext(TabBarInsetContext) !== undefined;
   const systemAdded =
     !inTabs && automaticInsets && Platform.OS === "ios" ? insets.bottom : 0;
   return (

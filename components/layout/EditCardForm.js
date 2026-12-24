@@ -10,7 +10,10 @@ import {
   useForm, useUnsavedChangesGuard, confirmDiscard, useFieldBox, FORM_SIDE_PADDING,
   FormActions, FormCard, FormField, FormLabel, OptionalSection,
 } from './FormField';
+import { WiaConsentSheet } from '../modals/WiaSheets';
+import { useWiaFill, WiaFillButton, WiaFillMessage } from '../tools/WiaFill';
 import { createCard, updateCard } from '../../services/CardService';
+import { editWiaCard } from '../../services/WiaChat';
 import { uploadCardImage, removeUnusedCardImages, pickResizedImage, readFileBuffer } from '../../services/StorageService';
 import { fontSizes, fonts } from '../../theme/typography';
 import { useTheme } from '../../theme/theme';
@@ -34,8 +37,11 @@ const isLocalFile = (uri) => Boolean(uri) && !/^https?:\/\//i.test(uri);
  * header: element above the card (create page header)
  * onSaved(card): after a save. Create mode clears the form and stays;
  *   edit mode calls it with the guard off (the page then closes).
+ * onWiaUpgrade(): create mode, Wia has no cards left ("Doldur" on the answer).
+ * saveDraft(fields): edit mode for a card that is in no deck yet; called
+ *   instead of saving to the server, and there is no image field.
  */
-export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
+export function CardForm({ mode, card = null, deck, header = null, onSaved, onWiaUpgrade, saveDraft }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -54,6 +60,17 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
   const hasOptional = (v) => Boolean(v.example || v.note || v.image);
   const [moreOpen, setMoreOpen] = useState(hasOptional(startValues));
 
+  const consentRef = useRef(null);
+  const wia = useWiaFill({
+    enabled: mode === 'create',
+    deckId: deck?.id,
+    values,
+    setValue,
+    consentRef,
+    onUpgrade: () => { Keyboard.dismiss(); onWiaUpgrade?.(); },
+    onFilled: (filled) => { if (filled.example || filled.note) setMoreOpen(true); },
+  });
+
   const box = useFieldBox();
   const optionalFilled = [values.example?.trim(), values.note?.trim(), values.image].filter(Boolean).length;
 
@@ -70,6 +87,7 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
     Keyboard.dismiss();
     confirmDiscard(t, isDirty, () => {
       reset();
+      wia.reset();
       setMoreOpen(hasOptional(startValues));
     });
   };
@@ -83,6 +101,13 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
       setErrors(next);
       triggerHaptic('error');
       (next.question ? questionRef : answerRef).current?.focus();
+      return;
+    }
+
+    if (saveDraft) {
+      const fields = Object.fromEntries(['question', 'answer', 'example', 'note'].map((k) => [k, values[k].trim()]));
+      saveDraft(fields);
+      leave(() => onSaved?.(fields));
       return;
     }
 
@@ -109,6 +134,7 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
         const created = await createCard(deck.id, payload);
         showSuccess(t('common.addCardSuccess', 'Kart eklendi!'));
         reset(EMPTY_CARD_VALUES);
+        wia.reset();
         setMoreOpen(false);
         onSaved?.(created);
       }
@@ -158,11 +184,14 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
               multiline
               placeholder={t('addCard.answerPlaceholder', 'Kartın cevabı')}
               error={errors.answer}
+              labelAccessory={<WiaFillButton wia={wia} />}
             />
           </View>
 
           <OptionalSection
-            title={t('addCard.moreDetails', 'Örnek, not ve görsel ekle')}
+            title={saveDraft
+              ? `${t('addCard.example', 'Örnek')}, ${t('addCard.note', 'Not')}`
+              : t('addCard.moreDetails', 'Örnek, not ve görsel ekle')}
             expanded={moreOpen}
             onToggle={() => setMoreOpen((v) => !v)}
             filledCount={optionalFilled}
@@ -185,30 +214,33 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
               multiline
               placeholder={t('addCard.notePlaceholder', 'Not (opsiyonel)')}
             />
-            <View>
-              <FormLabel icon={ICONS.image} label={t('addCard.image', 'Kart Görseli')} />
-              {values.image ? (
-                <View style={[box, styles.imageBox]}>
-                  <Image source={{ uri: values.image }} style={styles.image} contentFit="contain" />
-                  <View style={styles.imageActions}>
-                    <TouchableOpacity onPress={handlePickImage} style={[styles.imageAction, { borderColor: ACCENT }]}>
-                      <PhosphorIcon icon={ICONS.edit} size={16} color={ACCENT} />
-                      <Text style={[styles.imageActionText, { color: ACCENT }]}>{t('addCard.changeImage', 'Değiştir')}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => setValue('image', '')} style={[styles.imageAction, { borderColor: colors.error }]}>
-                      <PhosphorIcon icon={ICONS.delete} size={16} color={colors.error} />
-                      <Text style={[styles.imageActionText, { color: colors.error }]}>{t('addCard.removeImage', 'Görseli Kaldır')}</Text>
-                    </TouchableOpacity>
+            {saveDraft ? null : (
+              <View>
+                <FormLabel icon={ICONS.image} label={t('addCard.image', 'Kart Görseli')} />
+                {values.image ? (
+                  <View style={[box, styles.imageBox]}>
+                    <Image source={{ uri: values.image }} style={styles.image} contentFit="contain" />
+                    <View style={styles.imageActions}>
+                      <TouchableOpacity onPress={handlePickImage} style={[styles.imageAction, { borderColor: ACCENT }]}>
+                        <PhosphorIcon icon={ICONS.edit} size={16} color={ACCENT} />
+                        <Text style={[styles.imageActionText, { color: ACCENT }]}>{t('addCard.changeImage', 'Değiştir')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => setValue('image', '')} style={[styles.imageAction, { borderColor: colors.error }]}>
+                        <PhosphorIcon icon={ICONS.delete} size={16} color={colors.error} />
+                        <Text style={[styles.imageActionText, { color: colors.error }]}>{t('addCard.removeImage', 'Görseli Kaldır')}</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
-              ) : (
-                <TouchableOpacity onPress={handlePickImage} style={[box, styles.addImage]}>
-                  <PhosphorIcon icon={ICONS.image} size={18} color={colors.muted} />
-                  <Text style={[styles.addImageText, { color: colors.muted }]}>{t('addCard.addImage', 'Fotoğraf Ekle')}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
+                ) : (
+                  <TouchableOpacity onPress={handlePickImage} style={[box, styles.addImage]}>
+                    <PhosphorIcon icon={ICONS.image} size={18} color={colors.muted} />
+                    <Text style={[styles.addImageText, { color: colors.muted }]}>{t('addCard.addImage', 'Fotoğraf Ekle')}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
           </OptionalSection>
+          <WiaFillMessage wia={wia} />
         </FormCard>
 
         <FormActions
@@ -220,6 +252,7 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
           showSecondary={isDirty}
         />
       </FormScrollView>
+      {mode === 'create' ? <WiaConsentSheet sheetRef={consentRef} onAccept={wia.acceptConsent} /> : null}
     </SafeAreaView>
   );
 }
@@ -228,17 +261,19 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
  * "Kartı Düzenle" page (route EditCard), opened from the card detail sheet.
  * params: { card, deck, returnKey } — returnKey is the cards screen's route
  * key; the saved card is handed back to it as its `editedCard` param, then
- * the page closes.
+ * the page closes. With wiaItemId the card is one Wia prepared that isn't
+ * saved yet: the change goes into that proposal instead.
  */
 export function EditCardScreen({ route, navigation }) {
-  const { card, deck, returnKey } = route.params || {};
+  const { card, deck, returnKey, wiaItemId } = route.params || {};
   const handleSaved = (updatedCard) => {
     if (returnKey) {
       navigation.dispatch({ ...CommonActions.setParams({ editedCard: updatedCard }), source: returnKey });
     }
     navigation.goBack();
   };
-  return <CardForm mode="edit" card={card} deck={deck} onSaved={handleSaved} />;
+  const saveDraft = wiaItemId ? (fields) => editWiaCard(wiaItemId, card.id, fields) : undefined;
+  return <CardForm mode="edit" card={card} deck={deck} onSaved={handleSaved} saveDraft={saveDraft} />;
 }
 
 const styles = StyleSheet.create({

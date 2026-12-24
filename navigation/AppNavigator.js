@@ -25,6 +25,9 @@ import WidgetSettingsScreen from '../screens/profile/WidgetSettingsScreen';
 import StreakScreen from '../screens/profile/StreakScreen';
 import InfoScreen from '../screens/profile/InfoScreen';
 import DeckEditScreen from '../screens/decks/EditDeckScreen';
+import WiaScreen from '../screens/wia/WiaScreen';
+import WiaPreviewScreen from '../screens/wia/WiaPreviewScreen';
+import { useWiaStatus } from '../services/WiaService';
 import { withTabBarInset } from '../components/ui/TabBarInset';
 import PhosphorIcon, { PHOSPHOR_FAMILIES, phosphorGlyph } from '../components/ui/PhosphorIcon';
 import { TAB_ICONS, ICONS } from '../theme/icons';
@@ -68,6 +71,7 @@ const Tab = createNativeBottomTabNavigator();
 // Tab screens, wrapped so useListBottomInset knows the native tab bar height.
 const HomeTab = withTabBarInset(HomeScreen);
 const DiscoverTab = withTabBarInset(DiscoverScreen);
+const WiaTab = withTabBarInset(WiaScreen);
 const LibraryTab = withTabBarInset(LibraryScreen);
 const ProfileTab = withTabBarInset(ProfileScreen);
 
@@ -118,6 +122,7 @@ function MainTabs() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [icons, setIcons] = React.useState(null);
+  const { enabled: wiaEnabled } = useWiaStatus();
 
   React.useEffect(() => {
     if (icons) markTabsShown(Date.now());
@@ -164,6 +169,9 @@ function MainTabs() {
     >
       <Tab.Screen name="Home" component={HomeTab} options={{ title: t('tabs.home', 'Anasayfa'), tabBarLabel: t('tabs.home', 'Anasayfa') }} />
       <Tab.Screen name="DiscoverTab" component={DiscoverTab} options={{ title: t('tabs.discover', 'Keşfet'), tabBarLabel: t('tabs.discover', 'Keşfet') }} />
+      {wiaEnabled ? (
+        <Tab.Screen name="Wia" component={WiaTab} options={{ title: t('wia.title', 'Wia'), tabBarLabel: t('wia.title', 'Wia') }} />
+      ) : null}
       <Tab.Screen name="Library" component={LibraryTab} options={{ title: t('tabs.myLibrary', 'Kitaplığım'), tabBarLabel: t('tabs.library', 'Kitaplığım') }} />
       <Tab.Screen name="Profile" component={ProfileTab} options={{ title: t('tabs.profile', 'Profilim'), tabBarLabel: t('tabs.profile', 'Profilim') }} />
     </Tab.Navigator>
@@ -377,6 +385,18 @@ export default function AppNavigator() {
               })}
             />
             <Stack.Screen name="EditCard" component={EditCardScreen} options={{ headerShown: true, title: t('cardDetail.edit', 'Kartı Düzenle'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
+            <Stack.Screen
+              name="WiaPreview"
+              component={WiaPreviewScreen}
+              options={{
+                headerShown: true,
+                title: t('wia.preview', 'Önizleme'),
+                headerTitleAlign: 'center',
+                headerBackButtonDisplayMode: 'minimal',
+                headerStyle: { backgroundColor: colors.background },
+                headerShadowVisible: false,
+              }}
+            />
             <Stack.Screen name="DeckCards" component={DeckCardsScreen} options={{ headerShown: true, title: t('tabs.cards', 'Kartlar'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="Chapters" component={ChaptersScreen} options={{ headerShown: true, title: t('tabs.chapters', 'Bölümler'), headerTitleAlign: 'center', headerBackButtonDisplayMode: 'minimal', ...SCROLL_EDGE_HEADER }} />
             <Stack.Screen name="ChapterCards" component={ChapterCardsScreen} options={{

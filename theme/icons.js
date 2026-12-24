@@ -9,6 +9,7 @@
 export const TAB_ICONS = {
   Home: 'house',
   DiscoverTab: 'compass',
+  Wia: 'sparkle',
   Library: 'books',
   Profile: 'user',
 };
@@ -105,6 +106,19 @@ export const ICONS = {
   guide: { name: 'book-open-text', weight: 'fill' }, // 'Nasıl oluşturulur?' row on the create pages
   note: { name: 'note-pencil', weight: 'bold' },
   image: { name: 'image', weight: 'fill' },
+
+  // Wia
+  wia: { name: 'sparkle', weight: 'fill' }, // the tab's icon; buttons that make cards or lead to Plus
+  send: { name: 'arrow-up', weight: 'bold' },
+  stop: { name: 'stop', weight: 'fill' },
+  offline: { name: 'wifi-slash', weight: 'bold' },
+  retry: { name: 'arrow-clockwise', weight: 'bold' },
+  sentData: { name: 'paper-plane-tilt', weight: 'fill' },
+  keptData: { name: 'shield-check', weight: 'fill' },
+  renewal: { name: 'calendar-check', weight: 'fill' },
+  noAds: { name: 'eye-slash', weight: 'fill' },
+  cardView: { name: 'cards', weight: 'fill' }, // preview: one card at a time
+  listView: { name: 'rows', weight: 'bold' }, // preview: all cards in a list
 
   // Study session
   play: { name: 'play', weight: 'fill' },

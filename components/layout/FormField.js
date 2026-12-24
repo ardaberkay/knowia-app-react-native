@@ -114,17 +114,19 @@ export function confirmDiscard(t, isDirty, onConfirm) {
 
 /**
  * Create page intro (the title is the app bar's): text + image on the right,
- * then a "how to" row opening the guide.
+ * then a "how to" row opening the guide. `top` replaces the text + image.
  */
-export function FormHeader({ text, image, onHowTo }) {
+export function FormHeader({ text, image, top, onHowTo }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={styles.header}>
-      <View style={styles.headerTop}>
-        <Text style={[styles.headerBody, { color: colors.muted }]}>{text}</Text>
-        {image ? <Image source={image} style={styles.headerImage} resizeMode="contain" fadeDuration={0} /> : null}
-      </View>
+      {top || (
+        <View style={styles.headerTop}>
+          <Text style={[styles.headerBody, { color: colors.muted }]}>{text}</Text>
+          {image ? <Image source={image} style={styles.headerImage} resizeMode="contain" fadeDuration={0} /> : null}
+        </View>
+      )}
       {onHowTo ? (
         <Pressable
           onPress={() => {
@@ -191,8 +193,8 @@ export function FormDivider() {
   return <View style={[styles.divider, { backgroundColor: colors.cardBorder }]} />;
 }
 
-/** Orange icon + title; counter (n/max) on the right when given. */
-export function FormLabel({ icon, label, counter, counterOver }) {
+/** Orange icon + title; counter (n/max) and `accessory` on the right when given. */
+export function FormLabel({ icon, label, counter, counterOver, accessory }) {
   const { colors } = useTheme();
   return (
     <View style={styles.labelRow}>
@@ -203,6 +205,7 @@ export function FormLabel({ icon, label, counter, counterOver }) {
       {counter ? (
         <Text style={[styles.counter, { color: counterOver ? colors.error : colors.muted }]}>{counter}</Text>
       ) : null}
+      {accessory}
     </View>
   );
 }
@@ -237,6 +240,7 @@ export function useFieldBox({ focused = false, error = false } = {}) {
  * Label + text box + counter + inline error. The counter (n/max) shows while
  * the field is focused or close to its limit; maxLength stops typing past it.
  * secure: password field with a show / hide button. clearable: ✕ to empty it.
+ * labelAccessory: element at the right end of the label row.
  */
 export const FormField = forwardRef(function FormField({
   icon,
@@ -251,6 +255,7 @@ export const FormField = forwardRef(function FormField({
   secure = false,
   clearable = true,
   editable = true,
+  labelAccessory = null,
   onFocus,
   onBlur,
   ...inputProps
@@ -272,6 +277,7 @@ export const FormField = forwardRef(function FormField({
           label={label}
           counter={showCounter ? `${length}/${maxLength}` : null}
           counterOver={showCounter && length >= maxLength}
+          accessory={labelAccessory}
         />
       ) : null}
       <View>
@@ -409,8 +415,8 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 18 },
 
   field: { width: '100%' },
-  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 20 },
-  labelLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, minHeight: 20 },
+  labelLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   label: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
   counter: { fontSize: fontSizes.caption, fontFamily: fonts.medium },
   input: { paddingVertical: 14, fontSize: fontSizes.body, fontFamily: fonts.regular },

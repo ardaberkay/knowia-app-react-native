@@ -151,9 +151,9 @@ export const invalidateCache = async (keyPrefix) => {
 export const clearAllCaches = async () => {
   await clearQueryCache();
   try {
-    // the cached profile (profile_<id>) is the only cache still kept outside TanStack
+    // kept outside TanStack: the cached profile (profile_<id>) and the chat with Wia
     const allKeys = await AsyncStorage.getAllKeys();
-    const keys = allKeys.filter((k) => k.startsWith('profile_'));
+    const keys = allKeys.filter((k) => k.startsWith('profile_') || k.startsWith('wia_chat_'));
     if (keys.length > 0) await AsyncStorage.multiRemove(keys);
   } catch (error) {
     console.error('Error clearing caches:', error);
