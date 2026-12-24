@@ -1,6 +1,6 @@
 -- Wia: kart hakkı, kullanım kaydı ve sunucu fonksiyonunun (functions/wia)
--- kullandığı RPC'ler. Sadece yeni tablo ve fonksiyon ekler, var olan hiçbir
--- şeyi değiştirmez. SQL editöründe tek seferde çalıştır. Tekrar çalıştırılabilir.
+-- kullandığı RPC'ler. Yeni tablo ve fonksiyonlar ekler; var olan tablolardan
+-- yalnızca chapters'a boş bir "name" (bölüm adı) sütunu gelir, veri değişmez. SQL editöründe tek seferde çalıştır. Tekrar çalıştırılabilir.
 --
 -- Başlangıçta kapalı (mode = 'off'): uygulamada Wia sekmesi görünmez.
 --   Sadece kendin dene:
@@ -16,6 +16,10 @@
 
 begin;
 
+-- Bölüm adı. Boşsa uygulama "Bölüm 3" gibi numarayı gösterir.
+alter table public.chapters
+  add column if not exists name text check (char_length(name) <= 60);
+
 -- ─────────────────────────────────────────────────────────────
 -- Ayarlar (tek satır). Uygulama okuyamaz; panelden değiştirilir.
 -- ─────────────────────────────────────────────────────────────
@@ -25,7 +29,7 @@ create table if not exists public.wia_settings (
   testers uuid[] not null default '{}',
   free_cards integer not null default 30 check (free_cards >= 0),
   weekly_cards integer not null default 150 check (weekly_cards >= 0),
-  max_cards_per_request integer not null default 50 check (max_cards_per_request between 1 and 55),
+  max_cards_per_request integer not null default 50 check (max_cards_per_request between 1 and 50),
   free_official_chapters integer not null default 3 check (free_official_chapters >= 0),
   daily_messages_free integer not null default 10, -- günde kart üretmeyen mesaj, ücretsiz
   daily_messages_plus integer not null default 20, -- aynısı, abone
@@ -324,11 +328,12 @@ $$;
 -- SECURITY INVOKER: kullanıcının kendi RLS'iyle yazar.
 --   p_deck_id null → yeni deste; dolu → kartlar o desteye eklenir.
 --   p_chapters: [[kart, ...], ...]; p_make_chapters false ise kartlar bölümsüz.
+--   p_chapter_names: aynı sırayla bölüm adları (boş olabilir).
 -- ─────────────────────────────────────────────────────────────
 create or replace function public.wia_save_cards(
   p_deck_id uuid, p_chapters jsonb, p_make_chapters boolean default false,
   p_name text default null, p_to_name text default null, p_description text default null,
-  p_category_id uuid default null, p_language_ids uuid[] default null
+  p_category_id uuid default null, p_language_ids uuid[] default null, p_chapter_names text[] default null
 )
 returns uuid
 language plpgsql
@@ -340,6 +345,7 @@ declare
   v_chapter uuid;
   v_ordinal integer;
   v_group jsonb;
+  v_index integer;
   v_at timestamptz := now();
   v_total integer := 0;
 begin
@@ -357,12 +363,14 @@ begin
 
   select coalesce(max(ordinal), 0) into v_ordinal from chapters where deck_id = v_deck;
 
-  for v_group in select g from jsonb_array_elements(p_chapters) g loop
+  for v_group, v_index in select g, n from jsonb_array_elements(p_chapters) with ordinality as x(g, n) loop
     continue when jsonb_array_length(v_group) = 0;
     v_chapter := null;
     if p_make_chapters then
       v_ordinal := v_ordinal + 1;
-      insert into chapters (deck_id, ordinal) values (v_deck, v_ordinal) returning id into v_chapter;
+      insert into chapters (deck_id, ordinal, name)
+      values (v_deck, v_ordinal, nullif(left(btrim(p_chapter_names[v_index]), 60), ''))
+      returning id into v_chapter;
     end if;
     -- created_at kart sırasını korur (liste bu sırayla gösterir)
     insert into cards (deck_id, chapter_id, question, answer, example, note, created_at)
@@ -380,7 +388,29 @@ begin
 end;
 $$;
 
+-- ─────────────────────────────────────────────────────────────
+-- Bölüm adını değiştirme (boş ad = "Bölüm 3" gibi numarayla görünür).
+-- Yalnızca deste sahibi, deste paylaşımda değilken.
+-- ─────────────────────────────────────────────────────────────
+create or replace function public.rename_chapter(p_chapter_id uuid, p_name text)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  update chapters c
+     set name = nullif(left(btrim(coalesce(p_name, '')), 60), '')
+    from decks d
+   where c.id = p_chapter_id and d.id = c.deck_id
+     and d.user_id = auth.uid() and not coalesce(d.is_shared, false);
+  if not found then raise exception 'chapter not found' using errcode = 'P0002'; end if;
+end;
+$$;
+
 -- Yetkiler
+revoke all on function public.rename_chapter(uuid, text) from public, anon;
+grant execute on function public.rename_chapter(uuid, text) to authenticated;
 revoke all on function public._wia_allowance(uuid) from public, anon, authenticated;
 revoke all on function public.wia_begin(uuid, text, uuid) from public, anon, authenticated;
 revoke all on function public.wia_finish(uuid, text, integer, text, integer, integer, integer, numeric) from public, anon, authenticated;
@@ -392,7 +422,7 @@ grant execute on function public.wia_official_decks(text) to service_role;
 
 revoke all on function public.wia_status() from public, anon;
 grant execute on function public.wia_status() to authenticated;
-revoke all on function public.wia_save_cards(uuid, jsonb, boolean, text, text, text, uuid, uuid[]) from public, anon;
-grant execute on function public.wia_save_cards(uuid, jsonb, boolean, text, text, text, uuid, uuid[]) to authenticated;
+revoke all on function public.wia_save_cards(uuid, jsonb, boolean, text, text, text, uuid, uuid[], text[]) from public, anon;
+grant execute on function public.wia_save_cards(uuid, jsonb, boolean, text, text, text, uuid, uuid[], text[]) to authenticated;
 
 commit;

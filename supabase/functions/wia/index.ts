@@ -233,7 +233,7 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
       plan: {
         brief: plan.brief, name: plan.name, to_name: plan.to_name, kind: plan.kind,
         front_lang: plan.front_lang, back_lang: plan.back_lang, count,
-        ...(plan.chapters.length ? { chapter: plan.chapters[chapterIndex], all_chapters: plan.chapters } : {}),
+        ...(plan.chapters.length ? { chapter_number: chapterIndex + 1, chapter: plan.chapters[chapterIndex], all_chapters: plan.chapters } : {}),
       },
       existing_questions: existing.map((q) => clip(q, 100)),
       cards_in_chat: (Array.isArray(body.prepared) ? body.prepared : []).slice(-MAX_PREPARED).map((q: unknown) => clip(q, 100)).filter(Boolean),

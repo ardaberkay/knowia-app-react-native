@@ -111,7 +111,7 @@ export function checkPlan(p: any): Plan | null {
     back_lang: clip(p.back_lang, 12),
     category: number(p.category, 1, 8, 8),
     requested: number(p.requested, 0, 2000, 0),
-    count: number(p.count, 1, 55, 20),
+    count: number(p.count, 1, 50, 20),
     chapters: (Array.isArray(p.chapters) ? p.chapters : []).map((c: unknown) => clip(c, 60)).filter(Boolean).slice(0, 40),
   };
   if (!plan.name || !plan.brief) return null;

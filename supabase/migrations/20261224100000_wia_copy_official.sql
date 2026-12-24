@@ -91,15 +91,15 @@ begin
   select coalesce(max(ordinal), 0) into v_ordinal from chapters where deck_id = v_deck;
 
   for ch in
-    select x.id, x.n from (
-      select id, row_number() over (order by ordinal, created_at)::int as n from chapters where deck_id = p_source
+    select x.id, x.n, x.name from (
+      select id, name, row_number() over (order by ordinal, created_at)::int as n from chapters where deck_id = p_source
     ) x
     where (p_chapters is null or cardinality(p_chapters) = 0 or x.n = any(p_chapters))
       and (a.is_plus or v_total <= v_free or x.n <= v_free)
     order by x.n
   loop
     v_ordinal := v_ordinal + 1;
-    insert into chapters (deck_id, ordinal) values (v_deck, v_ordinal) returning id into v_chapter;
+    insert into chapters (deck_id, ordinal, name) values (v_deck, v_ordinal, ch.name) returning id into v_chapter;
     insert into cards (deck_id, chapter_id, question, answer, example, note, image, created_at)
     select v_deck, v_chapter, c.question, c.answer, c.example, c.note, c.image,
            v_at + (row_number() over (order by c.created_at, c.id) * interval '1 millisecond')
