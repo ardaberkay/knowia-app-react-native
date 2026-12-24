@@ -110,7 +110,7 @@ export const ICONS = {
 
   // Wia
   wia: { image: TAB_ICONS.Wia.fill }, // the tab's icon; things Wia does (make cards, fill a card)
-  plus: { name: 'sketch-logo', weight: 'fill' }, // the subscription (buttons that lead to Knowia Plus)
+  plus: { image: require('../assets/images/plus_icon.png') }, // the subscription (buttons that lead to Knowia Plus)
   send: { name: 'arrow-up', weight: 'bold' },
   stop: { name: 'stop', weight: 'fill' },
   offline: { name: 'wifi-slash', weight: 'bold' },

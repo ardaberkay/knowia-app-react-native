@@ -72,7 +72,7 @@ export function WiaConsentSheet({ sheetRef, onAccept }) {
           {CONSENT_ROWS.map(({ key, icon }) => (
             <View key={key} style={styles.consentRow}>
               <View style={[styles.consentIcon, { backgroundColor: colors.iconBackground }]}>
-                <PhosphorIcon icon={icon} size={20} color={colors.buttonColor} />
+                <PhosphorIcon icon={icon} size={icon.image ? 25 : 20} color={colors.buttonColor} />
               </View>
               <View style={styles.flex}>
                 <Text style={[typography.styles.headline, { color: colors.text }]}>{t(`wia.${key}`)}</Text>
@@ -105,7 +105,9 @@ function Benefit({ icon, text }) {
   const { colors } = useTheme();
   return (
     <View style={styles.benefit}>
-      <PhosphorIcon icon={icon} size={19} color={colors.buttonColor} />
+      <View style={styles.benefitIcon}>
+        <PhosphorIcon icon={icon} size={icon.image ? 25 : 19} color={colors.buttonColor} />
+      </View>
       <Text style={[styles.benefitText, { color: colors.text }]}>{text}</Text>
     </View>
   );
@@ -293,6 +295,7 @@ const styles = StyleSheet.create({
   upgradeSub: { fontSize: fontSizes.subhead, lineHeight: 20, fontFamily: fonts.regular, textAlign: 'center', marginTop: 6, marginHorizontal: 14 },
   benefits: { alignSelf: 'stretch', gap: 11, marginHorizontal: 10, marginTop: 20, marginBottom: 26 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  benefitIcon: { width: 25, height: 22, alignItems: 'center', justifyContent: 'center' },
   benefitText: { flex: 1, fontSize: fontSizes.body, fontFamily: fonts.medium },
   offer: {
     alignSelf: 'stretch',

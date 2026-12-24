@@ -155,7 +155,7 @@ export function WiaFillButton({ wia }) {
     return (
       <TouchableOpacity onPress={press(fill)} activeOpacity={0.8} hitSlop={8} accessibilityRole="button" style={[styles.pill, { backgroundColor: colors.progressBar }]}>
         <View style={[styles.part, styles.leftPart]}>
-          <PhosphorIcon icon={ICONS.wia} size={14} color={colors.buttonColor} />
+          <PhosphorIcon icon={ICONS.wia} size={21} color={colors.buttonColor} />
           <Text style={styles.text}>{t('wia.fill')}</Text>
         </View>
         <LinearGradient colors={ORANGE_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.part, styles.rightPart]}>
@@ -167,7 +167,7 @@ export function WiaFillButton({ wia }) {
   return (
     <TouchableOpacity onPress={press(fill)} activeOpacity={0.8} hitSlop={8} accessibilityRole="button" style={styles.pill}>
       <LinearGradient colors={ORANGE_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.part, styles.whole]}>
-        <PhosphorIcon icon={ICONS.wia} size={14} color="#FFFFFF" />
+        <PhosphorIcon icon={ICONS.wia} size={21} color="#FFFFFF" />
         <Text style={styles.text}>{t('wia.fill')}</Text>
       </LinearGradient>
     </TouchableOpacity>
@@ -187,7 +187,7 @@ export function WiaFillMessage({ wia }) {
   if (!text) return null;
   return (
     <View style={styles.message} accessibilityLiveRegion="polite">
-      <PhosphorIcon icon={ICONS.wia} size={15} color={colors.buttonColor} style={styles.messageIcon} />
+      <PhosphorIcon icon={ICONS.wia} size={20} color={colors.buttonColor} style={styles.messageIcon} />
       <Text style={[styles.messageText, { color: colors.muted }]}>{text}</Text>
       {state.phase === 'didYouMean' ? (
         <TouchableOpacity onPress={() => { triggerHaptic('light'); fixSpelling(); }} hitSlop={12} accessibilityRole="button">
@@ -203,13 +203,13 @@ const styles = StyleSheet.create({
   pill: { height: 32, borderRadius: 16, marginVertical: -7, flexDirection: 'row', overflow: 'hidden' },
   quiet: { alignItems: 'center', gap: 6, paddingHorizontal: 12 },
   part: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  whole: { paddingHorizontal: 12 },
-  leftPart: { paddingLeft: 11, paddingRight: 10 },
+  whole: { paddingLeft: 10, paddingRight: 12 },
+  leftPart: { paddingLeft: 9, paddingRight: 10 },
   rightPart: { paddingLeft: 10, paddingRight: 12 },
   text: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold, color: '#FFFFFF' },
   spinner: { transform: [{ scale: 0.75 }] },
   message: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14, paddingHorizontal: 2 },
-  messageIcon: { marginTop: 2 },
+  messageIcon: { marginTop: -1 },
   messageText: { flex: 1, fontSize: fontSizes.footnote, lineHeight: lineHeights.footnote, fontFamily: fonts.regular },
   fix: { fontSize: fontSizes.subhead, lineHeight: lineHeights.footnote, fontFamily: fonts.semibold },
 });

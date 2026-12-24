@@ -89,7 +89,7 @@ export function WiaPill({ text, icon = ICONS.plus, onPress, onOrange = false, st
   const color = onOrange ? PROMO_TEXT : WHITE;
   const content = (
     <>
-      <PhosphorIcon icon={icon} size={14} color={color} />
+      <PhosphorIcon icon={icon} size={icon.image ? 20 : 15} color={color} />
       <Text style={[styles.pillText, { color }]} numberOfLines={1}>{text}</Text>
     </>
   );
