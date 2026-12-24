@@ -293,7 +293,7 @@ $$;
 -- ve dil bilgisi olmayanlar. chapters = bölüm sırasına göre kart sayıları.
 -- ─────────────────────────────────────────────────────────────
 create or replace function public.wia_official_decks(p_language text)
-returns table (id uuid, name text, to_name text, front_lang text, back_lang text, card_count integer, chapters integer[])
+returns table (id uuid, name text, to_name text, front_lang text, back_lang text, card_count integer, chapters integer[], category integer)
 language sql
 stable
 security definer
@@ -303,7 +303,8 @@ as $$
          coalesce((
            select array_agg((select count(*)::int from cards c where c.chapter_id = ch.id) order by ch.ordinal, ch.created_at)
            from chapters ch where ch.deck_id = d.id
-         ), '{}')
+         ), '{}'),
+         (select c.sort_order::int from categories c where c.id = d.category_id)
   from decks d
   left join lateral (
     select max(lg.language_code) filter (where dl.side = 'front') as front_lang,
