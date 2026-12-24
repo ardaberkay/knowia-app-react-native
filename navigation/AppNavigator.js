@@ -95,9 +95,11 @@ function loadTabIcons() {
       return { type: 'image', source: { uri, width, height, scale } };
     };
     tabIconsPromise = Promise.all(
-      Object.entries(TAB_ICONS).map(async ([route, name]) => [
+      Object.entries(TAB_ICONS).map(async ([route, icon]) => [
         route,
-        { regular: await render(name, 'regular'), fill: await render(name, 'fill') },
+        typeof icon === 'string'
+          ? { regular: await render(icon, 'regular'), fill: await render(icon, 'fill') }
+          : { regular: { type: 'image', source: icon.regular }, fill: { type: 'image', source: icon.fill } },
       ])
     )
       .then(Object.fromEntries)

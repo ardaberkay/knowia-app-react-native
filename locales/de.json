@@ -609,7 +609,9 @@
     "distributeConfirm_other": "Nicht zugewiesene Karten werden gleichmäßig auf {{count}} Kapitel verteilt. Fortfahren?",
     "distributeAction": "Verteilen",
     "deleteTitle": "Kapitel löschen",
-    "deleteMessage": "Möchtest du dieses Kapitel wirklich löschen? Seine Karten werden zu den nicht zugewiesenen Karten verschoben."
+    "deleteMessage": "Möchtest du dieses Kapitel wirklich löschen? Seine Karten werden zu den nicht zugewiesenen Karten verschoben.",
+    "name": "Kapitelname",
+    "nameError": "Der Kapitelname konnte nicht gespeichert werden."
   },
   "chapterCards": {
     "searchPlaceholder": "In Karten suchen...",
@@ -982,13 +984,12 @@
     "addCards": "{{cards}} hinzufügen",
     "consentTitle": "Bevor es losgeht",
     "consentAi": "Wia ist eine KI",
-    "consentAiSub": "Für deine Karten nutzt Wia die KI der Firma Anthropic.",
+    "consentAiSub": "Wia kann Fehler machen. Sieh dir die Karten an, bevor du sie hinzufügst.",
     "consentSent": "Was gesendet wird",
     "consentSentSub": "Was du Wia schreibst, die Namen deiner Decks und die Karten des Decks, das du erweiterst.",
     "consentKept": "Was nicht gesendet wird",
     "consentKeptSub": "Dein Name, deine E-Mail und die Karten in deinen anderen Decks.",
-    "consentCheck": "Karten prüfen",
-    "consentCheckSub": "Wia kann Fehler machen. Sieh dir die Karten an, bevor du sie hinzufügst.",
+    "consentProvider": "Das Gesendete geht an die KI von Anthropic, um deine Karten zu erstellen.",
     "consentAccept": "Zustimmen und starten",
     "consentLater": "Nicht jetzt",
     "plusTitle": "Mach weiter mit Wia",

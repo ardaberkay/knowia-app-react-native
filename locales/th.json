@@ -614,7 +614,9 @@
     "distributeConfirm_other": "การ์ดที่ไม่มีบทจะถูกกระจายเท่าๆ กันไปยัง {{count}} บท ดำเนินการต่อไหม?",
     "distributeAction": "กระจาย",
     "deleteTitle": "ลบบท",
-    "deleteMessage": "ต้องการลบบทนี้ใช่ไหม? การ์ดในบทจะย้ายไปอยู่ในการ์ดที่ไม่มีบท"
+    "deleteMessage": "ต้องการลบบทนี้ใช่ไหม? การ์ดในบทจะย้ายไปอยู่ในการ์ดที่ไม่มีบท",
+    "name": "ชื่อบท",
+    "nameError": "บันทึกชื่อบทไม่สำเร็จ"
   },
   "chapterCards": {
     "searchPlaceholder": "ค้นหาการ์ด...",
@@ -953,13 +955,12 @@
     "addCards": "เพิ่ม {{cards}}",
     "consentTitle": "ก่อนเริ่ม",
     "consentAi": "Wia เป็น AI",
-    "consentAiSub": "Wia ใช้ AI ของบริษัท Anthropic เพื่อเตรียมการ์ดให้คุณ",
+    "consentAiSub": "Wia อาจผิดพลาดได้ ดูการ์ดก่อนเพิ่มทุกครั้ง",
     "consentSent": "สิ่งที่ส่ง",
     "consentSentSub": "ข้อความที่คุณพิมพ์ถึง Wia ชื่อชุดของคุณ และการ์ดในชุดที่คุณจะเพิ่ม",
     "consentKept": "สิ่งที่ไม่ส่ง",
     "consentKeptSub": "ชื่อ อีเมล และการ์ดในชุดอื่นของคุณ",
-    "consentCheck": "ตรวจดูการ์ด",
-    "consentCheckSub": "Wia อาจผิดพลาดได้ ดูการ์ดก่อนเพิ่มทุกครั้ง",
+    "consentProvider": "ข้อมูลที่ส่งจะไปที่ AI ของ Anthropic เพื่อเตรียมการ์ดให้คุณ",
     "consentAccept": "ยอมรับและเริ่ม",
     "consentLater": "ไว้ทีหลัง",
     "plusTitle": "เรียนต่อกับ Wia",

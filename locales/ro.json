@@ -656,7 +656,9 @@
     "distributeConfirm_other": "Cardurile nealocate vor fi împărțite egal în {{count}} de capitole. Continui?",
     "distributeAction": "Împarte",
     "deleteTitle": "Șterge capitolul",
-    "deleteMessage": "Sigur ștergi acest capitol? Cardurile lui trec la cele nealocate."
+    "deleteMessage": "Sigur ștergi acest capitol? Cardurile lui trec la cele nealocate.",
+    "name": "Numele capitolului",
+    "nameError": "Numele capitolului nu a putut fi salvat."
   },
   "chapterCards": {
     "searchPlaceholder": "Caută carduri...",
@@ -1011,13 +1013,12 @@
     "addCards": "Adaugă {{cards}}",
     "consentTitle": "Înainte să începi",
     "consentAi": "Wia este un AI",
-    "consentAiSub": "Folosește AI-ul companiei Anthropic ca să îți pregătească cardurile.",
+    "consentAiSub": "Wia poate greși. Uită-te la carduri înainte să le adaugi.",
     "consentSent": "Ce se trimite",
     "consentSentSub": "Ce îi scrii lui Wia, numele pachetelor tale și cardurile din pachetul la care adaugi.",
     "consentKept": "Ce nu se trimite",
     "consentKeptSub": "Numele tău, e-mailul și cardurile din celelalte pachete.",
-    "consentCheck": "Verifică cardurile",
-    "consentCheckSub": "Wia poate greși. Uită-te la carduri înainte să le adaugi.",
+    "consentProvider": "Ce se trimite ajunge la AI-ul Anthropic, pentru a-ți pregăti cardurile.",
     "consentAccept": "Accept și încep",
     "consentLater": "Nu acum",
     "plusTitle": "Continuă cu Wia",

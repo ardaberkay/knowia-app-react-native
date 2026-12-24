@@ -643,7 +643,9 @@
     "distributeConfirm_other": "Las tarjetas sin asignar se repartirán por igual en {{count}} capítulos. ¿Continuar?",
     "distributeAction": "Repartir",
     "deleteTitle": "Eliminar capítulo",
-    "deleteMessage": "¿Seguro que quieres eliminar este capítulo? Sus tarjetas pasarán a las tarjetas sin asignar."
+    "deleteMessage": "¿Seguro que quieres eliminar este capítulo? Sus tarjetas pasarán a las tarjetas sin asignar.",
+    "name": "Nombre del capítulo",
+    "nameError": "No se pudo guardar el nombre del capítulo."
   },
   "chapterCards": {
     "searchPlaceholder": "Buscar tarjetas...",
@@ -1011,13 +1013,12 @@
     "addCards": "Añadir {{cards}}",
     "consentTitle": "Antes de empezar",
     "consentAi": "Wia es una IA",
-    "consentAiSub": "Usa la IA de una empresa llamada Anthropic para preparar tus tarjetas.",
+    "consentAiSub": "Wia puede equivocarse. Mira las tarjetas antes de añadirlas.",
     "consentSent": "Qué se envía",
     "consentSentSub": "Lo que escribes a Wia, los nombres de tus mazos y las tarjetas del mazo que amplías.",
     "consentKept": "Qué no se envía",
     "consentKeptSub": "Tu nombre, tu correo y las tarjetas de tus otros mazos.",
-    "consentCheck": "Revisa las tarjetas",
-    "consentCheckSub": "Wia puede equivocarse. Mira las tarjetas antes de añadirlas.",
+    "consentProvider": "Lo que se envía va a la IA de Anthropic para preparar tus tarjetas.",
     "consentAccept": "Aceptar y empezar",
     "consentLater": "Ahora no",
     "plusTitle": "Sigue con Wia",

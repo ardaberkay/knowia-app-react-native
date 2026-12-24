@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Image, Text } from 'react-native';
 import glyphs from '../../assets/fonts/phosphor-glyphs.json';
 
 // Phosphor icons (2.1.2) drawn as font glyphs, much lighter than SVG. The
@@ -11,6 +11,7 @@ import glyphs from '../../assets/fonts/phosphor-glyphs.json';
 //   <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
 // or name it directly (kebab-case names from phosphoricons.com):
 //   <PhosphorIcon name="house" weight="fill" size={24} color={colors.text} />
+// An icon of our own is an entry with an image ({ image }), tinted the same way.
 export const PHOSPHOR_FAMILIES = {
   regular: 'Phosphor',
   fill: 'Phosphor-Fill',
@@ -24,6 +25,9 @@ export function phosphorGlyph(name) {
 }
 
 export default function PhosphorIcon({ icon, name = icon?.name, weight = icon?.weight ?? 'regular', size = 24, color, style, ...props }) {
+  if (icon?.image) {
+    return <Image source={icon.image} resizeMode="contain" accessible={false} style={[{ width: size, height: size, tintColor: color }, style]} />;
+  }
   const code = glyphs[name];
   if (code == null) {
     if (__DEV__) console.warn(`PhosphorIcon: unknown icon "${name}"`);

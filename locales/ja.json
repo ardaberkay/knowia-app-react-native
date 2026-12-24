@@ -614,7 +614,9 @@
     "distributeConfirm_other": "未分類のカードを{{count}}個の章に均等に振り分けます。続けますか？",
     "distributeAction": "振り分け",
     "deleteTitle": "章を削除",
-    "deleteMessage": "この章を削除しますか？章のカードは未分類に移動します。"
+    "deleteMessage": "この章を削除しますか？章のカードは未分類に移動します。",
+    "name": "章の名前",
+    "nameError": "章の名前を保存できませんでした。"
   },
   "chapterCards": {
     "searchPlaceholder": "カードを検索...",
@@ -953,13 +955,12 @@
     "addCards": "{{cards}}追加する",
     "consentTitle": "始める前に",
     "consentAi": "WiaはAIです",
-    "consentAiSub": "カードの準備にAnthropic社のAIを使います。",
+    "consentAiSub": "Wiaは間違えることがあります。追加する前にカードを確認してください。",
     "consentSent": "送信されるもの",
     "consentSentSub": "Wiaに書いた内容、デッキの名前、カードを追加するデッキのカード。",
     "consentKept": "送信されないもの",
     "consentKeptSub": "名前、メールアドレス、ほかのデッキのカード。",
-    "consentCheck": "カードを確認",
-    "consentCheckSub": "Wiaは間違えることがあります。追加する前にカードを確認してください。",
+    "consentProvider": "送信された内容は、カードを作るために Anthropic の AI に送られます。",
     "consentAccept": "同意して始める",
     "consentLater": "今はしない",
     "plusTitle": "Wiaと続けよう",

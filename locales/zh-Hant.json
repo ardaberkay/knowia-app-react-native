@@ -614,7 +614,9 @@
     "distributeConfirm_other": "未分配的卡片將平均分到 {{count}} 個章節。繼續嗎？",
     "distributeAction": "分配",
     "deleteTitle": "刪除章節",
-    "deleteMessage": "確定要刪除這個章節嗎？其中的卡片將移到未分配。"
+    "deleteMessage": "確定要刪除這個章節嗎？其中的卡片將移到未分配。",
+    "name": "章節名稱",
+    "nameError": "無法儲存章節名稱。"
   },
   "chapterCards": {
     "searchPlaceholder": "搜尋卡片…",
@@ -953,13 +955,12 @@
     "addCards": "新增 {{cards}}",
     "consentTitle": "開始之前",
     "consentAi": "Wia 是 AI",
-    "consentAiSub": "Wia 使用 Anthropic 公司的 AI 來準備你的卡片。",
+    "consentAiSub": "Wia 可能會出錯。新增前請先看一看卡片。",
     "consentSent": "會傳送的內容",
     "consentSentSub": "你寫給 Wia 的內容、你的牌組名稱，以及要新增卡片的那個牌組裡的卡片。",
     "consentKept": "不會傳送的內容",
     "consentKeptSub": "你的姓名、電子郵件和其他牌組裡的卡片。",
-    "consentCheck": "檢查卡片",
-    "consentCheckSub": "Wia 可能會出錯。新增前請先看一看卡片。",
+    "consentProvider": "傳送的內容會交給 Anthropic 的 AI，用來準備你的卡片。",
     "consentAccept": "同意並開始",
     "consentLater": "暫時不要",
     "plusTitle": "和 Wia 繼續學",

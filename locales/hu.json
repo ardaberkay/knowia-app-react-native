@@ -635,7 +635,9 @@
     "distributeConfirm_other": "A besorolatlan kártyák egyenlően oszlanak el {{count}} fejezet között. Folytatod?",
     "distributeAction": "Elosztás",
     "deleteTitle": "Fejezet törlése",
-    "deleteMessage": "Biztosan törlöd a fejezetet? A kártyái a besorolatlanok közé kerülnek."
+    "deleteMessage": "Biztosan törlöd a fejezetet? A kártyái a besorolatlanok közé kerülnek.",
+    "name": "Fejezet neve",
+    "nameError": "A fejezet nevét nem sikerült menteni."
   },
   "chapterCards": {
     "searchPlaceholder": "Kártya keresése...",
@@ -982,13 +984,12 @@
     "addCards": "Hozzáadás ({{cards}})",
     "consentTitle": "Mielőtt elkezded",
     "consentAi": "Wia egy MI",
-    "consentAiSub": "A kártyáidhoz az Anthropic nevű cég mesterséges intelligenciáját használja.",
+    "consentAiSub": "Wia tévedhet. Nézd át a kártyákat, mielőtt hozzáadod őket.",
     "consentSent": "Amit elküldünk",
     "consentSentSub": "Amit Wiának írsz, a paklijaid neve és annak a paklinak a kártyái, amelyikhez hozzáadsz.",
     "consentKept": "Amit nem küldünk el",
     "consentKeptSub": "A neved, az e-mail-címed és a többi paklid kártyái.",
-    "consentCheck": "Nézd át a kártyákat",
-    "consentCheckSub": "Wia tévedhet. Nézd át a kártyákat, mielőtt hozzáadod őket.",
+    "consentProvider": "Az elküldött adatokat az Anthropic mesterséges intelligenciája kapja meg, hogy elkészítse a kártyáidat.",
     "consentAccept": "Elfogadom, kezdjük",
     "consentLater": "Most nem",
     "plusTitle": "Folytasd Wiával",

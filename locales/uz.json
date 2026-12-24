@@ -635,7 +635,9 @@
     "distributeConfirm_other": "Boʻlimsiz kartalar {{count}} ta boʻlimga teng taqsimlanadi. Davom etilsinmi?",
     "distributeAction": "Taqsimlash",
     "deleteTitle": "Boʻlimni oʻchirish",
-    "deleteMessage": "Bu boʻlimni oʻchirasizmi? Undagi kartalar boʻlimsiz kartalarga oʻtadi."
+    "deleteMessage": "Bu boʻlimni oʻchirasizmi? Undagi kartalar boʻlimsiz kartalarga oʻtadi.",
+    "name": "Boʻlim nomi",
+    "nameError": "Boʻlim nomini saqlab boʻlmadi."
   },
   "chapterCards": {
     "searchPlaceholder": "Kartalardan qidirish...",
@@ -982,13 +984,12 @@
     "addCards": "{{cards}} qoʻshish",
     "consentTitle": "Boshlashdan oldin",
     "consentAi": "Wia sunʼiy intellekt",
-    "consentAiSub": "Kartalaringizni tayyorlash uchun Anthropic kompaniyasining sunʼiy intellektidan foydalanadi.",
+    "consentAiSub": "Wia xato qilishi mumkin. Qoʻshishdan oldin kartalarni koʻrib chiqing.",
     "consentSent": "Nimalar yuboriladi",
     "consentSentSub": "Wiaga yozganlaringiz, toʻplamlaringiz nomlari va karta qoʻshilayotgan toʻplamning kartalari.",
     "consentKept": "Nimalar yuborilmaydi",
     "consentKeptSub": "Ismingiz, e-pochtangiz va boshqa toʻplamlaringizdagi kartalar.",
-    "consentCheck": "Kartalarni tekshiring",
-    "consentCheckSub": "Wia xato qilishi mumkin. Qoʻshishdan oldin kartalarni koʻrib chiqing.",
+    "consentProvider": "Yuborilgan maʼlumotlar kartalaringizni tayyorlash uchun Anthropic sunʼiy intellektiga boradi.",
     "consentAccept": "Qabul qilish va boshlash",
     "consentLater": "Hozir emas",
     "plusTitle": "Wia bilan davom eting",

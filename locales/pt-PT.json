@@ -643,7 +643,9 @@
     "distributeConfirm_other": "Os cartões não atribuídos serão distribuídos igualmente por {{count}} capítulos. Continuar?",
     "distributeAction": "Distribuir",
     "deleteTitle": "Eliminar capítulo",
-    "deleteMessage": "Tem a certeza de que quer eliminar este capítulo? Os respetivos cartões passam para não atribuídos."
+    "deleteMessage": "Tem a certeza de que quer eliminar este capítulo? Os respetivos cartões passam para não atribuídos.",
+    "name": "Nome do capítulo",
+    "nameError": "Não foi possível guardar o nome do capítulo."
   },
   "chapterCards": {
     "searchPlaceholder": "Pesquisar cartões...",
@@ -1011,13 +1013,12 @@
     "addCards": "Adicionar {{cards}}",
     "consentTitle": "Antes de começar",
     "consentAi": "Wia é uma IA",
-    "consentAiSub": "Usa a IA de uma empresa chamada Anthropic para preparar os seus cartões.",
+    "consentAiSub": "Wia pode errar. Veja os cartões antes de os adicionar.",
     "consentSent": "O que é enviado",
     "consentSentSub": "O que escreve a Wia, os nomes dos seus baralhos e os cartões do baralho que vai receber novos.",
     "consentKept": "O que não é enviado",
     "consentKeptSub": "O seu nome, o seu e-mail e os cartões dos seus outros baralhos.",
-    "consentCheck": "Reveja os cartões",
-    "consentCheckSub": "Wia pode errar. Veja os cartões antes de os adicionar.",
+    "consentProvider": "O que é enviado vai para a IA da Anthropic, para preparar os teus cartões.",
     "consentAccept": "Aceitar e começar",
     "consentLater": "Agora não",
     "plusTitle": "Continue com Wia",

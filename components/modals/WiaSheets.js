@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import * as WebBrowser from 'expo-web-browser';
@@ -11,11 +11,9 @@ import TopGlow from '../ui/TopGlow';
 import { WIA_IMAGES, useCardsText } from '../ui/WiaUi';
 import { useSnackbarHelpers } from '../ui/Snackbar';
 import CreateButton from '../tools/CreateButton';
-import { FormField } from '../layout/FormField';
 import { useTheme } from '../../theme/theme';
 import { ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts } from '../../theme/typography';
-import { DECK_LIMITS } from '../../lib/limits';
 import { triggerHaptic } from '../../lib/hapticManager';
 import {
   buyWiaOffer, getWiaOffers, refreshWiaStatus, restoreWiaPurchases, useWiaStatus,
@@ -26,7 +24,6 @@ import { useAuth } from '../../contexts/AuthContext';
  * Bottom sheets of Wia. Each takes a sheetRef; open with sheetRef.current.present().
  *   WiaConsentSheet  once, before anything is sent
  *   WiaUpgradeSheet  Knowia Plus, or card packs for subscribers
- *   WiaDeckSheet     name / other side / description of a deck not saved yet
  */
 
 const LINKS = {
@@ -61,7 +58,6 @@ const CONSENT_ROWS = [
   { key: 'consentAi', icon: ICONS.wia },
   { key: 'consentSent', icon: ICONS.sentData },
   { key: 'consentKept', icon: ICONS.keptData },
-  { key: 'consentCheck', icon: { name: 'eye', weight: 'fill' } },
 ];
 
 export function WiaConsentSheet({ sheetRef, onAccept }) {
@@ -93,9 +89,11 @@ export function WiaConsentSheet({ sheetRef, onAccept }) {
         <TouchableOpacity onPress={() => sheetRef.current?.dismiss()} style={styles.later} accessibilityRole="button">
           <Text style={[styles.laterText, { color: colors.muted }]}>{t('wia.consentLater')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => openLink(LINKS.privacy)} hitSlop={10} accessibilityRole="link">
-          <Text style={[styles.legal, styles.underline, { color: colors.muted }]}>{t('profile.privacy', 'Gizlilik Politikası')}</Text>
-        </TouchableOpacity>
+        {/* the store asks for the receiver's name on this sheet, not only in the policy */}
+        <Text style={[styles.legal, { color: colors.muted }]}>
+          {t('wia.consentProvider')}{' '}
+          <Text style={styles.underline} onPress={() => openLink(LINKS.privacy)} accessibilityRole="link">{t('profile.privacy', 'Gizlilik Politikası')}</Text>
+        </Text>
       </BottomSheetView>
     </BottomSheetModal>
   );
@@ -272,58 +270,6 @@ export function WiaUpgradeSheet({ sheetRef, onDone }) {
   );
 }
 
-// ─── Deck details of a proposal ───
-
-// Android: full height, so the keyboard never covers the fields. iOS lifts
-// the sheet above the keyboard by itself.
-const DECK_SNAP_POINTS = Platform.OS === 'android' ? ['100%'] : undefined;
-
-export function WiaDeckSheet({ sheetRef, deck, onSave }) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const backgroundStyle = useSheetBackground();
-  const [values, setValues] = useState(deck);
-  const [error, setError] = useState(null);
-  useEffect(() => { setValues(deck); setError(null); }, [deck]);
-  const set = (name) => (value) => { setValues((prev) => ({ ...prev, [name]: value })); setError(null); };
-
-  const save = () => {
-    const name = values.name.trim();
-    if (!name) {
-      setError(t('create.requiredName', 'Deste adı zorunludur.'));
-      triggerHaptic('error');
-      return;
-    }
-    onSave({ name, to_name: values.to_name?.trim() || '', description: values.description?.trim() || '' });
-    sheetRef.current?.dismiss();
-  };
-
-  return (
-    <BottomSheetModal
-      ref={sheetRef}
-      snapPoints={DECK_SNAP_POINTS}
-      enablePanDownToClose
-      onChange={(index) => { if (index === -1) setValues(deck); }}
-      backgroundStyle={backgroundStyle}
-    >
-      <BottomSheetView style={styles.deck}>
-        <View style={styles.header}>
-          <Text style={[typography.styles.title2, styles.flex, { color: colors.text }]} numberOfLines={1}>
-            {t('tabs.deckEdit', 'Desteyi Düzenle')}
-          </Text>
-          <CloseButton sheetRef={sheetRef} />
-        </View>
-        <View style={styles.fields}>
-          <FormField icon={ICONS.deckName} label={t('create.name', 'Deste Adı')} value={values.name} onChangeText={set('name')} maxLength={DECK_LIMITS.name} error={error} />
-          <FormField icon={ICONS.pair} label={t('create.toName', 'Karşılığı')} value={values.to_name || ''} onChangeText={set('to_name')} maxLength={DECK_LIMITS.toName} />
-          <FormField icon={ICONS.description} label={t('create.description', 'Açıklama')} value={values.description || ''} onChangeText={set('description')} maxLength={DECK_LIMITS.description} multiline />
-        </View>
-        <CreateButton style={styles.wide} text={t('create.save', 'Kaydet')} onPress={save} />
-      </BottomSheetView>
-    </BottomSheetModal>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wide: { flex: 0, alignSelf: 'stretch' },
@@ -369,8 +315,4 @@ const styles = StyleSheet.create({
   noPrices: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, textAlign: 'center', marginBottom: 16 },
   pay: { marginTop: 4, marginBottom: 14 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, marginTop: 4 },
-
-  deck: { paddingHorizontal: 16, paddingBottom: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 14 },
-  fields: { gap: 18, marginBottom: 20, marginTop: 4 },
 });

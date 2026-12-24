@@ -129,12 +129,7 @@ export function WiaDeckHeader({ name, toName, sortOrder, counts, badge }) {
       <PhosphorIcon icon={getCategoryDecorIcon(sortOrder)} size={120} color={CATEGORY_DECOR_COLOR} style={styles.decor} />
       <View style={styles.deckBody}>
         <Text style={styles.deckName} numberOfLines={toName ? 1 : 2}>{name}</Text>
-        {toName ? (
-          <View style={styles.deckTo}>
-            <PhosphorIcon icon={ICONS.arrowRight} size={13} color={WHITE} />
-            <Text style={styles.deckToText} numberOfLines={1}>{toName}</Text>
-          </View>
-        ) : null}
+        {toName ? <Text style={styles.deckTo} numberOfLines={1}>{toName}</Text> : null}
       </View>
       <LinearGradient colors={cardStripColors(gradient, 0.1)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.strip}>
         {counts.map(({ icon, text }) => (
@@ -167,8 +162,7 @@ const styles = StyleSheet.create({
   decor: { position: 'absolute', right: -14, top: -12, transform: [{ rotate: '-12deg' }] },
   deckBody: { flex: 1, paddingTop: 15, paddingHorizontal: 18 },
   deckName: { fontSize: fontSizes.bodyLarge, lineHeight: lineHeights.bodyLarge, fontFamily: fonts.semibold, color: WHITE, paddingRight: 40, ...CARD_TITLE_SHADOW },
-  deckTo: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3, paddingRight: 60 },
-  deckToText: { flexShrink: 1, fontSize: fontSizes.subhead, fontFamily: fonts.medium, color: WHITE, ...CARD_TITLE_SHADOW },
+  deckTo: { marginTop: 3, paddingRight: 60, fontSize: fontSizes.subhead, fontFamily: fonts.medium, color: WHITE, ...CARD_TITLE_SHADOW },
   strip: {
     height: 38,
     flexDirection: 'row',

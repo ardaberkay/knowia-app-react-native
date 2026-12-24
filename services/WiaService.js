@@ -178,26 +178,41 @@ const languageIdFor = (languages, code) => {
 };
 
 /**
- * Saves a proposal: into its deck, or as a new deck. Deck, chapter and cards
- * are written together or not at all. Returns the deck id.
+ * Category row and language ids ([front, back]) of a deck Wia planned. The
+ * plan only knows the category's order number and language codes; what the
+ * person picked on the deck page (languageIds) comes first.
  */
-export async function saveWiaCards(userId, { deckId, deck, cards, makeChapter }) {
+export async function wiaDeckChoices(deck) {
+  const [categories, languages] = await Promise.all([getCategories(), getLanguages()]);
+  const sides = [languageIdFor(languages, deck.front_lang), languageIdFor(languages, deck.back_lang)].filter(Boolean);
+  return {
+    category: categories.find((c) => c.sort_order === deck.category) || categories[categories.length - 1] || null,
+    languageIds: deck.languageIds || [...new Set(sides)],
+  };
+}
+
+/**
+ * Saves a proposal: into its deck, or as a new deck. Deck, chapter and cards
+ * are written together or not at all. chapterName: they become a chapter with
+ * this name. Returns the deck id.
+ */
+export async function saveWiaCards(userId, { deckId, deck, cards, chapterName }) {
   let details = {};
   if (!deckId) {
-    const [categories, languages] = await Promise.all([getCategories(), getLanguages()]);
-    const sides = [languageIdFor(languages, deck.front_lang), languageIdFor(languages, deck.back_lang)].filter(Boolean);
+    const { category, languageIds } = await wiaDeckChoices(deck);
     details = {
       p_name: deck.name,
       p_to_name: deck.to_name || null,
       p_description: deck.description || null,
-      p_category_id: (categories.find((c) => c.sort_order === deck.category) || categories[categories.length - 1])?.id ?? null,
-      p_language_ids: [...new Set(sides)],
+      p_category_id: category?.id ?? null,
+      p_language_ids: languageIds,
     };
   }
   const { data, error } = await supabase.rpc('wia_save_cards', {
     p_deck_id: deckId || null,
     p_chapters: [cards.map(({ question, answer, example, note }) => ({ question, answer, example, note }))],
-    p_make_chapters: Boolean(makeChapter),
+    p_make_chapters: Boolean(chapterName),
+    p_chapter_names: chapterName ? [chapterName] : null,
     ...details,
   });
   if (error) throw error;

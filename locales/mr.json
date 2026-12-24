@@ -635,7 +635,9 @@
     "distributeConfirm_other": "धडा नसलेली कार्ड {{count}} धड्यांमध्ये समान वाटली जातील. पुढे जायचे?",
     "distributeAction": "वाटा",
     "deleteTitle": "धडा हटवा",
-    "deleteMessage": "हा धडा हटवायचा? त्यातील कार्ड धडा नसलेल्या कार्डमध्ये जातील."
+    "deleteMessage": "हा धडा हटवायचा? त्यातील कार्ड धडा नसलेल्या कार्डमध्ये जातील.",
+    "name": "धड्याचे नाव",
+    "nameError": "धड्याचे नाव सेव्ह करता आले नाही."
   },
   "chapterCards": {
     "searchPlaceholder": "कार्डमध्ये शोधा...",
@@ -982,13 +984,12 @@
     "addCards": "{{cards}} जोडा",
     "consentTitle": "सुरू करण्यापूर्वी",
     "consentAi": "Wia हे AI आहे",
-    "consentAiSub": "तुमची कार्ड तयार करण्यासाठी ते Anthropic नावाच्या कंपनीचे AI वापरते.",
+    "consentAiSub": "Wia चुका करू शकते. जोडण्यापूर्वी कार्ड पाहून घ्या.",
     "consentSent": "काय पाठवले जाते",
     "consentSentSub": "तुम्ही Wia ला लिहिलेले, तुमच्या डेकची नावे आणि ज्या डेकमध्ये जोडत आहात त्यातील कार्ड.",
     "consentKept": "काय पाठवले जात नाही",
     "consentKeptSub": "तुमचे नाव, ईमेल आणि इतर डेकमधील कार्ड.",
-    "consentCheck": "कार्ड तपासा",
-    "consentCheckSub": "Wia चुका करू शकते. जोडण्यापूर्वी कार्ड पाहून घ्या.",
+    "consentProvider": "पाठवलेली माहिती तुमची कार्डे तयार करण्यासाठी Anthropic च्या AI कडे जाते.",
     "consentAccept": "स्वीकारा आणि सुरू करा",
     "consentLater": "आत्ता नाही",
     "plusTitle": "Wia सोबत पुढे जा",

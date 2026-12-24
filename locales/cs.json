@@ -677,7 +677,9 @@
     "distributeConfirm_other": "Nezařazené kartičky se rovnoměrně rozdělí do {{count}} kapitol. Pokračovat?",
     "distributeAction": "Rozdělit",
     "deleteTitle": "Smazat kapitolu",
-    "deleteMessage": "Opravdu smazat tuto kapitolu? Její kartičky přejdou mezi nezařazené."
+    "deleteMessage": "Opravdu smazat tuto kapitolu? Její kartičky přejdou mezi nezařazené.",
+    "name": "Název kapitoly",
+    "nameError": "Název kapitoly se nepodařilo uložit."
   },
   "chapterCards": {
     "searchPlaceholder": "Hledat kartičky…",
@@ -1040,13 +1042,12 @@
     "addCards": "Přidat: {{cards}}",
     "consentTitle": "Než začneš",
     "consentAi": "Wia je AI",
-    "consentAiSub": "K přípravě kartiček používá AI firmy Anthropic.",
+    "consentAiSub": "Wia se může mýlit. Než kartičky přidáš, projdi si je.",
     "consentSent": "Co se odesílá",
     "consentSentSub": "Co píšeš Wia, názvy tvých balíčků a kartičky z balíčku, do kterého přidáváš.",
     "consentKept": "Co se neodesílá",
     "consentKeptSub": "Tvé jméno, e-mail a kartičky z ostatních balíčků.",
-    "consentCheck": "Zkontroluj kartičky",
-    "consentCheckSub": "Wia se může mýlit. Než kartičky přidáš, projdi si je.",
+    "consentProvider": "Odeslané údaje jdou do AI společnosti Anthropic, aby připravila tvoje kartičky.",
     "consentAccept": "Souhlasím a začít",
     "consentLater": "Teď ne",
     "plusTitle": "Pokračuj s Wia",

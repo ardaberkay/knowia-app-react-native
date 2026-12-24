@@ -656,7 +656,9 @@
     "distributeConfirm_other": "Le carte non assegnate saranno divise su {{count}} capitoli. Continuare?",
     "distributeAction": "Dividi",
     "deleteTitle": "Elimina capitolo",
-    "deleteMessage": "Vuoi davvero eliminare questo capitolo? Le sue carte passeranno tra quelle non assegnate."
+    "deleteMessage": "Vuoi davvero eliminare questo capitolo? Le sue carte passeranno tra quelle non assegnate.",
+    "name": "Nome del capitolo",
+    "nameError": "Impossibile salvare il nome del capitolo."
   },
   "chapterCards": {
     "searchPlaceholder": "Cerca carte...",
@@ -1011,13 +1013,12 @@
     "addCards": "Aggiungi {{cards}}",
     "consentTitle": "Prima di iniziare",
     "consentAi": "Wia è un’IA",
-    "consentAiSub": "Per preparare le tue carte usa l’IA di un’azienda chiamata Anthropic.",
+    "consentAiSub": "Wia può sbagliare. Guarda le carte prima di aggiungerle.",
     "consentSent": "Cosa viene inviato",
     "consentSentSub": "Quello che scrivi a Wia, i nomi dei tuoi mazzi e le carte del mazzo a cui aggiungi.",
     "consentKept": "Cosa non viene inviato",
     "consentKeptSub": "Il tuo nome, la tua email e le carte degli altri tuoi mazzi.",
-    "consentCheck": "Controlla le carte",
-    "consentCheckSub": "Wia può sbagliare. Guarda le carte prima di aggiungerle.",
+    "consentProvider": "Ciò che viene inviato va all’IA di Anthropic per preparare le tue carte.",
     "consentAccept": "Accetta e inizia",
     "consentLater": "Non ora",
     "plusTitle": "Continua con Wia",

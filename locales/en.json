@@ -635,7 +635,9 @@
     "distributeConfirm_other": "Unassigned cards will be spread evenly over {{count}} chapters. Continue?",
     "distributeAction": "Spread",
     "deleteTitle": "Delete chapter",
-    "deleteMessage": "Are you sure you want to delete this chapter? Its cards will move to unassigned cards."
+    "deleteMessage": "Are you sure you want to delete this chapter? Its cards will move to unassigned cards.",
+    "name": "Chapter name",
+    "nameError": "The chapter name couldn’t be saved."
   },
   "chapterCards": {
     "searchPlaceholder": "Search in cards...",
@@ -982,13 +984,12 @@
     "addCards": "Add {{cards}}",
     "consentTitle": "Before you start",
     "consentAi": "Wia is an AI",
-    "consentAiSub": "It uses AI from a company called Anthropic to prepare your cards.",
+    "consentAiSub": "Wia can make mistakes. Look through the cards before you add them.",
     "consentSent": "What is sent",
     "consentSentSub": "What you write to Wia, the names of your decks and the cards of the deck you add to.",
     "consentKept": "What is not sent",
     "consentKeptSub": "Your name, your email and the cards in your other decks.",
-    "consentCheck": "Check the cards",
-    "consentCheckSub": "Wia can make mistakes. Look through the cards before you add them.",
+    "consentProvider": "What is sent goes to Anthropic’s AI, to prepare your cards.",
     "consentAccept": "Accept and start",
     "consentLater": "Not now",
     "plusTitle": "Keep going with Wia",

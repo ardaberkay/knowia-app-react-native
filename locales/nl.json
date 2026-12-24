@@ -635,7 +635,9 @@
     "distributeConfirm_other": "Losse kaarten worden gelijk verdeeld over {{count}} lessen. Doorgaan?",
     "distributeAction": "Verdeel",
     "deleteTitle": "Les verwijderen",
-    "deleteMessage": "Weet je zeker dat je deze les wilt verwijderen? De kaarten gaan naar de losse kaarten."
+    "deleteMessage": "Weet je zeker dat je deze les wilt verwijderen? De kaarten gaan naar de losse kaarten.",
+    "name": "Naam van de les",
+    "nameError": "De naam van de les kon niet worden opgeslagen."
   },
   "chapterCards": {
     "searchPlaceholder": "Zoek in kaarten...",
@@ -982,13 +984,12 @@
     "addCards": "{{cards}} toevoegen",
     "consentTitle": "Voordat je begint",
     "consentAi": "Wia is een AI",
-    "consentAiSub": "Wia maakt je kaarten met de AI van het bedrijf Anthropic.",
+    "consentAiSub": "Wia kan fouten maken. Bekijk de kaarten voordat je ze toevoegt.",
     "consentSent": "Wat wordt verstuurd",
     "consentSentSub": "Wat je aan Wia schrijft, de namen van je decks en de kaarten van het deck dat je aanvult.",
     "consentKept": "Wat niet wordt verstuurd",
     "consentKeptSub": "Je naam, je e-mail en de kaarten in je andere decks.",
-    "consentCheck": "Controleer de kaarten",
-    "consentCheckSub": "Wia kan fouten maken. Bekijk de kaarten voordat je ze toevoegt.",
+    "consentProvider": "Wat wordt verstuurd, gaat naar de AI van Anthropic om je kaarten te maken.",
     "consentAccept": "Akkoord en starten",
     "consentLater": "Niet nu",
     "plusTitle": "Ga verder met Wia",

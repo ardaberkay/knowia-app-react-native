@@ -635,7 +635,9 @@
     "distributeConfirm_other": "Osiottomat kortit jaetaan tasan {{count}} osioon. Jatketaanko?",
     "distributeAction": "Jaa",
     "deleteTitle": "Poista osio",
-    "deleteMessage": "Haluatko poistaa tämän osion? Sen kortit siirtyvät osiottomiin."
+    "deleteMessage": "Haluatko poistaa tämän osion? Sen kortit siirtyvät osiottomiin.",
+    "name": "Osion nimi",
+    "nameError": "Osion nimeä ei voitu tallentaa."
   },
   "chapterCards": {
     "searchPlaceholder": "Hae korteista...",
@@ -982,13 +984,12 @@
     "addCards": "Lisää {{cards}}",
     "consentTitle": "Ennen kuin aloitat",
     "consentAi": "Wia on tekoäly",
-    "consentAiSub": "Se tekee korttisi Anthropic-nimisen yrityksen tekoälyllä.",
+    "consentAiSub": "Wia voi tehdä virheitä. Katso kortit läpi ennen kuin lisäät ne.",
     "consentSent": "Mitä lähetetään",
     "consentSentSub": "Wialle kirjoittamasi viestit, pakkojesi nimet ja sen pakan kortit, johon lisäät.",
     "consentKept": "Mitä ei lähetetä",
     "consentKeptSub": "Nimesi, sähköpostisi ja muiden pakkojesi kortit.",
-    "consentCheck": "Tarkista kortit",
-    "consentCheckSub": "Wia voi tehdä virheitä. Katso kortit läpi ennen kuin lisäät ne.",
+    "consentProvider": "Lähetetyt tiedot menevät Anthropicin tekoälylle korttiesi tekemistä varten.",
     "consentAccept": "Hyväksy ja aloita",
     "consentLater": "Ei nyt",
     "plusTitle": "Jatka Wian kanssa",

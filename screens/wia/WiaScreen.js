@@ -155,7 +155,7 @@ function Welcome({ status, userId, height, onSend, onUpgrade }) {
     const ownDeck = latestOwnDeck(userId);
     const ideas = [
       ...examples.map((example) => ({
-        icon: { name: example.icon || 'sparkle', weight: 'bold' },
+        icon: example.icon ? { name: example.icon, weight: 'bold' } : ICONS.wia,
         text: example.title,
         onPress: () => showWiaExample(example),
       })),
@@ -373,7 +373,9 @@ export default function WiaScreen() {
                 />
               </View>
             ))}
-            {pending ? <WiaPending pending={pending} /> : null}
+            {pending
+              ? <WiaPending pending={pending} />
+              : <Text style={[styles.note, { color: colors.muted }]}>{t('wia.aiNote')}</Text>}
           </View>
         ) : (
           <Welcome status={status} userId={userId} height={viewHeight} onSend={send} onUpgrade={openUpgrade} />
@@ -405,7 +407,6 @@ export default function WiaScreen() {
             <PhosphorIcon icon={busy ? ICONS.stop : ICONS.send} size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-        {!overlap ? <Text style={[styles.note, { color: colors.muted }]} numberOfLines={1} adjustsFontSizeToFit>{t('wia.aiNote')}</Text> : null}
       </View>
 
       <WiaConsentSheet sheetRef={consentRef} onAccept={acceptConsent} />
@@ -463,5 +464,5 @@ const styles = StyleSheet.create({
   composer: { minHeight: 52, borderRadius: 26, borderWidth: 1, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 18, paddingRight: 6 },
   input: { flex: 1, maxHeight: 132, fontSize: fontSizes.body, fontFamily: fonts.regular, paddingTop: 15, paddingBottom: 15, paddingRight: 10, textAlignVertical: 'center' },
   send: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  note: { fontSize: fontSizes.micro, fontFamily: fonts.regular, textAlign: 'center', marginTop: 5 },
+  note: { fontSize: fontSizes.caption, fontFamily: fonts.regular, marginHorizontal: 2 },
 });

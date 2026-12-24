@@ -9,6 +9,7 @@ import {
 import { getCategories } from '../../services/CategoryService';
 import { updateDeck } from '../../services/DeckService';
 import { getLanguages } from '../../services/LanguageService';
+import { editWiaDeck } from '../../services/WiaChat';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
@@ -219,13 +220,17 @@ export function DeckForm({ mode, initialValues, knownCategory = null, header = n
   );
 }
 
-/** "Desteyi Düzenle" page. params: { deck, selectedLanguageIds } */
+/**
+ * "Desteyi Düzenle" page. params: { deck, selectedLanguageIds }. With
+ * wiaItemId the deck is one Wia prepared that isn't saved yet: the changes go
+ * into that proposal instead.
+ */
 export default function DeckEditScreen() {
   const route = useRoute();
   const navigation = useNavigation();
   const { t } = useTranslation();
   const { showSuccess } = useSnackbarHelpers();
-  const { deck, selectedLanguageIds } = route.params;
+  const { deck, selectedLanguageIds, wiaItemId } = route.params;
 
   return (
     <DeckForm
@@ -239,6 +244,11 @@ export default function DeckEditScreen() {
         languages: selectedLanguageIds || [],
       }}
       onSubmit={async (payload, { leave }) => {
+        if (wiaItemId) {
+          await editWiaDeck(wiaItemId, payload);
+          leave(() => navigation.goBack());
+          return;
+        }
         await updateDeck(deck.id, deck.user_id, payload);
         showSuccess(t('common.successDeckMessage', 'Deste güncellendi.'));
         leave(() => navigation.goBack());

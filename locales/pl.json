@@ -677,7 +677,9 @@
     "distributeConfirm_other": "Nieprzypisane fiszki trafią po równo do {{count}} rozdziałów. Kontynuować?",
     "distributeAction": "Rozdziel",
     "deleteTitle": "Usuń rozdział",
-    "deleteMessage": "Na pewno usunąć ten rozdział? Jego fiszki trafią do nieprzypisanych."
+    "deleteMessage": "Na pewno usunąć ten rozdział? Jego fiszki trafią do nieprzypisanych.",
+    "name": "Nazwa rozdziału",
+    "nameError": "Nie udało się zapisać nazwy rozdziału."
   },
   "chapterCards": {
     "searchPlaceholder": "Szukaj fiszek...",
@@ -1040,13 +1042,12 @@
     "addCards": "Dodaj: {{cards}}",
     "consentTitle": "Zanim zaczniesz",
     "consentAi": "Wia to AI",
-    "consentAiSub": "Do przygotowania fiszek używa AI firmy Anthropic.",
+    "consentAiSub": "Wia może się mylić. Przejrzyj fiszki przed dodaniem.",
     "consentSent": "Co jest wysyłane",
     "consentSentSub": "To, co piszesz do Wia, nazwy twoich talii i fiszki z talii, do której dodajesz.",
     "consentKept": "Co nie jest wysyłane",
     "consentKeptSub": "Twoje imię, e-mail i fiszki z innych talii.",
-    "consentCheck": "Sprawdź fiszki",
-    "consentCheckSub": "Wia może się mylić. Przejrzyj fiszki przed dodaniem.",
+    "consentProvider": "To, co wysyłasz, trafia do AI firmy Anthropic, aby przygotować Twoje fiszki.",
     "consentAccept": "Akceptuj i zacznij",
     "consentLater": "Nie teraz",
     "plusTitle": "Ucz się dalej z Wia",

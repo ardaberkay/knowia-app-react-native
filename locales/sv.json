@@ -635,7 +635,9 @@
     "distributeConfirm_other": "Ej tilldelade kort fördelas jämnt på {{count}} kapitel. Fortsätta?",
     "distributeAction": "Fördela",
     "deleteTitle": "Radera kapitel",
-    "deleteMessage": "Vill du radera kapitlet? Korten flyttas till ej tilldelade kort."
+    "deleteMessage": "Vill du radera kapitlet? Korten flyttas till ej tilldelade kort.",
+    "name": "Kapitelnamn",
+    "nameError": "Kapitelnamnet kunde inte sparas."
   },
   "chapterCards": {
     "searchPlaceholder": "Sök bland kort...",
@@ -982,13 +984,12 @@
     "addCards": "Lägg till {{cards}}",
     "consentTitle": "Innan du börjar",
     "consentAi": "Wia är en AI",
-    "consentAiSub": "Den använder AI från företaget Anthropic för att göra dina kort.",
+    "consentAiSub": "Wia kan göra fel. Titta igenom korten innan du lägger till dem.",
     "consentSent": "Det här skickas",
     "consentSentSub": "Det du skriver till Wia, namnen på dina lekar och korten i leken du lägger till i.",
     "consentKept": "Det här skickas inte",
     "consentKeptSub": "Ditt namn, din e-post och korten i dina andra lekar.",
-    "consentCheck": "Kolla korten",
-    "consentCheckSub": "Wia kan göra fel. Titta igenom korten innan du lägger till dem.",
+    "consentProvider": "Det som skickas går till Anthropics AI för att skapa dina kort.",
     "consentAccept": "Godkänn och börja",
     "consentLater": "Inte nu",
     "plusTitle": "Fortsätt med Wia",

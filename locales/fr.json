@@ -643,7 +643,9 @@
     "distributeConfirm_other": "Les cartes non assignées seront réparties équitablement dans {{count}} chapitres. Continuer ?",
     "distributeAction": "Répartir",
     "deleteTitle": "Supprimer le chapitre",
-    "deleteMessage": "Veux-tu vraiment supprimer ce chapitre ? Ses cartes iront dans les cartes non assignées."
+    "deleteMessage": "Veux-tu vraiment supprimer ce chapitre ? Ses cartes iront dans les cartes non assignées.",
+    "name": "Nom du chapitre",
+    "nameError": "Le nom du chapitre n’a pas pu être enregistré."
   },
   "chapterCards": {
     "searchPlaceholder": "Chercher...",
@@ -1011,13 +1013,12 @@
     "addCards": "Ajouter {{cards}}",
     "consentTitle": "Avant de commencer",
     "consentAi": "Wia est une IA",
-    "consentAiSub": "Pour préparer tes cartes, Wia utilise l’IA de la société Anthropic.",
+    "consentAiSub": "Wia peut se tromper. Regarde les cartes avant de les ajouter.",
     "consentSent": "Ce qui est envoyé",
     "consentSentSub": "Ce que tu écris à Wia, les noms de tes decks et les cartes du deck que tu complètes.",
     "consentKept": "Ce qui n’est pas envoyé",
     "consentKeptSub": "Ton nom, ton e-mail et les cartes de tes autres decks.",
-    "consentCheck": "Vérifie les cartes",
-    "consentCheckSub": "Wia peut se tromper. Regarde les cartes avant de les ajouter.",
+    "consentProvider": "Ce qui est envoyé va à l’IA d’Anthropic pour préparer tes cartes.",
     "consentAccept": "Accepter et commencer",
     "consentLater": "Pas maintenant",
     "plusTitle": "Continue avec Wia",

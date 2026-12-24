@@ -635,7 +635,9 @@
     "distributeConfirm_other": "অধ্যায়হীন কার্ডগুলো {{count}}টি অধ্যায়ে সমানভাবে ভাগ হবে। চালিয়ে যাবেন?",
     "distributeAction": "ভাগ করুন",
     "deleteTitle": "অধ্যায় মুছুন",
-    "deleteMessage": "এই অধ্যায়টি মুছবেন? এর কার্ডগুলো অধ্যায়হীন কার্ডে চলে যাবে।"
+    "deleteMessage": "এই অধ্যায়টি মুছবেন? এর কার্ডগুলো অধ্যায়হীন কার্ডে চলে যাবে।",
+    "name": "অধ্যায়ের নাম",
+    "nameError": "অধ্যায়ের নাম সংরক্ষণ করা যায়নি।"
   },
   "chapterCards": {
     "searchPlaceholder": "কার্ডে খুঁজুন...",
@@ -982,13 +984,12 @@
     "addCards": "{{cards}} যোগ করুন",
     "consentTitle": "শুরু করার আগে",
     "consentAi": "Wia একটি AI",
-    "consentAiSub": "আপনার কার্ড তৈরি করতে এটি Anthropic নামের কোম্পানির AI ব্যবহার করে।",
+    "consentAiSub": "Wia ভুল করতে পারে। যোগ করার আগে কার্ডগুলো দেখে নিন।",
     "consentSent": "যা পাঠানো হয়",
     "consentSentSub": "Wia-কে যা লেখেন, আপনার ডেকগুলোর নাম এবং যে ডেকে যোগ করছেন তার কার্ড।",
     "consentKept": "যা পাঠানো হয় না",
     "consentKeptSub": "আপনার নাম, ইমেইল এবং অন্য ডেকের কার্ড।",
-    "consentCheck": "কার্ডগুলো দেখে নিন",
-    "consentCheckSub": "Wia ভুল করতে পারে। যোগ করার আগে কার্ডগুলো দেখে নিন।",
+    "consentProvider": "যা পাঠানো হয়, তা আপনার কার্ড তৈরি করতে Anthropic-এর AI-এর কাছে যায়।",
     "consentAccept": "সম্মতি দিয়ে শুরু করুন",
     "consentLater": "এখন নয়",
     "plusTitle": "Wia-র সঙ্গে এগিয়ে যান",

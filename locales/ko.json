@@ -614,7 +614,9 @@
     "distributeConfirm_other": "미분류 카드를 챕터 {{count}}개에 고르게 나눌까요?",
     "distributeAction": "나누기",
     "deleteTitle": "챕터 삭제",
-    "deleteMessage": "이 챕터를 삭제할까요? 챕터의 카드는 미분류 카드로 옮겨져요."
+    "deleteMessage": "이 챕터를 삭제할까요? 챕터의 카드는 미분류 카드로 옮겨져요.",
+    "name": "챕터 이름",
+    "nameError": "챕터 이름을 저장하지 못했어요."
   },
   "chapterCards": {
     "searchPlaceholder": "카드 검색...",
@@ -953,13 +955,12 @@
     "addCards": "{{cards}} 추가",
     "consentTitle": "시작하기 전에",
     "consentAi": "Wia는 AI예요",
-    "consentAiSub": "카드를 준비할 때 Anthropic이라는 회사의 AI를 사용해요.",
+    "consentAiSub": "Wia는 실수할 수 있어요. 추가하기 전에 카드를 살펴보세요.",
     "consentSent": "전송되는 정보",
     "consentSentSub": "Wia에게 쓴 내용, 내 덱 이름, 카드를 추가할 덱의 카드.",
     "consentKept": "전송되지 않는 정보",
     "consentKeptSub": "이름, 이메일, 다른 덱의 카드.",
-    "consentCheck": "카드를 확인하세요",
-    "consentCheckSub": "Wia는 실수할 수 있어요. 추가하기 전에 카드를 살펴보세요.",
+    "consentProvider": "전송된 내용은 카드를 만들기 위해 Anthropic의 AI로 전달돼요.",
     "consentAccept": "동의하고 시작",
     "consentLater": "나중에",
     "plusTitle": "Wia와 계속하기",

@@ -614,7 +614,9 @@
     "distributeConfirm_other": "Kartu tanpa bab akan dibagi rata ke {{count}} bab. Lanjutkan?",
     "distributeAction": "Bagi",
     "deleteTitle": "Hapus bab",
-    "deleteMessage": "Yakin ingin menghapus bab ini? Kartunya akan dipindah ke kartu tanpa bab."
+    "deleteMessage": "Yakin ingin menghapus bab ini? Kartunya akan dipindah ke kartu tanpa bab.",
+    "name": "Nama bab",
+    "nameError": "Nama bab tidak dapat disimpan."
   },
   "chapterCards": {
     "searchPlaceholder": "Cari kartu...",
@@ -953,13 +955,12 @@
     "addCards": "Tambah {{cards}}",
     "consentTitle": "Sebelum mulai",
     "consentAi": "Wia adalah AI",
-    "consentAiSub": "Wia memakai AI dari perusahaan bernama Anthropic untuk menyiapkan kartumu.",
+    "consentAiSub": "Wia bisa salah. Lihat dulu kartunya sebelum ditambahkan.",
     "consentSent": "Yang dikirim",
     "consentSentSub": "Yang kamu tulis ke Wia, nama dekmu, dan kartu di dek yang kamu tambahi.",
     "consentKept": "Yang tidak dikirim",
     "consentKeptSub": "Namamu, emailmu, dan kartu di dekmu yang lain.",
-    "consentCheck": "Periksa kartunya",
-    "consentCheckSub": "Wia bisa salah. Lihat dulu kartunya sebelum ditambahkan.",
+    "consentProvider": "Yang dikirim diteruskan ke AI Anthropic untuk menyiapkan kartumu.",
     "consentAccept": "Setuju dan mulai",
     "consentLater": "Nanti saja",
     "plusTitle": "Lanjut bersama Wia",

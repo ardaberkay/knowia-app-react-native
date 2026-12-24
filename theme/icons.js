@@ -9,7 +9,8 @@
 export const TAB_ICONS = {
   Home: 'house',
   DiscoverTab: 'compass',
-  Wia: 'sparkle',
+  // our own hedgehog, drawn on Phosphor's grid
+  Wia: { regular: require('../assets/images/wia_icon.png'), fill: require('../assets/images/wia_icon_fill.png') },
   Library: 'books',
   Profile: 'user',
 };
@@ -108,7 +109,7 @@ export const ICONS = {
   image: { name: 'image', weight: 'fill' },
 
   // Wia
-  wia: { name: 'sparkle', weight: 'fill' }, // the tab's icon; buttons that make cards or lead to Plus
+  wia: { image: TAB_ICONS.Wia.fill }, // the tab's icon; buttons that make cards or lead to Plus
   send: { name: 'arrow-up', weight: 'bold' },
   stop: { name: 'stop', weight: 'fill' },
   offline: { name: 'wifi-slash', weight: 'bold' },

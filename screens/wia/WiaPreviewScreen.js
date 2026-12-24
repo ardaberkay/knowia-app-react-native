@@ -10,21 +10,21 @@ import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import CreateButton from '../../components/tools/CreateButton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
 import ReportModal from '../../components/modals/ReportModal';
-import { WiaDeckSheet } from '../../components/modals/WiaSheets';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors, STUDY_CORNER_LIGHT } from '../../theme/colors';
 import { ICONS } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, lineHeightFor } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { reportWiaCard } from '../../services/WiaService';
-import { addWiaCards, editWiaDeck, removeWiaCard, restoreWiaCard, useWiaItem } from '../../services/WiaChat';
+import { reportWiaCard, wiaDeckChoices } from '../../services/WiaService';
+import { addWiaCards, removeWiaCard, restoreWiaCard, useWiaItem } from '../../services/WiaChat';
 
 const SIDE = 36; // the neighbouring cards look in from the sides
 const GAP = 12;
 const MAX_CARD_HEIGHT = 456;
 const FADE_HEIGHT = 116;
 const UNDO_MS = 5000;
+const ROW_HEIGHT = 142; // in the list
 const LONG_CARD = 150; // characters on the card from which the text gets smaller
 
 const keyOf = (card) => card.id;
@@ -69,20 +69,24 @@ const BigCard = memo(function BigCard({ card, width, height, gradient, onOpen, m
   );
 });
 
+// Every row has the same height: a card without example and note gives their
+// room to its question and answer.
 const Row = memo(function Row({ card, colors, onOpen, onRemove, removeLabel }) {
+  const { question, answer, example, note } = card;
+  const extra = example || note;
   return (
     <Pressable
       onPress={() => { triggerHaptic('selection'); onOpen(card); }}
       accessibilityRole="button"
       style={[styles.row, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}
     >
-      <Text style={[styles.rowText, styles.rowQuestion, { color: colors.cardQuestionText }]} numberOfLines={2}>{card.question}</Text>
+      <Text style={[styles.rowText, styles.rowQuestion, { color: colors.cardQuestionText }]} numberOfLines={extra ? 1 : 2}>{question}</Text>
       <View style={[styles.rowDivider, { backgroundColor: colors.muted + '40' }]} />
-      <Text style={[styles.rowText, { color: colors.cardQuestionText }]} numberOfLines={2}>{card.answer}</Text>
-      {card.example || card.note ? (
+      <Text style={[styles.rowText, { color: colors.cardQuestionText }]} numberOfLines={extra ? 1 : 2}>{answer}</Text>
+      {extra ? (
         <View style={styles.rowExtra}>
-          {card.example ? <Text style={[styles.rowExample, { color: colors.cardAnswerText }]} numberOfLines={2}>{card.example}</Text> : null}
-          {card.note ? <Text style={[styles.rowExample, { color: colors.muted }]} numberOfLines={2}>{card.note}</Text> : null}
+          {example ? <Text style={[styles.rowExample, { color: colors.cardAnswerText }]} numberOfLines={note ? 1 : 2}>{example}</Text> : null}
+          {note ? <Text style={[styles.rowExample, { color: colors.muted }]} numberOfLines={example ? 1 : 2}>{note}</Text> : null}
         </View>
       ) : null}
       <TouchableOpacity
@@ -145,17 +149,26 @@ export default function WiaPreviewScreen({ route, navigation }) {
   const [detailCard, setDetailCard] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [reportCard, setReportCard] = useState(null);
-  const deckSheetRef = useRef(null);
   const undoTimer = useRef(null);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
   const proposal = item?.proposal;
   const canEditDeck = Boolean(proposal?.isNew && !proposal.added);
+  const plannedDeck = proposal?.deck;
+  const editDeck = useCallback(async () => {
+    triggerHaptic('light');
+    const { category, languageIds } = await wiaDeckChoices(plannedDeck).catch(() => ({ category: null, languageIds: [] }));
+    navigation.navigate('DeckEdit', {
+      deck: { ...plannedDeck, category_id: category?.id, categories: category },
+      selectedLanguageIds: languageIds,
+      wiaItemId: itemId,
+    });
+  }, [itemId, navigation, plannedDeck]);
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: canEditDeck ? () => (
         <TouchableOpacity
-          onPress={() => { triggerHaptic('light'); deckSheetRef.current?.present(); }}
+          onPress={editDeck}
           activeOpacity={0.7}
           hitSlop={15}
           accessibilityRole="button"
@@ -165,7 +178,7 @@ export default function WiaPreviewScreen({ route, navigation }) {
         </TouchableOpacity>
       ) : undefined,
     });
-  }, [canEditDeck, colors.text, navigation, t]);
+  }, [canEditDeck, colors.text, editDeck, navigation, t]);
 
   // the chat was emptied meanwhile
   useEffect(() => { if (!proposal) navigation.goBack(); }, [navigation, proposal]);
@@ -331,7 +344,6 @@ export default function WiaPreviewScreen({ route, navigation }) {
         enableShare={false}
       />
       <ReportModal visible={Boolean(reportCard)} onClose={() => setReportCard(null)} reportType="card" onSubmit={report} />
-      <WiaDeckSheet sheetRef={deckSheetRef} deck={deck} onSave={(details) => editWiaDeck(itemId, details)} />
     </View>
   );
 }
@@ -372,7 +384,7 @@ const styles = StyleSheet.create({
   actionText: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold, flexShrink: 1 },
 
   list: { paddingHorizontal: 12, paddingBottom: 12, gap: 10 },
-  row: { borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, paddingVertical: 16 },
+  row: { height: ROW_HEIGHT, justifyContent: 'center', borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, overflow: 'hidden' },
   rowText: { fontSize: fontSizes.body, lineHeight: lineHeights.body, fontFamily: fonts.semibold },
   rowQuestion: { paddingRight: 40 },
   rowDivider: { height: 1.5, borderRadius: 1, marginTop: 11, marginBottom: 9, marginRight: 42 },

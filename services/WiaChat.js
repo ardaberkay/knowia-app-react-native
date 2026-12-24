@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import i18n from '../lib/i18n';
 import { triggerHaptic } from '../lib/hapticManager';
 import { getCategories } from './CategoryService';
+import { getLanguages } from './LanguageService';
 import { askWia, refreshWiaStatus, saveWiaCards, copyOfficialDeck, setCardsLeft } from './WiaService';
 
 // The chat with Wia, kept outside the screens: cards keep being prepared while
@@ -278,7 +279,23 @@ const patchProposal = (itemId, patch) => {
   if (item?.proposal) patchItem(itemId, { proposal: { ...item.proposal, ...patch(item.proposal) } });
 };
 
-export const editWiaDeck = (itemId, details) => patchProposal(itemId, ({ deck }) => ({ deck: { ...deck, ...details } }));
+/**
+ * Changes from the deck page: { name, to_name, description, category_id,
+ * languageIds }. The plan follows, so later chapters are written for them.
+ */
+export const editWiaDeck = async (itemId, { category_id: categoryId, languageIds, ...texts }) => {
+  const [categories, languages] = await Promise.all([getCategories(), getLanguages()]);
+  const codeOf = (id) => languages.find((l) => l.id === id)?.language_code || '';
+  patchProposal(itemId, ({ deck, plan }) => {
+    const details = {
+      ...texts,
+      category: categories.find((c) => c.id === categoryId)?.sort_order ?? deck.category,
+      front_lang: codeOf(languageIds[0]),
+      back_lang: codeOf(languageIds[1] ?? languageIds[0]),
+    };
+    return { deck: { ...deck, ...details, languageIds }, plan: { ...plan, ...details } };
+  });
+};
 export const editWiaCard = (itemId, cardId, fields) => patchProposal(itemId, ({ cards }) => ({
   cards: cards.map((card) => (card.id === cardId ? { ...card, ...fields } : card)),
 }));
@@ -297,8 +314,8 @@ export const addWiaCards = async (itemId) => {
   if (!item?.proposal || item.proposal.added || item.saving) return;
   patchItem(itemId, { saving: true });
   try {
-    const { deckId, deck, cards, plan } = item.proposal;
-    const savedDeckId = await saveWiaCards(userId, { deckId, deck, cards, makeChapter: plan.chapters?.length > 0 });
+    const { deckId, deck, cards, plan, chapterIndex } = item.proposal;
+    const savedDeckId = await saveWiaCards(userId, { deckId, deck, cards, chapterName: plan.chapters?.[chapterIndex] });
     patchItem(itemId, { saving: false });
     patchProposal(itemId, () => ({ added: true, deckId: savedDeckId }));
   } catch (e) {
