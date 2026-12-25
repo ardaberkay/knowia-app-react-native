@@ -129,8 +129,6 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
             official: {
               id: deck.id, name: deck.name, to_name: deck.to_name, category: deck.category,
               card_count: deck.card_count, chapter_count: chapters,
-              // what "Desteme ekle" copies: free users get the first chapters of a long deck
-              copy_chapters: grant.is_plus || chapters <= grant.free_official_chapters ? chapters : grant.free_official_chapters,
             },
           },
           cards: 0,

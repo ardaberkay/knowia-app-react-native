@@ -220,14 +220,6 @@ export async function saveWiaCards(userId, { deckId, deck, cards, chapterName })
   return data;
 }
 
-/** Copies a ready-made deck (its open chapters) into a new deck of the user. */
-export async function copyOfficialDeck(userId, deckId) {
-  const { data, error } = await supabase.rpc('wia_copy_official', { p_source: deckId, p_chapters: null, p_target: null });
-  if (error) throw error;
-  await refreshDeckLists(userId, data);
-  return data;
-}
-
 // ─── Report ───
 
 /**

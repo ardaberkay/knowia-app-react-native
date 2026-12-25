@@ -12,7 +12,7 @@ import { useTheme } from '../../theme/theme';
 import { ICONS } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, lineHeightFor } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { addWiaCards, copyWiaOfficial } from '../../services/WiaChat';
+import { addWiaCards } from '../../services/WiaChat';
 
 // The messages of the Wia chat (services/WiaChat.js has the item kinds).
 // Actions the screen owns come in as props:
@@ -177,26 +177,13 @@ function OfficialDeck({ item }) {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { showError } = useSnackbarHelpers();
   const cardsText = useCardsText();
-  const { official, copiedDeckId } = item;
+  const { official } = item;
 
-  const copy = async () => {
-    try {
-      await copyWiaOfficial(item.id);
-      triggerHaptic('success');
-    } catch (e) {
-      console.error('Ready deck copy error:', e?.message || e);
-      showError(t('wia.saveError'));
-    }
-  };
-
-  const counts = copiedDeckId
-    ? [{ icon: ICONS.check, text: t('wia.copied') }]
-    : [
-      { icon: ICONS.stack, text: cardsText(official.card_count) },
-      ...(official.chapter_count ? [{ icon: ICONS.chapter, text: String(official.chapter_count) }] : []),
-    ];
+  const counts = [
+    { icon: ICONS.stack, text: cardsText(official.card_count) },
+    ...(official.chapter_count ? [{ icon: ICONS.chapter, text: String(official.chapter_count) }] : []),
+  ];
   return (
     <View style={[styles.proposal, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
       <WiaDeckHeader
@@ -204,25 +191,10 @@ function OfficialDeck({ item }) {
         toName={official.to_name}
         sortOrder={official.category}
         counts={counts}
-        badge={copiedDeckId ? null : t('common.official', 'Resmi')}
+        badge={t('common.official', 'Resmi')}
       />
-      {!copiedDeckId && official.copy_chapters < official.chapter_count ? (
-        <Text style={[styles.copyNote, { color: colors.muted }]}>{t('wia.copyPart', { n: official.copy_chapters })}</Text>
-      ) : null}
       <View style={styles.buttons}>
-        {copiedDeckId ? (
-          <WiaButton
-            outline
-            style={styles.button}
-            text={t('wia.openDeck')}
-            onPress={() => navigation.navigate('DeckDetail', { id: copiedDeckId })}
-          />
-        ) : (
-          <>
-            <WiaButton outline style={styles.button} loading={item.saving} text={t('wia.copyReady')} onPress={copy} />
-            <WiaButton style={styles.button} text={t('wia.openReady')} onPress={() => navigation.navigate('DeckDetail', { id: official.id })} />
-          </>
-        )}
+        <WiaButton style={styles.button} text={t('wia.openReady')} onPress={() => navigation.navigate('DeckDetail', { id: official.id })} />
       </View>
     </View>
   );
@@ -296,7 +268,7 @@ const WiaMessage = memo(function WiaMessage({ item, isLast, busy, isPlus, onSend
         <>
           <WiaText>{item.text}</WiaText>
           <OfficialDeck item={item} />
-          {isLast && !busy && !item.copiedDeckId ? <Choices choices={[t('wia.anyway')]} onSend={onSend} /> : null}
+          {isLast && !busy ? <Choices choices={[t('wia.anyway')]} onSend={onSend} /> : null}
         </>
       );
     case 'limit':
@@ -404,7 +376,6 @@ const styles = StyleSheet.create({
   chapterName: { flex: 1, fontSize: fontSizes.body, fontFamily: fonts.semibold },
   buttons: { flexDirection: 'row', gap: 10, padding: 14 },
   button: { flex: 1 },
-  copyNote: { fontSize: fontSizes.footnote, fontFamily: fonts.regular, lineHeight: lineHeights.footnote, paddingHorizontal: 18, paddingTop: 12 },
   limitButtons: { gap: 10, marginTop: 14 },
 
   center: { alignItems: 'center', paddingTop: 24 },

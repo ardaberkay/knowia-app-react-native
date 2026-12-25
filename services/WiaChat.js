@@ -4,7 +4,7 @@ import i18n from '../lib/i18n';
 import { triggerHaptic } from '../lib/hapticManager';
 import { getCategories } from './CategoryService';
 import { getLanguages } from './LanguageService';
-import { askWia, refreshWiaStatus, saveWiaCards, copyOfficialDeck, setCardsLeft } from './WiaService';
+import { askWia, refreshWiaStatus, saveWiaCards, setCardsLeft } from './WiaService';
 
 // The chat with Wia, kept outside the screens: cards keep being prepared while
 // the user looks at another tab, and the preview page edits the same proposal
@@ -15,7 +15,7 @@ import { askWia, refreshWiaStatus, saveWiaCards, copyOfficialDeck, setCardsLeft 
 //   { id, from: 'wia', kind, text, choices, ... } with kind:
 //     'text'      a reply
 //     'cards'     + proposal { deckId, isNew, deck, cards, plan, chapterIndex, added }
-//     'official'  + official { id, name, ... }, copied
+//     'official'  + official { id, name, ... }
 //     'limit'     + wanted, left, chapterOf (the message whose next chapter was asked for)
 //     'crisis'    fixed text with a help link
 //     'failed'    + writing, code
@@ -324,17 +324,3 @@ export const addWiaCards = async (itemId) => {
   }
 };
 
-/** "Desteme ekle" on a suggested ready-made deck. Throws when it couldn't. */
-export const copyWiaOfficial = async (itemId) => {
-  const { userId } = state;
-  const item = state.items.find((i) => i.id === itemId);
-  if (!item?.official || item.copiedDeckId || item.saving) return;
-  patchItem(itemId, { saving: true });
-  try {
-    const copiedDeckId = await copyOfficialDeck(userId, item.official.id);
-    patchItem(itemId, { saving: false, copiedDeckId });
-  } catch (e) {
-    patchItem(itemId, { saving: false });
-    throw e;
-  }
-};
