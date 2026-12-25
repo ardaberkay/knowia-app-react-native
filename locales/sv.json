@@ -989,7 +989,7 @@
     "consentSentSub": "Det du skriver till Wia, namnen på dina lekar och korten i leken du lägger till i.",
     "consentKept": "Det här skickas inte",
     "consentKeptSub": "Ditt namn, din e-post och korten i dina andra lekar.",
-    "consentProvider": "Det som skickas går till Anthropics AI för att skapa dina kort.",
+    "consentProvider": "Det som skickas går till OpenAIs AI för att skapa dina kort.",
     "consentAccept": "Godkänn och börja",
     "consentLater": "Inte nu",
     "plusTitle": "Fortsätt med Wia",

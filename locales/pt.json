@@ -1018,7 +1018,7 @@
     "consentSentSub": "O que você escreve para Wia, os nomes dos seus baralhos e os cartões do baralho que vai receber novos.",
     "consentKept": "O que não é enviado",
     "consentKeptSub": "Seu nome, seu e-mail e os cartões dos seus outros baralhos.",
-    "consentProvider": "O que é enviado vai para a IA da Anthropic, para preparar seus cartões.",
+    "consentProvider": "O que é enviado vai para a IA da OpenAI, para preparar seus cartões.",
     "consentAccept": "Aceitar e começar",
     "consentLater": "Agora não",
     "plusTitle": "Continue com Wia",

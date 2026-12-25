@@ -989,7 +989,7 @@
     "consentSentSub": "Wat je aan Wia schrijft, de namen van je decks en de kaarten van het deck dat je aanvult.",
     "consentKept": "Wat niet wordt verstuurd",
     "consentKeptSub": "Je naam, je e-mail en de kaarten in je andere decks.",
-    "consentProvider": "Wat wordt verstuurd, gaat naar de AI van Anthropic om je kaarten te maken.",
+    "consentProvider": "Wat wordt verstuurd, gaat naar de AI van OpenAI om je kaarten te maken.",
     "consentAccept": "Akkoord en starten",
     "consentLater": "Niet nu",
     "plusTitle": "Ga verder met Wia",

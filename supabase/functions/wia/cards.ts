@@ -54,6 +54,8 @@ function givesAnswerAway({ question, answer }: Card) {
 
 // US dollars per million tokens: input, cached input, cache write, output.
 const PRICES: Record<string, [number, number, number, number]> = {
+  "gpt-6-luna": [0.1, 0.01, 0.125, 0.5],
+  "gpt-6.1-terra": [1, 0.05, 1.25, 5],
   "claude-haiku-5-5": [0.1, 0.01, 0.125, 0.5],
   "claude-sonnet-5-6": [2, 0.1, 2.5, 10],
   "gemini-3.5-flash-lite": [0.3, 0.03, 0.3, 2.5],
@@ -68,7 +70,7 @@ type RawUsage = {
   cache_creation_input_tokens?: number | null;
 };
 export function usageOf(model: string, u: RawUsage | null | undefined): Usage {
-  const [pIn, pRead, pWrite, pOut] = PRICES[model] ?? UNKNOWN_PRICE;
+  const [pIn, pRead, pWrite, pOut] = PRICES[model.replace(/^openai\//, "")] ?? UNKNOWN_PRICE;
   const input = u?.input_tokens ?? 0;
   const read = u?.cache_read_input_tokens ?? 0;
   const write = u?.cache_creation_input_tokens ?? 0;

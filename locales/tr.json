@@ -966,7 +966,7 @@
     "consentSentSub": "Wia’ya yazdıkların, destelerinin adları ve kart eklettiğin destenin kartları.",
     "consentKept": "Gönderilmeyenler",
     "consentKeptSub": "Adın, e-postan ve diğer destelerindeki kartlar.",
-    "consentProvider": "Gönderilenler, kartlarını hazırlaması için Anthropic’in yapay zekasına iletilir.",
+    "consentProvider": "Gönderilenler, kartlarını hazırlaması için OpenAI’ın yapay zekasına iletilir.",
     "consentAccept": "Kabul et ve başla",
     "consentLater": "Şimdi değil",
     "plusTitle": "Wia ile devam et",

@@ -7,7 +7,8 @@
 --     update public.wia_settings set mode = 'testers', testers = array['<kullanıcı id>']::uuid[];
 --   Herkese aç:   update public.wia_settings set mode = 'on';
 --   Hemen kapat:  update public.wia_settings set mode = 'off';
---   Google ile:   update public.wia_settings set model_fast = 'gemini-3.5-flash-lite', model_strong = 'gemini-helium';
+--   Bilgi kartlarını Terra yazsın:  update public.wia_settings set model_strong = 'gpt-6.1-terra';
+--   Deneme (OpenRouter anahtarıyla): update public.wia_settings set model_fast = 'openai/gpt-6-luna', model_strong = 'openai/gpt-6-luna';
 --
 -- Kart hakkı kuralları:
 --   Ücretsiz kullanıcı: tek seferlik free_cards kart.
@@ -37,8 +38,8 @@ create table if not exists public.wia_settings (
   daily_fills integer not null default 200,     -- günde "Doldur" isteği
   per_minute integer not null default 8,        -- dakikada istek
   daily_cost_usd numeric not null default 3,    -- bütün kullanıcıların günlük toplam harcaması
-  model_fast text not null default 'claude-haiku-5-5',     -- sohbet, dil kartları, "Doldur"
-  model_strong text not null default 'claude-sonnet-5-6'   -- bilgi kartları
+  model_fast text not null default 'gpt-6-luna',    -- sohbet, dil kartları, "Doldur"
+  model_strong text not null default 'gpt-6-luna'   -- bilgi kartları
 );
 insert into public.wia_settings (id) values (true) on conflict (id) do nothing;
 

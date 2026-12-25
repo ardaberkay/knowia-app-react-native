@@ -960,7 +960,7 @@
     "consentSentSub": "Wiaに書いた内容、デッキの名前、カードを追加するデッキのカード。",
     "consentKept": "送信されないもの",
     "consentKeptSub": "名前、メールアドレス、ほかのデッキのカード。",
-    "consentProvider": "送信された内容は、カードを作るために Anthropic の AI に送られます。",
+    "consentProvider": "送信された内容は、カードを作るために OpenAI の AI に送られます。",
     "consentAccept": "同意して始める",
     "consentLater": "今はしない",
     "plusTitle": "Wiaと続けよう",

@@ -960,7 +960,7 @@
     "consentSentSub": "Những gì bạn viết cho Wia, tên các bộ thẻ và thẻ trong bộ bạn muốn thêm vào.",
     "consentKept": "Những gì không được gửi",
     "consentKeptSub": "Tên, email của bạn và thẻ trong các bộ khác.",
-    "consentProvider": "Nội dung được gửi sẽ đến AI của Anthropic để chuẩn bị thẻ cho bạn.",
+    "consentProvider": "Nội dung được gửi sẽ đến AI của OpenAI để chuẩn bị thẻ cho bạn.",
     "consentAccept": "Đồng ý và bắt đầu",
     "consentLater": "Để sau",
     "plusTitle": "Học tiếp cùng Wia",

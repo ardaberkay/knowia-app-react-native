@@ -989,7 +989,7 @@
     "consentSentSub": "Wiaga yozganlaringiz, toʻplamlaringiz nomlari va karta qoʻshilayotgan toʻplamning kartalari.",
     "consentKept": "Nimalar yuborilmaydi",
     "consentKeptSub": "Ismingiz, e-pochtangiz va boshqa toʻplamlaringizdagi kartalar.",
-    "consentProvider": "Yuborilgan maʼlumotlar kartalaringizni tayyorlash uchun Anthropic sunʼiy intellektiga boradi.",
+    "consentProvider": "Yuborilgan maʼlumotlar kartalaringizni tayyorlash uchun OpenAI sunʼiy intellektiga boradi.",
     "consentAccept": "Qabul qilish va boshlash",
     "consentLater": "Hozir emas",
     "plusTitle": "Wia bilan davom eting",

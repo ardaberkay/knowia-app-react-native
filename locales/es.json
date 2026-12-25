@@ -1018,7 +1018,7 @@
     "consentSentSub": "Lo que escribes a Wia, los nombres de tus mazos y las tarjetas del mazo que amplías.",
     "consentKept": "Qué no se envía",
     "consentKeptSub": "Tu nombre, tu correo y las tarjetas de tus otros mazos.",
-    "consentProvider": "Lo que se envía va a la IA de Anthropic para preparar tus tarjetas.",
+    "consentProvider": "Lo que se envía va a la IA de OpenAI para preparar tus tarjetas.",
     "consentAccept": "Aceptar y empezar",
     "consentLater": "Ahora no",
     "plusTitle": "Sigue con Wia",

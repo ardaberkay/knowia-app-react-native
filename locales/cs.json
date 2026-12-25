@@ -1047,7 +1047,7 @@
     "consentSentSub": "Co píšeš Wia, názvy tvých balíčků a kartičky z balíčku, do kterého přidáváš.",
     "consentKept": "Co se neodesílá",
     "consentKeptSub": "Tvé jméno, e-mail a kartičky z ostatních balíčků.",
-    "consentProvider": "Odeslané údaje jdou do AI společnosti Anthropic, aby připravila tvoje kartičky.",
+    "consentProvider": "Odeslané údaje jdou do AI společnosti OpenAI, aby připravila tvoje kartičky.",
     "consentAccept": "Souhlasím a začít",
     "consentLater": "Teď ne",
     "plusTitle": "Pokračuj s Wia",

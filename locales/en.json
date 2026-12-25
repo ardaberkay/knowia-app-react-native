@@ -989,7 +989,7 @@
     "consentSentSub": "What you write to Wia, the names of your decks and the cards of the deck you add to.",
     "consentKept": "What is not sent",
     "consentKeptSub": "Your name, your email and the cards in your other decks.",
-    "consentProvider": "What is sent goes to Anthropic’s AI, to prepare your cards.",
+    "consentProvider": "What is sent goes to OpenAI’s AI, to prepare your cards.",
     "consentAccept": "Accept and start",
     "consentLater": "Not now",
     "plusTitle": "Keep going with Wia",

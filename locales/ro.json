@@ -1018,7 +1018,7 @@
     "consentSentSub": "Ce îi scrii lui Wia, numele pachetelor tale și cardurile din pachetul la care adaugi.",
     "consentKept": "Ce nu se trimite",
     "consentKeptSub": "Numele tău, e-mailul și cardurile din celelalte pachete.",
-    "consentProvider": "Ce se trimite ajunge la AI-ul Anthropic, pentru a-ți pregăti cardurile.",
+    "consentProvider": "Ce se trimite ajunge la AI-ul OpenAI, pentru a-ți pregăti cardurile.",
     "consentAccept": "Accept și încep",
     "consentLater": "Nu acum",
     "plusTitle": "Continuă cu Wia",

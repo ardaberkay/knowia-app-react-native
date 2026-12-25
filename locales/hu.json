@@ -989,7 +989,7 @@
     "consentSentSub": "Amit Wiának írsz, a paklijaid neve és annak a paklinak a kártyái, amelyikhez hozzáadsz.",
     "consentKept": "Amit nem küldünk el",
     "consentKeptSub": "A neved, az e-mail-címed és a többi paklid kártyái.",
-    "consentProvider": "Az elküldött adatokat az Anthropic mesterséges intelligenciája kapja meg, hogy elkészítse a kártyáidat.",
+    "consentProvider": "Az elküldött adatokat az OpenAI mesterséges intelligenciája kapja meg, hogy elkészítse a kártyáidat.",
     "consentAccept": "Elfogadom, kezdjük",
     "consentLater": "Most nem",
     "plusTitle": "Folytasd Wiával",

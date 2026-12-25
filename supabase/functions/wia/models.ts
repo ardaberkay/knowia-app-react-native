@@ -3,9 +3,10 @@ import { type Usage, usageOf } from "./cards.ts";
 
 // One question to a language model with a fixed output shape, whichever company
 // it comes from. The name in wia_settings decides:
+//   gpt-…       OpenAI      secret OPENAI_API_KEY
 //   claude-…    Anthropic   secret ANTHROPIC_API_KEY
 //   gemini-…    Google      secret GEMINI_API_KEY
-//   company/…   OpenRouter  secret OPENROUTER_API_KEY   (comparing models)
+//   company/…   OpenRouter  secret OPENROUTER_API_KEY   (testing)
 // Secrets: Supabase → Edge Functions → Secrets.
 
 // deno-lint-ignore no-explicit-any
@@ -77,24 +78,34 @@ async function askClaude(q: Question) {
   }
 }
 
-// Google and OpenRouter answer the same "chat completions" request.
+// OpenAI, Google and OpenRouter answer the same "chat completions" request.
+const HOSTS = {
+  OPENAI: "https://api.openai.com/v1",
+  GEMINI: "https://generativelanguage.googleapis.com/v1beta/openai",
+  OPENROUTER: "https://openrouter.ai/api/v1",
+};
+const hostOf = (model: string): keyof typeof HOSTS => {
+  if (model.includes("/")) return "OPENROUTER";
+  if (model.startsWith("gpt-")) return "OPENAI";
+  if (model.startsWith("gemini-")) return "GEMINI";
+  throw new Error(`unknown model: ${model}`);
+};
+
 async function askChat(q: Question) {
-  const google = q.model.startsWith("gemini-");
-  if (!google && !q.model.includes("/")) throw new Error(`unknown model: ${q.model}`);
-  const base = google
-    ? Deno.env.get("GEMINI_BASE_URL") || "https://generativelanguage.googleapis.com/v1beta/openai"
-    : Deno.env.get("OPENROUTER_BASE_URL") || "https://openrouter.ai/api/v1";
+  const host = hostOf(q.model);
+  const base = Deno.env.get(`${host}_BASE_URL`) || HOSTS[host];
   const request = () =>
     fetch(`${base}/chat/completions`, {
       method: "POST",
       signal: q.signal,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${Deno.env.get(google ? "GEMINI_API_KEY" : "OPENROUTER_API_KEY") ?? ""}`,
+        Authorization: `Bearer ${Deno.env.get(`${host}_API_KEY`) ?? ""}`,
       },
       body: JSON.stringify({
         model: q.model,
-        max_tokens: q.maxTokens,
+        // both count the thinking too; OpenAI no longer takes the old name
+        [host === "OPENAI" ? "max_completion_tokens" : "max_tokens"]: q.maxTokens,
         messages: [
           { role: "system", content: q.system.join("\n\n") },
           { role: "user", content: JSON.stringify(q.input) },
@@ -103,8 +114,9 @@ async function askChat(q: Question) {
         response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema: q.schema } },
         stream: true,
         stream_options: { include_usage: true },
-        // only providers that keep to the output shape
-        ...(google ? {} : { provider: { require_parameters: true } }),
+        ...(host === "OPENAI" ? { store: false } : {}),
+        // only providers that keep to the output shape and don't keep the text
+        ...(host === "OPENROUTER" ? { provider: { require_parameters: true, data_collection: "deny" } } : {}),
       }),
     });
   let res = await request();

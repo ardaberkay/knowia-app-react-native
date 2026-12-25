@@ -960,7 +960,7 @@
     "consentSentSub": "Wia에게 쓴 내용, 내 덱 이름, 카드를 추가할 덱의 카드.",
     "consentKept": "전송되지 않는 정보",
     "consentKeptSub": "이름, 이메일, 다른 덱의 카드.",
-    "consentProvider": "전송된 내용은 카드를 만들기 위해 Anthropic의 AI로 전달돼요.",
+    "consentProvider": "전송된 내용은 카드를 만들기 위해 OpenAI의 AI로 전달돼요.",
     "consentAccept": "동의하고 시작",
     "consentLater": "나중에",
     "plusTitle": "Wia와 계속하기",

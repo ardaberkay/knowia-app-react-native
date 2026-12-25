@@ -960,7 +960,7 @@
     "consentSentSub": "Yang kamu tulis ke Wia, nama dekmu, dan kartu di dek yang kamu tambahi.",
     "consentKept": "Yang tidak dikirim",
     "consentKeptSub": "Namamu, emailmu, dan kartu di dekmu yang lain.",
-    "consentProvider": "Yang dikirim diteruskan ke AI Anthropic untuk menyiapkan kartumu.",
+    "consentProvider": "Yang dikirim diteruskan ke AI OpenAI untuk menyiapkan kartumu.",
     "consentAccept": "Setuju dan mulai",
     "consentLater": "Nanti saja",
     "plusTitle": "Lanjut bersama Wia",

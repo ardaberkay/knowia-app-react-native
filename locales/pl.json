@@ -1047,7 +1047,7 @@
     "consentSentSub": "To, co piszesz do Wia, nazwy twoich talii i fiszki z talii, do której dodajesz.",
     "consentKept": "Co nie jest wysyłane",
     "consentKeptSub": "Twoje imię, e-mail i fiszki z innych talii.",
-    "consentProvider": "To, co wysyłasz, trafia do AI firmy Anthropic, aby przygotować Twoje fiszki.",
+    "consentProvider": "To, co wysyłasz, trafia do AI firmy OpenAI, aby przygotować Twoje fiszki.",
     "consentAccept": "Akceptuj i zacznij",
     "consentLater": "Nie teraz",
     "plusTitle": "Ucz się dalej z Wia",

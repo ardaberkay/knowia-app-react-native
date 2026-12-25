@@ -960,7 +960,7 @@
     "consentSentSub": "你寫給 Wia 的內容、你的牌組名稱，以及要新增卡片的那個牌組裡的卡片。",
     "consentKept": "不會傳送的內容",
     "consentKeptSub": "你的姓名、電子郵件和其他牌組裡的卡片。",
-    "consentProvider": "傳送的內容會交給 Anthropic 的 AI，用來準備你的卡片。",
+    "consentProvider": "傳送的內容會交給 OpenAI 的 AI，用來準備你的卡片。",
     "consentAccept": "同意並開始",
     "consentLater": "暫時不要",
     "plusTitle": "和 Wia 繼續學",
