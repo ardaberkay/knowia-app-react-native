@@ -242,7 +242,7 @@ async function fill(ctx: Ctx, body: Any, userId: string, grant: Any) {
         ? { previous: { answer: clip(body.previous.answer, 300), example: clip(body.previous.example, 200) } } : {}),
     },
     schema: FILL_SCHEMA,
-    effort: "low",
+    effort: "medium",
     maxTokens: 4000,
   });
 
