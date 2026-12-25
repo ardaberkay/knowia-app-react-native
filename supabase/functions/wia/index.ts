@@ -189,7 +189,7 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
     },
     schema: WRITE_SCHEMA,
     effort: "medium",
-    maxTokens: 32000,
+    maxTokens: 6000 + count * 500, // about twice what the longest answers took
     onText: (text) => {
       const n = Math.min(countWritten(text), count);
       if (n > written) send({ type: "progress", count: written = n });
