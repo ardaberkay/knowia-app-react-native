@@ -65,6 +65,12 @@ const subscribe = (listener) => {
 };
 const getState = () => state;
 
+// Cards not added yet (they used up allowance), or a large deck whose next
+// chapter isn't prepared.
+const isUnfinished = ({ kind, proposal }) => kind === 'cards' && (proposal.added
+  ? !proposal.continued && proposal.chapterIndex + 1 < (proposal.plan.chapters?.length || 0)
+  : proposal.cards.length > 0);
+
 const open = async (userId) => {
   if (state.userId === userId) return;
   controller?.abort();
@@ -74,12 +80,18 @@ const open = async (userId) => {
   if (!userId) return;
   try {
     const saved = JSON.parse(await AsyncStorage.getItem(storageKey(userId)) || '[]');
+    if (state.userId !== userId || !Array.isArray(saved)) return;
+    // the app was closed while saving, or while the next chapter was prepared
+    const items = saved.map((item, index) => ({
+      ...item,
+      saving: false,
+      ...(item.proposal && index === saved.length - 1 ? { proposal: { ...item.proposal, continued: false } } : {}),
+    }));
+    // After a restart the chat goes on only while something in it is unfinished.
+    if (!items.some(isUnfinished)) return;
     // a message sent before the saved chat was read stays at the end
-    if (state.userId === userId && Array.isArray(saved) && saved.length) {
-      const items = saved.map((item) => (item.saving ? { ...item, saving: false } : item));
-      state = { ...state, items: [...items, ...state.items].slice(-MAX_ITEMS) };
-      listeners.forEach((listener) => listener());
-    }
+    state = { ...state, items: [...items, ...state.items].slice(-MAX_ITEMS) };
+    listeners.forEach((listener) => listener());
   } catch { /* unreadable: start empty */ }
 };
 
