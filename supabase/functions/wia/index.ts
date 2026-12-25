@@ -27,7 +27,7 @@ import { askModel, type Question, Refused } from "./models.ts";
 // company's key is a secret, see models.ts.
 // OPTIONS shows which version is deployed (header x-wia-version).
 
-const VERSION = "3"; // one higher with every deploy
+const VERSION = "4"; // one higher with every deploy
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

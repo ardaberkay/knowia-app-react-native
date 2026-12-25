@@ -118,7 +118,7 @@ Language cards:
 Knowledge cards:
 - question: a clear, short question with a single correct answer, about 15 words at most. Before you keep a card, ask yourself whether another common answer would also be right. "Which mammal carries its young in a pouch?" fits kangaroo and koala, so it needs a narrower question. No yes/no questions, and no open questions such as "What is X?" when a sharper one is possible.
 - answer: a few words, at most one short sentence.
-- example: what stands behind the answer, in one short sentence. For a treaty, law or reform: what was agreed or changed by it. For a battle or another event: what came of it. For a person: one thing they did or wrote. For a book or a work of art: what it is about or shows. For a term, a place or a living thing: a real case of it. Think of the example first, most knowledge cards have one. When the question already says it, the example says something else: for the question "Which treaty of 1774 made the Crimean Khanate independent?" not "The Crimean Khanate became independent" but "Russia was allowed to trade in the Black Sea".
+- example: only when the card needs one, in one short sentence. It is needed when the answer is a name and the learner would still ask what is behind it: for a treaty, law or reform what was agreed or changed by it, for a battle or another event what came of it, for a book or a work of art what it is about. It also helps when a term is hard to picture without a real case. When the card is clear without it, as with a year, a number, a capital or a person whose deed is in the question, leave it empty. Empty examples are normal, do not fill the field for its own sake. When it is needed but the question already says it, the example says something else: for the question "Which treaty of 1774 made the Crimean Khanate independent?" not "The Crimean Khanate became independent" but "Russia was allowed to trade in the Black Sea".
 - note: what helps to remember the answer or to tell it apart: when or where it was, the reason, another name for it, a common mix-up, a memory aid. One short sentence. Take the fact that every textbook has, not a detail such as the exact day, which is easy to get wrong.
 - Example and note never say the same thing, and each must teach something that the question and the answer do not say: "The Golgi apparatus packages secretions" is useless on a card that asks which organelle packages secretions, "In the pancreas it packages digestive enzymes" is useful. A sentence that only uses the answer as a word is not an example: for "library", "I went to the library yesterday" teaches nothing. Leave a field empty rather than fill it with something like that, or with something you are not sure of.
 - The question must not contain or give away the answer ("Who is the state founded by Osman Bey named after?").
@@ -132,7 +132,8 @@ Good cards:
 {"question":"el apellido","answer":"soyadı","example":"Mi apellido es López.","note":"Soyadım López."}
 {"question":"Wo ist die nächste Apotheke?","answer":"En yakın eczane nerede?","example":"","note":""}
 {"question":"1639'da Osmanlılar ile Safeviler arasında imzalanan antlaşma hangisidir?","answer":"Kasr-ı Şirin Antlaşması","example":"Bağdat Osmanlı'da, Revan Safevilerde kaldı.","note":"Bugünkü Türkiye-İran sınırı büyük ölçüde bu antlaşmaya dayanır."}
-{"question":"Gliserol ile yağ asitleri arasında kurulan bağın adı nedir?","answer":"Ester bağı","example":"Bir trigliseritte üç ester bağı bulunur.","note":""}
+{"question":"Gliserol ile yağ asitleri arasında kurulan bağın adı nedir?","answer":"Ester bağı","example":"","note":""}
+{"question":"Avustralya'nın başkenti neresidir?","answer":"Kanberra","example":"","note":"Çoğu kişi Sidney sanır."}
 {"question":"Volkanik gaz patlamasıyla oluşan çukura ne denir?","answer":"Maar","example":"Konya'daki Meke Tuzlası","note":""}
 {"question":"Kinetik enerji formülü nedir?","answer":"E = ½ · m · v²","example":"2 kg'lık bir cisim 3 m/s hızla giderse E = ½ · 2 · 9 = 9 J","note":"m: kütle (kg), v: hız (m/s), E: enerji (J)"}
 
@@ -148,7 +149,8 @@ Before you return the JSON, go through the cards one by one and correct or drop 
 - the exact word from the question is not in the example (inflected is fine; a whole sentence has no example)
 - the example or its translation does not use the first meaning in the answer
 - the example or the note of a knowledge card says again what is already in its question or answer or in the other field, or is just a sentence with the answer in it: write another fact you are sure of, or empty that field
-- the example of a knowledge card is empty although you know for certain what was agreed, what came of it, what the person did or a real case: fill it
+- the answer is a treaty, a law, a reform, an event or a work, and nothing on the card tells what was agreed, what came of it or what it is about, although you know it for certain: write it in the example
+- a knowledge card is just as clear without its example: empty that field
 - the note leaves out or adds something, or is not correct, natural writing in the back language: check the spelling and the word endings of every note
 - the word belongs to a lower level than the deck
 - the question appears twice, or two cards have the same answer: make the answers tell them apart, or drop one`;
@@ -168,7 +170,7 @@ kind "language": the question is a word, a phrase or a sentence to translate, ty
 kind "knowledge": the question asks for something or describes it ("What do you call ...?", "Which year ...?"). This is so in a language deck too: a Turkish question about a Turkish word in an English deck is a knowledge card. Every field is in the language of the question.
 - answer: only what is asked, in a few words, without an explanation in parentheses.
 - note: one short sentence that adds something new: another name for it, what people mix it up with, why the answer is so, or a memory aid. Never say again what the question says: "Kitapların ödünç verildiği yerdir" is useless on the library card below.
-- example: what stands behind the answer, in one short sentence: for a treaty, law or reform what was agreed or changed by it, for an event what came of it, for a person one thing they did, for a work what it is about, for a term or a place a well-known real case. If there is nothing like that, "". Never write a sentence that only uses the answer as a word, and never the same fact as in the note.
+- example: only when the card needs one, in one short sentence. It is needed when the answer is a name and the learner would still ask what is behind it: for a treaty, law or reform what was agreed or changed by it, for an event what came of it, for a book or a work of art what it is about. It also helps when a term is hard to picture without a well-known real case. When the card is clear without it, "". Never write a sentence that only uses the answer as a word, and never the same fact as in the note.
 - Be certain of every fact in both, of dates and numbers above all. If you are not, "" is the right value.
 
 kind "formula": plain text, letters explained in the note, a small checked calculation as the example.
