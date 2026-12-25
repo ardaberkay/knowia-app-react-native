@@ -110,9 +110,10 @@ export function WiaPill({ text, icon = ICONS.plus, onPress, onOrange = false, st
 }
 
 /**
- * counts: [{ icon, text }] on the strip's left; badge: text on its right.
+ * counts: [{ icon, text }] on the strip's left; badge: text on its right, with
+ * an arrow and tappable when onBadgePress is given.
  */
-export function WiaDeckHeader({ name, toName, sortOrder, counts, badge }) {
+export function WiaDeckHeader({ name, toName, sortOrder, counts, badge, onBadgePress }) {
   const { colors } = useTheme();
   const gradient = getCategoryColors(colors, sortOrder);
   return (
@@ -139,9 +140,17 @@ export function WiaDeckHeader({ name, toName, sortOrder, counts, badge }) {
           </View>
         ))}
         {badge ? (
-          <View style={styles.badge}>
-            <Text style={[styles.badgeText, { color: gradient[1] }]}>{badge}</Text>
-          </View>
+          <TouchableOpacity
+            onPress={onBadgePress}
+            disabled={!onBadgePress}
+            activeOpacity={0.8}
+            hitSlop={{ top: 14, bottom: 12, left: 14, right: 18 }}
+            accessibilityRole={onBadgePress ? 'button' : 'text'}
+            style={[styles.badge, onBadgePress && styles.badgeButton]}
+          >
+            <Text style={[styles.badgeText, { color: gradient[1] }]} numberOfLines={1}>{badge}</Text>
+            {onBadgePress ? <PhosphorIcon icon={ICONS.dropdown} size={11} color={gradient[1]} /> : null}
+          </TouchableOpacity>
         ) : null}
       </LinearGradient>
     </View>
@@ -175,5 +184,6 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   countText: { fontSize: fontSizes.footnote, fontFamily: fonts.semibold, color: WHITE },
   badge: { marginLeft: 'auto', height: 21, borderRadius: 11, paddingHorizontal: 9, justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.92)' },
+  badgeButton: { height: 24, borderRadius: 12, paddingLeft: 11, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 5 },
   badgeText: { fontSize: fontSizes.caption, fontFamily: fonts.semibold },
 });

@@ -4,7 +4,7 @@ import i18n from '../lib/i18n';
 import { triggerHaptic } from '../lib/hapticManager';
 import { getCategories } from './CategoryService';
 import { getLanguages } from './LanguageService';
-import { askWia, refreshWiaStatus, saveWiaCards, setCardsLeft } from './WiaService';
+import { askWia, getDeckQuestions, refreshWiaStatus, saveWiaCards, setCardsLeft } from './WiaService';
 
 // The chat with Wia, kept outside the screens: cards keep being prepared while
 // the user looks at another tab, and the preview page edits the same proposal
@@ -14,7 +14,10 @@ import { askWia, refreshWiaStatus, saveWiaCards, setCardsLeft } from './WiaServi
 //   { id, from: 'person', text, problem? }   problem: 'offline' | 'stopped'
 //   { id, from: 'wia', kind, text, choices, ... } with kind:
 //     'text'      a reply
-//     'cards'     + proposal { deckId, isNew, deck, cards, plan, chapterIndex, added }
+//     'cards'     + proposal { deckId, isNew, deck, cards, plan, chapterIndex, added,
+//                 newDeck (the planned deck, while another one is chosen),
+//                 repeats (cards left out because the chosen deck has them),
+//                 newFrom (index of the first card that joined later) }
 //     'official'  + official { id, name, ... }
 //     'limit'     + wanted, left, chapterOf (the message whose next chapter was asked for)
 //     'crisis'    fixed text with a help link
@@ -23,6 +26,7 @@ import { askWia, refreshWiaStatus, saveWiaCards, setCardsLeft } from './WiaServi
 
 const MAX_ITEMS = 40;
 const MAX_SENT_MESSAGES = 16;
+const MAX_DRAFT_CARDS = 150; // cards still join a proposal of this size; one save takes 200
 const storageKey = (userId) => `wia_chat_${userId}`;
 
 const EMPTY = { userId: null, items: [], pending: null };
@@ -121,13 +125,29 @@ const wiaText = (item) => {
 
 const conversation = (items) => items
   .filter((item) => !item.problem)
-  .map((item) => ({ from: item.from, text: item.from === 'person' ? item.text : wiaText(item) }))
+  .map((item) => ({
+    from: item.from,
+    text: item.from === 'person' ? item.text : wiaText(item),
+    ...(item.kind === 'cards' ? { deck: item.proposal.added ? item.proposal.deckId : item.id } : {}),
+  }))
   .filter((message) => message.text)
   .slice(-MAX_SENT_MESSAGES);
+
+// Cards not added yet: more cards can join them.
+const drafts = (items) => items
+  .filter(({ kind, proposal }) => kind === 'cards' && !proposal.added && proposal.cards.length > 0 && proposal.cards.length <= MAX_DRAFT_CARDS)
+  .map(({ id, proposal: { deckId, deck, plan, cards } }) => ({
+    id, deck: deckId, name: deck.name, to_name: deck.to_name,
+    front_lang: plan.front_lang, back_lang: plan.back_lang, count: cards.length,
+  }));
 
 const preparedQuestions = (items) => items
   .filter((item) => item.kind === 'cards')
   .flatMap((item) => item.proposal.cards.map((card) => card.question));
+
+const plannedDeck = ({ name, to_name, description, category, front_lang, back_lang }) => (
+  { name, to_name, description, category, front_lang, back_lang }
+);
 
 const toProposal = (result) => {
   const { plan, target } = result;
@@ -136,12 +156,7 @@ const toProposal = (result) => {
     chapterIndex: result.chapter_index || 0,
     isNew: !target,
     deckId: target?.id || null,
-    deck: target
-      ? target
-      : {
-        name: plan.name, to_name: plan.to_name, description: plan.description,
-        category: plan.category, front_lang: plan.front_lang, back_lang: plan.back_lang,
-      },
+    deck: target || plannedDeck(plan),
     cards: result.cards.map((card) => ({ id: newId(), ...card })),
     requestId: result.request_id,
     added: false,
@@ -161,6 +176,36 @@ const toItem = (result) => {
   }
 };
 
+const saves = new Map(); // item id → its running save
+
+// The chat with Wia's answer at its end. "10 more" (draftId): the new cards join
+// the ones that aren't added yet, as one proposal under the new answer. It keeps
+// its id, so a preview page open on it goes on with all of them. If those were
+// added in the meantime, the new cards follow them into their deck.
+const withAnswer = (items, answer, draftId) => {
+  const item = { id: newId(), ...answer };
+  const draft = item.kind === 'cards' ? items.find((i) => i.id === draftId)?.proposal : null;
+  if (!draft) return [...items, item];
+  const { proposal } = item;
+  if (draft.added) {
+    const { deckId, deck } = draft;
+    return [...items, { ...item, proposal: { ...proposal, isNew: false, deckId, deck } }];
+  }
+  return [
+    ...items.map((i) => (i.id === draftId ? { ...i, id: item.id, kind: 'text', proposal: undefined, choices: [] } : i)),
+    {
+      ...item,
+      id: draftId,
+      proposal: {
+        ...draft,
+        cards: [...draft.cards.map((card) => ({ requestId: draft.requestId, ...card })), ...proposal.cards],
+        newFrom: draft.cards.length,
+        requestId: proposal.requestId,
+      },
+    },
+  ];
+};
+
 // Runs one request. Resolves to an error code the screen has to act on
 // ('no_cards'), or null.
 const run = async (body, personItemId) => {
@@ -176,6 +221,7 @@ const run = async (body, personItemId) => {
       add_button: i18n.t('wia.add', 'Ekle'),
       messages: conversation(state.items),
       prepared: preparedQuestions(state.items),
+      drafts: drafts(state.items),
     }, {
       signal: mine.signal,
       onEvent: ({ type, count }) => {
@@ -196,10 +242,13 @@ const run = async (body, personItemId) => {
       if (!isCurrent()) return null;
       result.target.category = categories.find((c) => c.id === result.target.category_id)?.sort_order ?? result.plan.category;
     }
+    if (result.draft) {
+      await saves.get(result.draft)?.catch(() => {});
+      if (!isCurrent()) return null;
+    }
     const item = toItem(result);
     if (item.kind === 'cards') triggerHaptic('success');
-    update({ pending: null });
-    addItem(item);
+    update({ pending: null, items: withAnswer(state.items, item, result.draft).slice(-MAX_ITEMS) });
     return null;
   } catch (e) {
     if (!isCurrent()) return null;
@@ -319,14 +368,42 @@ export const restoreWiaCard = (itemId, card, index) => patchProposal(itemId, ({ 
   cards: [...cards.slice(0, index), card, ...cards.slice(index)],
 }));
 
-/** Saves the proposal's cards. Throws when it couldn't. */
-export const addWiaCards = async (itemId) => {
+// Same card for "Der Tisch " and "der tisch", as on the server.
+const questionKey = (text) => String(text || '').normalize('NFC').trim()
+  .replace(/[İIı]/g, 'i').toLowerCase().replace(/\s+/g, ' ').replace(/[?!.…]+$/, '');
+
+/**
+ * Where the cards will be saved: one of the person's decks (a row of
+ * getWiaDecks), or null for a new deck. Cards the chosen deck already has are
+ * left out and come back with another choice. Resolves to their number.
+ */
+export const setWiaDeck = async (itemId, target) => {
+  patchProposal(itemId, ({ isNew, deck, newDeck, plan, cards, repeats = [] }) => {
+    const planned = isNew ? deck : newDeck || plannedDeck(plan);
+    return {
+      isNew: !target,
+      deckId: target?.id || null,
+      deck: target ? { name: target.name, to_name: target.to_name, category: target.categories?.sort_order } : planned,
+      newDeck: planned,
+      cards: [...cards, ...repeats],
+      repeats: [],
+    };
+  });
+  if (!target) return 0;
+  const inDeck = new Set((await getDeckQuestions(target.id).catch(() => [])).map(questionKey));
+  const proposal = state.items.find((i) => i.id === itemId)?.proposal;
+  if (proposal?.deckId !== target.id || proposal.added || saves.has(itemId)) return 0;
+  const isRepeat = (card) => inDeck.has(questionKey(card.question));
+  const repeats = proposal.cards.filter(isRepeat);
+  if (repeats.length) patchProposal(itemId, ({ cards }) => ({ repeats, cards: cards.filter((card) => !isRepeat(card)) }));
+  return repeats.length;
+};
+
+const save = async (itemId) => {
   const { userId } = state;
-  const item = state.items.find((i) => i.id === itemId);
-  if (!item?.proposal || item.proposal.added || item.saving) return;
   patchItem(itemId, { saving: true });
   try {
-    const { deckId, deck, cards, plan, chapterIndex } = item.proposal;
+    const { deckId, deck, cards, plan, chapterIndex } = state.items.find((i) => i.id === itemId).proposal;
     const savedDeckId = await saveWiaCards(userId, { deckId, deck, cards, chapterName: plan.chapters?.[chapterIndex] });
     patchItem(itemId, { saving: false });
     patchProposal(itemId, () => ({ added: true, deckId: savedDeckId }));
@@ -334,5 +411,14 @@ export const addWiaCards = async (itemId) => {
     patchItem(itemId, { saving: false });
     throw e;
   }
+};
+
+/** Saves the proposal's cards. Throws when it couldn't. */
+export const addWiaCards = async (itemId) => {
+  const item = state.items.find((i) => i.id === itemId);
+  if (!item?.proposal || item.proposal.added || item.saving) return;
+  const saving = save(itemId);
+  saves.set(itemId, saving);
+  try { await saving; } finally { saves.delete(itemId); }
 };
 

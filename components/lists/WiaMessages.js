@@ -16,7 +16,7 @@ import { addWiaCards } from '../../services/WiaChat';
 
 // The messages of the Wia chat (services/WiaChat.js has the item kinds).
 // Actions the screen owns come in as props:
-//   onSend(text), onRetry(itemId), onNextChapter(itemId), onUpgrade()
+//   onSend(text), onRetry(itemId), onNextChapter(itemId), onPickDeck(itemId), onUpgrade()
 
 const HELPLINE_URL = 'https://findahelpline.com';
 const PREVIEW_ROWS = 3;
@@ -77,17 +77,21 @@ function PersonMessage({ item, onRetry }) {
   );
 }
 
-function Proposal({ item, onNextChapter, busy }) {
+function Proposal({ item, onNextChapter, onPickDeck, busy }) {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { showError } = useSnackbarHelpers();
   const cardsText = useCardsText();
-  const { deck, cards, plan, chapterIndex, added, continued } = item.proposal;
+  const { deck, isNew, cards, plan, chapterIndex, added, continued, newFrom = 0 } = item.proposal;
   const chapters = plan.chapters || [];
   const hasChapters = chapters.length > 1;
   const chapterNumber = chapterIndex + 1;
   const lastChapter = chapterNumber >= chapters.length;
+  // the deck can be chosen until the cards are in one; later chapters follow the first
+  const canPickDeck = !added && chapterIndex === 0;
+  // cards that joined later are the ones to look at
+  const firstRow = Math.max(0, Math.min(newFrom, cards.length - PREVIEW_ROWS));
 
   const openPreview = () => {
     triggerHaptic('selection');
@@ -104,14 +108,24 @@ function Proposal({ item, onNextChapter, busy }) {
   };
 
   const counts = [
-    { icon: added ? ICONS.check : ICONS.stack, text: added ? t('wia.added', { cards: cardsText(cards.length) }) : cardsText(cards.length) },
+    {
+      icon: added ? ICONS.check : ICONS.stack,
+      text: added ? t('wia.added', { cards: cardsText(cards.length) }) : `${isNew ? '' : '+'}${cardsText(cards.length)}`,
+    },
     ...(hasChapters ? [{ icon: ICONS.chapter, text: `${chapterNumber} / ${chapters.length}` }] : []),
   ];
 
   return (
     <View style={[styles.proposal, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }]}>
       <TouchableOpacity onPress={added ? undefined : openPreview} disabled={added} activeOpacity={0.9}>
-        <WiaDeckHeader name={deck.name} toName={deck.to_name} sortOrder={deck.category} counts={counts} />
+        <WiaDeckHeader
+          name={deck.name}
+          toName={deck.to_name}
+          sortOrder={deck.category}
+          counts={counts}
+          badge={canPickDeck ? t(isNew ? 'wia.newDeck' : 'wia.ownDeck') : null}
+          onBadgePress={() => { if (!item.saving) onPickDeck(item.id); }}
+        />
         {hasChapters ? chapters.map((name, index) => {
           const ready = index <= chapterIndex;
           return (
@@ -125,7 +139,7 @@ function Proposal({ item, onNextChapter, busy }) {
             </View>
           );
         }) : null}
-        {!hasChapters && !added ? cards.slice(0, PREVIEW_ROWS).map((card) => (
+        {!hasChapters && !added ? cards.slice(firstRow, firstRow + PREVIEW_ROWS).map((card) => (
           <View key={card.id} style={[styles.row, { borderBottomColor: colors.cardBorder }]}>
             <Text style={[styles.rowQuestion, { color: colors.text }]} numberOfLines={1}>{card.question}</Text>
             <Text style={[styles.rowAnswer, { color: colors.muted }]} numberOfLines={1}>{card.answer}</Text>
@@ -250,7 +264,7 @@ function Failed({ item, isLast, onRetry }) {
   );
 }
 
-const WiaMessage = memo(function WiaMessage({ item, isLast, busy, isPlus, onSend, onRetry, onNextChapter, onUpgrade }) {
+const WiaMessage = memo(function WiaMessage({ item, isLast, busy, isPlus, onSend, onRetry, onNextChapter, onPickDeck, onUpgrade }) {
   const { t } = useTranslation();
   if (item.from === 'person') return <PersonMessage item={item} onRetry={onRetry} />;
   const choices = isLast && !busy ? <Choices choices={item.choices} onSend={onSend} /> : null;
@@ -259,7 +273,7 @@ const WiaMessage = memo(function WiaMessage({ item, isLast, busy, isPlus, onSend
       return (
         <>
           <WiaText>{item.text}</WiaText>
-          <Proposal item={item} busy={busy} onNextChapter={onNextChapter} />
+          <Proposal item={item} busy={busy} onNextChapter={onNextChapter} onPickDeck={onPickDeck} />
           {choices}
         </>
       );
@@ -367,7 +381,7 @@ const styles = StyleSheet.create({
   proposal: { marginTop: 14, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: 1 },
   rowQuestion: { flexShrink: 1, fontSize: fontSizes.body, fontFamily: fonts.semibold },
-  rowAnswer: { flexShrink: 1, fontSize: fontSizes.subhead, fontFamily: fonts.regular, textAlign: 'right' },
+  rowAnswer: { flexShrink: 0, maxWidth: '50%', fontSize: fontSizes.subhead, fontFamily: fonts.regular, textAlign: 'right' },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 18, paddingTop: 11 },
   moreText: { fontSize: fontSizes.footnote, fontFamily: fonts.regular },
   chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 11, borderBottomWidth: 1 },

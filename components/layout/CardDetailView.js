@@ -259,6 +259,7 @@ const AFTER_DISMISS_MS = 350; // the sheet's close animation
  *
  * deck ({ id, name, to_name, categories }) is the card's deck when the card
  * itself doesn't carry it (cards fetched for one deck); card.deck wins.
+ * speechLangs: { front, back } codes to read in, for a deck without an id.
  * showLearningStatus / enableSpeech: the learning status section and the 🔊
  * buttons (both on by default; the swipe screen's "see more" turns them off).
  */
@@ -275,6 +276,7 @@ export default function CardDetailSheet({
   showCreatedAt = false,
   showLearningStatus = true,
   enableSpeech = true,
+  speechLangs,
   enableShare = true,
 }) {
   const { colors } = useTheme();
@@ -290,7 +292,8 @@ export default function CardDetailSheet({
   const [contentHeight, setContentHeight] = useState(0);
   // No deck id = nothing loaded for speech.
   const { speakingKey, speak, stop: stopSpeaking } = useSpeakText(
-    enableSpeech ? (cardDeck?.id ?? card?.deck_id ?? null) : null
+    enableSpeech ? (cardDeck?.id ?? card?.deck_id ?? null) : null,
+    speechLangs
   );
 
   useEffect(() => {

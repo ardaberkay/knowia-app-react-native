@@ -12,7 +12,7 @@ import TopGlow from '../../components/ui/TopGlow';
 import { useBottomBarHeight, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import { ORANGE_GRADIENT, WIA_IMAGES, WiaPill, useCardsText, useRenewalDay } from '../../components/ui/WiaUi';
 import WiaMessage, { WiaPending } from '../../components/lists/WiaMessages';
-import { WiaConsentSheet, WiaUpgradeSheet } from '../../components/modals/WiaSheets';
+import { WiaConsentSheet, WiaDeckSheet, WiaUpgradeSheet } from '../../components/modals/WiaSheets';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
 import { ICONS, TAB_ICONS } from '../../theme/icons';
@@ -259,6 +259,8 @@ export default function WiaScreen() {
   const scrollRef = useRef(null);
   const consentRef = useRef(null);
   const upgradeRef = useRef(null);
+  const deckRef = useRef(null);
+  const [deckItemId, setDeckItemId] = useState(null); // the message whose deck is being chosen
   const consentedRef = useRef(false);
   const afterConsentRef = useRef(null);
   const overlap = useKeyboardOverlap(rootRef);
@@ -287,6 +289,13 @@ export default function WiaScreen() {
   const openUpgrade = useCallback(() => {
     Keyboard.dismiss();
     upgradeRef.current?.present();
+  }, []);
+
+  const pickDeck = useCallback((itemId) => {
+    triggerHaptic('selection');
+    Keyboard.dismiss();
+    setDeckItemId(itemId);
+    deckRef.current?.present();
   }, []);
 
   // Runs an action that sends something, after the one-time consent and only
@@ -369,6 +378,7 @@ export default function WiaScreen() {
                   onSend={send}
                   onRetry={retry}
                   onNextChapter={nextChapter}
+                  onPickDeck={pickDeck}
                   onUpgrade={openUpgrade}
                 />
               </View>
@@ -411,6 +421,7 @@ export default function WiaScreen() {
 
       <WiaConsentSheet sheetRef={consentRef} onAccept={acceptConsent} />
       <WiaUpgradeSheet sheetRef={upgradeRef} />
+      <WiaDeckSheet sheetRef={deckRef} itemId={deckItemId} />
     </View>
   );
 }

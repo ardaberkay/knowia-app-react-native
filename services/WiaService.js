@@ -191,6 +191,31 @@ export async function wiaDeckChoices(deck) {
   };
 }
 
+/** The person's decks that can take cards (shared ones can't), changed last first. */
+export const getWiaDecks = async (userId) => {
+  const { data, error } = await supabase
+    .from('decks')
+    .select('id, name, to_name, card_count, categories:categories(sort_order)')
+    .eq('user_id', userId)
+    .eq('is_admin_created', false)
+    .not('is_shared', 'is', true)
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return data || [];
+};
+
+export const getDeckQuestions = async (deckId) => {
+  const { data, error } = await supabase
+    .from('cards')
+    .select('question')
+    .eq('deck_id', deckId)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) throw error;
+  return (data || []).map((card) => card.question);
+};
+
 /**
  * Saves a proposal: into its deck, or as a new deck. Deck, chapter and cards
  * are written together or not at all. chapterName: they become a chapter with

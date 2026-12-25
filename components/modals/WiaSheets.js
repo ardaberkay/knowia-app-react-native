@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import { ActivityIndicator, Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BottomSheetFlatList, BottomSheetModal, BottomSheetScrollView, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -11,19 +12,23 @@ import TopGlow from '../ui/TopGlow';
 import { WIA_IMAGES, useCardsText } from '../ui/WiaUi';
 import { useSnackbarHelpers } from '../ui/Snackbar';
 import CreateButton from '../tools/CreateButton';
+import { ChapterSheetHeader } from './ChapterSelector';
 import { useTheme } from '../../theme/theme';
-import { ICONS } from '../../theme/icons';
+import { getCategoryColors } from '../../theme/colors';
+import { getCategoryIcon, ICONS } from '../../theme/icons';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
 import {
-  buyWiaOffer, getWiaOffers, refreshWiaStatus, restoreWiaPurchases, useWiaStatus,
+  buyWiaOffer, getWiaDecks, getWiaOffers, refreshWiaStatus, restoreWiaPurchases, useWiaStatus,
 } from '../../services/WiaService';
+import { setWiaDeck, useWiaItem } from '../../services/WiaChat';
 import { useAuth } from '../../contexts/AuthContext';
 
 /*
  * Bottom sheets of Wia. Each takes a sheetRef; open with sheetRef.current.present().
  *   WiaConsentSheet  once, before anything is sent
  *   WiaUpgradeSheet  Knowia Plus, or card packs for subscribers
+ *   WiaDeckSheet     the deck prepared cards are saved to
  */
 
 const LINKS = {
@@ -242,7 +247,7 @@ export function WiaUpgradeSheet({ sheetRef, onDone }) {
           <Offer key={plan.id} {...plan} selected={plan.id === selected?.id} onPress={() => setPicked(plan.id)} />
         ))}
         {!plans.length && !isLoading ? (
-          <Text style={[styles.noPrices, { color: colors.muted }]}>{t('wia.pricesFailed')}</Text>
+          <Text style={[styles.notice, { color: colors.muted }]}>{t('wia.pricesFailed')}</Text>
         ) : null}
         {selected ? (
           <CreateButton
@@ -268,6 +273,107 @@ export function WiaUpgradeSheet({ sheetRef, onDone }) {
         ) : null}
         <CloseButton sheetRef={sheetRef} style={styles.floatingClose} />
       </BottomSheetScrollView>
+    </BottomSheetModal>
+  );
+}
+
+// ─── Deck of prepared cards ───
+
+function DeckChoice({ title, sub, icon, gradient, selected, onPress }) {
+  const { colors } = useTheme();
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.8}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      style={[styles.offer, styles.deckChoice, { borderColor: selected ? colors.buttonColor : colors.progressBar }]}
+    >
+      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.deckIcon}>
+        <PhosphorIcon icon={icon} size={19} color="#FFFFFF" />
+      </LinearGradient>
+      <View style={styles.flex}>
+        <Text style={[styles.offerTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
+        {sub ? <Text style={[styles.offerSub, { color: colors.muted }]} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {selected ? <PhosphorIcon icon={ICONS.check} size={17} color={colors.buttonColor} /> : null}
+    </TouchableOpacity>
+  );
+}
+
+/** A new deck or one of the person's own, for the cards of one message (itemId). */
+export function WiaDeckSheet({ sheetRef, itemId }) {
+  const { height } = useWindowDimensions();
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const cardsText = useCardsText();
+  const backgroundStyle = useSheetBackground();
+  const { session } = useAuth();
+  const userId = session?.user?.id;
+  const { showInfo } = useSnackbarHelpers();
+  const proposal = useWiaItem(itemId)?.proposal;
+  const [opened, setOpened] = useState(false);
+  const { data: decks, isLoading, isError } = useQuery({
+    queryKey: ['wiaDecks', userId],
+    queryFn: () => getWiaDecks(userId),
+    enabled: opened && Boolean(userId),
+    staleTime: 0,
+  });
+
+  const choose = async (deck) => {
+    triggerHaptic('selection');
+    sheetRef.current?.dismiss();
+    if ((deck?.id ?? null) === (proposal?.deckId ?? null)) return;
+    const repeats = await setWiaDeck(itemId, deck);
+    if (repeats) showInfo(t('wia.repeatsLeftOut', { cards: cardsText(repeats) }));
+  };
+
+  const planned = proposal?.isNew ? proposal.deck : proposal?.newDeck;
+  const renderItem = ({ item: deck }) => (deck ? (
+    <DeckChoice
+      title={deck.name}
+      sub={[deck.to_name, cardsText(deck.card_count || 0)].filter(Boolean).join(' · ')}
+      icon={getCategoryIcon(deck.categories?.sort_order)}
+      gradient={getCategoryColors(colors, deck.categories?.sort_order)}
+      selected={deck.id === proposal?.deckId}
+      onPress={() => choose(deck)}
+    />
+  ) : (
+    <DeckChoice
+      title={t('wia.newDeck')}
+      sub={[planned?.name, planned?.to_name].filter(Boolean).join(' · ')}
+      icon={ICONS.add}
+      gradient={[colors.progressBar, colors.progressBar]}
+      selected={Boolean(proposal?.isNew)}
+      onPress={() => choose(null)}
+    />
+  ));
+
+  return (
+    <BottomSheetModal
+      ref={sheetRef}
+      index={0}
+      enablePanDownToClose
+      onChange={(index) => setOpened(index >= 0)}
+      backgroundStyle={backgroundStyle}
+    >
+      <View style={{ maxHeight: Math.round(height * 0.75) }}>
+        <ChapterSheetHeader title={t('wia.pickDeck')} onClose={() => sheetRef.current?.dismiss()} colors={colors} t={t} />
+        <BottomSheetFlatList
+          data={[null, ...(decks || [])]}
+          keyExtractor={(deck) => deck?.id ?? 'new'}
+          renderItem={renderItem}
+          ListFooterComponent={(
+            <>
+              {isLoading ? <ActivityIndicator color={colors.muted} style={styles.decksLoading} /> : null}
+              {isError ? <Text style={[styles.notice, { color: colors.muted }]}>{t('common.error', 'Bir hata oluştu')}</Text> : null}
+            </>
+          )}
+          contentContainerStyle={styles.decks}
+          showsVerticalScrollIndicator={false}
+          style={styles.deckList}
+        />
+      </View>
     </BottomSheetModal>
   );
 }
@@ -315,7 +421,13 @@ const styles = StyleSheet.create({
   offerPrice: { alignItems: 'flex-end' },
   tag: { position: 'absolute', top: -11, left: 16, height: 21, borderRadius: 11, paddingHorizontal: 10, justifyContent: 'center' },
   tagText: { fontSize: fontSizes.caption, fontFamily: fonts.semibold, color: '#FFFFFF' },
-  noPrices: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, textAlign: 'center', marginBottom: 16 },
+  notice: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, textAlign: 'center', marginBottom: 16 },
   pay: { marginTop: 4, marginBottom: 14 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, marginTop: 4 },
+
+  deckList: { flexGrow: 0, flexShrink: 1 },
+  decks: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 8 },
+  deckChoice: { minHeight: 62, borderWidth: 1, paddingLeft: 12, marginBottom: 0 },
+  deckIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  decksLoading: { marginVertical: 20 },
 });

@@ -120,9 +120,12 @@ async function askChat(q: Question) {
       }),
     });
   let res = await request();
-  if (res.status === 429 || res.status >= 500) {
+  // Busy: tried once more. OpenRouter also says 402 while it is still booking
+  // the request before, and then tells how long to wait.
+  const wait = Number(res.headers.get("retry-after"));
+  if (res.status === 429 || res.status >= 500 || (res.status === 402 && wait > 0)) {
     await res.body?.cancel();
-    await new Promise((done) => setTimeout(done, 1000));
+    await new Promise((done) => setTimeout(done, Math.min(wait || 1, 10) * 1000));
     res = await request();
   }
   if (!res.ok || !res.body) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);

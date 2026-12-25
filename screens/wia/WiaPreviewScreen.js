@@ -10,12 +10,14 @@ import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import CreateButton from '../../components/tools/CreateButton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
 import ReportModal from '../../components/modals/ReportModal';
+import { WiaDeckSheet } from '../../components/modals/WiaSheets';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors, STUDY_CORNER_LIGHT } from '../../theme/colors';
 import { ICONS } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, lineHeightFor } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { isSpeechAvailable, useSpeakText } from '../../lib/speech';
 import { reportWiaCard, wiaDeckChoices } from '../../services/WiaService';
 import { addWiaCards, removeWiaCard, restoreWiaCard, useWiaItem } from '../../services/WiaChat';
 
@@ -25,17 +27,37 @@ const MAX_CARD_HEIGHT = 456;
 const FADE_HEIGHT = 116;
 const UNDO_MS = 5000;
 const ROW_HEIGHT = 142; // in the list
-const LONG_CARD = 150; // characters on the card from which the text gets smaller
+// Around the text of a card: the speaker is in the top corner.
+const CARD_TOP = 56;
+const CARD_BOTTOM = 24;
 
 const keyOf = (card) => card.id;
 
+/** Reads the card's question aloud; tapping again stops. showStop: with a stop sign meanwhile, as in the card lists. */
+function SpeakButton({ card, speaking, showStop = false, onSpeak, size, color, style }) {
+  const { t } = useTranslation();
+  if (!isSpeechAvailable) return null;
+  return (
+    <TouchableOpacity
+      onPress={() => { triggerHaptic('light'); onSpeak(card); }}
+      activeOpacity={0.7}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={speaking ? t('cardDetail.stopReading', 'Okumayı durdur') : t('cardDetail.readQuestion', 'Soruyu sesli oku')}
+      style={style}
+    >
+      <PhosphorIcon icon={speaking && showStop ? ICONS.stopSpeak : ICONS.speak} size={size} color={color} />
+    </TouchableOpacity>
+  );
+}
+
 /** One card, both sides at once, on its category colour. */
-const BigCard = memo(function BigCard({ card, width, height, gradient, onOpen, moreText }) {
-  const [contentHeight, setContentHeight] = useState(0);
+const BigCard = memo(function BigCard({ card, width, height, gradient, onOpen, moreText, speaking, onSpeak }) {
+  const [textHeight, setTextHeight] = useState(0);
   const { question, answer, example, note } = card;
-  const long = [question, answer, example, note].join('').length > LONG_CARD || question.length > 60;
-  const overflows = contentHeight > height;
-  const line = (text, big, small) => lineHeightFor(text, long ? small : big);
+  const overflows = textHeight > height - CARD_TOP - CARD_BOTTOM;
+  // in the middle of the card, unless the text would reach the speaker there
+  const centered = textHeight <= height - CARD_TOP * 2;
   return (
     <Pressable
       onPress={() => { triggerHaptic('selection'); onOpen(card); }}
@@ -45,19 +67,20 @@ const BigCard = memo(function BigCard({ card, width, height, gradient, onOpen, m
     >
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={STUDY_CORNER_LIGHT} start={{ x: 0, y: 0 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
-      <View style={[styles.cardClip, { height }, overflows ? null : styles.cardCentered]}>
-        <View style={styles.cardContent} onLayout={(e) => setContentHeight(e.nativeEvent.layout.height)}>
-          <Text style={[styles.question, long && styles.questionLong, { lineHeight: line(question, 34, 27) }]}>{question}</Text>
+      <View style={[styles.cardClip, { height }, centered ? styles.cardCentered : styles.cardFromTop]}>
+        <View style={styles.cardContent} onLayout={(e) => setTextHeight(e.nativeEvent.layout.height)}>
+          <Text style={[styles.question, { lineHeight: lineHeightFor(question, lineHeights.title2) }]}>{question}</Text>
           <View style={styles.cardDivider} />
-          <Text style={[styles.answer, long && styles.answerLong, { lineHeight: line(answer, 27, 25) }]}>{answer}</Text>
+          <Text style={[styles.answer, { lineHeight: lineHeightFor(answer, 25) }]}>{answer}</Text>
           {example || note ? (
-            <View style={[styles.extra, long && styles.extraLong]}>
-              {example ? <Text style={[styles.example, long && styles.exampleLong, { lineHeight: line(example, 22, 20) }]}>{example}</Text> : null}
-              {note ? <Text style={[styles.example, styles.noteText, long && styles.exampleLong, { lineHeight: line(note, 22, 20) }]}>{note}</Text> : null}
+            <View style={styles.extra}>
+              {example ? <Text style={[styles.example, { lineHeight: lineHeightFor(example, 21) }]}>{example}</Text> : null}
+              {note ? <Text style={[styles.example, styles.noteText, { lineHeight: lineHeightFor(note, 21) }]}>{note}</Text> : null}
             </View>
           ) : null}
         </View>
       </View>
+      <SpeakButton card={card} speaking={speaking} onSpeak={onSpeak} size={25} color="#FFF7ED" style={styles.cardSpeak} />
       {overflows ? (
         <LinearGradient colors={[`${gradient[1]}00`, gradient[1]]} locations={[0, 0.62]} style={styles.fade} pointerEvents="none">
           <View style={styles.moreButton}>
@@ -71,7 +94,7 @@ const BigCard = memo(function BigCard({ card, width, height, gradient, onOpen, m
 
 // Every row has the same height: a card without example and note gives their
 // room to its question and answer.
-const Row = memo(function Row({ card, colors, onOpen, onRemove, removeLabel }) {
+const Row = memo(function Row({ card, colors, onOpen, onRemove, removeLabel, speaking, onSpeak }) {
   const { question, answer, example, note } = card;
   const extra = example || note;
   return (
@@ -82,7 +105,7 @@ const Row = memo(function Row({ card, colors, onOpen, onRemove, removeLabel }) {
     >
       <Text style={[styles.rowText, styles.rowQuestion, { color: colors.cardQuestionText }]} numberOfLines={extra ? 1 : 2}>{question}</Text>
       <View style={[styles.rowDivider, { backgroundColor: colors.muted + '40' }]} />
-      <Text style={[styles.rowText, { color: colors.cardQuestionText }]} numberOfLines={extra ? 1 : 2}>{answer}</Text>
+      <Text style={[styles.rowText, styles.rowAnswer, { color: colors.cardQuestionText }]} numberOfLines={extra ? 1 : 2}>{answer}</Text>
       {extra ? (
         <View style={styles.rowExtra}>
           {example ? <Text style={[styles.rowExample, { color: colors.cardAnswerText }]} numberOfLines={note ? 1 : 2}>{example}</Text> : null}
@@ -94,10 +117,19 @@ const Row = memo(function Row({ card, colors, onOpen, onRemove, removeLabel }) {
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={removeLabel}
-        style={[styles.rowTrash, { backgroundColor: colors.iconBackground }]}
+        style={[styles.rowButton, { backgroundColor: colors.iconBackground }]}
       >
         <PhosphorIcon icon={ICONS.delete} size={18} color={colors.muted} />
       </TouchableOpacity>
+      <SpeakButton
+        card={card}
+        speaking={speaking}
+        showStop
+        onSpeak={onSpeak}
+        size={18}
+        color={colors.muted}
+        style={[styles.rowButton, styles.rowSpeak, { backgroundColor: colors.iconBackground }]}
+      />
     </Pressable>
   );
 });
@@ -143,7 +175,7 @@ export default function WiaPreviewScreen({ route, navigation }) {
   const userId = session?.user?.id;
 
   const [list, setList] = useState(false);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(item?.proposal?.newFrom || 0); // cards that joined later come first
   const [areaHeight, setAreaHeight] = useState(0);
   const [removed, setRemoved] = useState(null); // { card, index }: can be put back
   const [detailCard, setDetailCard] = useState(null);
@@ -151,8 +183,15 @@ export default function WiaPreviewScreen({ route, navigation }) {
   const [reportCard, setReportCard] = useState(null);
   const undoTimer = useRef(null);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
+  const deckSheetRef = useRef(null);
 
   const proposal = item?.proposal;
+  const speechLangs = { front: proposal?.plan.front_lang, back: proposal?.plan.back_lang };
+  const { speakingKey, speak, stop: stopSpeaking } = useSpeakText(null, speechLangs);
+  const readQuestion = useCallback((card) => speak(card.id, card.question, 'front'), [speak]);
+  // reading ends with the card
+  useEffect(() => stopSpeaking, [index, list, stopSpeaking]);
+
   const canEditDeck = Boolean(proposal?.isNew && !proposal.added);
   const plannedDeck = proposal?.deck;
   const editDeck = useCallback(async () => {
@@ -183,7 +222,7 @@ export default function WiaPreviewScreen({ route, navigation }) {
   // the chat was emptied meanwhile
   useEffect(() => { if (!proposal) navigation.goBack(); }, [navigation, proposal]);
 
-  const openDetail = useCallback((card) => { setDetailCard(card); setDetailOpen(true); }, []);
+  const openDetail = useCallback((card) => { stopSpeaking(); setDetailCard(card); setDetailOpen(true); }, [stopSpeaking]);
   const cardsRef = useRef([]);
   cardsRef.current = proposal?.cards || [];
   const remove = useCallback((card) => {
@@ -220,7 +259,7 @@ export default function WiaPreviewScreen({ route, navigation }) {
   };
   const report = async (code) => {
     try {
-      await reportWiaCard(userId, proposal.requestId, code, reportCard?.question);
+      await reportWiaCard(userId, reportCard?.requestId || proposal.requestId, code, reportCard?.question);
       showSuccess(t('moderation.reportReceived', 'Şikayetiniz alındı'));
     } catch (e) {
       console.error('Report error:', e?.message || e);
@@ -238,7 +277,24 @@ export default function WiaPreviewScreen({ route, navigation }) {
       <View style={styles.top}>
         <View style={styles.fill}>
           <Text style={[styles.deckName, { color: colors.text }]} numberOfLines={2}>{deck.name}</Text>
-          {deck.to_name ? <Text style={[styles.deckTo, { color: colors.muted }]} numberOfLines={2}>{deck.to_name}</Text> : null}
+          <View style={styles.deckLine}>
+            {deck.to_name ? <Text style={[styles.deckTo, { color: colors.muted }]} numberOfLines={2}>{deck.to_name}</Text> : null}
+            {proposal.chapterIndex === 0 ? (
+              <TouchableOpacity
+                onPress={() => { triggerHaptic('selection'); deckSheetRef.current?.present(); }}
+                disabled={item.saving}
+                activeOpacity={0.7}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={[styles.deckPick, { backgroundColor: colors.iconBackground }]}
+              >
+                <Text style={[styles.deckPickText, { color: colors.text }]} numberOfLines={1}>
+                  {t(proposal.isNew ? 'wia.newDeck' : 'wia.ownDeck')}
+                </Text>
+                <PhosphorIcon icon={ICONS.dropdown} size={11} color={colors.muted} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
         <ViewToggle list={list} onChange={setList} />
       </View>
@@ -255,7 +311,15 @@ export default function WiaPreviewScreen({ route, navigation }) {
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           renderItem={({ item: card }) => (
-            <Row card={card} colors={colors} onOpen={openDetail} onRemove={remove} removeLabel={t('wia.remove')} />
+            <Row
+              card={card}
+              colors={colors}
+              onOpen={openDetail}
+              onRemove={remove}
+              removeLabel={t('wia.remove')}
+              speaking={speakingKey === card.id}
+              onSpeak={readQuestion}
+            />
           )}
         />
       ) : (
@@ -273,7 +337,8 @@ export default function WiaPreviewScreen({ route, navigation }) {
                 decelerationRate="fast"
                 disableIntervalMomentum
                 initialScrollIndex={Math.min(index, cards.length - 1)}
-                getItemLayout={(_, i) => ({ length: cardWidth, offset: sideSpace + step * i, index: i })}
+                // offset: the scroll position that has the card in the middle
+                getItemLayout={(_, i) => ({ length: cardWidth, offset: step * i, index: i })}
                 initialNumToRender={3}
                 windowSize={5}
                 scrollEventThrottle={32}
@@ -289,6 +354,8 @@ export default function WiaPreviewScreen({ route, navigation }) {
                     gradient={gradient}
                     onOpen={openDetail}
                     moreText={t('swipeDeck.showMore', 'Devamını gör')}
+                    speaking={speakingKey === card.id}
+                    onSpeak={readQuestion}
                   />
                 )}
               />
@@ -340,10 +407,11 @@ export default function WiaPreviewScreen({ route, navigation }) {
         onEdit={edit}
         onReport={proposal.requestId ? setReportCard : undefined}
         showLearningStatus={false}
-        enableSpeech={false}
+        speechLangs={speechLangs}
         enableShare={false}
       />
       <ReportModal visible={Boolean(reportCard)} onClose={() => setReportCard(null)} reportType="card" onSubmit={report} />
+      <WiaDeckSheet sheetRef={deckSheetRef} itemId={itemId} />
     </View>
   );
 }
@@ -355,7 +423,10 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14 },
   deckName: { fontSize: fontSizes.title3, lineHeight: lineHeights.title3, fontFamily: fonts.semibold },
-  deckTo: { fontSize: fontSizes.subhead, lineHeight: lineHeights.subhead, fontFamily: fonts.regular, marginTop: 3 },
+  deckLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6, marginTop: 5 },
+  deckTo: { flexShrink: 1, fontSize: fontSizes.subhead, lineHeight: lineHeights.subhead, fontFamily: fonts.regular },
+  deckPick: { height: 26, borderRadius: 13, paddingLeft: 11, paddingRight: 9, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  deckPickText: { fontSize: fontSizes.footnote, fontFamily: fonts.medium },
   toggle: { flexDirection: 'row', borderRadius: 20, padding: 3 },
   toggleItem: { width: 40, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 
@@ -363,16 +434,15 @@ const styles = StyleSheet.create({
   card: { borderRadius: 28, overflow: 'hidden' },
   cardClip: { overflow: 'hidden' },
   cardCentered: { justifyContent: 'center' },
-  cardContent: { paddingHorizontal: 24, paddingVertical: 28, alignItems: 'center' },
-  question: { fontSize: 28, fontFamily: fonts.bold, color: '#FFFFFF', textAlign: 'center' },
-  questionLong: { fontSize: 20, fontFamily: fonts.semibold },
-  cardDivider: { width: 44, height: 3, borderRadius: 2, backgroundColor: 'rgba(255, 255, 255, 0.45)', marginVertical: 18 },
-  answer: { fontSize: 20, fontFamily: fonts.semibold, color: '#FFFFFF', textAlign: 'center' },
-  answerLong: { fontSize: 18 },
-  extra: { marginTop: 26, gap: 2 },
-  extraLong: { marginTop: 20 },
+  cardFromTop: { paddingTop: CARD_TOP },
+  cardContent: { paddingHorizontal: 24, alignItems: 'center' },
+  // same place and size as on the study card
+  cardSpeak: { position: 'absolute', top: 12, left: 12, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  question: { fontSize: fontSizes.title2, fontFamily: fonts.semibold, color: '#FFFFFF', textAlign: 'center' },
+  cardDivider: { width: 44, height: 3, borderRadius: 2, backgroundColor: 'rgba(255, 255, 255, 0.45)', marginVertical: 16 },
+  answer: { fontSize: fontSizes.title3, fontFamily: fonts.semibold, color: '#FFFFFF', textAlign: 'center' },
+  extra: { marginTop: 22, gap: 4 },
   example: { fontSize: fontSizes.body, fontFamily: fonts.regular, color: '#FFFFFF', textAlign: 'center' },
-  exampleLong: { fontSize: fontSizes.subhead },
   noteText: { color: 'rgba(255, 255, 255, 0.72)' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE_HEIGHT, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18 },
   moreButton: { height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.3)', backgroundColor: 'rgba(255, 255, 255, 0.2)', paddingHorizontal: 16, justifyContent: 'center' },
@@ -387,10 +457,12 @@ const styles = StyleSheet.create({
   row: { height: ROW_HEIGHT, justifyContent: 'center', borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, overflow: 'hidden' },
   rowText: { fontSize: fontSizes.body, lineHeight: lineHeights.body, fontFamily: fonts.semibold },
   rowQuestion: { paddingRight: 40 },
+  rowAnswer: { paddingRight: 40 },
   rowDivider: { height: 1.5, borderRadius: 1, marginTop: 11, marginBottom: 9, marginRight: 42 },
   rowExtra: { marginTop: 7, gap: 1 },
   rowExample: { fontSize: fontSizes.footnote, lineHeight: lineHeights.footnote, fontFamily: fonts.regular },
-  rowTrash: { position: 'absolute', top: 8, right: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  rowButton: { position: 'absolute', top: 8, right: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  rowSpeak: { top: 50 },
 
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   emptyText: { fontSize: fontSizes.body, lineHeight: lineHeights.body, fontFamily: fonts.regular, textAlign: 'center' },

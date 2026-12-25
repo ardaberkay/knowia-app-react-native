@@ -8,8 +8,12 @@ import { askModel, type Question, Refused } from "./models.ts";
 // allowance live in the database (wia_begin / wia_finish, migration
 // 20261224090000_wia.sql). Message texts are never stored or logged.
 //
-// POST { kind: "chat", language, add_button, messages: [{ from, text }], prepared?, next? }
+// POST { kind: "chat", language, add_button, messages: [{ from, text, deck? }], prepared?, drafts?, next? }
 //      prepared: questions of the cards already proposed in this chat
+//      drafts: cards proposed in this chat that are not saved yet,
+//        [{ id, deck, name, to_name, front_lang, back_lang, count }]; deck: the
+//        saved deck the person chose for them
+//      messages[].deck: the draft or the saved deck the cards of this message are in
 // POST { kind: "fill" | "retry", language, deck_id, card, parent?, previous? }
 //
 // The answer is a stream of JSON lines:
@@ -21,6 +25,9 @@ import { askModel, type Question, Refused } from "./models.ts";
 //
 // Which model answers is set in wia_settings (model_fast, model_strong); each
 // company's key is a secret, see models.ts.
+// OPTIONS shows which version is deployed (header x-wia-version).
+
+const VERSION = "3"; // one higher with every deploy
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,6 +51,7 @@ const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 1000;
 const MAX_DECKS = 60;
 const MAX_PREPARED = 120;
+const MAX_DRAFTS = 10;
 const MAX_EXISTING = 600;
 
 class WiaError extends Error {
@@ -62,7 +70,7 @@ const ask = async (ctx: Ctx, options: Omit<Question, "signal" | "onUsage">) =>
 // ── Chat ──
 
 type DeckRow = {
-  id: string; name: string; to_name: string | null; card_count: number; category_id: string | null;
+  id: string; name: string; to_name: string | null; card_count: number; category_id: string | null; is_shared: boolean | null;
   decks_languages: { side: string | null; languages: { language_code: string } | null }[];
 };
 const sideLang = (d: DeckRow, side: string) =>
@@ -71,16 +79,22 @@ const sideLang = (d: DeckRow, side: string) =>
 async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line: unknown) => void) {
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .slice(-MAX_MESSAGES)
-    .map((m: Any) => ({ from: m?.from === "wia" ? "wia" : "person", text: clip(m?.text, MAX_MESSAGE_CHARS) }))
+    .map((m: Any) => ({ from: m?.from === "wia" ? "wia" : "person", text: clip(m?.text, MAX_MESSAGE_CHARS), deck: clip(m?.deck, 60) }))
     .filter((m: Any) => m.text);
   // the next chapter is asked for with a button, after Wia's own message
   const last = messages.findLast((m: Any) => m.from === "person");
   if (!last || (!body.next && last !== messages[messages.length - 1])) throw new WiaError("bad_request");
   const language = clip(body.language, 12) || "en";
+  const prepared: string[] = (Array.isArray(body.prepared) ? body.prepared : [])
+    .slice(-MAX_PREPARED).map((q: unknown) => clip(q, LIMITS.question)).filter(Boolean);
+  const drafts = (Array.isArray(body.drafts) ? body.drafts : []).slice(-MAX_DRAFTS).map((d: Any) => ({
+    id: clip(d?.id, 60), deck: clip(d?.deck, 60), name: clip(d?.name, 70), to_name: clip(d?.to_name, 70),
+    front: clip(d?.front_lang, 12), back: clip(d?.back_lang, 12), cards: Number(d?.count) | 0,
+  }));
 
   const [mine, official] = await Promise.all([
     admin.from("decks")
-      .select("id, name, to_name, card_count, category_id, decks_languages(side, languages(language_code))")
+      .select("id, name, to_name, card_count, category_id, is_shared, decks_languages(side, languages(language_code))")
       .eq("user_id", userId).eq("is_admin_created", false)
       .order("updated_at", { ascending: false }).limit(MAX_DECKS),
     admin.rpc("wia_official_decks", { p_language: language }),
@@ -93,6 +107,8 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
   // The next chapter of a large deck: the app sends the plan back, so the
   // conversation doesn't have to be read again.
   let plan: Plan | null = null;
+  let draft: Any = null; // cards not saved yet that the new ones join
+  let sharedDeck = ""; // the deck asked for, when it can't take cards
   let chapterIndex = 0;
   if (body.next) {
     plan = checkPlan(body.next.plan);
@@ -102,16 +118,25 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
     const readyList = ready.map((d, i) =>
       `r${i + 1} | ${d.name} | ${d.to_name ?? ""} | ${d.front_lang ?? "-"} > ${d.back_lang ?? "-"} | ${d.card_count} cards`
     ).join("\n");
+    // the model works with short ids: d1, d2 for decks, p1, p2 for drafts
+    const shortIds = new Map<string, string>([
+      ...decks.map((d, i): [string, string] => [d.id, `d${i + 1}`]),
+      ...drafts.map((d: Any, i: number): [string, string] => [d.id, `p${i + 1}`]),
+    ]);
     const answer = await ask(ctx, {
       model: grant.model_fast,
       system: [PLAN, `# Knowia's ready-made decks\nid | name | to_name | front > back | size\n${readyList || "(none)"}`],
       input: {
         app_language: language,
         cards_left: grant.cards_left,
-        decks: decks.map((d, i) => ({
-          id: `d${i + 1}`, name: d.name, to_name: d.to_name ?? "", front: sideLang(d, "front"), back: sideLang(d, "back"), cards: d.card_count,
-        })),
-        conversation: messages,
+        decks: [
+          ...decks.map((d) => ({
+            id: shortIds.get(d.id), name: d.name, to_name: d.to_name ?? "", front: sideLang(d, "front"), back: sideLang(d, "back"),
+            cards: d.card_count, ...(d.is_shared ? { shared: true } : {}),
+          })),
+          ...drafts.map(({ id, deck: _chosen, ...d }: Any) => ({ id: shortIds.get(id), ...d, saved: false })),
+        ],
+        conversation: messages.map(({ deck, ...m }: Any) => (shortIds.has(deck) ? { ...m, deck: shortIds.get(deck) } : m)),
       },
       schema: PLAN_SCHEMA,
       effort: "low",
@@ -146,8 +171,11 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
     plan = checkPlan(answer.plan);
     if (!plan) throw new Error("bad plan");
     // the model's short ids → real ones, so a made-up id can't reach a deck
-    const own = /^d\d+$/.test(plan.deck) ? decks[Number(plan.deck.slice(1)) - 1] : null;
-    plan.deck = own?.id ?? "new";
+    const at = Number(plan.deck.slice(1)) - 1;
+    draft = /^p\d+$/.test(plan.deck) ? drafts[at] ?? null : null;
+    const own = /^d\d+$/.test(plan.deck) ? decks[at] : decks.find((d) => d.id === draft?.deck);
+    if (own?.is_shared && !draft) sharedDeck = own.name;
+    plan.deck = own && !own.is_shared ? own.id : "new";
   }
 
   const target = plan.deck === "new" ? null : decks.find((d) => d.id === plan!.deck) ?? null;
@@ -182,10 +210,12 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
       plan: {
         brief: plan.brief, name: plan.name, to_name: plan.to_name, kind: plan.kind,
         front_lang: plan.front_lang, back_lang: plan.back_lang, count,
+        ...((target || draft) && !plan.chapters.length ? { adds_to: target?.name ?? draft.name } : {}),
+        ...(sharedDeck ? { shared_deck: sharedDeck } : {}),
         ...(plan.chapters.length ? { chapter_number: chapterIndex + 1, chapter: plan.chapters[chapterIndex], all_chapters: plan.chapters } : {}),
       },
       existing_questions: existing.map((q) => clip(q, 100)),
-      cards_in_chat: (Array.isArray(body.prepared) ? body.prepared : []).slice(-MAX_PREPARED).map((q: unknown) => clip(q, 100)).filter(Boolean),
+      cards_in_chat: prepared.map((q) => clip(q, 100)),
     },
     schema: WRITE_SCHEMA,
     effort: "medium",
@@ -195,17 +225,22 @@ async function chat(ctx: Ctx, body: Any, userId: string, grant: Any, send: (line
       if (n > written) send({ type: "progress", count: written = n });
     },
   });
-  const cards = checkCards(answer.cards, { existing, max: count, kind: plan.kind });
+  const reply = clip(answer.reply, 600);
+  const choices = cleanChoices(answer.choices);
+  // the deck covers the topic already: Wia says so and nothing is taken
+  if (!answer.cards?.length && reply) return { result: { action: "talk", reply, choices }, cards: 0 };
+  const cards = checkCards(answer.cards, { existing: draft ? [...existing, ...prepared] : existing, max: count, kind: plan.kind });
   if (!cards.length) throw new Error("no usable cards");
 
   return {
     result: {
       action: "cards",
-      reply: clip(answer.reply, 600),
-      choices: cleanChoices(answer.choices),
+      reply,
+      choices,
       plan: { ...plan, count },
       chapter_index: chapterIndex,
       target: target ? { id: target.id, name: target.name, to_name: target.to_name, category_id: target.category_id } : null,
+      draft: draft?.id ?? null,
       cards,
     },
     cards: cards.length,
@@ -263,7 +298,7 @@ async function fill(ctx: Ctx, body: Any, userId: string, grant: Any) {
 // ── Request ──
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(null, { headers: { ...corsHeaders, "x-wia-version": VERSION } });
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
