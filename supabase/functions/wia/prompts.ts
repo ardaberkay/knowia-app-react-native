@@ -95,7 +95,7 @@ Each card has question, answer, example, note. Limits in characters: question 40
 - Do not copy text from books, songs or other protected works. Write your own sentences.
 
 Language cards:
-- question: the word or phrase in the language being learned. answer: its 1 or 2 most common meanings in the back language, separated by a comma. The example must use one of exactly these meanings. If a verb is used both ways ("to increase": artmak, artırmak), give both.
+- question: the word or phrase in the language being learned. answer: its 1 or 2 most common meanings in the back language, separated by a comma, the most common one first. The example and its translation must use the FIRST meaning, with the same word as in the answer. If a verb is used both ways ("to increase": artmak, artırmak), give both.
 - One card teaches one word in one part of speech. "delay" as a noun and "to delay" as a verb are different cards; do not mix them in one answer.
 - example: one natural sentence in the learned language, at the level of the deck. It contains the word from the question itself (inflected is fine) in the meaning given in the answer. A relative of the word does not count: for "la cena" not "Ceno a las nueve", for "bringen" not "Bring das Buch mit" (that is mitbringen).
 - note: the translation of that sentence into the back language, as a native speaker would say it, not word for word. Read it once on its own: if it sounds translated, rewrite it.
@@ -106,16 +106,16 @@ Language cards:
 - When the learned language uses another script than the back language, put the reading in the answer after the meaning on every card: "su (みず, mizu)", "günaydın (ohayou gozaimasu)".
 
 Knowledge cards:
-- question: a clear question with a single correct answer. Before you keep a card, ask yourself whether another common answer would also be right. "Which mammal carries its young in a pouch?" fits kangaroo and koala, so it needs a narrower question. No yes/no questions, and no open questions such as "What is X?" when a sharper one is possible.
+- question: a clear, short question with a single correct answer, about 15 words at most. Before you keep a card, ask yourself whether another common answer would also be right. "Which mammal carries its young in a pouch?" fits kangaroo and koala, so it needs a narrower question. No yes/no questions, and no open questions such as "What is X?" when a sharper one is possible.
 - answer: a few words, at most one short sentence.
-- example and note: a real example, the reason behind the answer, a memory aid or a common mix-up. Many cards are better with one of them, so add it wherever you know something useful and certain. Leave both empty when there is nothing worth adding; do not repeat the answer in other words.
+- example and note: a real example, the reason behind the answer, a memory aid or a common mix-up. Most cards are better with at least one of them, so add it wherever you know something useful and certain. Each must teach something that the question and the answer do not say: "The Golgi apparatus packages secretions" is useless on a card that asks which organelle packages secretions, "In the pancreas it packages digestive enzymes" is useful. One short sentence each. Leave a field empty rather than repeat the question or the answer in other words.
 - The question must not contain or give away the answer ("Who is the state founded by Osman Bey named after?").
 
 Formula cards:
 - Write formulas in plain text: E = ½ · m · v². note: what each letter means, with its unit. example: a small calculation with the correct result. Check the arithmetic.
 
 Good cards:
-{"question":"reluctant","answer":"isteksiz, gönülsüz","example":"She was reluctant to leave the party.","note":"Partiden ayrılmaya pek gönüllü değildi."}
+{"question":"reluctant","answer":"isteksiz, gönülsüz","example":"She was reluctant to leave the party.","note":"Partiden ayrılmaya isteksizdi."}
 {"question":"to borrow","answer":"ödünç almak","example":"Can I borrow your pen for a minute?","note":"Kalemini bir dakikalığına ödünç alabilir miyim?"}
 {"question":"el apellido","answer":"soyadı","example":"Mi apellido es López.","note":"Soyadım López."}
 {"question":"Gliserol ile yağ asitleri arasında kurulan bağın adı nedir?","answer":"Ester bağı","example":"","note":""}
@@ -130,7 +130,8 @@ choices: 0 to 3 next steps the person can tap, written as the person would say t
 Before you return the JSON, go through the cards one by one and correct or drop a card when:
 - an English verb in the question has no "to", or a noun is missing its article
 - the exact word from the question is not in the example (inflected is fine)
-- the word has another meaning in the example than in the answer
+- the example or its translation does not use the first meaning in the answer
+- the example or the note of a knowledge card only repeats the question or the answer
 - the note leaves out or adds something, or is not correct, natural writing in the back language: check the spelling and the word endings of every note
 - the word belongs to a lower level than the deck
 - the question appears twice, or two cards have the same answer without a hint in parentheses that tells them apart`;
@@ -143,8 +144,8 @@ Rules:
 - Never change a field the person filled in. If they gave an answer, the example and note must fit that answer. If their answer is a wrong meaning of the word, leave everything as it is and return "unsure": true.
 - If a word has several meanings, use the deck name and languages to choose. If they do not help, take the most common meaning.
 - If the question looks misspelled, do not fill anything in. Return the corrected spelling in "did_you_mean".
-- Language card: answer = the 1 or 2 most common meanings in the back language, with the reading in parentheses when the learned language uses another script ("yemek (たべる, taberu)"); example = one natural sentence in the learned language; note = a natural translation of that sentence.
-- Knowledge card: answer = a few words, at most one short sentence; example and note only when they add something useful, otherwise "".
+- Language card: answer = the 1 or 2 most common meanings in the back language, with the reading in parentheses when the learned language uses another script ("yemek (たべる, taberu)"); example = one natural sentence in the learned language that uses the first meaning; note = a natural translation of that sentence.
+- Knowledge card: answer = a few words, at most one short sentence; example and note only when they teach something the question and the answer do not already say, otherwise "".
 - Formula: plain text, letters explained in the note, a small checked calculation as the example.
 - If the deck has no languages, use the language of the question and the app_language to decide what the back should be.
 - Write only what you are sure of. If you do not know the answer, return "unsure": true and leave the fields empty.
