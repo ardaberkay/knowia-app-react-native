@@ -312,6 +312,8 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.body}>
+          <View style={[styles.divider, styles.statsDivider, { backgroundColor: colors.border }]} />
+
           {/* Streak: flame + days, the longest streak, this week, the badges.
               The goal, calendar and badge details are on the Streak page. */}
           <Pressable
@@ -455,6 +457,9 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
+  },
+  statsDivider: {
+    marginBottom: 16,
   },
   cardTitle: {
     fontSize: fontSizes.bodyLarge,

@@ -132,7 +132,13 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
                   <Text style={[typography.styles.body, { color: colors.muted }]} numberOfLines={1}>
                     {t('library.deckCount', { count: tab.counts.decks, defaultValue: `${tab.counts.decks} deste` })}
                   </Text>
-                  <Text style={[typography.styles.body, { color: colors.muted }]} numberOfLines={1}>
+                  <View style={[styles.countSeparator, { backgroundColor: colors.muted }]} />
+                  <Text
+                    style={[typography.styles.body, styles.cardCount, { color: colors.muted }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
                     {t('profile.activity.goalCount', { count: tab.counts.cards, defaultValue: `${tab.counts.cards} kart` })}
                   </Text>
                 </>
@@ -162,9 +168,10 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 136;
-// Space under the title: the rest of the illustration.
-const INTRO_HEIGHT = 84;
+const IMAGE_SIZE = 118;
+// Space under the title. The illustration is a little taller than the title and
+// this space together and reaches up into the empty strip above the title.
+const INTRO_HEIGHT = 56;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 8;
 const SURFACE_PADDING_BOTTOM = 4;
@@ -205,8 +212,19 @@ const styles = StyleSheet.create({
   },
   counts: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     marginRight: spacing.md,
     marginBottom: spacing.sm,
+  },
+  countSeparator: {
+    width: 1,
+    height: 14,
+    marginHorizontal: 10,
+    opacity: 0.5,
+  },
+  cardCount: {
+    flexShrink: 1,
   },
   introImage: {
     width: IMAGE_SIZE,
