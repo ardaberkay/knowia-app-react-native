@@ -643,38 +643,33 @@
     "categoryLabel": "Danh mục"
   },
   "howToCreate": {
-    "title": "Cách tạo?",
-    "intro": "Làm theo các bước dưới đây để tạo bộ thẻ dễ dàng. Tìm hiểu tác dụng của từng bước:",
-    "step1Title": "Đặt tên bộ thẻ",
-    "step1Desc": "Đặt tên cho bộ thẻ. Tên giúp nhận diện bộ thẻ và xuất hiện trong kết quả tìm kiếm. VD: \"Từ vựng tiếng Anh\", \"Ghi chú Lịch sử\"",
-    "step2Title": "Thêm bản dịch",
-    "step2Desc": "Nếu bộ thẻ có bản dịch hoặc cặp ghép, bạn có thể điền ô bản dịch. Có thể để trống. VD: với \"Từ vựng tiếng Anh\", bản dịch có thể là \"Từ vựng tiếng Việt\".",
-    "step3Title": "Thêm mô tả",
-    "step3Desc": "Bạn có thể mô tả mục đích, nội dung hoặc cách dùng bộ thẻ. Thông tin này có thể giúp ích cho người khác.",
-    "step4Title": "Chọn danh mục",
-    "step4Desc": "Chọn danh mục để xác định chủ đề của bộ thẻ. Nhờ vậy bộ thẻ dễ được tìm thấy và sắp xếp hơn.",
-    "step5Title": "Bấm nút Tạo",
-    "step5Desc": "Điền xong mọi thông tin, hãy bấm nút \"Tạo\". Khi bộ thẻ được tạo, bạn có thể bắt đầu thêm thẻ.",
-    "step6Title": "Chọn ngôn ngữ",
-    "step6Desc": "Chọn ngôn ngữ nội dung của bộ thẻ, tối đa 2 ngôn ngữ. Nhờ vậy người khác dễ tìm và sắp xếp bộ thẻ của bạn hơn.",
-    "tip": "Mẹo: Sau khi tạo bộ thẻ, bạn có thể sửa hoặc thêm thẻ bất cứ lúc nào."
+    "nameTitle": "Đặt tên bộ thẻ",
+    "nameText": "Bên dưới bạn có thể thêm bản dịch hoặc chủ đề.",
+    "categoryTitle": "Chọn danh mục",
+    "categoryText": "Màu và biểu tượng của bộ thẻ lấy từ đây.",
+    "detailsTitle": "Thêm ngôn ngữ và mô tả",
+    "detailsText": "Nhờ ngôn ngữ, thẻ được đọc bằng đúng giọng.",
+    "cardsTitle": "Rồi thêm thẻ của bạn",
+    "cardsText": "Viết từng thẻ hoặc tải lên tất cả bằng CSV.",
+    "exName": "Lịch sử La Mã",
+    "exTopic": "Sự kiện chính",
+    "exAbout": "Sự kiện chính của La Mã",
+    "exQuestion1": "La Mã thành lập khi nào?",
+    "exAnswer1": "753 TCN",
+    "exQuestion2": "Hoàng đế đầu tiên là ai?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Cách tạo?",
-    "intro": "Làm theo các bước dưới đây để tạo thẻ dễ dàng. Tìm hiểu tác dụng của từng bước:",
-    "step1Title": "Thêm câu hỏi",
-    "step1Desc": "Viết câu hỏi của thẻ. Câu hỏi sẽ hiện ở mặt trước. VD: Từ \"Book\" trong tiếng Việt là gì?",
-    "step2Title": "Thêm đáp án",
-    "step2Desc": "Viết đáp án của thẻ. Đáp án sẽ hiện ở mặt sau. VD: \"Quyển sách\"",
-    "step3Title": "Thêm ví dụ",
-    "step3Desc": "Bạn có thể thêm câu ví dụ hoặc cách dùng cho thẻ. Có thể để trống. VD: \"I am reading a book\"",
-    "step4Title": "Thêm ghi chú",
-    "step4Desc": "Bạn có thể thêm ghi chú hoặc giải thích cho thẻ. Có thể để trống. VD: \"Từ này đọc như thế này\"",
-    "step5Title": "Thêm ảnh",
-    "step5Desc": "Bạn có thể thêm ảnh cho thẻ. Ảnh giúp bạn nhớ thẻ dễ hơn. Có thể để trống.",
-    "step6Title": "Tạo thẻ",
-    "step6Desc": "Điền xong câu hỏi và đáp án, hãy bấm nút \"Tạo thẻ\". Thẻ sẽ được thêm vào bộ thẻ của bạn.",
-    "tip": "Mẹo: Sau khi tạo thẻ, bạn có thể sửa hoặc xóa bất cứ lúc nào."
+    "questionTitle": "Viết câu hỏi",
+    "questionText": "Khi học, bạn thấy mặt này trước.",
+    "answerTitle": "Viết câu trả lời",
+    "answerText": "Chạm vào thẻ để lật và xem mặt này.",
+    "extrasTitle": "Thêm ảnh, ví dụ và ghi chú",
+    "extrasText": "Tất cả đều tùy chọn. Chúng giúp nhớ thẻ dễ hơn.",
+    "exQuestion": "mushroom",
+    "exAnswer": "nấm",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Số nhiều: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -862,5 +857,10 @@
     "nextBadge_other": "Tiếp theo: {{count}} ngày",
     "longest": "Chuỗi dài nhất",
     "thisWeek": "Tuần này"
+  },
+  "search": {
+    "recent": "Tìm kiếm gần đây",
+    "categories": "Danh mục",
+    "emptyText": "Thử từ ngắn hơn hoặc tạo bộ thẻ của riêng bạn."
   }
 }

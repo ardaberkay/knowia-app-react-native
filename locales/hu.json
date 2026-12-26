@@ -665,38 +665,33 @@
     "categoryLabel": "Kategória"
   },
   "howToCreate": {
-    "title": "Hogyan készítsd?",
-    "intro": "Kövesd az alábbi lépéseket, és könnyen létrehozod a paklit. Nézd meg, mire jó minden lépés:",
-    "step1Title": "Pakli neve",
-    "step1Desc": "Adj nevet a paklinak. A név azonosítja a paklit, és a keresési találatokban is megjelenik. Pl. „Angol szavak”, „Töri jegyzetek”",
-    "step2Title": "Fordítás hozzáadása",
-    "step2Desc": "Ha a pakli fordításokat vagy párokat tartalmaz, kitöltheted a fordítás mezőt. Üresen is hagyhatod. Pl. az „Angol szavak” fordítása lehet „Magyar szavak”.",
-    "step3Title": "Leírás hozzáadása",
-    "step3Desc": "Leírhatod a pakli célját, tartalmát vagy használatát. Ez másoknak is hasznos lehet.",
-    "step4Title": "Kategória választása",
-    "step4Desc": "Válassz kategóriát, hogy jelezd a pakli témáját. Így könnyebb megtalálni és rendezni.",
-    "step5Title": "Koppints: Létrehoz",
-    "step5Desc": "Ha mindent kitöltöttél, koppints a „Létrehoz” gombra. Utána kártyákat adhatsz a paklihoz.",
-    "step6Title": "Nyelv választása",
-    "step6Desc": "Válaszd ki a pakli tartalmának nyelvét, legfeljebb 2-t. Így mások könnyebben megtalálják és rendezik.",
-    "tip": "Tipp: létrehozás után bármikor szerkesztheted a paklit vagy kártyákat adhatsz hozzá."
+    "nameTitle": "Írd be a pakli nevét",
+    "nameText": "Alá írhatod a fordítását vagy a témáját.",
+    "categoryTitle": "Válassz kategóriát",
+    "categoryText": "Ettől kap a pakli színt és ikont.",
+    "detailsTitle": "Adj hozzá nyelvet és leírást",
+    "detailsText": "A nyelv miatt a kártyákat a megfelelő hang olvassa fel.",
+    "cardsTitle": "Aztán jöhetnek a kártyák",
+    "cardsText": "Írd be egyenként, vagy töltsd fel mindet CSV-ből.",
+    "exName": "Róma története",
+    "exTopic": "Fontos események",
+    "exAbout": "Róma fontos eseményei",
+    "exQuestion1": "Mikor alapították Rómát?",
+    "exAnswer1": "i. e. 753",
+    "exQuestion2": "Ki volt az első császár?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Hogyan készítsd?",
-    "intro": "Kövesd az alábbi lépéseket, és könnyen létrehozod a kártyát. Nézd meg, mire jó minden lépés:",
-    "step1Title": "Kérdés hozzáadása",
-    "step1Desc": "Írd be a kártya kérdését. Ez az előlapon jelenik meg. Pl.: Mi a „Book” magyarul?",
-    "step2Title": "Válasz hozzáadása",
-    "step2Desc": "Írd be a kártya válaszát. Ez a hátlapon jelenik meg. Pl.: „Könyv”",
-    "step3Title": "Példa hozzáadása",
-    "step3Desc": "Hozzáadhatsz példamondatot vagy használatot. A mező nem kötelező. Pl.: „I am reading a book”",
-    "step4Title": "Megjegyzés",
-    "step4Desc": "Hozzáadhatsz megjegyzést vagy magyarázatot. A mező nem kötelező. Pl.: „Ezt a szót így ejtjük”",
-    "step5Title": "Kép hozzáadása",
-    "step5Desc": "Képet is adhatsz a kártyához. Segít megjegyezni. A mező nem kötelező.",
-    "step6Title": "Kártya létrehozása",
-    "step6Desc": "Ha kitöltötted a kérdést és a választ, koppints a „Kártya létrehozása” gombra. A kártya bekerül a paklidba.",
-    "tip": "Tipp: létrehozás után bármikor szerkesztheted vagy törölheted a kártyát."
+    "questionTitle": "Írd be a kérdést",
+    "questionText": "Tanuláskor ezt az oldalt látod először.",
+    "answerTitle": "Írd be a választ",
+    "answerText": "Koppints a kártyára, megfordul, és ezt mutatja.",
+    "extrasTitle": "Adj hozzá képet, példát és jegyzetet",
+    "extrasText": "Egyik sem kötelező, de segít megjegyezni a kártyát.",
+    "exQuestion": "mushroom",
+    "exAnswer": "gomba",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Többes szám: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Következő: {{count}} nap",
     "longest": "Leghosszabb sorozat",
     "thisWeek": "Ezen a héten"
+  },
+  "search": {
+    "recent": "Legutóbbi keresések",
+    "categories": "Kategóriák",
+    "emptyText": "Próbálj rövidebb szót, vagy készíts saját paklit."
   }
 }

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback, memo, startTransition } from 'react';
-import { View, StyleSheet, Animated, Keyboard } from 'react-native';
+import { View, StyleSheet, Animated, Keyboard, Pressable } from 'react-native';
 import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 // The chip row scrolls with the gesture handler's ScrollView so a drag
 // cancels a chip's tap cleanly on both platforms.
@@ -398,11 +398,22 @@ export default function DiscoverScreen() {
       <View style={{ height: topInset }} />
 
       {/* Title row: "Keşfet" and, on the right, the time window (Popüler /
-          Beğenilen only). It scrolls away with the title. */}
+          Beğenilen only) and the search. It scrolls away with the title. */}
       {isTab ? (
         <Animated.View style={[styles.titleRow, { height: titleHeight, opacity: titleOpacity }]}>
           <Text style={[styles.title, { color: colors.text }]}>{t('tabs.discover', 'Keşfet')}</Text>
-          {showTimePill ? renderTimePill() : null}
+          <View style={styles.titleRight}>
+            {showTimePill ? renderTimePill() : null}
+            <Pressable
+              onPress={() => navigation.navigate('Search')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.searchDeckPlaceholder', 'Deste ara...')}
+              style={({ pressed }) => [styles.searchButton, pressed && styles.searchButtonPressed]}
+            >
+              <PhosphorIcon icon={ICONS.search} size={19} color={colors.text} />
+            </Pressable>
+          </View>
         </Animated.View>
       ) : null}
 
@@ -489,6 +500,22 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.styles.screenTitle,
+  },
+  titleRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  searchButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  searchButtonPressed: {
+    opacity: 0.6,
   },
   chipsRow: {
     flexDirection: 'row',

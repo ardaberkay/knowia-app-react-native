@@ -83,7 +83,7 @@ export function GuideTip({ text }) {
 
 /**
  * Step-by-step "how to" guide in a full-height native sheet: intro, the
- * numbered steps, then a tip. Used by the deck and the card forms.
+ * numbered steps, then a tip.
  */
 export default function HowToGuideSheet({ isVisible, onClose, title, intro, steps, tip }) {
   const { colors } = useTheme();

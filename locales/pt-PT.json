@@ -661,38 +661,33 @@
     "categoryLabel": "Categoria"
   },
   "howToCreate": {
-    "title": "Como criar?",
-    "intro": "Siga os passos abaixo para criar facilmente um baralho. Veja o que faz cada passo:",
-    "step1Title": "Nome do baralho",
-    "step1Desc": "Dê um nome ao seu baralho. Este nome identifica o baralho e aparece nos resultados de pesquisa. Ex.: \"Palavras em inglês\", \"Apontamentos de História\"",
-    "step2Title": "Adicionar tradução",
-    "step2Desc": "Se o seu baralho tiver traduções ou correspondências, pode preencher o campo de tradução. Este campo pode ficar vazio. Ex.: Para \"Palavras em inglês\", a tradução pode ser \"Palavras em português\".",
-    "step3Title": "Adicionar descrição",
-    "step3Desc": "Pode descrever o objetivo, o conteúdo ou a utilização do seu baralho. Esta informação pode ser útil para outros utilizadores.",
-    "step4Title": "Selecionar categoria",
-    "step4Desc": "Selecione uma categoria para indicar o tema do seu baralho. Assim é mais fácil encontrá-lo e organizá-lo.",
-    "step5Title": "Tocar em Criar",
-    "step5Desc": "Depois de preencher todas as informações, toque em \"Criar\". Depois de criar o baralho, pode começar a adicionar cartões.",
-    "step6Title": "Escolher idioma",
-    "step6Desc": "Selecione o idioma do conteúdo do seu baralho, no máximo 2 idiomas. Assim é mais fácil para outros utilizadores encontrarem e organizarem o seu baralho.",
-    "tip": "Dica: depois de criar o baralho, pode editá-lo ou adicionar cartões a qualquer momento."
+    "nameTitle": "Escreve o nome do baralho",
+    "nameText": "Por baixo podes pôr a tradução ou o tema.",
+    "categoryTitle": "Escolhe uma categoria",
+    "categoryText": "É daí que vêm a cor e o ícone do baralho.",
+    "detailsTitle": "Adiciona idioma e descrição",
+    "detailsText": "Com o idioma, os cartões são lidos com a voz certa.",
+    "cardsTitle": "Depois adiciona os cartões",
+    "cardsText": "Escreve um a um ou carrega todos com CSV.",
+    "exName": "História de Roma",
+    "exTopic": "Factos importantes",
+    "exAbout": "Factos importantes de Roma",
+    "exQuestion1": "Quando foi fundada Roma?",
+    "exAnswer1": "753 a.C.",
+    "exQuestion2": "Quem foi o primeiro imperador?",
+    "exAnswer2": "Augusto"
   },
   "howToCreateCard": {
-    "title": "Como criar?",
-    "intro": "Siga os passos abaixo para criar facilmente um cartão. Veja o que faz cada passo:",
-    "step1Title": "Adicionar pergunta",
-    "step1Desc": "Escreva a pergunta do seu cartão. A pergunta aparece na frente do cartão. Ex.: Como se diz \"Book\" em português?",
-    "step2Title": "Adicionar resposta",
-    "step2Desc": "Escreva a resposta do seu cartão. A resposta aparece no verso do cartão. Ex.: \"Livro\"",
-    "step3Title": "Adicionar exemplo",
-    "step3Desc": "Pode adicionar uma frase de exemplo ou uma utilização para o seu cartão. Este campo pode ficar vazio. Ex.: \"I am reading a book\"",
-    "step4Title": "Adicionar nota",
-    "step4Desc": "Pode adicionar notas ou explicações ao seu cartão. Este campo pode ficar vazio. Ex.: \"Esta palavra pronuncia-se assim\"",
-    "step5Title": "Adicionar imagem",
-    "step5Desc": "Pode adicionar uma imagem ao seu cartão. A imagem pode ajudar a aprender o cartão. Este campo pode ficar vazio.",
-    "step6Title": "Criar cartão",
-    "step6Desc": "Depois de preencher a pergunta e a resposta, toque em \"Criar cartão\". O cartão é então adicionado ao seu baralho.",
-    "tip": "Dica: depois de criar o cartão, pode editá-lo ou eliminá-lo a qualquer momento."
+    "questionTitle": "Escreve a pergunta",
+    "questionText": "Ao estudar, vês primeiro este lado.",
+    "answerTitle": "Escreve a resposta",
+    "answerText": "Toca no cartão e ele vira para a mostrar.",
+    "extrasTitle": "Adiciona imagem, exemplo e nota",
+    "extrasText": "Tudo é opcional. Ajuda a memorizar o cartão.",
+    "exQuestion": "mushroom",
+    "exAnswer": "cogumelo",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plural: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -918,5 +913,10 @@
     "nextBadge_other": "Seguinte: {{count}} dias",
     "longest": "Maior série",
     "thisWeek": "Esta semana"
+  },
+  "search": {
+    "recent": "Pesquisas recentes",
+    "categories": "Categorias",
+    "emptyText": "Experimenta uma palavra mais curta ou cria o teu baralho."
   }
 }

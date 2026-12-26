@@ -687,38 +687,33 @@
     "categoryLabel": "Categoria"
   },
   "howToCreate": {
-    "title": "Come si crea?",
-    "intro": "Segui i passaggi qui sotto per creare facilmente un mazzo. Scopri a cosa serve ogni passaggio:",
-    "step1Title": "Dai un nome",
-    "step1Desc": "Dai un nome al tuo mazzo. Il nome identifica il mazzo e compare nei risultati di ricerca. Es.: \"Parole inglesi\", \"Appunti di storia\"",
-    "step2Title": "Aggiungi traduzione",
-    "step2Desc": "Se il mazzo contiene traduzioni o abbinamenti, puoi compilare il campo traduzione. Puoi anche lasciarlo vuoto. Es.: per \"Parole inglesi\" la traduzione può essere \"Parole italiane\".",
-    "step3Title": "Aggiungi descrizione",
-    "step3Desc": "Puoi descrivere lo scopo, il contenuto o l'uso del mazzo. Queste informazioni possono essere utili ad altri utenti.",
-    "step4Title": "Scegli categoria",
-    "step4Desc": "Scegli una categoria per indicare l'argomento del mazzo. Così è più facile trovarlo e organizzarlo.",
-    "step5Title": "Premi Crea",
-    "step5Desc": "Dopo aver compilato tutto, premi il pulsante \"Crea\". Una volta creato il mazzo, puoi iniziare ad aggiungere carte.",
-    "step6Title": "Scegli lingua contenuto",
-    "step6Desc": "Scegli la lingua del contenuto del mazzo, fino a un massimo di 2 lingue. Così per gli altri utenti è più facile trovare e organizzare il tuo mazzo.",
-    "tip": "Suggerimento: dopo aver creato il mazzo, puoi modificarlo o aggiungere carte quando vuoi."
+    "nameTitle": "Scrivi il nome del mazzo",
+    "nameText": "Sotto puoi aggiungere la traduzione o il tema.",
+    "categoryTitle": "Scegli una categoria",
+    "categoryText": "Dà al mazzo il colore e l'icona.",
+    "detailsTitle": "Aggiungi lingua e descrizione",
+    "detailsText": "Con la lingua le carte vengono lette con la voce giusta.",
+    "cardsTitle": "Poi aggiungi le carte",
+    "cardsText": "Scrivile una a una o caricale tutte con un CSV.",
+    "exName": "Storia di Roma",
+    "exTopic": "Eventi chiave",
+    "exAbout": "Eventi chiave di Roma",
+    "exQuestion1": "Quando fu fondata Roma?",
+    "exAnswer1": "753 a.C.",
+    "exQuestion2": "Chi fu il primo imperatore?",
+    "exAnswer2": "Augusto"
   },
   "howToCreateCard": {
-    "title": "Come si crea?",
-    "intro": "Segui i passaggi qui sotto per creare facilmente una carta. Scopri a cosa serve ogni passaggio:",
-    "step1Title": "Aggiungi domanda",
-    "step1Desc": "Scrivi la domanda della carta. Comparirà sul fronte della carta. Es.: Qual è la traduzione italiana della parola \"Book\"?",
-    "step2Title": "Aggiungi risposta",
-    "step2Desc": "Scrivi la risposta della carta. Comparirà sul retro della carta. Es.: \"Libro\"",
-    "step3Title": "Aggiungi esempio",
-    "step3Desc": "Puoi aggiungere una frase d'esempio o un uso per la carta. Il campo è facoltativo. Es.: \"I am reading a book\"",
-    "step4Title": "Aggiungi nota",
-    "step4Desc": "Puoi aggiungere note o spiegazioni extra alla carta. Il campo è facoltativo. Es.: \"Questa parola si pronuncia così\"",
-    "step5Title": "Aggiungi foto",
-    "step5Desc": "Puoi aggiungere un'immagine alla carta. L'immagine può aiutarti a impararla. Il campo è facoltativo.",
-    "step6Title": "Crea la carta",
-    "step6Desc": "Dopo aver compilato domanda e risposta, premi il pulsante \"Crea carta\". Una volta creata, la carta viene aggiunta al tuo mazzo.",
-    "tip": "Suggerimento: dopo aver creato la carta, puoi modificarla o eliminarla quando vuoi."
+    "questionTitle": "Scrivi la domanda",
+    "questionText": "Quando studi vedi prima questo lato.",
+    "answerTitle": "Scrivi la risposta",
+    "answerText": "Tocca la carta: si gira e la mostra.",
+    "extrasTitle": "Aggiungi immagine, esempio e nota",
+    "extrasText": "Tutto facoltativo. Aiuta a ricordare la carta.",
+    "exQuestion": "mushroom",
+    "exAnswer": "fungo",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plurale: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -918,5 +913,10 @@
     "nextBadge_other": "Prossima: {{count}} giorni",
     "longest": "Serie più lunga",
     "thisWeek": "Questa settimana"
+  },
+  "search": {
+    "recent": "Ricerche recenti",
+    "categories": "Categorie",
+    "emptyText": "Prova una parola più corta o crea il tuo mazzo."
   }
 }

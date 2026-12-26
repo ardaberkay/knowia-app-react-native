@@ -643,38 +643,33 @@
     "categoryLabel": "Kategori"
   },
   "howToCreate": {
-    "title": "Cara membuat?",
-    "intro": "Ikuti langkah di bawah untuk membuat dek dengan mudah. Pelajari fungsi tiap langkah:",
-    "step1Title": "Beri nama dek",
-    "step1Desc": "Beri nama dekmu. Nama ini menandai dek dan muncul di hasil pencarian. Mis.: \"Kosakata Inggris\", \"Catatan Sejarah\"",
-    "step2Title": "Tambah terjemahan",
-    "step2Desc": "Jika dekmu berisi terjemahan atau pasangan, kamu bisa mengisi kolom terjemahan. Kolom ini boleh kosong. Mis.: untuk \"Kosakata Inggris\", terjemahannya bisa \"Kosakata Indonesia\".",
-    "step3Title": "Tambah deskripsi",
-    "step3Desc": "Kamu bisa menjelaskan tujuan, isi, atau cara pakai dekmu. Info ini bisa berguna bagi pengguna lain.",
-    "step4Title": "Pilih kategori",
-    "step4Desc": "Pilih kategori untuk menentukan topik dekmu. Ini memudahkan dek ditemukan dan diatur.",
-    "step5Title": "Tekan tombol Buat",
-    "step5Desc": "Setelah semua diisi, tekan tombol \"Buat\". Setelah dek dibuat, kamu bisa mulai menambah kartu.",
-    "step6Title": "Pilih bahasa konten",
-    "step6Desc": "Pilih bahasa konten dekmu, maksimal 2 bahasa. Ini memudahkan pengguna lain menemukan dan mengatur dekmu.",
-    "tip": "Tips: Setelah membuat dek, kamu bisa mengeditnya atau menambah kartu kapan saja."
+    "nameTitle": "Tulis nama dek",
+    "nameText": "Di bawahnya bisa kamu tambah terjemahan atau topik.",
+    "categoryTitle": "Pilih kategori",
+    "categoryText": "Warna dan ikon dek berasal dari sini.",
+    "detailsTitle": "Tambah bahasa dan deskripsi",
+    "detailsText": "Dengan bahasa, kartu dibacakan dengan suara yang tepat.",
+    "cardsTitle": "Lalu tambah kartumu",
+    "cardsText": "Tulis satu per satu atau unggah semuanya lewat CSV.",
+    "exName": "Sejarah Romawi",
+    "exTopic": "Peristiwa Penting",
+    "exAbout": "Peristiwa penting Romawi",
+    "exQuestion1": "Kapan Roma didirikan?",
+    "exAnswer1": "753 SM",
+    "exQuestion2": "Siapa kaisar pertama?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Cara membuat?",
-    "intro": "Ikuti langkah di bawah untuk membuat kartu dengan mudah. Pelajari fungsi tiap langkah:",
-    "step1Title": "Tambah soal",
-    "step1Desc": "Tulis pertanyaan kartu. Pertanyaan muncul di sisi depan kartu. Mis.: Apa bahasa Indonesia dari kata \"Book\"?",
-    "step2Title": "Tambah jawaban",
-    "step2Desc": "Tulis jawaban kartu. Jawaban muncul di sisi belakang kartu. Mis.: \"Buku\"",
-    "step3Title": "Tambah contoh",
-    "step3Desc": "Kamu bisa menambah kalimat contoh atau penggunaan. Kolom ini boleh kosong. Mis.: \"I am reading a book\"",
-    "step4Title": "Tambah catatan",
-    "step4Desc": "Kamu bisa menambah catatan atau penjelasan untuk kartu. Kolom ini boleh kosong. Mis.: \"Kata ini dibaca begini\"",
-    "step5Title": "Tambah gambar",
-    "step5Desc": "Kamu bisa menambah gambar ke kartu. Gambar bisa membantu menghafal. Kolom ini boleh kosong.",
-    "step6Title": "Buat kartu",
-    "step6Desc": "Setelah mengisi pertanyaan dan jawaban, tekan tombol \"Buat kartu\". Kartu akan ditambahkan ke dekmu.",
-    "tip": "Tips: Setelah membuat kartu, kamu bisa mengedit atau menghapusnya kapan saja."
+    "questionTitle": "Tulis pertanyaan",
+    "questionText": "Sisi ini yang pertama kamu lihat saat belajar.",
+    "answerTitle": "Tulis jawaban",
+    "answerText": "Ketuk kartu, lalu kartu berbalik menampilkan ini.",
+    "extrasTitle": "Tambah gambar, contoh, dan catatan",
+    "extrasText": "Semuanya opsional. Kartu jadi lebih mudah diingat.",
+    "exQuestion": "mushroom",
+    "exAnswer": "jamur",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Jamak: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -862,5 +857,10 @@
     "nextBadge_other": "Berikutnya: {{count}} hari",
     "longest": "Runtunan terpanjang",
     "thisWeek": "Minggu ini"
+  },
+  "search": {
+    "recent": "Pencarian terakhir",
+    "categories": "Kategori",
+    "emptyText": "Coba kata yang lebih pendek atau buat dekmu sendiri."
   }
 }

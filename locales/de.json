@@ -639,38 +639,33 @@
     "categoryLabel": "Kategorie"
   },
   "howToCreate": {
-    "title": "Wie erstellen?",
-    "intro": "Folge den Schritten unten, um einfach ein Deck zu erstellen. Erfahre, was jeder Schritt bewirkt:",
-    "step1Title": "Decknamen hinzufügen",
-    "step1Desc": "Gib deinem Deck einen Namen. Dieser identifiziert dein Deck und erscheint in den Suchergebnissen. Z. B.: „Englische Wörter“, „Geschichtsnotizen“",
-    "step2Title": "Übersetzung hinzufügen",
-    "step2Desc": "Wenn dein Deck Übersetzungen oder Zuordnungen enthält, kannst du das Übersetzungsfeld ausfüllen. Dieses Feld ist optional. Z. B.: Für „Englische Wörter“ könnte die Übersetzung „Türkische Wörter“ sein.",
-    "step3Title": "Beschreibung hinzufügen",
-    "step3Desc": "Beschreibe den Zweck, Inhalt oder die Nutzung deines Decks. Diese Informationen können für andere Nutzer hilfreich sein.",
-    "step4Title": "Kategorie auswählen",
-    "step4Desc": "Wähle eine Kategorie, um das Thema deines Decks festzulegen. So lässt es sich leichter finden und organisieren.",
-    "step5Title": "Erstellen Button drücken",
-    "step5Desc": "Nachdem du alle Informationen ausgefüllt hast, drücke auf „Erstellen“. Danach kannst du Karten hinzufügen.",
-    "step6Title": "Inhaltssprache auswählen",
-    "step6Desc": "Wähle die Inhaltssprache deines Decks (maximal 2 Sprachen). So können andere Nutzer dein Deck leichter finden.",
-    "tip": "Tipp: Nach dem Erstellen kannst du dein Deck jederzeit bearbeiten oder Karten hinzufügen."
+    "nameTitle": "Decknamen eingeben",
+    "nameText": "Darunter passt eine Übersetzung oder ein Thema.",
+    "categoryTitle": "Kategorie wählen",
+    "categoryText": "Sie gibt dem Deck Farbe und Symbol.",
+    "detailsTitle": "Sprache und Beschreibung hinzufügen",
+    "detailsText": "Mit der Sprache werden Karten richtig vorgelesen.",
+    "cardsTitle": "Dann Karten hinzufügen",
+    "cardsText": "Einzeln schreiben oder alle per CSV hochladen.",
+    "exName": "Römische Geschichte",
+    "exTopic": "Wichtige Ereignisse",
+    "exAbout": "Wichtige Ereignisse in Rom",
+    "exQuestion1": "Wann wurde Rom gegründet?",
+    "exAnswer1": "753 v. Chr.",
+    "exQuestion2": "Wer war der erste Kaiser?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Wie erstellen?",
-    "intro": "Folge den Schritten unten, um einfach eine Karte zu erstellen. Erfahre, was jeder Schritt bewirkt:",
-    "step1Title": "Frage hinzufügen",
-    "step1Desc": "Schreibe die Frage deiner Karte. Diese erscheint auf der Vorderseite. Z. B.: Wie lautet die türkische Übersetzung des Wortes „Book“?",
-    "step2Title": "Antwort hinzufügen",
-    "step2Desc": "Schreibe die Antwort deiner Karte. Diese erscheint auf der Rückseite. Z. B.: „Kitap“",
-    "step3Title": "Beispiel hinzufügen",
-    "step3Desc": "Du kannst einen Beispielsatz oder eine Verwendung hinzufügen. Dieses Feld ist optional. Z. B.: „I am reading a book“",
-    "step4Title": "Notiz hinzufügen",
-    "step4Desc": "Füge zusätzliche Notizen oder Erklärungen hinzu. Dieses Feld ist optional. Z. B.: „Dieses Wort wird so ausgesprochen“",
-    "step5Title": "Bild hinzufügen",
-    "step5Desc": "Du kannst deiner Karte ein Bild hinzufügen, um das Lernen zu unterstützen. Dieses Feld ist optional.",
-    "step6Title": "Karte erstellen",
-    "step6Desc": "Nachdem du Frage und Antwort ausgefüllt hast, drücke auf „Karte erstellen“. Die Karte wird deinem Deck hinzugefügt.",
-    "tip": "Tipp: Nach dem Erstellen kannst du die Karte jederzeit bearbeiten oder löschen."
+    "questionTitle": "Frage schreiben",
+    "questionText": "Diese Seite siehst du beim Lernen zuerst.",
+    "answerTitle": "Antwort schreiben",
+    "answerText": "Tippst du auf die Karte, dreht sie sich um.",
+    "extrasTitle": "Bild, Beispiel und Notiz hinzufügen",
+    "extrasText": "Alles freiwillig. So merkst du dir die Karte leichter.",
+    "exQuestion": "mushroom",
+    "exAnswer": "Pilz",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plural: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Nächstes: {{count}} Tage",
     "longest": "Längste Serie",
     "thisWeek": "Diese Woche"
+  },
+  "search": {
+    "recent": "Letzte Suchen",
+    "categories": "Kategorien",
+    "emptyText": "Versuch ein kürzeres Wort oder erstelle dein eigenes Deck."
   }
 }

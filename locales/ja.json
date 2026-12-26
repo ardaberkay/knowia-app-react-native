@@ -643,38 +643,33 @@
     "categoryLabel": "カテゴリ"
   },
   "howToCreate": {
-    "title": "作り方",
-    "intro": "以下の手順でかんたんにデッキを作成できます。各手順の役割を見てみましょう：",
-    "step1Title": "デッキ名を追加",
-    "step1Desc": "デッキに名前をつけます。名前はデッキの目印になり、検索結果にも表示されます。例：「英単語」「歴史ノート」",
-    "step2Title": "訳を追加",
-    "step2Desc": "デッキが訳や対応関係を含む場合は、訳の欄に入力できます。空欄のままでもOKです。例：「英単語」なら訳は「日本語の単語」など。",
-    "step3Title": "説明を追加",
-    "step3Desc": "デッキの目的や内容、使い方を説明できます。他のユーザーの役に立つかもしれません。",
-    "step4Title": "カテゴリを選択",
-    "step4Desc": "デッキのテーマに合うカテゴリを選びます。デッキが見つけやすく、整理しやすくなります。",
-    "step5Title": "作成ボタンを押す",
-    "step5Desc": "すべて入力したら「作成」ボタンを押します。デッキを作成したら、カードを追加できます。",
-    "step6Title": "内容の言語を選択",
-    "step6Desc": "デッキの内容の言語を最大2つまで選びます。他のユーザーがデッキを見つけやすく、整理しやすくなります。",
-    "tip": "ヒント：デッキの作成後も、いつでも編集やカードの追加ができます。"
+    "nameTitle": "デッキ名を入力",
+    "nameText": "下に訳やテーマも書けます。",
+    "categoryTitle": "カテゴリを選ぶ",
+    "categoryText": "デッキの色とアイコンが決まります。",
+    "detailsTitle": "言語と説明を追加",
+    "detailsText": "言語を選ぶと正しい音声で読み上げます。",
+    "cardsTitle": "次にカードを追加",
+    "cardsText": "1枚ずつ書くか、CSVでまとめて追加できます。",
+    "exName": "ローマ史",
+    "exTopic": "重要な出来事",
+    "exAbout": "ローマの重要な出来事",
+    "exQuestion1": "ローマの建国はいつ？",
+    "exAnswer1": "紀元前753年",
+    "exQuestion2": "初代皇帝は誰？",
+    "exAnswer2": "アウグストゥス"
   },
   "howToCreateCard": {
-    "title": "作り方",
-    "intro": "以下の手順でかんたんにカードを作成できます。各手順の役割を見てみましょう：",
-    "step1Title": "問題を追加",
-    "step1Desc": "カードの問題を書きます。問題はカードの表面に表示されます。例：「Book」の日本語訳は？",
-    "step2Title": "答えを追加",
-    "step2Desc": "カードの答えを書きます。答えはカードの裏面に表示されます。例：「本」",
-    "step3Title": "例文を追加",
-    "step3Desc": "カードの例文や使い方を追加できます。空欄のままでもOKです。例：「I am reading a book」",
-    "step4Title": "メモを追加",
-    "step4Desc": "カードに補足メモや説明を追加できます。空欄のままでもOKです。例：「この単語はこう読みます」",
-    "step5Title": "画像を追加",
-    "step5Desc": "カードに画像を追加できます。画像があると覚えやすくなります。空欄のままでもOKです。",
-    "step6Title": "カードを作成",
-    "step6Desc": "問題と答えを入力したら「カードを作成」ボタンを押します。作成したカードはデッキに追加されます。",
-    "tip": "ヒント：カードの作成後も、いつでも編集や削除ができます。"
+    "questionTitle": "問題を書く",
+    "questionText": "学習中はこの面が先に表示されます。",
+    "answerTitle": "答えを書く",
+    "answerText": "カードをタップすると裏返って表示されます。",
+    "extrasTitle": "画像・例文・メモを追加",
+    "extrasText": "どれも任意です。カードが覚えやすくなります。",
+    "exQuestion": "mushroom",
+    "exAnswer": "きのこ",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "複数形: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -862,5 +857,10 @@
     "nextBadge_other": "次：{{count}}日",
     "longest": "最長記録",
     "thisWeek": "今週"
+  },
+  "search": {
+    "recent": "最近の検索",
+    "categories": "カテゴリ",
+    "emptyText": "短い言葉で試すか、自分のデッキを作りましょう。"
   }
 }

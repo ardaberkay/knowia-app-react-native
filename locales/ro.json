@@ -687,38 +687,33 @@
     "categoryLabel": "Categorie"
   },
   "howToCreate": {
-    "title": "Cum creez?",
-    "intro": "Urmează pașii de mai jos ca să creezi ușor un pachet. Află la ce folosește fiecare pas:",
-    "step1Title": "Numește pachetul",
-    "step1Desc": "Dă-i pachetului un nume. Numele îl identifică și apare în rezultatele căutării. Ex.: „Cuvinte în engleză”, „Notițe de istorie”",
-    "step2Title": "Adaugă traducere",
-    "step2Desc": "Dacă pachetul conține traduceri sau perechi, poți completa câmpul de traducere. Poate rămâne gol. Ex.: pentru „Cuvinte în engleză”, traducerea poate fi „Cuvinte în română”.",
-    "step3Title": "Adaugă descriere",
-    "step3Desc": "Poți descrie scopul, conținutul sau modul de folosire al pachetului. Informația îi poate ajuta pe alții.",
-    "step4Title": "Alege categoria",
-    "step4Desc": "Alege o categorie ca să arăți tema pachetului. Așa e mai ușor de găsit și organizat.",
-    "step5Title": "Apasă Creează",
-    "step5Desc": "După ce completezi tot, apasă butonul „Creează”. După crearea pachetului, poți începe să adaugi carduri.",
-    "step6Title": "Alege limba",
-    "step6Desc": "Alege limba conținutului, maxim 2 limbi. Așa alții îți găsesc și organizează mai ușor pachetul.",
-    "tip": "Sfat: după ce creezi pachetul, îl poți edita sau îi poți adăuga carduri oricând."
+    "nameTitle": "Scrie numele pachetului",
+    "nameText": "Dedesubt poți adăuga traducerea sau tema.",
+    "categoryTitle": "Alege o categorie",
+    "categoryText": "De aici vin culoarea și pictograma pachetului.",
+    "detailsTitle": "Adaugă limba și o descriere",
+    "detailsText": "Datorită limbii, cardurile sunt citite cu vocea potrivită.",
+    "cardsTitle": "Apoi adaugă carduri",
+    "cardsText": "Scrie-le pe rând sau încarcă-le pe toate cu CSV.",
+    "exName": "Istoria Romei",
+    "exTopic": "Evenimente cheie",
+    "exAbout": "Evenimente cheie ale Romei",
+    "exQuestion1": "Când a fost fondată Roma?",
+    "exAnswer1": "753 î.Hr.",
+    "exQuestion2": "Cine a fost primul împărat?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Cum creez?",
-    "intro": "Urmează pașii de mai jos ca să creezi ușor un card. Află la ce folosește fiecare pas:",
-    "step1Title": "Adaugă întrebarea",
-    "step1Desc": "Scrie întrebarea cardului. Apare pe fața cardului. Ex.: Cum se spune „Book” în română?",
-    "step2Title": "Adaugă răspunsul",
-    "step2Desc": "Scrie răspunsul cardului. Apare pe verso. Ex.: „Carte”",
-    "step3Title": "Adaugă exemplu",
-    "step3Desc": "Poți adăuga o propoziție exemplu sau o utilizare. Câmpul e opțional. Ex.: „I am reading a book”",
-    "step4Title": "Adaugă notă",
-    "step4Desc": "Poți adăuga note sau explicații. Câmpul e opțional. Ex.: „Cuvântul se pronunță așa”",
-    "step5Title": "Adaugă imagine",
-    "step5Desc": "Poți adăuga o imagine cardului. Te ajută să-l reții. Câmpul e opțional.",
-    "step6Title": "Creează cardul",
-    "step6Desc": "După ce completezi întrebarea și răspunsul, apasă „Creează cardul”. Cardul va fi adăugat în pachet.",
-    "tip": "Sfat: după ce creezi cardul, îl poți edita sau șterge oricând."
+    "questionTitle": "Scrie întrebarea",
+    "questionText": "Când înveți, vezi întâi această față.",
+    "answerTitle": "Scrie răspunsul",
+    "answerText": "Atinge cardul și se întoarce ca să ți-l arate.",
+    "extrasTitle": "Adaugă imagine, exemplu și notă",
+    "extrasText": "Toate sunt opționale. Te ajută să ții minte cardul.",
+    "exQuestion": "mushroom",
+    "exAnswer": "ciupercă",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plural: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -918,5 +913,10 @@
     "nextBadge_other": "Următoarea: {{count}} de zile",
     "longest": "Cea mai lungă serie",
     "thisWeek": "Săptămâna aceasta"
+  },
+  "search": {
+    "recent": "Căutări recente",
+    "categories": "Categorii",
+    "emptyText": "Încearcă un cuvânt mai scurt sau creează propriul pachet."
   }
 }

@@ -665,38 +665,33 @@
     "categoryLabel": "Kategoria"
   },
   "howToCreate": {
-    "title": "Miten luodaan?",
-    "intro": "Luo pakka helposti alla olevien vaiheiden avulla. Katso, mitä kukin vaihe tekee:",
-    "step1Title": "Anna pakalle nimi",
-    "step1Desc": "Anna pakallesi nimi. Nimi tunnistaa pakan ja näkyy hakutuloksissa. Esim. ”Englannin sanat”, ”Historian muistiinpanot”",
-    "step2Title": "Lisää käännös",
-    "step2Desc": "Jos pakassasi on käännöksiä tai pareja, voit täyttää käännöskentän. Kentän voi jättää tyhjäksi. Esim. ”Englannin sanat” -pakan käännös voi olla ”Suomen sanat”.",
-    "step3Title": "Lisää kuvaus",
-    "step3Desc": "Voit kuvata pakan tarkoitusta, sisältöä tai käyttötapaa. Tieto voi auttaa muita käyttäjiä.",
-    "step4Title": "Valitse kategoria",
-    "step4Desc": "Valitse kategoria, joka kertoo pakan aiheen. Silloin pakka on helpompi löytää ja järjestää.",
-    "step5Title": "Napauta Luo",
-    "step5Desc": "Kun olet täyttänyt kaiken, napauta ”Luo”. Kun pakka on luotu, voit alkaa lisätä kortteja.",
-    "step6Title": "Valitse sisällön kieli",
-    "step6Desc": "Valitse pakan sisällön kieli, enintään 2 kieltä. Silloin muiden käyttäjien on helpompi löytää ja järjestää pakkasi.",
-    "tip": "Vinkki: Voit muokata pakkaa tai lisätä kortteja milloin tahansa sen luomisen jälkeen."
+    "nameTitle": "Kirjoita pakan nimi",
+    "nameText": "Alle voit lisätä käännöksen tai aiheen.",
+    "categoryTitle": "Valitse kategoria",
+    "categoryText": "Siitä tulevat pakan väri ja kuvake.",
+    "detailsTitle": "Lisää kieli ja kuvaus",
+    "detailsText": "Kielen avulla kortit luetaan oikealla äänellä.",
+    "cardsTitle": "Lisää sitten kortit",
+    "cardsText": "Kirjoita yksitellen tai tuo kaikki CSV:llä.",
+    "exName": "Rooman historia",
+    "exTopic": "Tärkeät tapahtumat",
+    "exAbout": "Rooman tärkeät tapahtumat",
+    "exQuestion1": "Milloin Rooma perustettiin?",
+    "exAnswer1": "753 eaa.",
+    "exQuestion2": "Kuka oli ensimmäinen keisari?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Miten luodaan?",
-    "intro": "Luo kortti helposti alla olevien vaiheiden avulla. Katso, mitä kukin vaihe tekee:",
-    "step1Title": "Lisää kysymys",
-    "step1Desc": "Kirjoita kortin kysymys. Se näkyy kortin etupuolella. Esim.: Mitä on ”Book” suomeksi?",
-    "step2Title": "Lisää vastaus",
-    "step2Desc": "Kirjoita kortin vastaus. Se näkyy kortin takapuolella. Esim.: ”Kirja”",
-    "step3Title": "Lisää esimerkki",
-    "step3Desc": "Voit lisätä esimerkkilauseen tai käyttötavan. Kentän voi jättää tyhjäksi. Esim.: ”I am reading a book”",
-    "step4Title": "Lisää muistiinpano",
-    "step4Desc": "Voit lisätä kortille lisätietoja tai selityksiä. Kentän voi jättää tyhjäksi. Esim.: ”Sana lausutaan näin”",
-    "step5Title": "Lisää kuva",
-    "step5Desc": "Voit lisätä korttiin kuvan. Kuva voi helpottaa kortin oppimista. Kentän voi jättää tyhjäksi.",
-    "step6Title": "Luo kortti",
-    "step6Desc": "Kun olet täyttänyt kysymyksen ja vastauksen, napauta ”Luo kortti”. Kortti lisätään sitten pakkaasi.",
-    "tip": "Vinkki: Voit muokata tai poistaa korttia milloin tahansa sen luomisen jälkeen."
+    "questionTitle": "Kirjoita kysymys",
+    "questionText": "Tämän puolen näet ensin opiskellessa.",
+    "answerTitle": "Kirjoita vastaus",
+    "answerText": "Napauta korttia, niin se kääntyy ja näyttää tämän.",
+    "extrasTitle": "Lisää kuva, esimerkki ja muistiinpano",
+    "extrasText": "Kaikki vapaaehtoisia. Ne auttavat muistamaan kortin.",
+    "exQuestion": "mushroom",
+    "exAnswer": "sieni",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Monikko: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Seuraava: {{count}} päivää",
     "longest": "Pisin putki",
     "thisWeek": "Tällä viikolla"
+  },
+  "search": {
+    "recent": "Viimeisimmät haut",
+    "categories": "Kategoriat",
+    "emptyText": "Kokeile lyhyempää sanaa tai luo oma pakka."
   }
 }

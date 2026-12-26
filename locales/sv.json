@@ -665,38 +665,33 @@
     "categoryLabel": "Kategori"
   },
   "howToCreate": {
-    "title": "Hur skapar man?",
-    "intro": "Följ stegen nedan för att enkelt skapa en kortlek. Se vad varje steg gör:",
-    "step1Title": "Ge leken ett namn",
-    "step1Desc": "Ge din kortlek ett namn. Namnet identifierar leken och syns i sökresultat. T.ex.: ”Engelska ord”, ”Historieanteckningar”",
-    "step2Title": "Lägg till översättning",
-    "step2Desc": "Om leken innehåller översättningar eller par kan du fylla i översättningsfältet. Fältet kan lämnas tomt. T.ex.: för ”Engelska ord” kan översättningen vara ”Svenska ord”.",
-    "step3Title": "Lägg till beskrivning",
-    "step3Desc": "Du kan beskriva syftet, innehållet eller hur leken används. Det kan vara till hjälp för andra användare.",
-    "step4Title": "Välj kategori",
-    "step4Desc": "Välj en kategori som visar vilket ämne leken hör till. Det gör leken lättare att hitta och ordna.",
-    "step5Title": "Tryck på Skapa",
-    "step5Desc": "När du har fyllt i allt, tryck på ”Skapa”. När leken är skapad kan du börja lägga till kort.",
-    "step6Title": "Välj innehållsspråk",
-    "step6Desc": "Välj lekens innehållsspråk, högst 2 språk. Det gör det lättare för andra användare att hitta och ordna din kortlek.",
-    "tip": "Tips: När leken är skapad kan du när som helst redigera den eller lägga till kort."
+    "nameTitle": "Skriv kortlekens namn",
+    "nameText": "Under det kan du lägga till översättning eller ämne.",
+    "categoryTitle": "Välj en kategori",
+    "categoryText": "Den ger leken sin färg och ikon.",
+    "detailsTitle": "Lägg till språk och beskrivning",
+    "detailsText": "Språket gör att korten läses upp med rätt röst.",
+    "cardsTitle": "Lägg sedan till kort",
+    "cardsText": "Skriv ett i taget eller ladda upp alla med CSV.",
+    "exName": "Roms historia",
+    "exTopic": "Viktiga händelser",
+    "exAbout": "Viktiga händelser i Rom",
+    "exQuestion1": "När grundades Rom?",
+    "exAnswer1": "753 f.Kr.",
+    "exQuestion2": "Vem var den förste kejsaren?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Hur skapar man?",
-    "intro": "Följ stegen nedan för att enkelt skapa ett kort. Se vad varje steg gör:",
-    "step1Title": "Lägg till fråga",
-    "step1Desc": "Skriv kortets fråga. Frågan visas på kortets framsida. T.ex.: Vad heter ”Book” på svenska?",
-    "step2Title": "Lägg till svar",
-    "step2Desc": "Skriv kortets svar. Svaret visas på kortets baksida. T.ex.: ”Bok”",
-    "step3Title": "Lägg till exempel",
-    "step3Desc": "Du kan lägga till en exempelmening eller användning. Fältet kan lämnas tomt. T.ex.: ”I am reading a book”",
-    "step4Title": "Lägg till anteckning",
-    "step4Desc": "Du kan lägga till extra anteckningar eller förklaringar. Fältet kan lämnas tomt. T.ex.: ”Ordet uttalas så här”",
-    "step5Title": "Lägg till bild",
-    "step5Desc": "Du kan lägga till en bild på kortet. Bilden kan göra kortet lättare att lära sig. Fältet kan lämnas tomt.",
-    "step6Title": "Skapa kortet",
-    "step6Desc": "När du har fyllt i fråga och svar, tryck på ”Skapa kort”. Kortet läggs sedan till i din kortlek.",
-    "tip": "Tips: När kortet är skapat kan du när som helst redigera eller radera det."
+    "questionTitle": "Skriv frågan",
+    "questionText": "Den här sidan ser du först när du pluggar.",
+    "answerTitle": "Skriv svaret",
+    "answerText": "Tryck på kortet så vänds det och visar svaret.",
+    "extrasTitle": "Lägg till bild, exempel och anteckning",
+    "extrasText": "Allt är valfritt. Det gör kortet lättare att minnas.",
+    "exQuestion": "mushroom",
+    "exAnswer": "svamp",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plural: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Nästa: {{count}} dagar",
     "longest": "Längsta svit",
     "thisWeek": "Den här veckan"
+  },
+  "search": {
+    "recent": "Senaste sökningar",
+    "categories": "Kategorier",
+    "emptyText": "Prova ett kortare ord eller skapa en egen kortlek."
   }
 }

@@ -665,38 +665,33 @@
     "categoryLabel": "Category"
   },
   "howToCreate": {
-    "title": "How to Create?",
-    "intro": "Follow the steps below to easily create a deck. Learn what each step does:",
-    "step1Title": "Add Deck Name",
-    "step1Desc": "Give your deck a name. This name identifies your deck and appears in search results. E.g.: \"English Words\", \"History Notes\"",
-    "step2Title": "Add Translation",
-    "step2Desc": "If your deck contains translations or matching, you can fill in the translation field. This field can be left empty. E.g.: For \"English Words\", the translation could be \"Turkish Words\".",
-    "step3Title": "Add Description",
-    "step3Desc": "You can describe the purpose, content, or usage of your deck. This information can be helpful for other users.",
-    "step4Title": "Select Category",
-    "step4Desc": "Select a category to determine what topic your deck belongs to. This makes it easier to discover and organize your deck.",
-    "step5Title": "Press Create Button",
-    "step5Desc": "After filling in all the information, press the \"Create\" button. After the deck is created, you can start adding cards.",
-    "step6Title": "Select Content Language",
-    "step6Desc": "Select the content language of your deck, up to a maximum of 2 languages. This makes it easier for other users to discover and organize your deck.",
-    "tip": "Tip: After creating the deck, you can edit it or add cards anytime you want."
+    "nameTitle": "Name your deck",
+    "nameText": "You can add a translation or a topic below it.",
+    "categoryTitle": "Pick a category",
+    "categoryText": "It gives the deck its color and icon.",
+    "detailsTitle": "Add a language and description",
+    "detailsText": "The language lets cards be read in the right voice.",
+    "cardsTitle": "Then add your cards",
+    "cardsText": "Write them one by one or upload them all with CSV.",
+    "exName": "Roman History",
+    "exTopic": "Key Events",
+    "exAbout": "Key events of Rome",
+    "exQuestion1": "When was Rome founded?",
+    "exAnswer1": "753 BC",
+    "exQuestion2": "Who was the first emperor?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "How to Create?",
-    "intro": "Follow the steps below to easily create a card. Learn what each step does:",
-    "step1Title": "Add Question",
-    "step1Desc": "Write your card's question. This question will appear on the front of the card. E.g.: What is the Turkish translation of the word \"Book\"?",
-    "step2Title": "Add Answer",
-    "step2Desc": "Write your card's answer. This answer will appear on the back of the card. E.g.: \"Kitap\"",
-    "step3Title": "Add Example",
-    "step3Desc": "You can add an example sentence or usage for your card. This field can be left empty. E.g.: \"I am reading a book\"",
-    "step4Title": "Add Note",
-    "step4Desc": "You can add additional notes or explanations for your card. This field can be left empty. E.g.: \"This word is pronounced this way\"",
-    "step5Title": "Add Image",
-    "step5Desc": "You can add an image to your card. This image can help with learning the card. This field can be left empty.",
-    "step6Title": "Create Card",
-    "step6Desc": "After filling in the question and answer fields, press the \"Create Card\" button. After the card is created, it will be added to your deck.",
-    "tip": "Tip: After creating the card, you can edit or delete it anytime you want."
+    "questionTitle": "Write the question",
+    "questionText": "You see this side first when you study.",
+    "answerTitle": "Write the answer",
+    "answerText": "Tap the card and it flips to show this.",
+    "extrasTitle": "Add an image, example and note",
+    "extrasText": "All optional. They make the card easier to remember.",
+    "exQuestion": "champignon",
+    "exAnswer": "mushroom",
+    "exExample": "Le champignon pousse sous l'arbre.",
+    "exNote": "Plural: champignons"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Next: {{count}} days",
     "longest": "Longest streak",
     "thisWeek": "This week"
+  },
+  "search": {
+    "recent": "Recent searches",
+    "categories": "Categories",
+    "emptyText": "Try a shorter word or create your own deck."
   }
 }

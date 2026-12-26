@@ -51,7 +51,7 @@ const TRANSITION_FALLBACK_MS = 700;
 const HIDDEN_SORTS = { inProgressDecks: ['popularity'] };
 
 export default function CategoryDeckListScreen({ route }) {
-  const { category, title, decks: initialDecks, favoriteDecks: initialFavoriteDecks } = route.params || {};
+  const { category, title, decks: initialDecks, favoriteDecks: initialFavoriteDecks, initialSearch = '', initialCategories = [] } = route.params || {};
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -84,10 +84,10 @@ export default function CategoryDeckListScreen({ route }) {
     };
   }, [ready, navigation]);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch); // the search page's "Tümü" hands its search over
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [sort, setSort] = useState('default');
-  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedCategories, setSelectedCategories] = useState(initialCategories);
   const [selectedLanguages, setSelectedLanguages] = useState([]);
   const seenLanguageIdsRef = useRef(new Set());
   const [filterModalVisible, setFilterModalVisible] = useState(false);

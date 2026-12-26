@@ -665,38 +665,33 @@
     "categoryLabel": "Categorie"
   },
   "howToCreate": {
-    "title": "Hoe maak je het?",
-    "intro": "Volg de stappen hieronder om makkelijk een deck te maken. Lees wat elke stap doet:",
-    "step1Title": "Geef een naam",
-    "step1Desc": "Geef je deck een naam. Die verschijnt ook in zoekresultaten. Bijv. \"Engelse woorden\", \"Geschiedenisnotities\"",
-    "step2Title": "Vertaling toevoegen",
-    "step2Desc": "Bevat je deck vertalingen of paren, dan kun je het vertaalveld invullen. Het mag leeg blijven. Bijv.: bij \"Engelse woorden\" kan de vertaling \"Nederlandse woorden\" zijn.",
-    "step3Title": "Beschrijving toevoegen",
-    "step3Desc": "Je kunt het doel, de inhoud of het gebruik van je deck beschrijven. Dat kan andere gebruikers helpen.",
-    "step4Title": "Kies categorie",
-    "step4Desc": "Kies een categorie om aan te geven waar je deck over gaat. Zo is het makkelijker te vinden en te ordenen.",
-    "step5Title": "Tik op Maak",
-    "step5Desc": "Tik op \"Maak\" als alles is ingevuld. Daarna kun je kaarten aan het deck toevoegen.",
-    "step6Title": "Kies inhoudstaal",
-    "step6Desc": "Kies de taal van de inhoud, max. 2 talen. Zo kunnen anderen je deck makkelijker vinden en ordenen.",
-    "tip": "Tip: na het maken kun je het deck altijd bewerken of kaarten toevoegen."
+    "nameTitle": "Geef je deck een naam",
+    "nameText": "Eronder kun je een vertaling of onderwerp zetten.",
+    "categoryTitle": "Kies een categorie",
+    "categoryText": "Die geeft het deck zijn kleur en icoon.",
+    "detailsTitle": "Voeg taal en beschrijving toe",
+    "detailsText": "Met de taal worden kaarten met de juiste stem voorgelezen.",
+    "cardsTitle": "Voeg dan je kaarten toe",
+    "cardsText": "Schrijf ze een voor een of upload ze samen met CSV.",
+    "exName": "Geschiedenis van Rome",
+    "exTopic": "Belangrijke momenten",
+    "exAbout": "Belangrijke momenten van Rome",
+    "exQuestion1": "Wanneer is Rome gesticht?",
+    "exAnswer1": "753 v.Chr.",
+    "exQuestion2": "Wie was de eerste keizer?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Hoe maak je het?",
-    "intro": "Volg de stappen hieronder om makkelijk een kaart te maken. Lees wat elke stap doet:",
-    "step1Title": "Vraag toevoegen",
-    "step1Desc": "Schrijf de vraag van je kaart. Die komt op de voorkant. Bijv.: Wat is \"Book\" in het Nederlands?",
-    "step2Title": "Antwoord toevoegen",
-    "step2Desc": "Schrijf het antwoord. Dat komt op de achterkant. Bijv.: \"Boek\"",
-    "step3Title": "Voorbeeld toevoegen",
-    "step3Desc": "Je kunt een voorbeeldzin of gebruik toevoegen. Dit veld mag leeg blijven. Bijv.: \"I am reading a book\"",
-    "step4Title": "Notitie toevoegen",
-    "step4Desc": "Je kunt extra notities of uitleg toevoegen. Dit veld mag leeg blijven. Bijv.: \"Dit woord spreek je zo uit\"",
-    "step5Title": "Foto toevoegen",
-    "step5Desc": "Je kunt een afbeelding aan je kaart toevoegen. Dat helpt bij het onthouden. Dit veld mag leeg blijven.",
-    "step6Title": "Kaart maken",
-    "step6Desc": "Tik op \"Opslaan\" als vraag en antwoord zijn ingevuld. De kaart wordt dan aan je deck toegevoegd.",
-    "tip": "Tip: na het maken kun je de kaart altijd bewerken of verwijderen."
+    "questionTitle": "Schrijf de vraag",
+    "questionText": "Deze kant zie je het eerst als je leert.",
+    "answerTitle": "Schrijf het antwoord",
+    "answerText": "Tik op de kaart en hij draait om.",
+    "extrasTitle": "Voeg beeld, voorbeeld en notitie toe",
+    "extrasText": "Alles is optioneel. Zo onthoud je de kaart beter.",
+    "exQuestion": "mushroom",
+    "exAnswer": "paddenstoel",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Meervoud: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Volgende: {{count}} dagen",
     "longest": "Langste reeks",
     "thisWeek": "Deze week"
+  },
+  "search": {
+    "recent": "Recente zoekopdrachten",
+    "categories": "Categorieën",
+    "emptyText": "Probeer een korter woord of maak je eigen deck."
   }
 }

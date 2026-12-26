@@ -648,38 +648,33 @@
     "categoryLabel": "Kategori"
   },
   "howToCreate": {
-    "title": "Nasıl Oluşturulur?",
-    "intro": "Aşağıdaki adımları takip ederek kolayca bir deste oluşturabilirsiniz. Her adımın ne işe yaradığını öğrenin:",
-    "step1Title": "Deste Adı Ekle",
-    "step1Desc": "Destenize bir isim verin. Bu isim destenizi tanımlar ve arama sonuçlarında görünür. Örn: \"İngilizce Kelimeler\", \"Tarih Notları\"",
-    "step2Title": "Karşılığı Ekle",
-    "step2Desc": "Eğer desteniz çeviri veya eşleştirme içeriyorsa, karşılık alanını doldurabilirsiniz. Bu alan boş bırakılabilir. Örn: \"English Words\" için karşılık \"Türkçe Kelimeler\" olabilir.",
-    "step3Title": "Açıklama Ekle",
-    "step3Desc": "Destenizin amacını, içeriğini veya kullanım şeklini açıklayabilirsiniz. Bu bilgi diğer kullanıcılar için faydalı olabilir.",
-    "step4Title": "Kategori Seç",
-    "step4Desc": "Destenizin hangi konuya ait olduğunu belirlemek için bir kategori seçin. Bu, destenizin keşfedilmesini ve organize edilmesini kolaylaştırır.",
-    "step5Title": "Oluştur Butonuna Bas",
-    "step5Desc": "Tüm bilgileri doldurduktan sonra \"Oluştur\" butonuna basın. Deste oluşturulduktan sonra kart eklemeye başlayabilirsiniz.",
-    "step6Title": "İçerik Dili Seç",
-    "step6Desc": "Destenizin içerik dilini en fazla 2 dil olacak şekilde seçin. Bu, destenizin diğer kullanıcılar tarafından keşfedilmesini ve organize edilmesini kolaylaştırır.",
-    "tip": "İpucu: Deste oluşturduktan sonra istediğiniz zaman düzenleyebilir veya kart ekleyebilirsiniz."
+    "nameTitle": "Deste adını yaz",
+    "nameText": "Alta karşılığını ya da konusunu ekleyebilirsin.",
+    "categoryTitle": "Kategorisini seç",
+    "categoryText": "Destenin rengi ve simgesi buradan gelir.",
+    "detailsTitle": "Dilini ve açıklamasını ekle",
+    "detailsText": "Dil, kartların doğru sesle okunmasını sağlar.",
+    "cardsTitle": "Sonra kartlarını ekle",
+    "cardsText": "Tek tek yaz ya da CSV ile topluca yükle.",
+    "exName": "Roma Tarihi",
+    "exTopic": "Önemli Olaylar",
+    "exAbout": "Roma'nın önemli olayları",
+    "exQuestion1": "Roma ne zaman kuruldu?",
+    "exAnswer1": "MÖ 753",
+    "exQuestion2": "İlk imparator kim?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Nasıl Oluşturulur?",
-    "intro": "Aşağıdaki adımları takip ederek kolayca bir kart oluşturabilirsiniz. Her adımın ne işe yaradığını öğrenin:",
-    "step1Title": "Soru Ekle",
-    "step1Desc": "Kartınızın sorusunu yazın. Bu soru kartın ön yüzünde görünecektir. Örn: \"Book\" kelimesinin Türkçe karşılığı nedir?",
-    "step2Title": "Cevap Ekle",
-    "step2Desc": "Kartınızın cevabını yazın. Bu cevap kartın arka yüzünde görünecektir. Örn: \"Kitap\"",
-    "step3Title": "Örnek Ekle",
-    "step3Desc": "Kartınız için örnek bir cümle veya kullanım ekleyebilirsiniz. Bu alan boş bırakılabilir. Örn: \"I am reading a book\"",
-    "step4Title": "Not Ekle",
-    "step4Desc": "Kartınız için ek notlar veya açıklamalar ekleyebilirsiniz. Bu alan boş bırakılabilir. Örn: \"Bu kelime bu şekilde okunur\"",
-    "step5Title": "Görsel Ekle",
-    "step5Desc": "Kartınıza görsel ekleyebilirsiniz. Bu görsel kartın öğrenilmesini kolaylaştırabilir. Bu alan boş bırakılabilir.",
-    "step6Title": "Kartı Oluştur",
-    "step6Desc": "Soru ve cevap alanlarını doldurduktan sonra \"Kartı Oluştur\" butonuna basın. Kart oluşturulduktan sonra destenize eklenir.",
-    "tip": "İpucu: Kart oluşturduktan sonra istediğiniz zaman düzenleyebilir veya silebilirsiniz."
+    "questionTitle": "Soruyu yaz",
+    "questionText": "Çalışırken önce bu yüzü görürsün.",
+    "answerTitle": "Cevabı yaz",
+    "answerText": "Karta dokununca döner ve bunu görürsün.",
+    "extrasTitle": "Görsel, örnek ve not ekle",
+    "extrasText": "Üçü de isteğe bağlı. Kartı akılda tutmanı kolaylaştırır.",
+    "exQuestion": "mushroom",
+    "exAnswer": "mantar",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Çoğulu: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -867,5 +862,10 @@
     "nextBadge": "Sıradaki: {{count}} gün",
     "longest": "En uzun seri",
     "thisWeek": "Bu hafta"
+  },
+  "search": {
+    "recent": "Son aramalar",
+    "categories": "Kategoriler",
+    "emptyText": "Daha kısa bir kelime dene ya da kendi desteni oluştur."
   }
 }

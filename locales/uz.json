@@ -665,38 +665,33 @@
     "categoryLabel": "Kategoriya"
   },
   "howToCreate": {
-    "title": "Qanday yaratiladi?",
-    "intro": "Quyidagi qadamlar bilan osongina toʻplam yaratishingiz mumkin. Har bir qadam nima qilishini bilib oling:",
-    "step1Title": "Toʻplamga nom bering",
-    "step1Desc": "Toʻplamingizga nom bering. Bu nom toʻplamni ajratib turadi va qidiruv natijalarida koʻrinadi. Masalan: “Inglizcha soʻzlar”, “Tarix eslatmalari”",
-    "step2Title": "Tarjimasini qoʻshing",
-    "step2Desc": "Agar toʻplamda tarjima yoki juftliklar boʻlsa, tarjima maydonini toʻldirishingiz mumkin. Bu maydon boʻsh qolishi mumkin. Masalan: “Inglizcha soʻzlar” uchun tarjima “Oʻzbekcha soʻzlar” boʻlishi mumkin.",
-    "step3Title": "Tavsif qoʻshing",
-    "step3Desc": "Toʻplamning maqsadi, mazmuni yoki qoʻllanishini tasvirlashingiz mumkin. Bu boshqa foydalanuvchilarga foydali boʻlishi mumkin.",
-    "step4Title": "Kategoriya tanlang",
-    "step4Desc": "Toʻplam qaysi mavzuga tegishli ekanini belgilash uchun kategoriya tanlang. Bu toʻplamni topish va tartiblashni osonlashtiradi.",
-    "step5Title": "Yaratish tugmasini bosing",
-    "step5Desc": "Barcha maʼlumotlarni toʻldirgach, “Yaratish” tugmasini bosing. Toʻplam yaratilgach, karta qoʻshishni boshlashingiz mumkin.",
-    "step6Title": "Kontent tilini tanlang",
-    "step6Desc": "Toʻplamning kontent tilini tanlang, koʻpi bilan 2 ta til. Bu boshqa foydalanuvchilarga toʻplamingizni topish va tartiblashni osonlashtiradi.",
-    "tip": "Maslahat: Toʻplam yaratilgach, uni istalgan vaqtda tahrirlashingiz yoki karta qoʻshishingiz mumkin."
+    "nameTitle": "Toʻplam nomini yozing",
+    "nameText": "Pastiga tarjimasi yoki mavzusini qoʻshishingiz mumkin.",
+    "categoryTitle": "Turkumini tanlang",
+    "categoryText": "Toʻplam rangi va belgisi shundan olinadi.",
+    "detailsTitle": "Tili va tavsifini qoʻshing",
+    "detailsText": "Til tufayli kartalar toʻgʻri ovozda oʻqiladi.",
+    "cardsTitle": "Keyin kartalar qoʻshing",
+    "cardsText": "Bittalab yozing yoki CSV bilan birdan yuklang.",
+    "exName": "Rim tarixi",
+    "exTopic": "Muhim voqealar",
+    "exAbout": "Rimning muhim voqealari",
+    "exQuestion1": "Rim qachon tashkil topgan?",
+    "exAnswer1": "Mil. av. 753",
+    "exQuestion2": "Birinchi imperator kim?",
+    "exAnswer2": "Avgust"
   },
   "howToCreateCard": {
-    "title": "Qanday yaratiladi?",
-    "intro": "Quyidagi qadamlar bilan osongina karta yaratishingiz mumkin. Har bir qadam nima qilishini bilib oling:",
-    "step1Title": "Savol qoʻshing",
-    "step1Desc": "Kartangiz savolini yozing. Savol kartaning old tomonida koʻrinadi. Masalan: “Book” soʻzining oʻzbekchasi nima?",
-    "step2Title": "Javob qoʻshing",
-    "step2Desc": "Kartangiz javobini yozing. Javob kartaning orqa tomonida koʻrinadi. Masalan: “Kitob”",
-    "step3Title": "Misol qoʻshing",
-    "step3Desc": "Kartangiz uchun misol gap yoki qoʻllanish qoʻshishingiz mumkin. Bu maydon boʻsh qolishi mumkin. Masalan: “I am reading a book”",
-    "step4Title": "Izoh qoʻshing",
-    "step4Desc": "Kartangiz uchun qoʻshimcha izoh yoki tushuntirish qoʻshishingiz mumkin. Bu maydon boʻsh qolishi mumkin. Masalan: “Bu soʻz shunday oʻqiladi”",
-    "step5Title": "Rasm qoʻshing",
-    "step5Desc": "Kartangizga rasm qoʻshishingiz mumkin. Rasm kartani oʻrganishni osonlashtiradi. Bu maydon boʻsh qolishi mumkin.",
-    "step6Title": "Kartani yarating",
-    "step6Desc": "Savol va javob maydonlarini toʻldirgach, “Karta yaratish” tugmasini bosing. Karta yaratilgach, toʻplamingizga qoʻshiladi.",
-    "tip": "Maslahat: Karta yaratilgach, uni istalgan vaqtda tahrirlashingiz yoki oʻchirishingiz mumkin."
+    "questionTitle": "Savolni yozing",
+    "questionText": "Oʻrganishda avval shu tomoni koʻrinadi.",
+    "answerTitle": "Javobni yozing",
+    "answerText": "Kartaga bossangiz, aylanib shuni koʻrsatadi.",
+    "extrasTitle": "Rasm, misol va eslatma qoʻshing",
+    "extrasText": "Uchalasi ham ixtiyoriy. Kartani eslab qolish osonlashadi.",
+    "exQuestion": "mushroom",
+    "exAnswer": "qoʻziqorin",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Koʻpligi: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -890,5 +885,10 @@
     "nextBadge_other": "Keyingisi: {{count}} kun",
     "longest": "Eng uzun seriya",
     "thisWeek": "Shu hafta"
+  },
+  "search": {
+    "recent": "Oxirgi qidiruvlar",
+    "categories": "Turkumlar",
+    "emptyText": "Qisqaroq soʻz bilan qidiring yoki oʻz toʻplamingizni yarating."
   }
 }

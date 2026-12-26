@@ -661,38 +661,33 @@
     "categoryLabel": "Categoría"
   },
   "howToCreate": {
-    "title": "¿Cómo Crear?",
-    "intro": "Sigue estos pasos para crear un mazo fácilmente. Descubre para qué sirve cada paso:",
-    "step1Title": "Nombre del mazo",
-    "step1Desc": "Dale un nombre a tu mazo. El nombre identifica tu mazo y aparece en los resultados de búsqueda. Ej.: \"Palabras en inglés\", \"Notas de historia\"",
-    "step2Title": "Agregar Traducción",
-    "step2Desc": "Si tu mazo contiene traducciones o pares, puedes completar el campo de traducción. Puedes dejarlo vacío. Ej.: para \"Palabras en inglés\", la traducción podría ser \"Palabras en español\".",
-    "step3Title": "Agregar Descripción",
-    "step3Desc": "Puedes describir el propósito, el contenido o el uso de tu mazo. Esta información puede ser útil para otros usuarios.",
-    "step4Title": "Seleccionar Categoría",
-    "step4Desc": "Elige una categoría para indicar el tema de tu mazo. Así es más fácil descubrirlo y organizarlo.",
-    "step5Title": "Presionar Botón Crear",
-    "step5Desc": "Cuando completes toda la información, presiona el botón \"Crear\". Una vez creado el mazo, puedes empezar a agregar tarjetas.",
-    "step6Title": "Elegir idioma",
-    "step6Desc": "Selecciona el idioma del contenido de tu mazo, con un máximo de 2 idiomas. Esto facilita que otros usuarios descubran y organicen tu mazo.",
-    "tip": "Consejo: después de crear el mazo, puedes editarlo o agregar tarjetas cuando quieras."
+    "nameTitle": "Escribe el nombre del mazo",
+    "nameText": "Debajo puedes añadir la traducción o el tema.",
+    "categoryTitle": "Elige una categoría",
+    "categoryText": "De ahí salen el color y el icono del mazo.",
+    "detailsTitle": "Añade idioma y descripción",
+    "detailsText": "Con el idioma, las tarjetas se leen con la voz correcta.",
+    "cardsTitle": "Luego añade tus tarjetas",
+    "cardsText": "Escríbelas una a una o súbelas todas con CSV.",
+    "exName": "Historia de Roma",
+    "exTopic": "Hechos clave",
+    "exAbout": "Hechos clave de Roma",
+    "exQuestion1": "¿Cuándo se fundó Roma?",
+    "exAnswer1": "753 a. C.",
+    "exQuestion2": "¿Quién fue el primer emperador?",
+    "exAnswer2": "Augusto"
   },
   "howToCreateCard": {
-    "title": "¿Cómo Crear?",
-    "intro": "Sigue los pasos a continuación para crear fácilmente una tarjeta. Aprende qué hace cada paso:",
-    "step1Title": "Agregar Pregunta",
-    "step1Desc": "Escribe la pregunta de tu tarjeta. Esta pregunta aparecerá en el frente de la tarjeta. Ej.: ¿Cuál es la traducción al turco de la palabra \"Book\"?",
-    "step2Title": "Agregar Respuesta",
-    "step2Desc": "Escribe la respuesta de tu tarjeta. Esta respuesta aparecerá en el reverso de la tarjeta. Ej.: \"Kitap\"",
-    "step3Title": "Agregar Ejemplo",
-    "step3Desc": "Puedes agregar una oración de ejemplo o uso para tu tarjeta. Este campo puede dejarse vacío. Ej.: \"I am reading a book\"",
-    "step4Title": "Agregar Nota",
-    "step4Desc": "Puedes agregar notas adicionales o explicaciones para tu tarjeta. Este campo puede dejarse vacío. Ej.: \"Esta palabra se pronuncia así\"",
-    "step5Title": "Agregar Imagen",
-    "step5Desc": "Puedes agregar una imagen a tu tarjeta. Esta imagen puede ayudar con el aprendizaje de la tarjeta. Este campo puede dejarse vacío.",
-    "step6Title": "Crear Tarjeta",
-    "step6Desc": "Cuando completes los campos de pregunta y respuesta, presiona el botón \"Crear tarjeta\". Una vez creada, la tarjeta se agregará a tu mazo.",
-    "tip": "Consejo: Después de crear la tarjeta, puedes editarla o eliminarla en cualquier momento."
+    "questionTitle": "Escribe la pregunta",
+    "questionText": "Al estudiar, primero ves este lado.",
+    "answerTitle": "Escribe la respuesta",
+    "answerText": "Toca la tarjeta y se da la vuelta para mostrarla.",
+    "extrasTitle": "Añade imagen, ejemplo y nota",
+    "extrasText": "Todo es opcional. Ayudan a recordar la tarjeta.",
+    "exQuestion": "mushroom",
+    "exAnswer": "seta",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Plural: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -918,5 +913,10 @@
     "nextBadge_other": "Siguiente: {{count}} días",
     "longest": "Racha más larga",
     "thisWeek": "Esta semana"
+  },
+  "search": {
+    "recent": "Búsquedas recientes",
+    "categories": "Categorías",
+    "emptyText": "Prueba con una palabra más corta o crea tu propio mazo."
   }
 }

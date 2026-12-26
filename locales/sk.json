@@ -709,38 +709,33 @@
     "categoryLabel": "Kategória"
   },
   "howToCreate": {
-    "title": "Ako vytvoriť?",
-    "intro": "Podľa krokov nižšie ľahko vytvoríš balíček. Zisti, na čo slúži každý krok:",
-    "step1Title": "Pomenuj balíček",
-    "step1Desc": "Daj balíčku názov. Podľa neho sa balíček spozná a objaví sa vo výsledkoch hľadania. Napr. „Anglické slovíčka“, „Poznámky z dejepisu“",
-    "step2Title": "Pridaj preklad",
-    "step2Desc": "Ak balíček obsahuje preklady alebo páry, môžeš vyplniť pole prekladu. Môže zostať prázdne. Napr. pri „Anglické slovíčka“ môže byť prekladom „Slovenské slovíčka“.",
-    "step3Title": "Pridaj popis",
-    "step3Desc": "Môžeš opísať účel, obsah alebo použitie balíčka. Ostatným používateľom to môže pomôcť.",
-    "step4Title": "Vyber kategóriu",
-    "step4Desc": "Vyber kategóriu, ktorá určí tému balíčka. Ľahšie sa potom nájde a usporiada.",
-    "step5Title": "Ťukni na Vytvoriť",
-    "step5Desc": "Po vyplnení všetkých údajov ťukni na „Vytvoriť“. Keď balíček vznikne, môžeš pridávať kartičky.",
-    "step6Title": "Vyber jazyk",
-    "step6Desc": "Vyber jazyk obsahu balíčka, najviac 2 jazyky. Ostatní ho tak ľahšie nájdu a usporiadajú.",
-    "tip": "Tip: balíček môžeš po vytvorení kedykoľvek upraviť alebo doň pridať kartičky."
+    "nameTitle": "Napíš názov balíčka",
+    "nameText": "Pod neho môžeš pridať preklad alebo tému.",
+    "categoryTitle": "Vyber kategóriu",
+    "categoryText": "Určuje farbu a ikonu balíčka.",
+    "detailsTitle": "Pridaj jazyk a popis",
+    "detailsText": "Vďaka jazyku sa kartičky čítajú správnym hlasom.",
+    "cardsTitle": "Potom pridaj kartičky",
+    "cardsText": "Píš ich po jednej alebo ich nahraj naraz z CSV.",
+    "exName": "Dejiny Ríma",
+    "exTopic": "Dôležité udalosti",
+    "exAbout": "Dôležité udalosti Ríma",
+    "exQuestion1": "Kedy bol založený Rím?",
+    "exAnswer1": "753 pred n. l.",
+    "exQuestion2": "Kto bol prvý cisár?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Ako vytvoriť?",
-    "intro": "Podľa krokov nižšie ľahko vytvoríš kartičku. Zisti, na čo slúži každý krok:",
-    "step1Title": "Pridaj otázku",
-    "step1Desc": "Napíš otázku kartičky. Zobrazí sa na líci. Napr.: Ako sa po slovensky povie „Book“?",
-    "step2Title": "Pridaj odpoveď",
-    "step2Desc": "Napíš odpoveď kartičky. Zobrazí sa na rube. Napr.: „Kniha“",
-    "step3Title": "Pridaj príklad",
-    "step3Desc": "Môžeš pridať príkladovú vetu alebo použitie. Pole je voliteľné. Napr.: „I am reading a book“",
-    "step4Title": "Pridaj poznámku",
-    "step4Desc": "Môžeš pridať poznámky alebo vysvetlenie. Pole je voliteľné. Napr.: „Toto slovo sa číta takto“",
-    "step5Title": "Pridaj obrázok",
-    "step5Desc": "Ku kartičke môžeš pridať obrázok. Ľahšie si ju zapamätáš. Pole je voliteľné.",
-    "step6Title": "Vytvor kartičku",
-    "step6Desc": "Po vyplnení otázky a odpovede ťukni na „Vytvoriť kartičku“. Kartička sa pridá do balíčka.",
-    "tip": "Tip: kartičku môžeš po vytvorení kedykoľvek upraviť alebo zmazať."
+    "questionTitle": "Napíš otázku",
+    "questionText": "Túto stranu pri učení uvidíš prvú.",
+    "answerTitle": "Napíš odpoveď",
+    "answerText": "Po ťuknutí sa kartička otočí a ukáže ju.",
+    "extrasTitle": "Pridaj obrázok, príklad a poznámku",
+    "extrasText": "Nič z toho nie je povinné. Kartička sa ti však lepšie zapamätá.",
+    "exQuestion": "mushroom",
+    "exAnswer": "huba",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Množné číslo: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -946,5 +941,10 @@
     "nextBadge_other": "Ďalší: {{count}} dní",
     "longest": "Najdlhšia séria",
     "thisWeek": "Tento týždeň"
+  },
+  "search": {
+    "recent": "Posledné hľadania",
+    "categories": "Kategórie",
+    "emptyText": "Skús kratšie slovo alebo si vytvor vlastný balíček."
   }
 }

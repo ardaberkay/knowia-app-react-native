@@ -136,7 +136,8 @@ const RankRibbon = ({ rank, mode, gradientColors }) => {
   );
 };
 
-const DeckCard = React.memo(
+/** Portrait deck card of the grid lists (also used by the search page and the deck guide). */
+export const DeckCard = React.memo(
   ({
     deck,
     onPress,
@@ -151,6 +152,8 @@ const DeckCard = React.memo(
     marginStyle,
     iconDimensions,
     showPopularityBadge = false,
+    // narrower cards than the grid's: smaller names with less space beside them
+    compact = false,
   }) => {
     const [localFavorite, setLocalFavorite] = useState(isInitiallyFavorite);
 
@@ -194,6 +197,7 @@ const DeckCard = React.memo(
             ellipsizeMode="tail"
             style={[
               typography.styles.headline,
+              compact && styles.titleCompact,
               {
                 color: colors.headText,
                 textAlign: "center",
@@ -213,6 +217,7 @@ const DeckCard = React.memo(
           textBreakStrategy="simple"
           style={[
             typography.styles.headline,
+            compact && styles.titleCompact,
             {
               color: colors.headText,
               textAlign: "center",
@@ -281,18 +286,20 @@ const DeckCard = React.memo(
             pointerEvents="none"
           />
           {/* category icon, large and tilted, a third of it past the right edge */}
-          <PhosphorIcon
-            icon={categoryIcon}
-            size={iconDimensions.verticalIconSize}
-            color={CATEGORY_DECOR_COLOR}
-            style={[
-              styles.backgroundCategoryIcon,
-              {
-                right: -iconDimensions.verticalIconSize * 0.34,
-                top: height * 0.16,
-              },
-            ]}
-          />
+          {categoryIcon ? (
+            <PhosphorIcon
+              icon={categoryIcon}
+              size={iconDimensions.verticalIconSize}
+              color={CATEGORY_DECOR_COLOR}
+              style={[
+                styles.backgroundCategoryIcon,
+                {
+                  right: -iconDimensions.verticalIconSize * 0.34,
+                  top: height * 0.16,
+                },
+              ]}
+            />
+          ) : null}
 
           {/* Profile */}
           {showProfile && (
@@ -409,7 +416,7 @@ const DeckCard = React.memo(
 
           {/* Deck name: with a to_name the divider sits exactly in the middle
               (name above it, to_name below), whatever their line counts. */}
-          <View style={[styles.titleArea, styles.titleAreaWithStrip]}>
+          <View style={[styles.titleArea, styles.titleAreaWithStrip, compact && styles.titleAreaCompact]}>
             {deck.to_name ? (
               <>
                 <View style={styles.titleHalfTop}>
@@ -910,6 +917,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
   },
+  titleAreaCompact: { paddingHorizontal: 0 },
+  titleCompact: { fontSize: fontSizes.subhead },
   titleHalfTop: {
     flex: 1,
     width: "100%",

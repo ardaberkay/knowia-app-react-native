@@ -151,9 +151,9 @@ export const invalidateCache = async (keyPrefix) => {
 export const clearAllCaches = async () => {
   await clearQueryCache();
   try {
-    // the cached profile (profile_<id>) is the only cache still kept outside TanStack
+    // kept outside TanStack: the cached profile and the recent searches
     const allKeys = await AsyncStorage.getAllKeys();
-    const keys = allKeys.filter((k) => k.startsWith('profile_'));
+    const keys = allKeys.filter((k) => k.startsWith('profile_') || k.startsWith('recent_searches_'));
     if (keys.length > 0) await AsyncStorage.multiRemove(keys);
   } catch (error) {
     console.error('Error clearing caches:', error);

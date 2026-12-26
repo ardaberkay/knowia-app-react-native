@@ -709,38 +709,33 @@
     "categoryLabel": "Kategoria"
   },
   "howToCreate": {
-    "title": "Jak utworzyć?",
-    "intro": "Wykonaj poniższe kroki, aby łatwo utworzyć talię. Zobacz, do czego służy każdy krok:",
-    "step1Title": "Nazwij talię",
-    "step1Desc": "Nadaj talii nazwę. Nazwa identyfikuje talię i pojawia się w wynikach wyszukiwania. Np. „Słówka angielskie”, „Notatki z historii”",
-    "step2Title": "Dodaj tłumaczenie",
-    "step2Desc": "Jeśli talia zawiera tłumaczenia lub pary, możesz wypełnić pole tłumaczenia. Możesz je zostawić puste. Np. dla „Słówka angielskie” tłumaczeniem może być „Słówka polskie”.",
-    "step3Title": "Dodaj opis",
-    "step3Desc": "Możesz opisać cel, treść lub sposób użycia talii. Te informacje mogą pomóc innym użytkownikom.",
-    "step4Title": "Wybierz kategorię",
-    "step4Desc": "Wybierz kategorię, aby określić temat talii. Dzięki temu łatwiej ją znaleźć i uporządkować.",
-    "step5Title": "Naciśnij Utwórz",
-    "step5Desc": "Po wypełnieniu wszystkich pól naciśnij przycisk „Utwórz”. Po utworzeniu talii możesz zacząć dodawać fiszki.",
-    "step6Title": "Wybierz język",
-    "step6Desc": "Wybierz język treści talii, maksymalnie 2 języki. Dzięki temu inni użytkownicy łatwiej ją znajdą i uporządkują.",
-    "tip": "Wskazówka: po utworzeniu talii możesz ją edytować lub dodawać fiszki w każdej chwili."
+    "nameTitle": "Wpisz nazwę talii",
+    "nameText": "Niżej możesz dodać tłumaczenie albo temat.",
+    "categoryTitle": "Wybierz kategorię",
+    "categoryText": "Od niej zależą kolor i ikona talii.",
+    "detailsTitle": "Dodaj język i opis",
+    "detailsText": "Dzięki językowi fiszki czyta właściwy głos.",
+    "cardsTitle": "Potem dodaj fiszki",
+    "cardsText": "Pisz je po jednej albo wgraj wszystkie z CSV.",
+    "exName": "Historia Rzymu",
+    "exTopic": "Ważne wydarzenia",
+    "exAbout": "Ważne wydarzenia Rzymu",
+    "exQuestion1": "Kiedy założono Rzym?",
+    "exAnswer1": "753 p.n.e.",
+    "exQuestion2": "Kto był pierwszym cesarzem?",
+    "exAnswer2": "August"
   },
   "howToCreateCard": {
-    "title": "Jak utworzyć?",
-    "intro": "Wykonaj poniższe kroki, aby łatwo utworzyć fiszkę. Zobacz, do czego służy każdy krok:",
-    "step1Title": "Dodaj pytanie",
-    "step1Desc": "Wpisz pytanie fiszki. Pojawi się ono na przodzie fiszki. Np. Jak jest po polsku „book”?",
-    "step2Title": "Dodaj odpowiedź",
-    "step2Desc": "Wpisz odpowiedź fiszki. Pojawi się ona na tyle fiszki. Np. „Książka”",
-    "step3Title": "Dodaj przykład",
-    "step3Desc": "Możesz dodać przykładowe zdanie lub użycie. To pole jest opcjonalne. Np. „I am reading a book”",
-    "step4Title": "Dodaj notkę",
-    "step4Desc": "Możesz dodać notatki lub wyjaśnienia do fiszki. To pole jest opcjonalne. Np. „To słowo czyta się tak”",
-    "step5Title": "Dodaj obraz",
-    "step5Desc": "Możesz dodać obraz do fiszki. Obraz może ułatwić naukę. To pole jest opcjonalne.",
-    "step6Title": "Utwórz fiszkę",
-    "step6Desc": "Po wypełnieniu pytania i odpowiedzi naciśnij przycisk „Utwórz fiszkę”. Fiszka zostanie dodana do talii.",
-    "tip": "Wskazówka: po utworzeniu fiszki możesz ją edytować lub usunąć w każdej chwili."
+    "questionTitle": "Napisz pytanie",
+    "questionText": "Tę stronę widzisz pierwszą podczas nauki.",
+    "answerTitle": "Napisz odpowiedź",
+    "answerText": "Dotknij fiszki, a obróci się i ją pokaże.",
+    "extrasTitle": "Dodaj obraz, przykład i notatkę",
+    "extrasText": "Wszystko jest opcjonalne, ale pomaga zapamiętać fiszkę.",
+    "exQuestion": "mushroom",
+    "exAnswer": "grzyb",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Liczba mnoga: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -946,5 +941,10 @@
     "nextBadge_other": "Następna: {{count}} dnia",
     "longest": "Najdłuższa seria",
     "thisWeek": "Ten tydzień"
+  },
+  "search": {
+    "recent": "Ostatnie wyszukiwania",
+    "categories": "Kategorie",
+    "emptyText": "Spróbuj krótszego słowa albo stwórz własną talię."
   }
 }

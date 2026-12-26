@@ -709,38 +709,33 @@
     "categoryLabel": "Kategorie"
   },
   "howToCreate": {
-    "title": "Jak vytvořit?",
-    "intro": "Podle kroků níže snadno vytvoříš balíček. Zjisti, k čemu který krok slouží:",
-    "step1Title": "Pojmenuj balíček",
-    "step1Desc": "Dej balíčku název. Podle názvu se balíček pozná a objeví se ve výsledcích hledání. Např. „Anglická slovíčka“, „Poznámky z dějepisu“",
-    "step2Title": "Přidej překlad",
-    "step2Desc": "Pokud balíček obsahuje překlady nebo páry, můžeš vyplnit pole překladu. Může zůstat prázdné. Např. u „Anglická slovíčka“ může být překladem „Česká slovíčka“.",
-    "step3Title": "Přidej popis",
-    "step3Desc": "Můžeš popsat účel, obsah nebo použití balíčku. Ostatním uživatelům to může pomoct.",
-    "step4Title": "Vyber kategorii",
-    "step4Desc": "Vyber kategorii, která určí téma balíčku. Snáz se pak najde a uspořádá.",
-    "step5Title": "Klepni na Vytvořit",
-    "step5Desc": "Po vyplnění všech údajů klepni na „Vytvořit“. Jakmile balíček vznikne, můžeš přidávat kartičky.",
-    "step6Title": "Vyber jazyk",
-    "step6Desc": "Vyber jazyk obsahu balíčku, nejvýš 2 jazyky. Ostatní ho tak snáz najdou a uspořádají.",
-    "tip": "Tip: balíček můžeš po vytvoření kdykoli upravit nebo do něj přidat kartičky."
+    "nameTitle": "Napiš název balíčku",
+    "nameText": "Pod něj můžeš přidat překlad nebo téma.",
+    "categoryTitle": "Vyber kategorii",
+    "categoryText": "Určuje barvu a ikonu balíčku.",
+    "detailsTitle": "Přidej jazyk a popis",
+    "detailsText": "Díky jazyku se kartičky čtou správným hlasem.",
+    "cardsTitle": "Pak přidej kartičky",
+    "cardsText": "Piš je po jedné, nebo je nahraj najednou z CSV.",
+    "exName": "Dějiny Říma",
+    "exTopic": "Důležité události",
+    "exAbout": "Důležité události Říma",
+    "exQuestion1": "Kdy byl založen Řím?",
+    "exAnswer1": "753 př. n. l.",
+    "exQuestion2": "Kdo byl první císař?",
+    "exAnswer2": "Augustus"
   },
   "howToCreateCard": {
-    "title": "Jak vytvořit?",
-    "intro": "Podle kroků níže snadno vytvoříš kartičku. Zjisti, k čemu který krok slouží:",
-    "step1Title": "Přidej otázku",
-    "step1Desc": "Napiš otázku kartičky. Zobrazí se na líci. Např.: Jak se česky řekne „Book“?",
-    "step2Title": "Přidej odpověď",
-    "step2Desc": "Napiš odpověď kartičky. Zobrazí se na rubu. Např.: „Kniha“",
-    "step3Title": "Přidej příklad",
-    "step3Desc": "Můžeš přidat příkladovou větu nebo použití. Pole je volitelné. Např.: „I am reading a book“",
-    "step4Title": "Přidej poznámku",
-    "step4Desc": "Můžeš přidat poznámky nebo vysvětlení. Pole je volitelné. Např.: „Toto slovo se čte takto“",
-    "step5Title": "Přidej obrázek",
-    "step5Desc": "Ke kartičce můžeš přidat obrázek. Snáz si ji zapamatuješ. Pole je volitelné.",
-    "step6Title": "Vytvoř kartičku",
-    "step6Desc": "Po vyplnění otázky a odpovědi klepni na „Vytvořit kartičku“. Kartička se přidá do balíčku.",
-    "tip": "Tip: kartičku můžeš po vytvoření kdykoli upravit nebo smazat."
+    "questionTitle": "Napiš otázku",
+    "questionText": "Tuhle stranu při učení uvidíš první.",
+    "answerTitle": "Napiš odpověď",
+    "answerText": "Po klepnutí se kartička otočí a ukáže ji.",
+    "extrasTitle": "Přidej obrázek, příklad a poznámku",
+    "extrasText": "Nic z toho není povinné. Kartička se ti ale lépe zapamatuje.",
+    "exQuestion": "mushroom",
+    "exAnswer": "houba",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Množné číslo: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -946,5 +941,10 @@
     "nextBadge_other": "Další: {{count}} dní",
     "longest": "Nejdelší série",
     "thisWeek": "Tento týden"
+  },
+  "search": {
+    "recent": "Poslední hledání",
+    "categories": "Kategorie",
+    "emptyText": "Zkus kratší slovo, nebo si vytvoř vlastní balíček."
   }
 }

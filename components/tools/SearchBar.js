@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { TextInput } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes } from '../../theme/typography';
@@ -19,7 +19,8 @@ const searchBarDimensions = {
   inputPaddingHorizontal: 8,
 };
 
-export default function SearchBar({ value, onChangeText, placeholder, style, variant }) {
+// onClear: shows a ✕ while something is typed. leading: in place of the search icon.
+export default function SearchBar({ value, onChangeText, placeholder, style, variant, onClear, onSubmitEditing, leading, autoFocus = false }) {
   const { colors, isDarkMode } = useTheme(); 
   const { t } = useTranslation();
   
@@ -47,12 +48,12 @@ export default function SearchBar({ value, onChangeText, placeholder, style, var
       }, 
       style
     ]}>
-      <PhosphorIcon 
+      {leading || <PhosphorIcon 
         icon={ICONS.search} 
         size={searchBarDimensions.iconSize} 
         color={iconColor} 
         style={[{ marginRight: searchBarDimensions.iconMarginRight, marginLeft: searchBarDimensions.iconMarginLeft }]} 
-      />
+      />}
       <TextInput
         style={[
           styles.input, 
@@ -68,12 +69,28 @@ export default function SearchBar({ value, onChangeText, placeholder, style, var
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={placeholderColor}
+        autoFocus={autoFocus}
+        onSubmitEditing={onSubmitEditing}
+        returnKeyType="search"
+        autoCorrect={false}
       />
+      {onClear && value ? (
+        <Pressable
+          onPress={onClear}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.clear', 'Temizle')}
+          style={styles.clear}
+        >
+          <PhosphorIcon icon={ICONS.close} size={11} color={textColor} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrapper: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, backgroundColor: 'transparent' },
+  input: { flex: 1, minWidth: 0, backgroundColor: 'transparent' },
+  clear: { width: 22, height: 22, borderRadius: 11, marginRight: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.16)' },
 });

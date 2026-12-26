@@ -661,38 +661,33 @@
     "categoryLabel": "Catégorie"
   },
   "howToCreate": {
-    "title": "Comment Créer?",
-    "intro": "Suis les étapes ci-dessous pour créer facilement un deck. Découvre à quoi sert chaque étape :",
-    "step1Title": "Nom du deck",
-    "step1Desc": "Donne un nom à ton deck. Ce nom identifie ton deck et apparaît dans les résultats de recherche. Ex. : « Mots anglais », « Notes d'histoire »",
-    "step2Title": "Ajouter la Traduction",
-    "step2Desc": "Si ton deck contient des traductions ou des correspondances, tu peux remplir le champ traduction. Il peut rester vide. Ex. : pour « Mots anglais », la traduction pourrait être « Mots français ».",
-    "step3Title": "Ajouter une Description",
-    "step3Desc": "Tu peux décrire le but, le contenu ou l'usage de ton deck. Ces informations peuvent être utiles aux autres utilisateurs.",
-    "step4Title": "Choisir une catégorie",
-    "step4Desc": "Choisis une catégorie pour indiquer le sujet de ton deck. Cela facilite sa découverte et son organisation.",
-    "step5Title": "Appuyer sur Créer",
-    "step5Desc": "Une fois toutes les infos remplies, appuie sur le bouton « Créer ». Après la création du deck, tu peux commencer à ajouter des cartes.",
-    "step6Title": "Choisir la langue du contenu",
-    "step6Desc": "Choisis la langue du contenu de ton deck, 2 langues maximum. Les autres utilisateurs pourront plus facilement découvrir et organiser ton deck.",
-    "tip": "Astuce : après avoir créé le deck, tu peux le modifier ou ajouter des cartes à tout moment."
+    "nameTitle": "Écris le nom du deck",
+    "nameText": "Tu peux ajouter une traduction ou un thème dessous.",
+    "categoryTitle": "Choisis une catégorie",
+    "categoryText": "Elle donne au deck sa couleur et son icône.",
+    "detailsTitle": "Ajoute la langue et une description",
+    "detailsText": "La langue permet de lire les cartes avec la bonne voix.",
+    "cardsTitle": "Puis ajoute tes cartes",
+    "cardsText": "Écris-les une par une ou importe-les toutes en CSV.",
+    "exName": "Histoire de Rome",
+    "exTopic": "Grands événements",
+    "exAbout": "Grands événements de Rome",
+    "exQuestion1": "Quand Rome a-t-elle été fondée ?",
+    "exAnswer1": "753 av. J.-C.",
+    "exQuestion2": "Qui fut le premier empereur ?",
+    "exAnswer2": "Auguste"
   },
   "howToCreateCard": {
-    "title": "Comment Créer?",
-    "intro": "Suis les étapes ci-dessous pour créer facilement une carte. Découvre à quoi sert chaque étape :",
-    "step1Title": "Ajouter la Question",
-    "step1Desc": "Écris la question de ta carte. Elle apparaîtra au recto. Ex. : Quelle est la traduction turque du mot « Book » ?",
-    "step2Title": "Ajouter la Réponse",
-    "step2Desc": "Écris la réponse de ta carte. Elle apparaîtra au verso. Ex. : « Kitap »",
-    "step3Title": "Ajouter un Exemple",
-    "step3Desc": "Tu peux ajouter une phrase d'exemple ou un usage pour ta carte. Ce champ est facultatif. Ex. : « I am reading a book »",
-    "step4Title": "Ajouter une Note",
-    "step4Desc": "Tu peux ajouter des notes ou des explications pour ta carte. Ce champ est facultatif. Ex. : « Ce mot se prononce ainsi »",
-    "step5Title": "Ajouter une image",
-    "step5Desc": "Tu peux ajouter une image à ta carte. Elle peut aider à mémoriser la carte. Ce champ est facultatif.",
-    "step6Title": "Créer la Carte",
-    "step6Desc": "Une fois la question et la réponse remplies, appuie sur le bouton « Créer la carte ». La carte sera ensuite ajoutée à ton deck.",
-    "tip": "Astuce : après avoir créé la carte, tu peux la modifier ou la supprimer à tout moment."
+    "questionTitle": "Écris la question",
+    "questionText": "C'est la face que tu vois d'abord en révisant.",
+    "answerTitle": "Écris la réponse",
+    "answerText": "Touche la carte : elle se retourne et l'affiche.",
+    "extrasTitle": "Ajoute image, exemple et note",
+    "extrasText": "Tout est facultatif, mais ça aide à retenir la carte.",
+    "exQuestion": "mushroom",
+    "exAnswer": "champignon",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "Pluriel : mushrooms"
   },
   "discover": {
     "tabs": {
@@ -918,5 +913,10 @@
     "nextBadge_other": "Prochain : {{count}} jours",
     "longest": "Plus longue série",
     "thisWeek": "Cette semaine"
+  },
+  "search": {
+    "recent": "Recherches récentes",
+    "categories": "Catégories",
+    "emptyText": "Essaie un mot plus court ou crée ton propre deck."
   }
 }

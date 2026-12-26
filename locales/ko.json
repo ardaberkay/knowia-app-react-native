@@ -643,38 +643,33 @@
     "categoryLabel": "카테고리"
   },
   "howToCreate": {
-    "title": "만드는 방법",
-    "intro": "아래 단계를 따라 쉽게 덱을 만들 수 있어요. 각 단계의 역할을 알아보세요:",
-    "step1Title": "덱 이름 추가",
-    "step1Desc": "덱에 이름을 붙이세요. 이름은 덱을 알아보는 표시가 되고 검색 결과에도 나와요. 예: \"영어 단어\", \"역사 노트\"",
-    "step2Title": "번역 추가",
-    "step2Desc": "덱에 번역이나 짝이 있다면 번역 칸을 채울 수 있어요. 비워 둬도 돼요. 예: \"영어 단어\"라면 번역은 \"한국어 단어\"가 될 수 있어요.",
-    "step3Title": "설명 추가",
-    "step3Desc": "덱의 목적, 내용, 사용법을 설명할 수 있어요. 다른 사용자에게 도움이 될 수 있어요.",
-    "step4Title": "카테고리 선택",
-    "step4Desc": "덱의 주제에 맞는 카테고리를 고르세요. 덱을 찾고 정리하기 쉬워져요.",
-    "step5Title": "만들기 누르기",
-    "step5Desc": "모든 정보를 입력한 뒤 \"만들기\" 버튼을 누르세요. 덱이 만들어지면 카드를 추가할 수 있어요.",
-    "step6Title": "콘텐츠 언어 선택",
-    "step6Desc": "덱 콘텐츠의 언어를 최대 2개까지 고르세요. 다른 사용자가 덱을 찾고 정리하기 쉬워져요.",
-    "tip": "팁: 덱을 만든 뒤에도 언제든 편집하거나 카드를 추가할 수 있어요."
+    "nameTitle": "덱 이름 쓰기",
+    "nameText": "아래에 번역이나 주제를 적을 수 있어요.",
+    "categoryTitle": "카테고리 고르기",
+    "categoryText": "덱의 색과 아이콘이 정해져요.",
+    "detailsTitle": "언어와 설명 추가",
+    "detailsText": "언어를 고르면 알맞은 음성으로 읽어 줘요.",
+    "cardsTitle": "이제 카드를 추가해요",
+    "cardsText": "하나씩 쓰거나 CSV로 한 번에 올려요.",
+    "exName": "로마 역사",
+    "exTopic": "주요 사건",
+    "exAbout": "로마의 주요 사건",
+    "exQuestion1": "로마는 언제 세워졌나요?",
+    "exAnswer1": "기원전 753년",
+    "exQuestion2": "첫 번째 황제는 누구?",
+    "exAnswer2": "아우구스투스"
   },
   "howToCreateCard": {
-    "title": "만드는 방법",
-    "intro": "아래 단계를 따라 쉽게 카드를 만들 수 있어요. 각 단계의 역할을 알아보세요:",
-    "step1Title": "질문 추가",
-    "step1Desc": "카드의 질문을 쓰세요. 질문은 카드 앞면에 나와요. 예: \"Book\"의 한국어 뜻은?",
-    "step2Title": "답 추가",
-    "step2Desc": "카드의 답을 쓰세요. 답은 카드 뒷면에 나와요. 예: \"책\"",
-    "step3Title": "예문 추가",
-    "step3Desc": "카드에 예문이나 쓰임새를 추가할 수 있어요. 비워 둬도 돼요. 예: \"I am reading a book\"",
-    "step4Title": "메모 추가",
-    "step4Desc": "카드에 추가 메모나 설명을 넣을 수 있어요. 비워 둬도 돼요. 예: \"이 단어는 이렇게 읽어요\"",
-    "step5Title": "이미지 추가",
-    "step5Desc": "카드에 이미지를 추가할 수 있어요. 이미지가 있으면 외우기 쉬워요. 비워 둬도 돼요.",
-    "step6Title": "카드 만들기",
-    "step6Desc": "질문과 답을 입력한 뒤 \"카드 만들기\" 버튼을 누르세요. 카드가 만들어지면 덱에 추가돼요.",
-    "tip": "팁: 카드를 만든 뒤에도 언제든 편집하거나 삭제할 수 있어요."
+    "questionTitle": "질문 쓰기",
+    "questionText": "공부할 때 이 면이 먼저 보여요.",
+    "answerTitle": "답 쓰기",
+    "answerText": "카드를 탭하면 뒤집혀서 답이 보여요.",
+    "extrasTitle": "이미지, 예문, 메모 추가",
+    "extrasText": "모두 선택 사항이에요. 카드가 더 잘 외워져요.",
+    "exQuestion": "mushroom",
+    "exAnswer": "버섯",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "복수형: mushrooms"
   },
   "discover": {
     "tabs": {
@@ -862,5 +857,10 @@
     "nextBadge_other": "다음: {{count}}일",
     "longest": "최장 기록",
     "thisWeek": "이번 주"
+  },
+  "search": {
+    "recent": "최근 검색",
+    "categories": "카테고리",
+    "emptyText": "더 짧은 단어로 찾거나 나만의 덱을 만들어 보세요."
   }
 }

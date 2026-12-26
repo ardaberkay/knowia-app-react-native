@@ -643,38 +643,33 @@
     "categoryLabel": "分类"
   },
   "howToCreate": {
-    "title": "如何创建？",
-    "intro": "按照下面的步骤即可轻松创建卡组。了解每一步的作用：",
-    "step1Title": "添加卡组名称",
-    "step1Desc": "给卡组起个名字。名字用来识别卡组，也会出现在搜索结果中。例：“英语单词”、“历史笔记”",
-    "step2Title": "添加译文",
-    "step2Desc": "如果卡组包含翻译或配对内容，可以填写译文栏。此栏可以留空。例：“英语单词”的译文可以是“中文单词”。",
-    "step3Title": "添加简介",
-    "step3Desc": "可以说明卡组的用途、内容或使用方式。这些信息可能对其他用户有帮助。",
-    "step4Title": "选择分类",
-    "step4Desc": "选择一个分类来说明卡组的主题。这样卡组更容易被发现和整理。",
-    "step5Title": "点击创建按钮",
-    "step5Desc": "填好所有信息后，点击“创建”按钮。卡组创建后，就可以开始添加卡片了。",
-    "step6Title": "选择内容语言",
-    "step6Desc": "选择卡组内容的语言，最多 2 种。这样其他用户更容易发现和整理你的卡组。",
-    "tip": "提示：创建卡组后，你可以随时编辑或添加卡片。"
+    "nameTitle": "填写卡组名称",
+    "nameText": "下面可以加上译文或主题。",
+    "categoryTitle": "选择分类",
+    "categoryText": "卡组的颜色和图标由它决定。",
+    "detailsTitle": "添加语言和简介",
+    "detailsText": "选好语言，卡片就会用正确的语音朗读。",
+    "cardsTitle": "然后添加卡片",
+    "cardsText": "可以逐张填写，也可以用 CSV 批量上传。",
+    "exName": "罗马历史",
+    "exTopic": "重要事件",
+    "exAbout": "罗马的重要事件",
+    "exQuestion1": "罗马何时建立？",
+    "exAnswer1": "公元前753年",
+    "exQuestion2": "第一位皇帝是谁？",
+    "exAnswer2": "奥古斯都"
   },
   "howToCreateCard": {
-    "title": "如何创建？",
-    "intro": "按照下面的步骤即可轻松创建卡片。了解每一步的作用：",
-    "step1Title": "添加问题",
-    "step1Desc": "写下卡片的问题。问题会显示在卡片正面。例：“Book”的中文是什么？",
-    "step2Title": "添加答案",
-    "step2Desc": "写下卡片的答案。答案会显示在卡片背面。例：“书”",
-    "step3Title": "添加例句",
-    "step3Desc": "可以为卡片添加例句或用法。此栏可以留空。例：“I am reading a book”",
-    "step4Title": "添加笔记",
-    "step4Desc": "可以为卡片添加补充笔记或说明。此栏可以留空。例：“这个词这样读”",
-    "step5Title": "添加图片",
-    "step5Desc": "可以为卡片添加图片。图片能帮助你记住卡片。此栏可以留空。",
-    "step6Title": "创建卡片",
-    "step6Desc": "填好问题和答案后，点击“创建卡片”按钮。卡片创建后会添加到你的卡组中。",
-    "tip": "提示：创建卡片后，你可以随时编辑或删除。"
+    "questionTitle": "写下问题",
+    "questionText": "学习时先看到这一面。",
+    "answerTitle": "写下答案",
+    "answerText": "点一下卡片，翻过来就能看到。",
+    "extrasTitle": "添加图片、例句和笔记",
+    "extrasText": "三项都可不填，但能帮你记住卡片。",
+    "exQuestion": "mushroom",
+    "exAnswer": "蘑菇",
+    "exExample": "The mushroom grows under the tree.",
+    "exNote": "复数：mushrooms"
   },
   "discover": {
     "tabs": {
@@ -862,5 +857,10 @@
     "nextBadge_other": "下一个：{{count}} 天",
     "longest": "最长连续",
     "thisWeek": "本周"
+  },
+  "search": {
+    "recent": "最近搜索",
+    "categories": "分类",
+    "emptyText": "换个更短的词试试，或创建自己的卡组。"
   }
 }
