@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "Ara..",
     "loading": "Yükleniyor...",
     "addCardSuccess": "Kart eklendi!",
+    "addCardsSuccess": "Kartlar eklendi!",
     "addCardError": "Kart eklenemedi.",
+    "addCardsError": "Kartlar eklenemedi.",
     "unDefinedField": "Tanımlanmamış alan",
     "missingRequiredHeaders": "Soru ve cevap sütunları gerekli",
     "pleaseSelectCSV": "Lütfen bir CSV dosyası seçin.",
@@ -395,7 +397,10 @@
     "svgNotSupported": "{{count}} kartta SVG görseli bulundu. SVG formatı desteklenmiyor, bu kartlar görselsiz eklenecek.",
     "selectImagesFirst": "Lütfen önce görselleri seçin.",
     "unmatchedImages": "{{count}} görsel eşleştirilmemiş. Lütfen tüm görselleri eşleştirin.",
-    "rowLabel": "Satır {{row}}"
+    "rowLabel": "Satır {{row}}",
+    "addAnother": "Kart ekle",
+    "fillFirst": "Önce bu kartı doldur.",
+    "imageShort": "Görsel"
   },
   "editProfile": {
     "userName": "Kullanıcı Adı",

@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Suchen...",
     "loading": "Wird geladen...",
     "addCardSuccess": "Karte hinzugefügt!",
+    "addCardsSuccess": "Karten hinzugefügt!",
     "addCardError": "Karte konnte nicht hinzugefügt werden.",
+    "addCardsError": "Karten konnten nicht hinzugefügt werden.",
     "unDefinedField": "Undefiniertes Feld",
     "missingRequiredHeaders": "Frage  und Antwortspalten sind erforderlich",
     "pleaseSelectCSV": "Bitte CSV Datei auswählen.",
@@ -381,7 +383,10 @@
     "moreDetails": "Beispiel, Notiz und Bild hinzufügen",
     "questionRequired": "Die Frage ist erforderlich.",
     "answerRequired": "Die Antwort ist erforderlich.",
-    "changeImage": "Ändern"
+    "changeImage": "Ändern",
+    "addAnother": "Karte hinzufügen",
+    "fillFirst": "Fülle zuerst diese Karte aus.",
+    "imageShort": "Bild"
   },
   "editProfile": {
     "userName": "Benutzername",

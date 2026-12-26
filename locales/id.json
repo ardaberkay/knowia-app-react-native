@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "Cari..",
     "loading": "Memuat...",
     "addCardSuccess": "Kartu ditambahkan!",
+    "addCardsSuccess": "Semua kartu ditambahkan!",
     "addCardError": "Kartu gagal ditambahkan.",
+    "addCardsError": "Kartu-kartu gagal ditambahkan.",
     "unDefinedField": "Kolom tak dikenal",
     "missingRequiredHeaders": "Kolom question dan answer wajib ada",
     "pleaseSelectCSV": "Pilih file CSV.",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "{{count}} kartu memiliki gambar SVG. SVG tidak didukung, jadi kartu akan ditambahkan tanpa gambar.",
     "selectImagesFirst": "Pilih gambar dulu.",
     "unmatchedImages_other": "{{count}} gambar belum dicocokkan. Cocokkan semua gambar.",
-    "rowLabel": "Baris {{row}}"
+    "rowLabel": "Baris {{row}}",
+    "addAnother": "Tambah kartu",
+    "fillFirst": "Isi kartu ini dulu.",
+    "imageShort": "Gambar"
   },
   "editProfile": {
     "userName": "Nama pengguna",

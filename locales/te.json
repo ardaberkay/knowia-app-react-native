@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "వెతకండి..",
     "loading": "లోడ్ అవుతోంది...",
     "addCardSuccess": "కార్డ్ జోడించబడింది!",
+    "addCardsSuccess": "కార్డ్‌లు జోడించబడ్డాయి!",
     "addCardError": "కార్డ్ జోడించలేకపోయాం.",
+    "addCardsError": "కార్డ్‌లను జోడించలేకపోయాం.",
     "unDefinedField": "తెలియని ఫీల్డ్",
     "missingRequiredHeaders": "question, answer కాలమ్‌లు తప్పనిసరి",
     "pleaseSelectCSV": "దయచేసి CSV ఫైల్ ఎంచుకోండి.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "దయచేసి ముందు చిత్రాలు ఎంచుకోండి.",
     "unmatchedImages_one": "{{count}} చిత్రం ఇంకా జత కాలేదు. అన్ని చిత్రాలను జత చేయండి.",
     "unmatchedImages_other": "{{count}} చిత్రాలు ఇంకా జత కాలేదు. అన్ని చిత్రాలను జత చేయండి.",
-    "rowLabel": "వరుస {{row}}"
+    "rowLabel": "వరుస {{row}}",
+    "addAnother": "కార్డ్ జోడించు",
+    "fillFirst": "ముందు ఈ కార్డ్‌ను నింపండి.",
+    "imageShort": "చిత్రం"
   },
   "editProfile": {
     "userName": "యూజర్‌నేమ్",

@@ -180,7 +180,9 @@
     "searchDeckPlaceholder": "Пошук…",
     "loading": "Завантаження...",
     "addCardSuccess": "Картку додано!",
+    "addCardsSuccess": "Картки додано!",
     "addCardError": "Не вдалося додати картку.",
+    "addCardsError": "Не вдалося додати картки.",
     "unDefinedField": "Невідоме поле",
     "missingRequiredHeaders": "Потрібні стовпці question та answer",
     "pleaseSelectCSV": "Обери CSV-файл.",
@@ -431,7 +433,10 @@
     "unmatchedImages_few": "{{count}} фото ще не зіставлено. Зістав усі фото.",
     "unmatchedImages_many": "{{count}} фото ще не зіставлено. Зістав усі фото.",
     "unmatchedImages_other": "{{count}} фото ще не зіставлено. Зістав усі фото.",
-    "rowLabel": "Рядок {{row}}"
+    "rowLabel": "Рядок {{row}}",
+    "addAnother": "Додати картку",
+    "fillFirst": "Спершу заповни цю картку.",
+    "imageShort": "Фото"
   },
   "editProfile": {
     "userName": "Ім'я",

@@ -175,7 +175,9 @@
     "searchDeckPlaceholder": "Caută..",
     "loading": "Se încarcă...",
     "addCardSuccess": "Card adăugat!",
+    "addCardsSuccess": "Carduri adăugate!",
     "addCardError": "Cardul nu s-a adăugat.",
+    "addCardsError": "Cardurile nu s-au adăugat.",
     "unDefinedField": "Câmp necunoscut",
     "missingRequiredHeaders": "Lipsesc coloanele question și answer",
     "pleaseSelectCSV": "Alege un fișier CSV.",
@@ -419,7 +421,10 @@
     "unmatchedImages_one": "{{count}} imagine nu e asociată. Asociază toate imaginile.",
     "unmatchedImages_few": "{{count}} imagini nu sunt asociate. Asociază toate imaginile.",
     "unmatchedImages_other": "{{count}} de imagini nu sunt asociate. Asociază toate imaginile.",
-    "rowLabel": "Rândul {{row}}"
+    "rowLabel": "Rândul {{row}}",
+    "addAnother": "Adaugă un card",
+    "fillFirst": "Completează mai întâi acest card.",
+    "imageShort": "Imagine"
   },
   "editProfile": {
     "userName": "Nume",

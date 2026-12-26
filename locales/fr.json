@@ -175,7 +175,9 @@
     "searchDeckPlaceholder": "Chercher..",
     "loading": "Chargement...",
     "addCardSuccess": "Carte ajoutée !",
+    "addCardsSuccess": "Cartes ajoutées !",
     "addCardError": "La carte n'a pas pu être ajoutée.",
+    "addCardsError": "Les cartes n'ont pas pu être ajoutées.",
     "unDefinedField": "Champ non défini",
     "missingRequiredHeaders": "Les colonnes de question et de réponse sont requises",
     "pleaseSelectCSV": "Choisis un fichier CSV.",
@@ -393,7 +395,10 @@
     "moreDetails": "Ajouter exemple, note et image",
     "questionRequired": "La question est obligatoire.",
     "answerRequired": "La réponse est obligatoire.",
-    "changeImage": "Modifier"
+    "changeImage": "Modifier",
+    "addAnother": "Ajouter une carte",
+    "fillFirst": "Remplis d'abord cette carte.",
+    "imageShort": "Image"
   },
   "editProfile": {
     "userName": "Pseudo",

@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Αναζήτηση..",
     "loading": "Φόρτωση...",
     "addCardSuccess": "Η κάρτα προστέθηκε!",
+    "addCardsSuccess": "Οι κάρτες προστέθηκαν!",
     "addCardError": "Η κάρτα δεν προστέθηκε.",
+    "addCardsError": "Οι κάρτες δεν προστέθηκαν.",
     "unDefinedField": "Άγνωστο πεδίο",
     "missingRequiredHeaders": "Απαιτούνται οι στήλες question και answer",
     "pleaseSelectCSV": "Διάλεξε ένα αρχείο CSV.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Διάλεξε πρώτα τις εικόνες.",
     "unmatchedImages_one": "{{count}} εικόνα δεν έχει αντιστοιχιστεί. Αντιστοίχισε όλες τις εικόνες.",
     "unmatchedImages_other": "{{count}} εικόνες δεν έχουν αντιστοιχιστεί. Αντιστοίχισε όλες τις εικόνες.",
-    "rowLabel": "Γραμμή {{row}}"
+    "rowLabel": "Γραμμή {{row}}",
+    "addAnother": "Προσθήκη κάρτας",
+    "fillFirst": "Συμπλήρωσε πρώτα αυτή την κάρτα.",
+    "imageShort": "Εικόνα"
   },
   "editProfile": {
     "userName": "Όνομα χρήστη",

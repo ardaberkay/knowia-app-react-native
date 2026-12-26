@@ -245,23 +245,34 @@ export const getChapterProgressCounts = async (userId, deckId, chapterId) => {
   return progressCountsRpc(deckId, 'chapter', chapterId);
 };
 
-export const createCard = async (deckId, cardData) => {
-  const { data, error } = await supabase
-    .from('cards')
-    .insert({
-      deck_id: deckId,
-      question: cardData.question,
-      answer: cardData.answer,
-      example: cardData.example || null,
-      note: cardData.note || null,
-      image: cardData.image || null,
-    })
-    .select();
+// Random (v4) ids in ascending order.
+const ascendingIds = (count) => Array.from({ length: count }, () => (
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 3) | 8).toString(16);
+  })
+)).sort();
+
+/**
+ * Saves the cards written on the "Kart Ekle" page in one request: all of them
+ * or none. Rows of one request get the same created_at and the lists order
+ * those by id, so the ids are given here, in the order the cards were written.
+ */
+export const createCards = async (deckId, cards) => {
+  const ids = ascendingIds(cards.length);
+  const { error } = await supabase.from('cards').insert(cards.map((card, i) => ({
+    id: ids[i],
+    deck_id: deckId,
+    question: card.question,
+    answer: card.answer,
+    example: card.example || null,
+    note: card.note || null,
+    image: card.image || null,
+  })));
   if (error) throw error;
   await invalidateCache(`cards_deck_${deckId}`);
   await invalidateCache(`progress_deck_${deckId}_`);
   await invalidateCache(`progress_chapters_${deckId}_`); // the unassigned count
-  return data?.[0] || null;
 };
 
 /**

@@ -10,7 +10,7 @@ import {
   useForm, useUnsavedChangesGuard, confirmDiscard, useFieldBox, FORM_SIDE_PADDING,
   FormActions, FormCard, FormField, FormLabel, OptionalSection,
 } from './FormField';
-import { createCard, updateCard } from '../../services/CardService';
+import { updateCard } from '../../services/CardService';
 import { uploadCardImage, removeUnusedCardImages, pickResizedImage, readFileBuffer } from '../../services/StorageService';
 import { fontSizes, fonts } from '../../theme/typography';
 import { useTheme } from '../../theme/theme';
@@ -22,30 +22,24 @@ import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 
 const ACCENT = '#F98A21';
-const EMPTY_CARD_VALUES = { question: '', answer: '', example: '', note: '', image: '' };
 const isLocalFile = (uri) => Boolean(uri) && !/^https?:\/\//i.test(uri);
 
 /**
- * Card form, shared by "Kart Oluştur" (AddCard) and "Kartı Düzenle" (EditCard).
- * One card: question + answer, then example / note / image behind "add more".
+ * "Kartı Düzenle" form: question + answer, then example / note / image behind
+ * "add more". (New cards are written on the "Kart Ekle" page, CreateCardScreen.)
  *
- * mode: 'create' | 'edit'
- * card: the card being edited (edit mode)
- * header: element above the card (create page header)
- * onSaved(card): after a save. Create mode clears the form and stays;
- *   edit mode calls it with the guard off (the page then closes).
+ * card: the card being edited
+ * onSaved(card): after a save, with the guard off (the page then closes)
  */
-export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
+function CardForm({ card, deck, onSaved }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const { showSuccess, showError } = useSnackbarHelpers();
+  const { showError } = useSnackbarHelpers();
 
-  const startValues = card
-    ? { question: card.question || '', answer: card.answer || '', example: card.example || '', note: card.note || '', image: card.image || '' }
-    : EMPTY_CARD_VALUES;
+  const startValues = { question: card.question || '', answer: card.answer || '', example: card.example || '', note: card.note || '', image: card.image || '' };
   const { values, setValue, errors, setErrors, reset, isDirty } = useForm(startValues);
   const leave = useUnsavedChangesGuard(isDirty);
   const questionRef = useRef(null);
@@ -102,23 +96,13 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
         note: values.note.trim() || null,
         image: imageUrl,
       };
-      if (mode === 'edit') {
-        const updated = await updateCard(card.id, payload);
-        leave(() => onSaved?.(updated));
-      } else {
-        const created = await createCard(deck.id, payload);
-        showSuccess(t('common.addCardSuccess', 'Kart eklendi!'));
-        reset(EMPTY_CARD_VALUES);
-        setMoreOpen(false);
-        onSaved?.(created);
-      }
+      const updated = await updateCard(card.id, payload);
+      leave(() => onSaved(updated));
     } catch (e) {
       // not saved: the newly uploaded photo must not stay in storage
       if (uploadedUrl) removeUnusedCardImages([uploadedUrl]);
       console.error('Card save error:', e?.message || e);
-      showError((mode === 'edit'
-        ? t('common.cardNotSaved', 'Kart güncellenemedi.')
-        : t('common.addCardError', 'Kart eklenemedi.')));
+      showError(t('common.cardNotSaved', 'Kart güncellenemedi.'));
     } finally {
       setLoading(false);
     }
@@ -133,8 +117,6 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {header}
-
         <FormCard>
           <View style={styles.fields}>
             <FormField
@@ -212,10 +194,10 @@ export function CardForm({ mode, card = null, deck, header = null, onSaved }) {
         </FormCard>
 
         <FormActions
-          primaryText={mode === 'edit' ? t('cardDetail.save', 'Kaydet') : t('create.create', 'Oluştur')}
+          primaryText={t('cardDetail.save', 'Kaydet')}
           onPrimary={handleSubmit}
           loading={loading}
-          secondaryText={mode === 'edit' ? t('form.undoChanges', 'Değişiklikleri geri al') : t('form.clearForm', 'Formu temizle')}
+          secondaryText={t('form.undoChanges', 'Değişiklikleri geri al')}
           onSecondary={handleUndo}
           showSecondary={isDirty}
         />
@@ -238,7 +220,7 @@ export function EditCardScreen({ route, navigation }) {
     }
     navigation.goBack();
   };
-  return <CardForm mode="edit" card={card} deck={deck} onSaved={handleSaved} />;
+  return <CardForm card={card} deck={deck} onSaved={handleSaved} />;
 }
 
 const styles = StyleSheet.create({

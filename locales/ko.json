@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "검색",
     "loading": "불러오는 중...",
     "addCardSuccess": "카드 추가 완료!",
+    "addCardsSuccess": "카드 추가 완료!",
     "addCardError": "카드를 추가하지 못했어요.",
+    "addCardsError": "카드를 추가하지 못했어요.",
     "unDefinedField": "정의되지 않은 항목",
     "missingRequiredHeaders": "question, answer 열이 필요해요",
     "pleaseSelectCSV": "CSV 파일을 선택하세요.",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "카드 {{count}}장에 SVG 이미지가 있어요. SVG는 지원하지 않아 이미지 없이 추가돼요.",
     "selectImagesFirst": "먼저 이미지를 선택하세요.",
     "unmatchedImages_other": "연결되지 않은 이미지가 {{count}}개 있어요. 모든 이미지를 연결하세요.",
-    "rowLabel": "{{row}}행"
+    "rowLabel": "{{row}}행",
+    "addAnother": "카드 추가",
+    "fillFirst": "먼저 이 카드를 채워 주세요.",
+    "imageShort": "이미지"
   },
   "editProfile": {
     "userName": "사용자 이름",

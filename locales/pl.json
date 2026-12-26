@@ -180,7 +180,9 @@
     "searchDeckPlaceholder": "Szukaj…",
     "loading": "Ładowanie...",
     "addCardSuccess": "Dodano fiszkę!",
+    "addCardsSuccess": "Dodano fiszki!",
     "addCardError": "Nie udało się dodać fiszki.",
+    "addCardsError": "Nie udało się dodać fiszek.",
     "unDefinedField": "Nieznane pole",
     "missingRequiredHeaders": "Wymagane kolumny question i answer",
     "pleaseSelectCSV": "Wybierz plik CSV.",
@@ -431,7 +433,10 @@
     "unmatchedImages_few": "{{count}} obrazy nie są połączone. Połącz wszystkie obrazy.",
     "unmatchedImages_many": "{{count}} obrazów nie jest połączonych. Połącz wszystkie obrazy.",
     "unmatchedImages_other": "{{count}} obrazy nie są połączone. Połącz wszystkie obrazy.",
-    "rowLabel": "Wiersz {{row}}"
+    "rowLabel": "Wiersz {{row}}",
+    "addAnother": "Dodaj fiszkę",
+    "fillFirst": "Najpierw uzupełnij tę fiszkę.",
+    "imageShort": "Obraz"
   },
   "editProfile": {
     "userName": "Nazwa",

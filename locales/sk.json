@@ -180,7 +180,9 @@
     "searchDeckPlaceholder": "Hľadať…",
     "loading": "Načítava sa...",
     "addCardSuccess": "Kartička pridaná!",
+    "addCardsSuccess": "Kartičky pridané!",
     "addCardError": "Kartičku sa nepodarilo pridať.",
+    "addCardsError": "Kartičky sa nepodarilo pridať.",
     "unDefinedField": "Neznáme pole",
     "missingRequiredHeaders": "Chýbajú stĺpce question a answer",
     "pleaseSelectCSV": "Vyber súbor CSV.",
@@ -431,7 +433,10 @@
     "unmatchedImages_few": "{{count}} obrázky ešte nie sú priradené. Priraď všetky obrázky.",
     "unmatchedImages_many": "{{count}} obrázky ešte nie sú priradené. Priraď všetky obrázky.",
     "unmatchedImages_other": "{{count}} obrázkov ešte nie je priradených. Priraď všetky obrázky.",
-    "rowLabel": "Riadok {{row}}"
+    "rowLabel": "Riadok {{row}}",
+    "addAnother": "Pridať kartičku",
+    "fillFirst": "Najprv vyplň túto kartičku.",
+    "imageShort": "Obrázok"
   },
   "editProfile": {
     "userName": "Meno",

@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Search..",
     "loading": "Loading...",
     "addCardSuccess": "Card added!",
+    "addCardsSuccess": "Cards added!",
     "addCardError": "Card could not be added.",
+    "addCardsError": "Cards could not be added.",
     "unDefinedField": "Undefined field",
     "missingRequiredHeaders": "Question and answer columns are required",
     "pleaseSelectCSV": "Please select a CSV file.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Please select the images first.",
     "unmatchedImages_one": "{{count}} image isn't matched yet. Please match all images.",
     "unmatchedImages_other": "{{count}} images aren't matched yet. Please match all images.",
-    "rowLabel": "Row {{row}}"
+    "rowLabel": "Row {{row}}",
+    "addAnother": "Add card",
+    "fillFirst": "Fill in this card first.",
+    "imageShort": "Image"
   },
   "editProfile": {
     "userName": "User Name",

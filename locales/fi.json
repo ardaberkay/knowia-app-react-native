@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Hae..",
     "loading": "Ladataan...",
     "addCardSuccess": "Kortti lisätty!",
+    "addCardsSuccess": "Kortit lisätty!",
     "addCardError": "Korttia ei voitu lisätä.",
+    "addCardsError": "Kortteja ei voitu lisätä.",
     "unDefinedField": "Tuntematon kenttä",
     "missingRequiredHeaders": "Sarakkeet question ja answer vaaditaan",
     "pleaseSelectCSV": "Valitse CSV-tiedosto.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Valitse ensin kuvat.",
     "unmatchedImages_one": "{{count}} kuvaa ei ole yhdistetty. Yhdistä kaikki kuvat.",
     "unmatchedImages_other": "{{count}} kuvaa ei ole yhdistetty. Yhdistä kaikki kuvat.",
-    "rowLabel": "Rivi {{row}}"
+    "rowLabel": "Rivi {{row}}",
+    "addAnother": "Lisää kortti",
+    "fillFirst": "Täytä ensin tämä kortti.",
+    "imageShort": "Kuva"
   },
   "editProfile": {
     "userName": "Käyttäjänimi",

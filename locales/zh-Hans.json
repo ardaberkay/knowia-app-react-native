@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "搜索…",
     "loading": "加载中…",
     "addCardSuccess": "卡片已添加！",
+    "addCardsSuccess": "卡片已添加！",
     "addCardError": "无法添加卡片。",
+    "addCardsError": "无法添加卡片。",
     "unDefinedField": "未定义的字段",
     "missingRequiredHeaders": "需要 question 和 answer 列",
     "pleaseSelectCSV": "请选择 CSV 文件。",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "{{count}} 张卡片含有 SVG 图片。不支持 SVG，因此将不带图片添加。",
     "selectImagesFirst": "请先选择图片。",
     "unmatchedImages_other": "{{count}} 张图片尚未匹配。请匹配全部图片。",
-    "rowLabel": "第 {{row}} 行"
+    "rowLabel": "第 {{row}} 行",
+    "addAnother": "添加卡片",
+    "fillFirst": "请先填写这张卡片。",
+    "imageShort": "图片"
   },
   "editProfile": {
     "userName": "用户名",

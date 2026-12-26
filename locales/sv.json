@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Sök..",
     "loading": "Laddar...",
     "addCardSuccess": "Kort tillagt!",
+    "addCardsSuccess": "Korten har lagts till!",
     "addCardError": "Kortet kunde inte läggas till.",
+    "addCardsError": "Korten kunde inte läggas till.",
     "unDefinedField": "Okänt fält",
     "missingRequiredHeaders": "Kolumnerna question och answer krävs",
     "pleaseSelectCSV": "Välj en CSV-fil.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Välj bilderna först.",
     "unmatchedImages_one": "{{count}} bild är inte kopplad än. Koppla alla bilder.",
     "unmatchedImages_other": "{{count}} bilder är inte kopplade än. Koppla alla bilder.",
-    "rowLabel": "Rad {{row}}"
+    "rowLabel": "Rad {{row}}",
+    "addAnother": "Lägg till kort",
+    "fillFirst": "Fyll i det här kortet först.",
+    "imageShort": "Bild"
   },
   "editProfile": {
     "userName": "Användarnamn",

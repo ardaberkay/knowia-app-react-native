@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Zoek..",
     "loading": "Laden...",
     "addCardSuccess": "Kaart toegevoegd!",
+    "addCardsSuccess": "Kaarten toegevoegd!",
     "addCardError": "Kaart toevoegen mislukt.",
+    "addCardsError": "Kaarten toevoegen mislukt.",
     "unDefinedField": "Onbekend veld",
     "missingRequiredHeaders": "Kolommen question en answer zijn nodig",
     "pleaseSelectCSV": "Kies een CSV-bestand.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Kies eerst de afbeeldingen.",
     "unmatchedImages_one": "{{count}} afbeelding is nog niet gekoppeld. Koppel alle afbeeldingen.",
     "unmatchedImages_other": "{{count}} afbeeldingen zijn nog niet gekoppeld. Koppel alle afbeeldingen.",
-    "rowLabel": "Rij {{row}}"
+    "rowLabel": "Rij {{row}}",
+    "addAnother": "Kaart toevoegen",
+    "fillFirst": "Vul eerst deze kaart in.",
+    "imageShort": "Afbeelding"
   },
   "editProfile": {
     "userName": "Gebruikersnaam",

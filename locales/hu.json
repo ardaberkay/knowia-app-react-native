@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Keresés..",
     "loading": "Betöltés...",
     "addCardSuccess": "Kártya hozzáadva!",
+    "addCardsSuccess": "Kártyák hozzáadva!",
     "addCardError": "A kártyát nem sikerült hozzáadni.",
+    "addCardsError": "A kártyákat nem sikerült hozzáadni.",
     "unDefinedField": "Ismeretlen mező",
     "missingRequiredHeaders": "A question és answer oszlop kötelező",
     "pleaseSelectCSV": "Válassz egy CSV-fájlt.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Előbb válaszd ki a képeket.",
     "unmatchedImages_one": "{{count}} kép még nincs párosítva. Párosítsd az összes képet.",
     "unmatchedImages_other": "{{count}} kép még nincs párosítva. Párosítsd az összes képet.",
-    "rowLabel": "{{row}}. sor"
+    "rowLabel": "{{row}}. sor",
+    "addAnother": "Kártya hozzáadása",
+    "fillFirst": "Előbb töltsd ki ezt a kártyát.",
+    "imageShort": "Kép"
   },
   "editProfile": {
     "userName": "Felhasználónév",

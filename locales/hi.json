@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "खोजें..",
     "loading": "लोड हो रहा है...",
     "addCardSuccess": "कार्ड जुड़ गया!",
+    "addCardsSuccess": "कार्ड जुड़ गए!",
     "addCardError": "कार्ड नहीं जुड़ा।",
+    "addCardsError": "कार्ड नहीं जुड़े।",
     "unDefinedField": "अज्ञात फ़ील्ड",
     "missingRequiredHeaders": "question और answer कॉलम ज़रूरी हैं",
     "pleaseSelectCSV": "कृपया एक CSV फ़ाइल चुनें।",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "कृपया पहले तस्वीरें चुनें।",
     "unmatchedImages_one": "{{count}} तस्वीर अभी मिलाई नहीं गई। कृपया सभी तस्वीरें मिलाएँ।",
     "unmatchedImages_other": "{{count}} तस्वीरें अभी मिलाई नहीं गईं। कृपया सभी तस्वीरें मिलाएँ।",
-    "rowLabel": "पंक्ति {{row}}"
+    "rowLabel": "पंक्ति {{row}}",
+    "addAnother": "कार्ड जोड़ें",
+    "fillFirst": "पहले यह कार्ड भरें।",
+    "imageShort": "तस्वीर"
   },
   "editProfile": {
     "userName": "यूज़रनेम",

@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "Tìm..",
     "loading": "Đang tải...",
     "addCardSuccess": "Đã thêm thẻ!",
+    "addCardsSuccess": "Đã thêm các thẻ!",
     "addCardError": "Không thêm được thẻ.",
+    "addCardsError": "Không thêm được các thẻ.",
     "unDefinedField": "Trường lạ",
     "missingRequiredHeaders": "Cần cột question và answer",
     "pleaseSelectCSV": "Hãy chọn tệp CSV.",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "{{count}} thẻ có ảnh SVG. SVG không được hỗ trợ nên thẻ sẽ được thêm mà không có ảnh.",
     "selectImagesFirst": "Hãy chọn ảnh trước.",
     "unmatchedImages_other": "{{count}} ảnh chưa được ghép. Hãy ghép tất cả ảnh.",
-    "rowLabel": "Dòng {{row}}"
+    "rowLabel": "Dòng {{row}}",
+    "addAnother": "Thêm thẻ",
+    "fillFirst": "Hãy điền thẻ này trước.",
+    "imageShort": "Ảnh"
   },
   "editProfile": {
     "userName": "Tên người dùng",

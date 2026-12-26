@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "ค้นหา..",
     "loading": "กำลังโหลด...",
     "addCardSuccess": "เพิ่มการ์ดแล้ว!",
+    "addCardsSuccess": "เพิ่มการ์ดทั้งหมดแล้ว!",
     "addCardError": "เพิ่มการ์ดไม่ได้",
+    "addCardsError": "เพิ่มการ์ดทั้งหมดไม่ได้",
     "unDefinedField": "ฟิลด์ที่ไม่รู้จัก",
     "missingRequiredHeaders": "ต้องมีคอลัมน์ question และ answer",
     "pleaseSelectCSV": "โปรดเลือกไฟล์ CSV",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "มี {{count}} การ์ดที่ใช้รูป SVG ซึ่งไม่รองรับ จึงจะเพิ่มโดยไม่มีรูป",
     "selectImagesFirst": "โปรดเลือกรูปก่อน",
     "unmatchedImages_other": "ยังไม่ได้จับคู่ {{count}} รูป โปรดจับคู่รูปทั้งหมด",
-    "rowLabel": "แถว {{row}}"
+    "rowLabel": "แถว {{row}}",
+    "addAnother": "เพิ่มการ์ด",
+    "fillFirst": "กรอกการ์ดนี้ก่อน",
+    "imageShort": "รูป"
   },
   "editProfile": {
     "userName": "ชื่อผู้ใช้",

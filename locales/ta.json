@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "தேடு..",
     "loading": "ஏற்றுகிறது...",
     "addCardSuccess": "கார்டு சேர்க்கப்பட்டது!",
+    "addCardsSuccess": "கார்டுகள் சேர்க்கப்பட்டன!",
     "addCardError": "கார்டைச் சேர்க்க முடியவில்லை.",
+    "addCardsError": "கார்டுகளைச் சேர்க்க முடியவில்லை.",
     "unDefinedField": "தெரியாத புலம்",
     "missingRequiredHeaders": "question, answer நெடுவரிசைகள் அவசியம்",
     "pleaseSelectCSV": "CSV கோப்பைத் தேர்ந்தெடுங்கள்.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "முதலில் படங்களைத் தேர்ந்தெடுங்கள்.",
     "unmatchedImages_one": "{{count}} படம் இன்னும் பொருத்தப்படவில்லை. எல்லாப் படங்களையும் பொருத்துங்கள்.",
     "unmatchedImages_other": "{{count}} படங்கள் இன்னும் பொருத்தப்படவில்லை. எல்லாப் படங்களையும் பொருத்துங்கள்.",
-    "rowLabel": "வரி {{row}}"
+    "rowLabel": "வரி {{row}}",
+    "addAnother": "கார்டு சேர்",
+    "fillFirst": "முதலில் இந்தக் கார்டை நிரப்பு.",
+    "imageShort": "படம்"
   },
   "editProfile": {
     "userName": "பயனர்பெயர்",

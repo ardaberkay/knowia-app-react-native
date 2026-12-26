@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "検索…",
     "loading": "読み込み中...",
     "addCardSuccess": "追加しました！",
+    "addCardsSuccess": "カードを追加しました！",
     "addCardError": "カードを追加できませんでした。",
+    "addCardsError": "カードを追加できませんでした。",
     "unDefinedField": "未定義の項目",
     "missingRequiredHeaders": "question列とanswer列が必要です",
     "pleaseSelectCSV": "CSVファイルを選んでください。",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "{{count}}枚のカードにSVG画像があります。SVGは非対応のため、画像なしで追加されます。",
     "selectImagesFirst": "先に画像を選んでください。",
     "unmatchedImages_other": "{{count}}枚の画像がひも付いていません。すべてひも付けてください。",
-    "rowLabel": "{{row}}行目"
+    "rowLabel": "{{row}}行目",
+    "addAnother": "カードを追加",
+    "fillFirst": "先にこのカードを入力してください。",
+    "imageShort": "画像"
   },
   "editProfile": {
     "userName": "ユーザー名",

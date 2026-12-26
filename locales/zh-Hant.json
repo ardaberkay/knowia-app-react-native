@@ -165,7 +165,9 @@
     "searchDeckPlaceholder": "搜尋…",
     "loading": "載入中…",
     "addCardSuccess": "卡片已新增！",
+    "addCardsSuccess": "卡片已新增！",
     "addCardError": "無法新增卡片。",
+    "addCardsError": "無法新增卡片。",
     "unDefinedField": "未定義的欄位",
     "missingRequiredHeaders": "需要 question 和 answer 欄",
     "pleaseSelectCSV": "請選擇 CSV 檔案。",
@@ -395,7 +397,10 @@
     "svgNotSupported_other": "{{count}} 張卡片含有 SVG 圖片。不支援 SVG，因此將不帶圖片新增。",
     "selectImagesFirst": "請先選擇圖片。",
     "unmatchedImages_other": "{{count}} 張圖片尚未配對。請配對全部圖片。",
-    "rowLabel": "第 {{row}} 列"
+    "rowLabel": "第 {{row}} 列",
+    "addAnother": "新增卡片",
+    "fillFirst": "請先填寫這張卡片。",
+    "imageShort": "圖片"
   },
   "editProfile": {
     "userName": "使用者名稱",

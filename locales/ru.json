@@ -180,7 +180,9 @@
     "searchDeckPlaceholder": "Поиск…",
     "loading": "Загрузка...",
     "addCardSuccess": "Карточка добавлена!",
+    "addCardsSuccess": "Карточки добавлены!",
     "addCardError": "Не удалось добавить карточку.",
+    "addCardsError": "Не удалось добавить карточки.",
     "unDefinedField": "Неизвестное поле",
     "missingRequiredHeaders": "Нужны столбцы question и answer",
     "pleaseSelectCSV": "Выбери CSV-файл.",
@@ -431,7 +433,10 @@
     "unmatchedImages_few": "{{count}} фото ещё не связаны. Свяжи все фото.",
     "unmatchedImages_many": "{{count}} фото ещё не связано. Свяжи все фото.",
     "unmatchedImages_other": "{{count}} фото ещё не связаны. Свяжи все фото.",
-    "rowLabel": "Строка {{row}}"
+    "rowLabel": "Строка {{row}}",
+    "addAnother": "Добавить карточку",
+    "fillFirst": "Сначала заполни эту карточку.",
+    "imageShort": "Фото"
   },
   "editProfile": {
     "userName": "Имя",

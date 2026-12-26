@@ -170,7 +170,9 @@
     "searchDeckPlaceholder": "Qidirish..",
     "loading": "Yuklanmoqda...",
     "addCardSuccess": "Karta qoʻshildi!",
+    "addCardsSuccess": "Kartalar qoʻshildi!",
     "addCardError": "Karta qoʻshilmadi.",
+    "addCardsError": "Kartalar qoʻshilmadi.",
     "unDefinedField": "Nomaʼlum maydon",
     "missingRequiredHeaders": "Savol va javob ustunlari majburiy",
     "pleaseSelectCSV": "CSV faylni tanlang.",
@@ -407,7 +409,10 @@
     "selectImagesFirst": "Avval rasmlarni tanlang.",
     "unmatchedImages_one": "{{count}} ta rasm moslanmagan. Barcha rasmlarni moslang.",
     "unmatchedImages_other": "{{count}} ta rasm moslanmagan. Barcha rasmlarni moslang.",
-    "rowLabel": "{{row}}-qator"
+    "rowLabel": "{{row}}-qator",
+    "addAnother": "Karta qoʻshish",
+    "fillFirst": "Avval bu kartani toʻldiring.",
+    "imageShort": "Rasm"
   },
   "editProfile": {
     "userName": "Foydalanuvchi nomi",

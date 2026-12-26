@@ -175,7 +175,9 @@
     "searchDeckPlaceholder": "Cerca..",
     "loading": "Caricamento...",
     "addCardSuccess": "Carta aggiunta!",
+    "addCardsSuccess": "Carte aggiunte!",
     "addCardError": "Impossibile aggiungere la carta.",
+    "addCardsError": "Impossibile aggiungere le carte.",
     "unDefinedField": "Campo non definito",
     "missingRequiredHeaders": "Servono le colonne question e answer",
     "pleaseSelectCSV": "Seleziona un file CSV.",
@@ -419,7 +421,10 @@
     "unmatchedImages_one": "{{count}} immagine non abbinata. Abbina tutte le immagini.",
     "unmatchedImages_many": "{{count}} immagini non abbinate. Abbina tutte le immagini.",
     "unmatchedImages_other": "{{count}} immagini non abbinate. Abbina tutte le immagini.",
-    "rowLabel": "Riga {{row}}"
+    "rowLabel": "Riga {{row}}",
+    "addAnother": "Aggiungi carta",
+    "fillFirst": "Prima completa questa carta.",
+    "imageShort": "Immagine"
   },
   "editProfile": {
     "userName": "Nome utente",
