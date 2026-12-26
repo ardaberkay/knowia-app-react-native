@@ -1,42 +1,43 @@
-import { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions, Platform } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { BottomSheetModal, BottomSheetFlatList, BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import { useTranslation } from 'react-i18next';
 import { Text } from '../ui/AppText';
 import { useTheme } from '../../theme/theme';
-import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
-import { useTranslation } from 'react-i18next';
-import { LinearGradient } from 'expo-linear-gradient';
 import PhosphorIcon from '../ui/PhosphorIcon';
-import { getCategoryIcon, ICONS } from '../../theme/icons';
-import { typography, fontSizes, fonts } from '../../theme/typography';
+import CategoryGrid, { CATEGORY_GRID_SIDE } from '../ui/CategoryGrid';
+import SegmentedControl from '../ui/SegmentedControl';
+import SearchBar from '../tools/SearchBar';
+import CreateButton from '../tools/CreateButton';
+import { FormRow, FormRows } from '../layout/FormField';
+import { ICONS } from '../../theme/icons';
+import { fitFontSize, fontSizes, fonts, textStyles } from '../../theme/typography';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { languageCode, languageNativeName, languageEnglishName } from '../../services/LanguageService';
+import { filterLanguages, languageEnglishName, languageNativeName, sortLanguagesForPicker } from '../../services/LanguageService';
 
+const DEFAULT_SORT = 'default';
+const SIDE = 20;
+const SEARCH_FROM = 8; // the language page gets a search box from this many languages on
 
-export const FilterModalButton = ({ onPress, variant }) => {
+/** How many filters are on (each category and language counts; the sort doesn't). */
+export const filterCount = (categories = [], languages = []) => categories.length + languages.length;
+
+/** Round button that opens the filter sheet; `count` filters that are on show as a badge. */
+export const FilterModalButton = ({ onPress, variant, count = 0 }) => {
+  const { t } = useTranslation();
   const { colors, isDarkMode } = useTheme();
+  const isLight = variant === 'light'; // on a coloured band
 
-  // Şalterimiz: Eğer variant="light" gönderildiyse beyaz/cam moduna geç
-  const isLight = variant === 'light';
-
+  // Same surface as the search bar next to it.
   const borderColor = isLight ? 'rgba(255, 255, 255, 0.3)' : (isDarkMode ? '#4A4A4A' : 'rgba(0, 0, 0, 0.08)');
-  const iconColor = isLight ? '#ffffff' : (isDarkMode ? '#ffffff' : colors.subtext);
-
-  // Arama çubuğu ile birebir aynı arka plan dolgu mantığı:
-  const backgroundColor = isLight 
-    ? 'rgba(255, 255, 255, 0.15)' // Cam efekti (renkli alanlar için %15 beyaz)
-    : (isDarkMode 
-        ? 'rgba(255, 255, 255, 0.05)' // Karanlık mod (%5 hafif beyaz dolgu)
-        : 'rgba(0, 0, 0, 0.03)');     // Açık mod (%3 hafif koyu dolgu)
+  const iconColor = isLight || isDarkMode ? '#ffffff' : colors.subtext;
+  const backgroundColor = isLight
+    ? 'rgba(255, 255, 255, 0.15)'
+    : (isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)');
 
   return (
     <TouchableOpacity
-      style={[
-        styles.filterIconButton,
-        { 
-          borderColor,
-          backgroundColor
-        }
-      ]}
+      style={[styles.filterIconButton, { borderColor, backgroundColor }]}
       onPress={() => {
         triggerHaptic('light');
         requestAnimationFrame(() => {
@@ -45,54 +46,73 @@ export const FilterModalButton = ({ onPress, variant }) => {
       }}
       hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
       activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `${t('common.filters', 'Filtreler')}, ${count}` : t('common.filters', 'Filtreler')}
     >
-      <PhosphorIcon
-        icon={ICONS.filterSheet}
-        size={24}
-        color={iconColor}
-      />
+      <PhosphorIcon icon={ICONS.filterSheet} size={24} color={iconColor} />
+      {count ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{count}</Text>
+        </View>
+      ) : null}
     </TouchableOpacity>
   );
 };
 
-const getCategoryOptions = (t) =>
-  [1, 2, 3, 4, 5, 6, 7, 8].map((sortOrder) => ({
-    sortOrder,
-    label: t(`categories.${sortOrder}`),
-    icon: getCategoryIcon(sortOrder),
-  }));
+const CheckBox = ({ on, color }) => (
+  <View style={[styles.checkBox, { borderColor: on ? color : 'rgba(150, 150, 150, 0.7)', backgroundColor: on ? color : 'transparent' }]}>
+    {on ? <PhosphorIcon icon={ICONS.check} size={14} color="#fff" /> : null}
+  </View>
+);
 
-const FilterModal = ({
+/**
+ * Filter sheet of the deck lists: sort, categories, deck languages (on a page
+ * of their own inside the same sheet).
+ *
+ * languages: the languages offered; ownLanguageIds: listed first, under
+ * "Senin dillerin". hideSorts: sort keys the list doesn't have.
+ * defaultSortLabel: name of the list's own order ("En yeni").
+ * onApply(sort, categorySortOrders, languageIds)
+ */
+export default function FilterModal({
   visible,
   onClose,
   currentSort,
   currentCategories,
-  currentLanguages = [],
+  currentLanguages,
   languages = [],
+  ownLanguageIds,
   onApply,
-  showSortOptions = true,
-  sortOptions: customSortOptions,
-  defaultSort = 'default',
-  hideFavorites = false,
-  hideAz = false,
-}) => {
-  const { height: SCREEN_HEIGHT } = useWindowDimensions();
-  const SHEET_MAX_HEIGHT = Math.round(SCREEN_HEIGHT * 0.85);
-  const { colors, isDarkMode } = useTheme();
-  const { t } = useTranslation();
-  
-  const primaryColor = colors.buttonColor || colors.primary || '#F98A21';
-  const selectedBgColor = isDarkMode ? `${primaryColor}20` : '#FFF4EA';
+  hideSorts,
+  defaultSortLabel,
+}) {
+  const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
+  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const accent = colors.buttonColor || '#F98A21';
 
-  const [isSortOpen, setIsSortOpen] = useState(false);
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
-  const [isLanguageOpen, setIsLanguageOpen] = useState(false);
+  const [sort, setSort] = useState(currentSort || DEFAULT_SORT);
+  const [categories, setCategories] = useState(currentCategories || []);
+  const [languageIds, setLanguageIds] = useState(currentLanguages || []);
+  const [languagePage, setLanguagePage] = useState(false);
+  const [query, setQuery] = useState('');
 
-  const [tempSort, setTempSort] = useState(currentSort || defaultSort);
-  const [tempCategories, setTempCategories] = useState(currentCategories || []);
-  const [tempLanguages, setTempLanguages] = useState(currentLanguages || []);
+  const sortOptions = useMemo(() => [
+    { key: DEFAULT_SORT, label: defaultSortLabel || t('common.newest', 'En yeni') },
+    { key: 'az', label: 'A-Z' },
+    { key: 'favorites', label: t('common.favorites', 'Favoriler') },
+    { key: 'popularity', label: t('discover.tabs.popular', 'Popüler') },
+  ].filter((o) => !hideSorts?.includes(o.key)), [defaultSortLabel, hideSorts, t]);
+  const sortIndex = (key) => Math.max(0, sortOptions.findIndex((o) => o.key === key));
+  // one label size for all, by the longest of them
+  const segmentWidth = (SCREEN_WIDTH - 2 * SIDE - 8) / sortOptions.length - 8;
+  const sortLabelSize = Math.min(...sortOptions.map((o) => fitFontSize(o.label, segmentWidth, fontSizes.subhead)));
 
-  
+  const sortProgress = useRef(new Animated.Value(sortIndex(sort))).current;
+  const pickSort = (key) => {
+    setSort(key);
+    Animated.timing(sortProgress, { toValue: sortIndex(key), duration: 180, useNativeDriver: true }).start();
+  };
 
   // Native sheet: SwiftUI sheet on iOS, Material ModalBottomSheet on Android.
   const sheetRef = useRef(null);
@@ -100,9 +120,11 @@ const FilterModal = ({
   visibleRef.current = visible;
   useEffect(() => {
     if (visible) {
-      setTempSort(currentSort || defaultSort);
-      setTempCategories(currentCategories || []);
-      setTempLanguages(currentLanguages || []);
+      setSort(currentSort || DEFAULT_SORT);
+      sortProgress.setValue(sortIndex(currentSort || DEFAULT_SORT));
+      setCategories(currentCategories || []);
+      setLanguageIds(currentLanguages || []);
+      setLanguagePage(false);
       sheetRef.current?.present();
     } else {
       sheetRef.current?.dismiss();
@@ -113,63 +135,80 @@ const FilterModal = ({
     if (visibleRef.current) onClose();
   };
 
-  // İç animasyonlar kaldırıldı, sadece state değişecek
-  const toggleSort = () => setIsSortOpen(prev => !prev);
-  const toggleCategory = () => setIsCategoryOpen(prev => !prev);
-  const toggleLanguage = () => setIsLanguageOpen(prev => !prev);
-
-  const handleLanguageToggle = (langId) => {
-    setTempLanguages(prev => {
-      if (prev.includes(langId)) return prev.filter(lang => lang !== langId);
-      return [...prev, langId];
-    });
+  const toggleCategory = useCallback((sortOrder) => setCategories((prev) => (
+    prev.includes(sortOrder) ? prev.filter((c) => c !== sortOrder) : [...prev, sortOrder]
+  )), []);
+  const toggleLanguage = (id) => {
+    triggerHaptic('selection');
+    setLanguageIds((prev) => (prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id]));
   };
 
-  const handleCategoryToggle = (categoryKey) => {
-    setTempCategories(prev => {
-      if (prev.includes(categoryKey)) return prev.filter(cat => cat !== categoryKey);
-      return [...prev, categoryKey];
-    });
+  const languageNames = languageIds
+    .map((id) => languageNativeName(languages.find((l) => l.id === id), t))
+    .filter(Boolean)
+    .join(', ');
+
+  // Own languages first, each part under its title; no parts while searching
+  // or when all of them are one kind.
+  const languageRows = useMemo(() => {
+    const found = filterLanguages(sortLanguagesForPicker(languages, i18n.language), query, t);
+    const own = found.filter((l) => ownLanguageIds?.includes(l.id));
+    const rest = found.filter((l) => !ownLanguageIds?.includes(l.id));
+    if (query.trim() || !own.length || !rest.length) return found;
+    return [
+      { id: 'own', title: t('common.yourLanguages', 'Senin dillerin') }, ...own,
+      { id: 'all', title: t('common.allLanguages', 'Tüm diller') }, ...rest,
+    ];
+  }, [languages, ownLanguageIds, query, i18n.language, t]);
+
+  const canReset = languagePage
+    ? languageIds.length > 0
+    : sort !== DEFAULT_SORT || filterCount(categories, languageIds) > 0;
+  const reset = () => {
+    triggerHaptic('light');
+    setLanguageIds([]);
+    if (languagePage) return;
+    pickSort(DEFAULT_SORT);
+    setCategories([]);
   };
 
-  const handleApply = () => {
-    if (showSortOptions) onApply(tempSort, tempCategories, tempLanguages);
-    else onApply(tempCategories, tempLanguages);
-  };
-
-  const handleReset = () => {
-    if (showSortOptions) onApply(defaultSort, []);
-    else onApply([]);
-  };
-
-  const defaultSortOptions = [
-    { key: 'default', label: t('common.defaultSort', 'Varsayılan (En Yeniler)') },
-    { key: 'az', label: 'A-Z' },
-    { key: 'favorites', label: t('common.favorites', 'Favoriler') },
-    { key: 'popularity', label: t('discover.sortPopularity', 'Popülerlik') },
-  ];
-
-  let sortOptions = customSortOptions || defaultSortOptions;
-  if (hideFavorites) {
-    sortOptions = sortOptions.filter(opt => opt.key !== 'favorites');
-  }
-  if (hideAz) {
-    sortOptions = sortOptions.filter(opt => opt.key !== 'az');
-  }
-  const selectedSortLabel = sortOptions.find(opt => opt.key === tempSort)?.label || sortOptions[0].label;
-  const categoryOptions = getCategoryOptions(t);
-
-  const CheckboxSquare = ({ isSelected }) => (
-    <View style={[
-      styles.checkboxSquare, 
-      { 
-        borderColor: isSelected ? primaryColor : (isDarkMode ? '#555' : '#CCC'),
-        backgroundColor: isSelected ? primaryColor : 'transparent'
-      }
-    ]}>
-      {isSelected && <PhosphorIcon icon={ICONS.check} size={16} color="#FFF" />}
+  const header = (title) => (
+    <View style={styles.header}>
+      {languagePage ? (
+        <Pressable onPress={() => setLanguagePage(false)} hitSlop={14} accessibilityRole="button" accessibilityLabel={t('common.filters', 'Filtreler')}>
+          <PhosphorIcon icon={ICONS.chevronLeft} size={22} color={colors.text} />
+        </Pressable>
+      ) : null}
+      <Text style={[textStyles.title2, styles.title, { color: colors.text }]} numberOfLines={1}>{title}</Text>
+      <Pressable
+        onPress={reset}
+        disabled={!canReset}
+        hitSlop={14}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ opacity: canReset ? (pressed ? 0.6 : 1) : 0.35 })}
+      >
+        <Text style={[styles.reset, { color: colors.text }]}>{t('common.reset', 'Sıfırla')}</Text>
+      </Pressable>
     </View>
   );
+
+  const renderLanguage = ({ item }) => {
+    if (item.title) return <Text style={[styles.groupTitle, { color: colors.muted }]}>{item.title}</Text>;
+    const on = languageIds.includes(item.id);
+    const english = languageEnglishName(item);
+    return (
+      <Pressable
+        onPress={() => toggleLanguage(item.id)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: on }}
+        style={({ pressed }) => [styles.languageRow, pressed && styles.pressed]}
+      >
+        <Text style={[styles.languageName, { color: colors.text }]} numberOfLines={1}>{languageNativeName(item, t)}</Text>
+        <Text style={[styles.languageEnglish, { color: colors.muted }]} numberOfLines={1}>{english}</Text>
+        <CheckBox on={on} color={accent} />
+      </Pressable>
+    );
+  };
 
   return (
     <BottomSheetModal
@@ -178,450 +217,111 @@ const FilterModal = ({
       enablePanDownToClose
       backgroundStyle={Platform.OS === 'android' ? { backgroundColor: colors.background } : undefined /* iOS: system Liquid Glass */}
     >
-      <BottomSheetView style={[styles.sheetContent, { maxHeight: SHEET_MAX_HEIGHT }]}>
-          
-          {/* Header */}
-          <View style={styles.modalHeader}>
-            <View style={styles.headerLeft}>
-              <PhosphorIcon icon={ICONS.filterSheet} size={28} color={colors.text} />
-              <Text style={[typography.styles.title2, { color: colors.text, fontSize: fontSizes.title2 }]}>
-                {t('common.filters', 'Filtreler')}
-              </Text>
+      <BottomSheetView>
+        {languagePage ? (
+          <View style={[styles.content, { height: Math.round(SCREEN_HEIGHT * 0.75) }]}>
+            {header(t('create.language', 'Deste dili'))}
+            {languages.length >= SEARCH_FROM ? (
+              <SearchBar value={query} onChangeText={setQuery} placeholder={t('create.languageSearch', 'Dil ara')} style={styles.search} />
+            ) : null}
+            <BottomSheetFlatList
+              data={languageRows}
+              keyExtractor={(item) => String(item.id)}
+              renderItem={renderLanguage}
+              extraData={languageIds}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={styles.languageList}
+            />
+            <View style={styles.footer}>
+              <CreateButton onPress={() => { triggerHaptic('light'); setLanguagePage(false); }} text={t('common.done', 'Tamam')} />
             </View>
-            <TouchableOpacity
-              onPress={onClose}
-              hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-              style={styles.closeBtnWrapper}
-            >
-              <PhosphorIcon icon={ICONS.close} size={24} color={colors.text} />
-            </TouchableOpacity>
           </View>
-
-          <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
-            
-            {/* Sıralama Bölümü */}
-            {showSortOptions && (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                  <PhosphorIcon icon={ICONS.sort} size={20} color={colors.text} />
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    {t('common.sortBy', 'Sıralama')}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  onPress={toggleSort}
-                  style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
-                  activeOpacity={0.8}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={[styles.accordionHeaderText, { color: colors.text, fontFamily: fonts.semibold }]}>
-                      {selectedSortLabel}
-                    </Text>
-                  </View>
-                  <PhosphorIcon icon={isSortOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
-                </TouchableOpacity>
-
-                {isSortOpen && (
-                  <View style={styles.optionsList}>
-                    {sortOptions.map((option) => {
-                      const isSelected = tempSort === option.key;
-                      return (
-                        <TouchableOpacity
-                          key={option.key}
-                          onPress={() => {
-                            triggerHaptic('light');
-                            setTempSort(option.key);
-                          }}
-                          style={[
-                            styles.optionCard,
-                            {
-                              backgroundColor: isSelected ? selectedBgColor : (isDarkMode ? '#2A2A2A' : '#FFFFFF'),
-                              borderColor: isSelected ? primaryColor : (isDarkMode ? '#333' : '#EEE'),
-                            }
-                          ]}
-                          activeOpacity={1}
-                        >
-                          <View style={styles.optionCardLeft}>
-                            <Text style={[
-                              styles.optionCardText,
-                              {
-                                color: isSelected ? primaryColor : colors.text,
-                                fontFamily: isSelected ? fonts.bold : fonts.medium
-                              }
-                            ]}>
-                              {option.label}
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-            )}
-
-            {/* Kategori Bölümü */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                <PhosphorIcon icon={ICONS.category} size={20} color={colors.text} />
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  {t('common.categories', 'Kategoriler')}
-                </Text>
-              </View>
-              
-              <TouchableOpacity
-                onPress={toggleCategory}
-                style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
-                activeOpacity={0.8}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[styles.accordionHeaderText, { color: colors.text }]}>
-                    {t('common.selectCategories', 'Kategorileri Seç')}
-                  </Text>
-                  {tempCategories.length > 0 && (
-                    <View style={[styles.badgePill, { backgroundColor: primaryColor }]}>
-                      <Text style={styles.badgePillText}>{tempCategories.length}</Text>
-                    </View>
-                  )}
-                </View>
-                <PhosphorIcon icon={isCategoryOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
-              </TouchableOpacity>
-
-              {isCategoryOpen && (
-                <View style={styles.optionsList}>
-                  {categoryOptions.map((option) => {
-                    const isSelected = tempCategories.includes(option.sortOrder);
-                    
-                    return (
-                      <TouchableOpacity
-                        key={option.sortOrder}
-                        onPress={() => {
-                            triggerHaptic('light');
-                            handleCategoryToggle(option.sortOrder);
-                          }}
-                        style={[
-                          styles.optionCard,
-                          {
-                            backgroundColor: isSelected ? selectedBgColor : (isDarkMode ? '#2A2A2A' : '#FFFFFF'),
-                            borderColor: isSelected ? primaryColor : (isDarkMode ? '#333' : '#EEE'),
-                          }
-                        ]}
-                        activeOpacity={1} 
-                      >
-                        <View style={styles.optionCardLeft}>
-                          <View style={styles.optionIconWrapper}>
-                            <PhosphorIcon icon={option.icon} size={22} color={isSelected ? primaryColor : colors.text} />
-                          </View>
-                          <Text style={[
-                            styles.optionCardText,
-                            {
-                              color: isSelected ? primaryColor : colors.text,
-                              fontFamily: isSelected ? fonts.bold : fonts.medium
-                            }
-                          ]}>
-                            {option.label}
-                          </Text>
-                        </View>
-                        
-                        <CheckboxSquare isSelected={isSelected} />
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-
-            {/* Dil Bölümü */}
-            <View style={[styles.section, { marginBottom: 20 }]}>
-              <View style={styles.sectionHeader}>
-                <View style={[styles.headerAccent, { backgroundColor: primaryColor }]} />
-                <PhosphorIcon icon={ICONS.language} size={20} color={colors.text} />
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  {t('create.language', 'İçerik Dili')}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                onPress={toggleLanguage}
-                style={[styles.accordionHeader, { borderColor: colors.border, backgroundColor: isDarkMode ? '#222' : '#F9FAFB' }]}
-                activeOpacity={0.8}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[styles.accordionHeaderText, { color: colors.text }]}>
-                    {t('common.selectLanguages', 'Dil Seç')}
-                  </Text>
-                  {tempLanguages.length > 0 && (
-                    <View style={[styles.badgePill, { backgroundColor: primaryColor }]}>
-                      <Text style={styles.badgePillText}>{tempLanguages.length}</Text>
-                    </View>
-                  )}
-                </View>
-                <PhosphorIcon icon={isLanguageOpen ? ICONS.dropdownOpen : ICONS.dropdown} size={20} color={colors.text} />
-              </TouchableOpacity>
-
-              {isLanguageOpen && (
-                <View style={styles.optionsList}>
-                  {languages.map((lang) => {
-                    const isSelected = tempLanguages.includes(lang.id);
-                    
-                    return (
-                      <TouchableOpacity
-                        key={lang.id}
-                        onPress={() => {
-                          triggerHaptic('light');
-                          handleLanguageToggle(lang.id);
-                        }}
-                        style={[
-                          styles.optionCard,
-                          {
-                            backgroundColor: isSelected ? selectedBgColor : (isDarkMode ? '#2A2A2A' : '#FFFFFF'),
-                            borderColor: isSelected ? primaryColor : (isDarkMode ? '#333' : '#EEE'),
-                          }
-                        ]}
-                        activeOpacity={1}
-                      >
-                        <View style={[styles.optionCardLeft, { gap: 10, flexShrink: 1 }]}>
-                          <View style={[styles.langCodeBadge, { backgroundColor: isSelected ? primaryColor : (isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)') }]}>
-                            <Text style={[styles.langCodeText, { color: isSelected ? '#FFFFFF' : colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                              {languageCode(lang)}
-                            </Text>
-                          </View>
-                          <View style={{ flexShrink: 1 }}>
-                            <Text style={[
-                              styles.optionCardText,
-                              {
-                                color: isSelected ? primaryColor : colors.text,
-                                fontFamily: isSelected ? fonts.bold : fonts.medium
-                              }
-                            ]} numberOfLines={1}>
-                              {languageNativeName(lang, t)}
-                            </Text>
-                            {languageEnglishName(lang) ? (
-                              <Text style={{ fontSize: fontSizes.caption, color: colors.muted }} numberOfLines={1}>
-                                {languageEnglishName(lang)}
-                              </Text>
-                            ) : null}
-                          </View>
-                        </View>
-                        
-                        <CheckboxSquare isSelected={isSelected} />
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-          </ScrollView>
-
-          {/* Footer Buttons */}
-          <View style={styles.modalFooter}>
-            <TouchableOpacity
-              style={[styles.resetButton, { borderColor: colors.border }]}
-              onPress={handleReset}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.resetButtonText, { color: colors.text }]}>
-                {t('common.reset', 'Sıfırla')}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.applyButton}
-              onPress={
-                () => {
+        ) : (
+          <View style={styles.content}>
+            {header(t('common.filters', 'Filtreler'))}
+            <Text style={[styles.section, { color: colors.text }]}>{t('common.sortBy', 'Sırala')}</Text>
+            <SegmentedControl
+              segments={sortOptions}
+              progress={sortProgress}
+              onChange={(index) => pickSort(sortOptions[index].key)}
+              trackColor="rgba(150, 150, 150, 0.18)"
+              thumbColor={colors.text}
+              inactiveTextColor={colors.text}
+              activeTextColor={colors.background}
+              labelSize={sortLabelSize}
+            />
+            <Text style={[styles.section, { color: colors.text }]}>{t('createDeck.categoryLabel', 'Kategori')}</Text>
+            <CategoryGrid selected={categories} onPress={toggleCategory} multiple style={styles.categories} />
+            <FormRows style={styles.rows}>
+              <FormRow
+                icon={ICONS.language}
+                label={t('create.language', 'Deste dili')}
+                value={languageNames || t('library.all', 'Tümü')}
+                onPress={() => { setQuery(''); setLanguagePage(true); }}
+              />
+            </FormRows>
+            <View style={styles.footer}>
+              <CreateButton
+                onPress={() => {
                   triggerHaptic('medium');
-                  handleApply();
+                  onApply(sort, categories, languageIds);
                 }}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={['#F98A21', '#FF6B35']}
-                locations={[0, 0.99]}
-                style={styles.gradientButton}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Text style={styles.applyButtonText}>
-                  {t('common.apply', 'Uygula')}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
+                text={t('common.apply', 'Uygula')}
+              />
+            </View>
           </View>
+        )}
       </BottomSheetView>
     </BottomSheetModal>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  langCodeBadge: {
-    minWidth: 36,
-    height: 24,
-    paddingHorizontal: 5,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  langCodeText: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.bold,
-    letterSpacing: 0.3,
-  },
   filterIconButton: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
-    borderRadius: 32,
+    borderRadius: 24,
     borderWidth: 1,
-    height: 46,
-    width: 46,
+    height: 48,
+    width: 48,
   },
-  sheetContent: {
-    paddingHorizontal: 0,
-    paddingBottom: 16,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  closeBtnWrapper: {
-    backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    padding: 6,
-    borderRadius: 99,
-  },
-  modalContent: {
-    paddingHorizontal: 20,
-    flexShrink: 1,
-  },
-  section: {
-    marginBottom: 28,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  headerAccent: {
-    width: 4,
-    height: 18,
-    borderRadius: 2,
-    marginRight: 8,
-  },
-  sectionTitle: {
-    fontSize: fontSizes.bodyLarge,
-    fontFamily: fonts.bold,
-    marginLeft: 6,
-  },
-  accordionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  accordionHeaderText: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.semibold,
-  },
-  badgePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 99,
-  },
-  badgePillText: {
-    color: '#FFF',
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.bold,
-  },
-  optionsList: {
-    marginTop: 12,
-    gap: 10,
-  },
-  optionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  optionCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  optionIconWrapper: {
-    marginRight: 12,
-  },
-  optionCardText: {
-    fontSize: fontSizes.body,
-  },
-  checkboxSquare: {
-    width: 22,
-    height: 22,
-    borderRadius: 6, 
-    borderWidth: 2,
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#fff',
   },
-  modalFooter: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)',
-  },
-  resetButton: {
-    flex: 1,
-    borderRadius: 99,
-    borderWidth: 1.5,
-    backgroundColor: 'transparent',
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resetButtonText: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.semibold,
-  },
-  applyButton: {
-    flex: 2,
-    borderRadius: 99,
-    overflow: 'hidden',
-    backgroundColor: '#F98A21', // solid base under the gradient: cheap iOS shadow
-    shadowColor: '#FF6B35',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  gradientButton: {
-    paddingVertical: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  applyButtonText: {
-    fontSize: fontSizes.body,
-    fontFamily: fonts.bold,
-    color: '#FFFFFF',
-  },
-});
+  badgeText: { fontSize: fontSizes.caption, fontFamily: fonts.bold, color: '#1C1C1C' },
 
-export default FilterModal;
+  content: { paddingHorizontal: SIDE, paddingBottom: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 18, paddingBottom: 4 },
+  title: { flex: 1 },
+  reset: { fontSize: fontSizes.body, fontFamily: fonts.semibold },
+  section: { fontSize: fontSizes.body, fontFamily: fonts.semibold, marginTop: 18, marginBottom: 10 },
+  categories: { width: 'auto', alignSelf: 'stretch', marginHorizontal: CATEGORY_GRID_SIDE - SIDE },
+  rows: { marginTop: 22, alignSelf: 'center', borderWidth: 0, backgroundColor: 'rgba(150, 150, 150, 0.18)' },
+  footer: { flexDirection: 'row', paddingTop: 20 },
+
+  search: { flex: 0, marginTop: 14 },
+  languageList: { flex: 1, marginTop: 8 },
+  groupTitle: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, marginTop: 16, marginBottom: 2 },
+  languageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 50,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(150, 150, 150, 0.3)',
+  },
+  pressed: { opacity: 0.6 },
+  languageName: { fontSize: fontSizes.body, fontFamily: fonts.semibold, flexShrink: 1 },
+  languageEnglish: { flex: 1, fontSize: fontSizes.subhead, fontFamily: fonts.regular },
+  checkBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+});

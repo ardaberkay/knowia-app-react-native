@@ -110,23 +110,18 @@
     "inProgressDecks": "正在学习的卡组",
     "defaultDecks": "官方卡组",
     "communityDecks": "社区卡组",
-    "inProgressDecksDescription": "用正在学习的卡组巩固知识",
-    "defaultDecksDescription": "用现成的卡组快速开始学习",
-    "communityDecksDescription": "发现并分享社区卡组",
     "emptyHeadTitle": "现在开始！",
     "emptySubtitle": "从官方卡组或社区卡组中挑选，或者创建你自己的卡组。现在就开始学习吧！",
     "allDecks": "全部卡组",
-    "allDecksDescription": "浏览全部卡组",
     "activeDeckCount_other": "{{count}} 个学习中",
     "noActiveDecks": "没有学习中的卡组",
     "emptyInProgressTitle": "你正在学习的卡组会显示在这里",
-    "pickReadyDeck": "选择官方卡组"
+    "pickReadyDeck": "选择官方卡组",
+    "cardsLeft": "还剩 {{n}} 张"
   },
   "create": {
     "name": "卡组名称",
-    "nameExam": "例：英语",
     "toName": "译文",
-    "toNameExam": "例：中文",
     "description": "简介",
     "descriptionExam": "卡组简介…",
     "optional": "可选",
@@ -138,20 +133,19 @@
     "requiredCategory": "请选择分类。",
     "saving": "保存中…",
     "save": "保存",
-    "language": "内容语言",
-    "selectLanguage": "选择语言",
-    "languageHeading": "内容语言",
+    "language": "卡组语言",
+    "languageHeading": "卡组语言",
     "languageSub": "卡片会用这种语言朗读，卡组也会在语言筛选中归入这种语言。如果背面是另一种语言，也请选择它。",
     "languageFront": "正面",
     "languageBack": "背面",
     "languageBackEmpty": "可选",
     "languagePick": "选择语言",
     "languageSwap": "互换",
-    "languageBoth": "正面和背面",
     "languageExample": "例如：正面是英语“apple”，背面是中文“苹果”",
     "requiredLanguage": "请选择卡片正面的语言。",
     "languageSearch": "搜索语言",
-    "moreDetails": "添加译文和简介"
+    "toNameOptional": "译文（可选）",
+    "addValue": "添加"
   },
   "common": {
     "error": "出错了",
@@ -178,15 +172,11 @@
     "passwordMatchError": "两次密码不一致",
     "filters": "筛选",
     "sortBy": "排序",
-    "defaultSort": "默认（最新）",
     "favorites": "收藏",
-    "categories": "分类",
     "reset": "重置",
     "apply": "应用",
     "showMore": "显示更多",
     "showLess": "收起",
-    "selectCategories": "选择分类",
-    "selectLanguages": "选择语言",
     "done": "完成",
     "example": "例句",
     "cancel": "取消",
@@ -196,7 +186,11 @@
     "delete": "删除",
     "yes": "是",
     "no": "否",
-    "profileLoadError": "无法加载资料。"
+    "profileLoadError": "无法加载资料。",
+    "defaultOrder": "默认",
+    "newest": "最新",
+    "yourLanguages": "你的语言",
+    "allLanguages": "全部语言"
   },
   "moderation": {
     "reportUser": "举报用户",
@@ -436,7 +430,8 @@
     "samePassword": "新密码不能与旧密码相同。",
     "passwordUpdateError": "无法更新密码。",
     "emailUpdateError": "无法更新邮箱。",
-    "usernameTaken": "该用户名已被使用。"
+    "usernameTaken": "该用户名已被使用。",
+    "previewNote": "你在自己的卡组上这样显示"
   },
   "swipeDeck": {
     "minutes": "10分钟+",
@@ -480,34 +475,30 @@
     "example": "例句",
     "note": "笔记",
     "completion": {
-      "goalLeft_other": "距离每日目标还差 {{count}} 张",
-      "chapterProgress": "章节进度",
-      "cardsReady_other": "{{count}} 张待学",
       "nextChapter": "下一章",
-      "chapterMeta": "第 {{chapter}} 章 • {{count}} 张",
       "minutesFromNow_other": "{{count}} 分钟后",
       "hoursFromNow_other": "{{count}} 小时后",
       "daysFromNow_other": "{{count}} 天后",
       "emptyTitle": "本章节目前没有要学习的卡片。",
-      "eyebrow": "本轮完成",
       "titleGreat": "太棒了！",
       "titleGood": "干得好！",
       "titleKeepGoing": "继续加油",
-      "heroCaption": "{{studied}} 张中掌握了 {{learned}} 张",
-      "statStudied": "已学",
       "statLearned": "已掌握",
       "todayGoal": "每日目标",
       "streakDays_other": "连续 {{count}} 天",
-      "legendLearned": "已掌握",
-      "legendLearning": "学习中",
-      "legendNew": "新卡",
-      "nextReviewTitle": "下次复习：{{when}}",
       "done": "完成",
       "emptyNext_other": "{{when}}复习 {{count}} 张。",
       "emptyNoReview": "你已掌握全部卡片。",
-      "ringLabel": "掌握率",
       "statReviewShort": "复习",
-      "statSwipes": "滑动"
+      "statSwipes": "滑动",
+      "titleChapterDone": "这一章是你的了！",
+      "titleDeckDone": "这个卡组是你的了！",
+      "titleGoalDone": "目标达成！",
+      "titleRolling": "状态真好！",
+      "titleHard": "再来一轮就记住了",
+      "titleHardAlt": "越复习越轻松",
+      "nextReview": "下次复习",
+      "learnedOf": "{{learned}}/{{total}} 已掌握"
     },
     "tutorial": {
       "flipTitle": "翻转卡片",
@@ -650,14 +641,8 @@
     "7": "心智与成长",
     "8": "常识"
   },
-  "categorySelector": {
-    "title": "选择分类"
-  },
   "createDeck": {
-    "categoryLabel": "分类",
-    "selectCategory": "选择分类",
-    "selectCategoryA11y": "选择分类",
-    "motivationText": "用个性化卡组规划你的学习之旅，牢牢掌握知识。"
+    "categoryLabel": "分类"
   },
   "howToCreate": {
     "title": "如何创建？",
@@ -706,8 +691,7 @@
       "month": "月榜",
       "week": "周榜"
     },
-    "noDecks": "没有找到卡组",
-    "sortPopularity": "热度"
+    "noDecks": "没有找到卡组"
   },
   "onboarding": {
     "skip": "跳过",
@@ -761,7 +745,6 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "howToTitle": "如何使用？",
-    "howToSub": "简短的分步指南",
     "undoChanges": "撤销更改",
     "clearForm": "清空表单"
   },

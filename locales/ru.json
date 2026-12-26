@@ -122,26 +122,21 @@
     "inProgressDecks": "Изучаемые колоды",
     "defaultDecks": "Готовые колоды",
     "communityDecks": "Колоды сообщества",
-    "inProgressDecksDescription": "Закрепляй знания с колодами, которые изучаешь",
-    "defaultDecksDescription": "Начни учиться сразу с готовыми колодами",
-    "communityDecksDescription": "Находи колоды сообщества и делись ими",
     "emptyHeadTitle": "Начни!",
     "emptySubtitle": "Выбери готовую колоду или колоду сообщества, либо создай свою. Начни учиться прямо сейчас!",
     "allDecks": "Все колоды",
-    "allDecksDescription": "Смотри все колоды",
     "activeDeckCount_one": "{{count}} активная колода",
     "activeDeckCount_few": "{{count}} активные колоды",
     "activeDeckCount_many": "{{count}} активных колод",
     "activeDeckCount_other": "{{count}} активные колоды",
     "noActiveDecks": "Нет активных колод",
     "emptyInProgressTitle": "Здесь появятся колоды, которые ты изучаешь",
-    "pickReadyDeck": "Готовые колоды"
+    "pickReadyDeck": "Готовые колоды",
+    "cardsLeft": "Осталось карточек: {{n}}"
   },
   "create": {
     "name": "Название",
-    "nameExam": "Английский",
     "toName": "Перевод",
-    "toNameExam": "Русский",
     "description": "Описание",
     "descriptionExam": "Описание колоды...",
     "optional": "Необяз.",
@@ -153,20 +148,19 @@
     "requiredCategory": "Выбери категорию.",
     "saving": "Сохранение...",
     "save": "Сохранить",
-    "language": "Язык контента",
-    "selectLanguage": "Выбери язык",
-    "languageHeading": "Язык контента",
+    "language": "Язык колоды",
+    "languageHeading": "Язык колоды",
     "languageSub": "Карточки озвучиваются на этом языке, а колода показывается в фильтрах по этому языку. Если оборот на другом языке, выбери и его.",
     "languageFront": "Лицевая",
     "languageBack": "Оборот",
     "languageBackEmpty": "По желанию",
     "languagePick": "Выбери язык",
     "languageSwap": "Поменять",
-    "languageBoth": "Обе стороны",
     "languageExample": "Пример: лицевая — «apple» (англ.), оборот — «яблоко» (рус.)",
     "requiredLanguage": "Выбери язык лицевой стороны карточек.",
     "languageSearch": "Поиск языка",
-    "moreDetails": "Добавить перевод и описание"
+    "toNameOptional": "Перевод (необязательно)",
+    "addValue": "Добавить"
   },
   "common": {
     "error": "Произошла ошибка",
@@ -193,15 +187,11 @@
     "passwordMatchError": "Пароли не совпадают",
     "filters": "Фильтры",
     "sortBy": "Сортировка",
-    "defaultSort": "По умолчанию (новые)",
     "favorites": "Избранное",
-    "categories": "Категории",
     "reset": "Сброс",
     "apply": "Применить",
     "showMore": "Показать ещё",
     "showLess": "Свернуть",
-    "selectCategories": "Категории",
-    "selectLanguages": "Языки",
     "done": "Готово",
     "example": "Пример",
     "cancel": "Отмена",
@@ -211,7 +201,11 @@
     "delete": "Удалить",
     "yes": "Да",
     "no": "Нет",
-    "profileLoadError": "Не удалось загрузить профиль."
+    "profileLoadError": "Не удалось загрузить профиль.",
+    "defaultOrder": "Обычно",
+    "newest": "Новые",
+    "yourLanguages": "Твои языки",
+    "allLanguages": "Все языки"
   },
   "moderation": {
     "reportUser": "Пожаловаться",
@@ -472,7 +466,8 @@
     "samePassword": "Новый пароль должен отличаться от старого.",
     "passwordUpdateError": "Не удалось сменить пароль.",
     "emailUpdateError": "Не удалось сменить email.",
-    "usernameTaken": "Это имя уже занято."
+    "usernameTaken": "Это имя уже занято.",
+    "previewNote": "Так тебя видно на твоих колодах"
   },
   "swipeDeck": {
     "minutes": "10мин+",
@@ -519,17 +514,7 @@
     "example": "Пример",
     "note": "Заметка",
     "completion": {
-      "goalLeft_one": "До дневной цели {{count}} карточка",
-      "goalLeft_few": "До дневной цели {{count}} карточки",
-      "goalLeft_many": "До дневной цели {{count}} карточек",
-      "goalLeft_other": "До дневной цели {{count}} карточки",
-      "chapterProgress": "Прогресс",
-      "cardsReady_one": "Готово: {{count}}",
-      "cardsReady_few": "Готово: {{count}}",
-      "cardsReady_many": "Готово: {{count}}",
-      "cardsReady_other": "Готово: {{count}}",
       "nextChapter": "Дальше",
-      "chapterMeta": "Глава {{chapter}} • карточек: {{count}}",
       "minutesFromNow_one": "через {{count}} мин",
       "minutesFromNow_few": "через {{count}} мин",
       "minutesFromNow_many": "через {{count}} мин",
@@ -543,31 +528,31 @@
       "daysFromNow_many": "через {{count}} дн.",
       "daysFromNow_other": "через {{count}} дн.",
       "emptyTitle": "В этой главе пока нечего повторять.",
-      "eyebrow": "Сессия завершена",
       "titleGreat": "Отлично!",
       "titleGood": "Молодец!",
       "titleKeepGoing": "Так держать",
-      "heroCaption": "Выучено {{learned}} из {{studied}}",
-      "statStudied": "Пройдено",
       "statLearned": "Выучено",
       "todayGoal": "Цель на день",
       "streakDays_one": "Серия {{count}} день",
       "streakDays_few": "Серия {{count}} дня",
       "streakDays_many": "Серия {{count}} дней",
       "streakDays_other": "Серия {{count}} дня",
-      "legendLearned": "выучено",
-      "legendLearning": "учу",
-      "legendNew": "новые",
-      "nextReviewTitle": "Повтор {{when}}",
       "done": "Готово",
       "emptyNext_one": "Повтор {{when}}: {{count}} карточка.",
       "emptyNext_few": "Повтор {{when}}: {{count}} карточки.",
       "emptyNext_many": "Повтор {{when}}: {{count}} карточек.",
       "emptyNext_other": "Повтор {{when}}: {{count}} карточки.",
       "emptyNoReview": "Все карточки выучены.",
-      "ringLabel": "выучено",
       "statReviewShort": "Повтор",
-      "statSwipes": "Свайпы"
+      "statSwipes": "Свайпы",
+      "titleChapterDone": "Эта глава теперь твоя!",
+      "titleDeckDone": "Эта колода теперь твоя!",
+      "titleGoalDone": "Цель достигнута!",
+      "titleRolling": "У тебя отлично выходит!",
+      "titleHard": "Ещё один круг, и запомнится",
+      "titleHardAlt": "С каждым повтором всё легче",
+      "nextReview": "Следующий повтор",
+      "learnedOf": "{{learned}}/{{total}} выучено"
     },
     "tutorial": {
       "flipTitle": "Переверни",
@@ -719,14 +704,8 @@
     "7": "Разум и развитие",
     "8": "Эрудиция"
   },
-  "categorySelector": {
-    "title": "Выбери категорию"
-  },
   "createDeck": {
-    "categoryLabel": "Категория",
-    "selectCategory": "Выбери категорию",
-    "selectCategoryA11y": "Выбрать категорию",
-    "motivationText": "Создай свой путь обучения с личными колодами и закрепляй знания."
+    "categoryLabel": "Категория"
   },
   "howToCreate": {
     "title": "Как создать?",
@@ -775,8 +754,7 @@
       "month": "Месяц",
       "week": "Неделя"
     },
-    "noDecks": "Колод нет",
-    "sortPopularity": "Популярность"
+    "noDecks": "Колод нет"
   },
   "onboarding": {
     "skip": "Пропустить",
@@ -833,7 +811,6 @@
     "showPassword": "Показать пароль",
     "hidePassword": "Скрыть пароль",
     "howToTitle": "Как это работает?",
-    "howToSub": "Краткая пошаговая инструкция",
     "undoChanges": "Отменить изменения",
     "clearForm": "Очистить всё"
   },

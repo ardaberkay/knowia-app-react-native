@@ -118,25 +118,20 @@
     "inProgressDecks": "Mazzi in corso",
     "defaultDecks": "Mazzi pronti",
     "communityDecks": "Mazzi community",
-    "inProgressDecksDescription": "Consolida ciò che sai con i mazzi che stai studiando",
-    "defaultDecksDescription": "Inizia subito a imparare con i mazzi pronti",
-    "communityDecksDescription": "Scopri e condividi mazzi della community",
     "emptyHeadTitle": "Inizia ora!",
     "emptySubtitle": "Scegli un mazzo pronto o della community, oppure crea il tuo. Inizia a imparare ora!",
     "allDecks": "Tutti",
-    "allDecksDescription": "Esplora tutti i mazzi",
     "activeDeckCount_one": "{{count}} mazzo attivo",
     "activeDeckCount_many": "{{count}} mazzi attivi",
     "activeDeckCount_other": "{{count}} mazzi attivi",
     "noActiveDecks": "Nessun mazzo attivo",
     "emptyInProgressTitle": "Qui troverai i mazzi che studi",
-    "pickReadyDeck": "Scegli un mazzo pronto"
+    "pickReadyDeck": "Scegli un mazzo pronto",
+    "cardsLeft": "Carte rimaste: {{n}}"
   },
   "create": {
     "name": "Nome",
-    "nameExam": "Es.: Inglese",
     "toName": "Traduzione",
-    "toNameExam": "Es.: Italiano",
     "description": "Descrizione",
     "descriptionExam": "Descrizione del mazzo...",
     "optional": "Opzionale",
@@ -148,20 +143,19 @@
     "requiredCategory": "Seleziona una categoria.",
     "saving": "Salvataggio...",
     "save": "Salva",
-    "language": "Lingua contenuto",
-    "selectLanguage": "Scegli lingua",
-    "languageHeading": "Lingua contenuto",
+    "language": "Lingua del mazzo",
+    "languageHeading": "Lingua del mazzo",
     "languageSub": "Le carte vengono lette ad alta voce in questa lingua e il mazzo compare nei filtri per lingua. Se il retro è in un'altra lingua, scegli anche quella.",
     "languageFront": "Fronte",
     "languageBack": "Retro",
     "languageBackEmpty": "Opzionale",
     "languagePick": "Scegli lingua",
     "languageSwap": "Scambia",
-    "languageBoth": "Fronte e retro",
     "languageExample": "Esempio: fronte in inglese “apple”, retro in italiano “mela”",
     "requiredLanguage": "Seleziona la lingua del fronte delle carte.",
     "languageSearch": "Cerca lingua",
-    "moreDetails": "Aggiungi traduzione e descrizione"
+    "toNameOptional": "Traduzione (facoltativa)",
+    "addValue": "Aggiungi"
   },
   "common": {
     "error": "Si è verificato un errore",
@@ -188,15 +182,11 @@
     "passwordMatchError": "Le password non coincidono",
     "filters": "Filtri",
     "sortBy": "Ordina per",
-    "defaultSort": "Predefinito (più recenti)",
     "favorites": "Preferiti",
-    "categories": "Categorie",
     "reset": "Azzera",
     "apply": "Applica",
     "showMore": "Mostra di più",
     "showLess": "Mostra meno",
-    "selectCategories": "Scegli categorie",
-    "selectLanguages": "Scegli lingue",
     "done": "Fatto",
     "example": "Esempio",
     "cancel": "Annulla",
@@ -206,7 +196,11 @@
     "delete": "Elimina",
     "yes": "Sì",
     "no": "No",
-    "profileLoadError": "Impossibile caricare il profilo."
+    "profileLoadError": "Impossibile caricare il profilo.",
+    "defaultOrder": "Predefinito",
+    "newest": "Recenti",
+    "yourLanguages": "Le tue lingue",
+    "allLanguages": "Tutte le lingue"
   },
   "moderation": {
     "reportUser": "Segnala utente",
@@ -460,7 +454,8 @@
     "samePassword": "La password nuova deve differire dalla vecchia.",
     "passwordUpdateError": "Impossibile aggiornare la password.",
     "emailUpdateError": "Impossibile aggiornare l'email.",
-    "usernameTaken": "Nome utente già in uso."
+    "usernameTaken": "Nome utente già in uso.",
+    "previewNote": "Così appari sui tuoi mazzi"
   },
   "swipeDeck": {
     "minutes": "10m+",
@@ -506,15 +501,7 @@
     "example": "Esempio",
     "note": "Nota",
     "completion": {
-      "goalLeft_one": "Manca {{count}} carta all'obiettivo",
-      "goalLeft_many": "Mancano {{count}} carte all'obiettivo",
-      "goalLeft_other": "Mancano {{count}} carte all'obiettivo",
-      "chapterProgress": "Progresso",
-      "cardsReady_one": "{{count}} pronta",
-      "cardsReady_many": "{{count}} pronte",
-      "cardsReady_other": "{{count}} pronte",
       "nextChapter": "Cap. successivo",
-      "chapterMeta": "Capitolo {{chapter}} • {{count}} carte",
       "minutesFromNow_one": "tra {{count}} min",
       "minutesFromNow_many": "tra {{count}} min",
       "minutesFromNow_other": "tra {{count}} min",
@@ -525,29 +512,29 @@
       "daysFromNow_many": "tra {{count}} gg",
       "daysFromNow_other": "tra {{count}} gg",
       "emptyTitle": "Nessuna carta da ripassare nel capitolo.",
-      "eyebrow": "Sessione finita",
       "titleGreat": "Ottimo!",
       "titleGood": "Ben fatto!",
       "titleKeepGoing": "Stai andando bene",
-      "heroCaption": "Hai imparato {{learned}} su {{studied}} carte",
-      "statStudied": "Studiate",
       "statLearned": "Imparate",
       "todayGoal": "Obiettivo",
       "streakDays_one": "Serie di {{count}} gg",
       "streakDays_many": "Serie di {{count}} gg",
       "streakDays_other": "Serie di {{count}} gg",
-      "legendLearned": "imparate",
-      "legendLearning": "in corso",
-      "legendNew": "nuove",
-      "nextReviewTitle": "Prossimo ripasso {{when}}",
       "done": "Fine",
       "emptyNext_one": "Prossimo ripasso {{when}}: {{count}} carta.",
       "emptyNext_many": "Prossimo ripasso {{when}}: {{count}} carte.",
       "emptyNext_other": "Prossimo ripasso {{when}}: {{count}} carte.",
       "emptyNoReview": "Hai imparato tutte le carte.",
-      "ringLabel": "imparate",
       "statReviewShort": "Ripasso",
-      "statSwipes": "Swipe"
+      "statSwipes": "Swipe",
+      "titleChapterDone": "Questo capitolo è tuo!",
+      "titleDeckDone": "Questo mazzo è tuo!",
+      "titleGoalDone": "Obiettivo raggiunto!",
+      "titleRolling": "Stai andando alla grande!",
+      "titleHard": "Ancora un giro e ci sei",
+      "titleHardAlt": "Ripassando diventa più facile",
+      "nextReview": "Prossimo ripasso",
+      "learnedOf": "{{learned}}/{{total}} imparate"
     },
     "tutorial": {
       "flipTitle": "Gira la carta",
@@ -696,14 +683,8 @@
     "7": "Mente e crescita",
     "8": "Cultura generale"
   },
-  "categorySelector": {
-    "title": "Scegli categoria"
-  },
   "createDeck": {
-    "categoryLabel": "Categoria",
-    "selectCategory": "Scegli categoria",
-    "selectCategoryA11y": "Scegli categoria",
-    "motivationText": "Progetta il tuo percorso con mazzi personalizzati e consolida ciò che sai."
+    "categoryLabel": "Categoria"
   },
   "howToCreate": {
     "title": "Come si crea?",
@@ -752,8 +733,7 @@
       "month": "Mese",
       "week": "Settimana"
     },
-    "noDecks": "Nessun mazzo trovato",
-    "sortPopularity": "Popolarità"
+    "noDecks": "Nessun mazzo trovato"
   },
   "onboarding": {
     "skip": "Salta",
@@ -809,7 +789,6 @@
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
     "howToTitle": "Come funziona?",
-    "howToSub": "Breve guida passo passo",
     "undoChanges": "Annulla modifiche",
     "clearForm": "Svuota modulo"
   },

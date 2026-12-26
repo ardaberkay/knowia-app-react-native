@@ -118,25 +118,20 @@
     "inProgressDecks": "Decks actifs",
     "defaultDecks": "Decks par défaut",
     "communityDecks": "Decks communauté",
-    "inProgressDecksDescription": "Renforce tes connaissances avec les decks que tu étudies",
-    "defaultDecksDescription": "Commence vite à apprendre avec des decks prêts",
-    "communityDecksDescription": "Découvre et partage les decks de la communauté",
     "emptyHeadTitle": "C'est parti !",
     "emptySubtitle": "Choisis un deck prêt à l'emploi ou de la communauté, ou crée le tien. Commence à apprendre maintenant !",
     "allDecks": "Tous",
-    "allDecksDescription": "Découvre tous les decks",
     "activeDeckCount_one": "{{count}} deck actif",
     "activeDeckCount_many": "{{count}} decks actifs",
     "activeDeckCount_other": "{{count}} decks actifs",
     "noActiveDecks": "Aucun deck actif",
     "emptyInProgressTitle": "Les decks que tu étudies apparaîtront ici",
-    "pickReadyDeck": "Choisir un deck"
+    "pickReadyDeck": "Choisir un deck",
+    "cardsLeft": "Cartes restantes : {{n}}"
   },
   "create": {
     "name": "Nom",
-    "nameExam": "ex. Anglais",
     "toName": "Traduction",
-    "toNameExam": "ex. Français",
     "description": "Description",
     "descriptionExam": "Description du deck...",
     "optional": "Optionnel",
@@ -148,20 +143,19 @@
     "requiredCategory": "Choisis une catégorie.",
     "saving": "Enregistrement...",
     "save": "Enregistrer",
-    "language": "Langue",
-    "selectLanguage": "Choisir la langue",
-    "languageHeading": "Langue du contenu",
+    "language": "Langue du deck",
+    "languageHeading": "Langue du deck",
     "languageSub": "Les cartes sont lues à voix haute dans cette langue, et ton deck apparaît sous celle-ci dans les filtres de langue. Si le verso est dans une autre langue, choisis-la aussi.",
     "languageFront": "Recto",
     "languageBack": "Verso",
     "languageBackEmpty": "Facultatif",
     "languagePick": "Choisir la langue",
     "languageSwap": "Inverser",
-    "languageBoth": "Recto et verso",
     "languageExample": "Exemple : recto en anglais « apple », verso en français « pomme »",
     "requiredLanguage": "Choisis la langue du recto des cartes.",
     "languageSearch": "Chercher",
-    "moreDetails": "Ajouter une traduction et une description"
+    "toNameOptional": "Traduction (facultatif)",
+    "addValue": "Ajouter"
   },
   "common": {
     "error": "Une erreur s'est produite",
@@ -188,15 +182,11 @@
     "passwordMatchError": "Mots de passe différents",
     "filters": "Filtres",
     "sortBy": "Trier par",
-    "defaultSort": "Par défaut (Plus récents)",
     "favorites": "Favoris",
-    "categories": "Catégories",
     "reset": "Effacer",
     "apply": "Appliquer",
     "showMore": "Afficher Plus",
     "showLess": "Afficher Moins",
-    "selectCategories": "Catégories",
-    "selectLanguages": "Langues",
     "delete": "Supprimer",
     "yes": "Oui",
     "no": "Non",
@@ -206,7 +196,11 @@
     "cancel": "Annuler",
     "clear": "Effacer",
     "user": "Utilisateur",
-    "official": "Officiel"
+    "official": "Officiel",
+    "defaultOrder": "Par défaut",
+    "newest": "Récents",
+    "yourLanguages": "Tes langues",
+    "allLanguages": "Toutes les langues"
   },
   "tabs": {
     "discover": "Découvrir",
@@ -434,7 +428,8 @@
     "update": "Mettre à jour",
     "choosePhoto": "Choisir une photo",
     "removePhotoAction": "Retirer la photo",
-    "password": "Mot de passe"
+    "password": "Mot de passe",
+    "previewNote": "C'est ainsi qu'on te voit sur tes decks"
   },
   "swipeDeck": {
     "minutes": "10 min+",
@@ -480,15 +475,7 @@
     "example": "Exemple",
     "note": "Note",
     "completion": {
-      "goalLeft_one": "Encore {{count}} carte pour l'objectif du jour",
-      "goalLeft_many": "Encore {{count}} cartes pour l'objectif du jour",
-      "goalLeft_other": "Encore {{count}} cartes pour l'objectif du jour",
-      "chapterProgress": "Progression",
-      "cardsReady_one": "{{count}} prête",
-      "cardsReady_many": "{{count}} prêtes",
-      "cardsReady_other": "{{count}} prêtes",
       "nextChapter": "Chapitre suivant",
-      "chapterMeta": "Chapitre {{chapter}} • {{count}} cartes",
       "minutesFromNow_one": "{{count}} min",
       "minutesFromNow_many": "{{count}} min",
       "minutesFromNow_other": "{{count}} min",
@@ -499,29 +486,29 @@
       "daysFromNow_many": "{{count}} jours",
       "daysFromNow_other": "{{count}} jours",
       "emptyTitle": "Aucune carte à réviser ici.",
-      "eyebrow": "Session terminée",
       "titleGreat": "Excellent !",
       "titleGood": "Beau travail !",
       "titleKeepGoing": "Tu t'en sors bien",
-      "heroCaption": "Tu as appris {{learned}} cartes sur {{studied}}",
-      "statStudied": "Étudiées",
       "statLearned": "Apprises",
       "todayGoal": "Objectif du jour",
       "streakDays_one": "Série de {{count}} jour",
       "streakDays_many": "Série de {{count}} jours",
       "streakDays_other": "Série de {{count}} jours",
-      "legendLearned": "apprises",
-      "legendLearning": "en cours",
-      "legendNew": "nouvelles",
-      "nextReviewTitle": "Prochaine révision {{when}}",
       "done": "Terminer",
       "emptyNext_one": "Prochaine révision {{when}} : {{count}} carte.",
       "emptyNext_many": "Prochaine révision {{when}} : {{count}} cartes.",
       "emptyNext_other": "Prochaine révision {{when}} : {{count}} cartes.",
       "emptyNoReview": "Tu as appris toutes les cartes.",
-      "ringLabel": "appris",
       "statReviewShort": "À revoir",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "Ce chapitre est à toi !",
+      "titleDeckDone": "Ce deck est à toi !",
+      "titleGoalDone": "Objectif atteint !",
+      "titleRolling": "Tu es bien lancé !",
+      "titleHard": "Encore un tour et c'est bon",
+      "titleHardAlt": "Chaque révision aide un peu plus",
+      "nextReview": "Prochaine révision",
+      "learnedOf": "{{learned}}/{{total}} apprises"
     },
     "tutorial": {
       "flipTitle": "Retourne la carte",
@@ -626,9 +613,6 @@
     "7": "Esprit et Développement",
     "8": "Culture Générale"
   },
-  "categorySelector": {
-    "title": "Choisis une catégorie"
-  },
   "chapters": {
     "noChaptersDesc": "Ce deck n'a encore aucun chapitre.",
     "distributed": "Les cartes non assignées ont été distribuées aux chapitres.",
@@ -674,10 +658,7 @@
     "noChapter": "Cartes non assignées"
   },
   "createDeck": {
-    "categoryLabel": "Catégorie",
-    "selectCategory": "Choisir catégorie",
-    "selectCategoryA11y": "Sélectionner une catégorie",
-    "motivationText": "Conçois ton parcours d'apprentissage avec des decks sur mesure et maîtrise tes connaissances."
+    "categoryLabel": "Catégorie"
   },
   "howToCreate": {
     "title": "Comment Créer?",
@@ -726,8 +707,7 @@
       "month": "Mensuel",
       "week": "Hebdo"
     },
-    "noDecks": "Aucun deck trouvé",
-    "sortPopularity": "Popularité"
+    "noDecks": "Aucun deck trouvé"
   },
   "onboarding": {
     "skip": "Passer",
@@ -809,7 +789,6 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "howToTitle": "Comment ça marche ?",
-    "howToSub": "Un petit guide étape par étape",
     "undoChanges": "Annuler les modifications",
     "clearForm": "Tout vider"
   },

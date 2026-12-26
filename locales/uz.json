@@ -114,24 +114,19 @@
     "inProgressDecks": "Faol toʻplamlar",
     "defaultDecks": "Tayyor toʻplamlar",
     "communityDecks": "Hamjamiyat toʻplamlari",
-    "inProgressDecksDescription": "Oʻrganayotgan toʻplamlaringiz bilan bilimingizni mustahkamlang",
-    "defaultDecksDescription": "Tayyor toʻplamlar bilan tez boshlang",
-    "communityDecksDescription": "Hamjamiyat toʻplamlarini kashf eting va ulashing",
     "emptyHeadTitle": "Boshlang!",
     "emptySubtitle": "Tayyor yoki hamjamiyat toʻplamini tanlang yoki oʻzingiznikini yarating. Oʻrganishni hozir boshlang!",
     "allDecks": "Barcha toʻplamlar",
-    "allDecksDescription": "Barcha toʻplamlarni koʻring",
     "activeDeckCount_one": "{{count}} faol toʻplam",
     "activeDeckCount_other": "{{count}} faol toʻplam",
     "noActiveDecks": "Faol toʻplam yoʻq",
     "emptyInProgressTitle": "Oʻrganayotgan toʻplamlaringiz shu yerda chiqadi",
-    "pickReadyDeck": "Tayyor toʻplam tanlash"
+    "pickReadyDeck": "Tayyor toʻplam tanlash",
+    "cardsLeft": "{{n}} karta qoldi"
   },
   "create": {
     "name": "Toʻplam nomi",
-    "nameExam": "Masalan: Inglizcha",
     "toName": "Tarjima",
-    "toNameExam": "Masalan: Oʻzbekcha",
     "description": "Tavsif",
     "descriptionExam": "Toʻplam haqida tavsif...",
     "optional": "Ixtiyoriy",
@@ -143,20 +138,19 @@
     "requiredCategory": "Kategoriya tanlang.",
     "saving": "Saqlanmoqda...",
     "save": "Saqlash",
-    "language": "Kontent tili",
-    "selectLanguage": "Tilni tanlang",
-    "languageHeading": "Kontent tili",
+    "language": "Toʻplam tili",
+    "languageHeading": "Toʻplam tili",
     "languageSub": "Kartalar shu tilda ovoz chiqarib oʻqiladi, toʻplamingiz esa til filtrlarida shu til ostida chiqadi. Orqa tomoni boshqa tilda boʻlsa, uni ham tanlang.",
     "languageFront": "Old tomon",
     "languageBack": "Orqa tomon",
     "languageBackEmpty": "Ixtiyoriy",
     "languagePick": "Tilni tanlang",
     "languageSwap": "Almashtirish",
-    "languageBoth": "Old va orqa tomon",
     "languageExample": "Masalan: old tomoni inglizcha “apple”, orqasi oʻzbekcha “olma”",
     "requiredLanguage": "Kartaning old tomonidagi tilni tanlang.",
     "languageSearch": "Til qidirish",
-    "moreDetails": "Tarjima va tavsif qoʻshish"
+    "toNameOptional": "Tarjima (ixtiyoriy)",
+    "addValue": "Qoʻshish"
   },
   "common": {
     "error": "Xatolik yuz berdi",
@@ -183,15 +177,11 @@
     "passwordMatchError": "Parollar mos emas",
     "filters": "Filtrlar",
     "sortBy": "Tartiblash",
-    "defaultSort": "Standart (eng yangilari)",
     "favorites": "Saralangan",
-    "categories": "Kategoriyalar",
     "reset": "Tiklash",
     "apply": "Qoʻllash",
     "showMore": "Koʻproq",
     "showLess": "Kamroq",
-    "selectCategories": "Kategoriyalarni tanlang",
-    "selectLanguages": "Tillarni tanlang",
     "done": "Tayyor",
     "example": "Misol",
     "cancel": "Bekor qilish",
@@ -201,7 +191,11 @@
     "delete": "Oʻchirish",
     "yes": "Ha",
     "no": "Yoʻq",
-    "profileLoadError": "Profil yuklanmadi."
+    "profileLoadError": "Profil yuklanmadi.",
+    "defaultOrder": "Standart",
+    "newest": "Yangilari",
+    "yourLanguages": "Sizning tillaringiz",
+    "allLanguages": "Barcha tillar"
   },
   "moderation": {
     "reportUser": "Shikoyat qilish",
@@ -448,7 +442,8 @@
     "samePassword": "Yangi parol eskisi bilan bir xil boʻlmasin.",
     "passwordUpdateError": "Parol yangilanmadi.",
     "emailUpdateError": "Email yangilanmadi.",
-    "usernameTaken": "Bu nom band."
+    "usernameTaken": "Bu nom band.",
+    "previewNote": "Toʻplamlaringizda shunday koʻrinasiz"
   },
   "swipeDeck": {
     "minutes": "10daq+",
@@ -493,13 +488,7 @@
     "example": "Misol",
     "note": "Izoh",
     "completion": {
-      "goalLeft_one": "Kunlik maqsadgacha {{count}} karta qoldi",
-      "goalLeft_other": "Kunlik maqsadgacha {{count}} karta qoldi",
-      "chapterProgress": "Boʻlim natijasi",
-      "cardsReady_one": "{{count}} tayyor",
-      "cardsReady_other": "{{count}} tayyor",
       "nextChapter": "Keyingi boʻlim",
-      "chapterMeta": "{{chapter}}-boʻlim • {{count}} karta",
       "minutesFromNow_one": "{{count}} daq. keyin",
       "minutesFromNow_other": "{{count}} daq. keyin",
       "hoursFromNow_one": "{{count}} soat keyin",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} kun keyin",
       "daysFromNow_other": "{{count}} kun keyin",
       "emptyTitle": "Bu boʻlimda hozir oʻrganiladigan karta yoʻq.",
-      "eyebrow": "Mashgʻulot tugadi",
       "titleGreat": "Ajoyib!",
       "titleGood": "Barakalla!",
       "titleKeepGoing": "Yaxshi ketyapsiz",
-      "heroCaption": "{{studied}} kartadan {{learned}} tasini oʻrgandingiz",
-      "statStudied": "Koʻrildi",
       "statLearned": "Oʻrganildi",
       "todayGoal": "Kunlik maqsad",
       "streakDays_one": "{{count}} kunlik seriya",
       "streakDays_other": "{{count}} kunlik seriya",
-      "legendLearned": "oʻrganilgan",
-      "legendLearning": "oʻrganilmoqda",
-      "legendNew": "yangi",
-      "nextReviewTitle": "Keyingi takror {{when}}",
       "done": "Tugatish",
       "emptyNext_one": "Keyingi takror {{when}}: {{count}} karta.",
       "emptyNext_other": "Keyingi takror {{when}}: {{count}} karta.",
       "emptyNoReview": "Barcha kartalarni oʻrgandingiz.",
-      "ringLabel": "oʻrganish ulushi",
       "statReviewShort": "Takror",
-      "statSwipes": "Surish"
+      "statSwipes": "Surish",
+      "titleChapterDone": "Bu boʻlim endi sizniki!",
+      "titleDeckDone": "Bu toʻplam endi sizniki!",
+      "titleGoalDone": "Maqsad bajarildi!",
+      "titleRolling": "Zoʻr ketyapsiz!",
+      "titleHard": "Yana bir marta, esda qoladi",
+      "titleHardAlt": "Takrorlagan sari osonlashadi",
+      "nextReview": "Keyingi takror",
+      "learnedOf": "{{learned}}/{{total}} oʻrganilgan"
     },
     "tutorial": {
       "flipTitle": "Kartani aylantiring",
@@ -673,14 +662,8 @@
     "7": "Ong va rivojlanish",
     "8": "Umumiy bilim"
   },
-  "categorySelector": {
-    "title": "Kategoriya tanlang"
-  },
   "createDeck": {
-    "categoryLabel": "Kategoriya",
-    "selectCategory": "Kategoriya tanlang",
-    "selectCategoryA11y": "Kategoriya tanlang",
-    "motivationText": "Shaxsiy toʻplamlar bilan oʻqish yoʻlingizni tuzing va bilimingizni mustahkamlang."
+    "categoryLabel": "Kategoriya"
   },
   "howToCreate": {
     "title": "Qanday yaratiladi?",
@@ -729,8 +712,7 @@
       "month": "Oylik",
       "week": "Haftalik"
     },
-    "noDecks": "Toʻplam topilmadi",
-    "sortPopularity": "Mashhurlik"
+    "noDecks": "Toʻplam topilmadi"
   },
   "onboarding": {
     "skip": "Oʻtkazish",
@@ -785,7 +767,6 @@
     "showPassword": "Parolni koʻrsatish",
     "hidePassword": "Parolni yashirish",
     "howToTitle": "Bu qanday ishlaydi?",
-    "howToSub": "Qisqa qoʻllanma",
     "undoChanges": "Oʻzgarishlarni bekor qilish",
     "clearForm": "Formani tozalash"
   },

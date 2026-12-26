@@ -114,24 +114,19 @@
     "inProgressDecks": "Actieve decks",
     "defaultDecks": "Startdecks",
     "communityDecks": "Communitydecks",
-    "inProgressDecksDescription": "Versterk je kennis met de decks waar je mee bezig bent",
-    "defaultDecksDescription": "Begin snel met startdecks",
-    "communityDecksDescription": "Ontdek en deel communitydecks",
     "emptyHeadTitle": "Begin nu!",
     "emptySubtitle": "Kies een kant-en-klaar deck of een communitydeck, of maak je eigen deck. Begin nu met leren!",
     "allDecks": "Alle decks",
-    "allDecksDescription": "Ontdek alle decks",
     "activeDeckCount_one": "{{count}} actief deck",
     "activeDeckCount_other": "{{count}} actieve decks",
     "noActiveDecks": "Geen actieve decks",
     "emptyInProgressTitle": "Decks die je leert verschijnen hier",
-    "pickReadyDeck": "Kies een startdeck"
+    "pickReadyDeck": "Kies een startdeck",
+    "cardsLeft": "Nog {{n}} kaarten"
   },
   "create": {
     "name": "Naam",
-    "nameExam": "Engels",
     "toName": "Vertaling",
-    "toNameExam": "Nederlands",
     "description": "Beschrijving",
     "descriptionExam": "Over dit deck...",
     "optional": "Optioneel",
@@ -143,20 +138,19 @@
     "requiredCategory": "Kies een categorie.",
     "saving": "Opslaan...",
     "save": "Opslaan",
-    "language": "Taal inhoud",
-    "selectLanguage": "Kies taal",
-    "languageHeading": "Taal van inhoud",
+    "language": "Taal van deck",
+    "languageHeading": "Taal van deck",
     "languageSub": "Kaarten worden in deze taal voorgelezen en je deck verschijnt in de taalfilters onder deze taal. Is de achterkant in een andere taal, kies die dan ook.",
     "languageFront": "Voorkant",
     "languageBack": "Achterkant",
     "languageBackEmpty": "Optioneel",
     "languagePick": "Kies taal",
     "languageSwap": "Wissel",
-    "languageBoth": "Voor en achter",
     "languageExample": "Bijv.: voorkant Engels “apple”, achterkant Nederlands “appel”",
     "requiredLanguage": "Kies de taal van de voorkant van de kaarten.",
     "languageSearch": "Zoek taal",
-    "moreDetails": "Vertaling en beschrijving toevoegen"
+    "toNameOptional": "Vertaling (optioneel)",
+    "addValue": "Toevoegen"
   },
   "common": {
     "error": "Er ging iets mis",
@@ -183,15 +177,11 @@
     "passwordMatchError": "Wachtwoorden komen niet overeen",
     "filters": "Filters",
     "sortBy": "Sorteer",
-    "defaultSort": "Standaard (nieuwste)",
     "favorites": "Favorieten",
-    "categories": "Categorieën",
     "reset": "Reset",
     "apply": "Toepassen",
     "showMore": "Meer tonen",
     "showLess": "Minder tonen",
-    "selectCategories": "Kies categorieën",
-    "selectLanguages": "Kies talen",
     "done": "Klaar",
     "example": "Voorbeeld",
     "cancel": "Annuleer",
@@ -201,7 +191,11 @@
     "delete": "Verwijder",
     "yes": "Ja",
     "no": "Nee",
-    "profileLoadError": "Profiel laden mislukt."
+    "profileLoadError": "Profiel laden mislukt.",
+    "defaultOrder": "Standaard",
+    "newest": "Nieuwste",
+    "yourLanguages": "Jouw talen",
+    "allLanguages": "Alle talen"
   },
   "moderation": {
     "reportUser": "Gebruiker melden",
@@ -448,7 +442,8 @@
     "samePassword": "Het nieuwe wachtwoord moet anders zijn dan het oude.",
     "passwordUpdateError": "Wachtwoord wijzigen mislukt.",
     "emailUpdateError": "E-mail wijzigen mislukt.",
-    "usernameTaken": "Deze naam is al in gebruik."
+    "usernameTaken": "Deze naam is al in gebruik.",
+    "previewNote": "Zo zie je eruit bij je decks"
   },
   "swipeDeck": {
     "minutes": "10m+",
@@ -493,13 +488,7 @@
     "example": "Voorbeeld",
     "note": "Notitie",
     "completion": {
-      "goalLeft_one": "Nog {{count}} kaart tot je dagdoel",
-      "goalLeft_other": "Nog {{count}} kaarten tot je dagdoel",
-      "chapterProgress": "Voortgang",
-      "cardsReady_one": "{{count}} te leren",
-      "cardsReady_other": "{{count}} te leren",
       "nextChapter": "Volgende les",
-      "chapterMeta": "Les {{chapter}} • {{count}} kaarten",
       "minutesFromNow_one": "over {{count}} min",
       "minutesFromNow_other": "over {{count}} min",
       "hoursFromNow_one": "over {{count}} uur",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "over {{count}} d",
       "daysFromNow_other": "over {{count}} d",
       "emptyTitle": "Er zijn nu geen kaarten te leren in deze les.",
-      "eyebrow": "Sessie klaar",
       "titleGreat": "Uitstekend!",
       "titleGood": "Goed gedaan!",
       "titleKeepGoing": "Je doet het goed",
-      "heroCaption": "{{learned}} van {{studied}} kaarten geleerd",
-      "statStudied": "Geoefend",
       "statLearned": "Geleerd",
       "todayGoal": "Dagdoel",
       "streakDays_one": "Reeks van {{count}} dag",
       "streakDays_other": "Reeks van {{count}} dagen",
-      "legendLearned": "geleerd",
-      "legendLearning": "bezig",
-      "legendNew": "nieuw",
-      "nextReviewTitle": "Volgende herhaling: {{when}}",
       "done": "Klaar",
       "emptyNext_one": "Volgende herhaling {{when}}: {{count}} kaart.",
       "emptyNext_other": "Volgende herhaling {{when}}: {{count}} kaarten.",
       "emptyNoReview": "Je kent alle kaarten.",
-      "ringLabel": "geleerd",
       "statReviewShort": "Herhaald",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "Deze les zit erin!",
+      "titleDeckDone": "Dit deck zit erin!",
+      "titleGoalDone": "Doel gehaald!",
+      "titleRolling": "Je bent lekker bezig!",
+      "titleHard": "Nog een rondje en het zit erin",
+      "titleHardAlt": "Elke herhaling maakt het makkelijker",
+      "nextReview": "Volgende herhaling",
+      "learnedOf": "{{learned}}/{{total}} geleerd"
     },
     "tutorial": {
       "flipTitle": "Draai om",
@@ -673,14 +662,8 @@
     "7": "Geest & groei",
     "8": "Algemene kennis"
   },
-  "categorySelector": {
-    "title": "Kies categorie"
-  },
   "createDeck": {
-    "categoryLabel": "Categorie",
-    "selectCategory": "Kies categorie",
-    "selectCategoryA11y": "Kies categorie",
-    "motivationText": "Ontwerp je eigen leertraject met persoonlijke decks en versterk je kennis."
+    "categoryLabel": "Categorie"
   },
   "howToCreate": {
     "title": "Hoe maak je het?",
@@ -729,8 +712,7 @@
       "month": "Maand",
       "week": "Week"
     },
-    "noDecks": "Geen decks",
-    "sortPopularity": "Populariteit"
+    "noDecks": "Geen decks"
   },
   "onboarding": {
     "skip": "Sla over",
@@ -785,7 +767,6 @@
     "showPassword": "Toon wachtwoord",
     "hidePassword": "Verberg wachtwoord",
     "howToTitle": "Hoe werkt het?",
-    "howToSub": "Korte stap-voor-stapgids",
     "undoChanges": "Wijzigingen ongedaan maken",
     "clearForm": "Alles wissen"
   },

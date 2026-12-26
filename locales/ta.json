@@ -114,24 +114,19 @@
     "inProgressDecks": "படிக்கும் டெக்குகள்",
     "defaultDecks": "தயார் டெக்குகள்",
     "communityDecks": "சமூக டெக்குகள்",
-    "inProgressDecksDescription": "படிக்கும் டெக்குகளால் அறிவை உறுதியாக்குங்கள்",
-    "defaultDecksDescription": "தயார் டெக்குகளுடன் விரைவாகத் தொடங்குங்கள்",
-    "communityDecksDescription": "சமூக டெக்குகளைக் கண்டறிந்து பகிருங்கள்",
     "emptyHeadTitle": "தொடங்குங்கள்!",
     "emptySubtitle": "தயார் அல்லது சமூக டெக்கைத் தேர்ந்தெடுங்கள், அல்லது உங்கள் டெக்கை உருவாக்குங்கள். இப்போதே கற்கத் தொடங்குங்கள்!",
     "allDecks": "எல்லா டெக்குகள்",
-    "allDecksDescription": "எல்லா டெக்குகளையும் பாருங்கள்",
     "activeDeckCount_one": "{{count}} டெக் செயலில்",
     "activeDeckCount_other": "{{count}} டெக்குகள் செயலில்",
     "noActiveDecks": "செயலில் டெக் இல்லை",
     "emptyInProgressTitle": "நீங்கள் படிக்கும் டெக்குகள் இங்கே தோன்றும்",
-    "pickReadyDeck": "தயார் டெக்கைத் தேர்வுசெய்"
+    "pickReadyDeck": "தயார் டெக்கைத் தேர்வுசெய்",
+    "cardsLeft": "மீதம் {{n}} கார்டுகள்"
   },
   "create": {
     "name": "டெக் பெயர்",
-    "nameExam": "எ.கா. ஆங்கிலம்",
     "toName": "மொழிபெயர்ப்பு",
-    "toNameExam": "எ.கா. தமிழ்",
     "description": "விவரம்",
     "descriptionExam": "டெக் பற்றி எழுதுங்கள்...",
     "optional": "விருப்பம்",
@@ -143,20 +138,19 @@
     "requiredCategory": "ஒரு வகையைத் தேர்ந்தெடுங்கள்.",
     "saving": "சேமிக்கிறது...",
     "save": "சேமி",
-    "language": "உள்ளடக்க மொழி",
-    "selectLanguage": "மொழி தேர்வு",
-    "languageHeading": "உள்ளடக்க மொழி",
+    "language": "டெக் மொழி",
+    "languageHeading": "டெக் மொழி",
     "languageSub": "கார்டுகள் இந்த மொழியில் வாசிக்கப்படும், மொழி வடிகட்டியில் உங்கள் டெக் இந்த மொழியின் கீழ் தெரியும். பின்பக்கம் வேறு மொழியில் இருந்தால் அதையும் தேர்ந்தெடுங்கள்.",
     "languageFront": "முன்பக்கம்",
     "languageBack": "பின்பக்கம்",
     "languageBackEmpty": "விருப்பம்",
     "languagePick": "மொழி தேர்வு",
     "languageSwap": "இடமாற்று",
-    "languageBoth": "முன், பின்",
     "languageExample": "எ.கா. முன்பக்கம் ஆங்கிலத்தில் “apple”, பின்பக்கம் தமிழில் “ஆப்பிள்”",
     "requiredLanguage": "கார்டுகளின் முன்பக்க மொழியைத் தேர்ந்தெடுங்கள்.",
     "languageSearch": "மொழி தேடு",
-    "moreDetails": "மொழிபெயர்ப்பு, விவரம் சேர்"
+    "toNameOptional": "மொழிபெயர்ப்பு (விருப்பம்)",
+    "addValue": "சேர்"
   },
   "common": {
     "error": "பிழை ஏற்பட்டது",
@@ -183,15 +177,11 @@
     "passwordMatchError": "கடவுச்சொற்கள் பொருந்தவில்லை",
     "filters": "வடிகட்டி",
     "sortBy": "வரிசை",
-    "defaultSort": "இயல்பு (புதியவை முதலில்)",
     "favorites": "பிடித்தவை",
-    "categories": "வகைகள்",
     "reset": "மீட்டமை",
     "apply": "பயன்படுத்து",
     "showMore": "மேலும்",
     "showLess": "குறைவாக",
-    "selectCategories": "வகைகள் தேர்வு",
-    "selectLanguages": "மொழிகள் தேர்வு",
     "done": "முடிந்தது",
     "example": "உதாரணம்",
     "cancel": "ரத்து",
@@ -201,7 +191,11 @@
     "delete": "நீக்கு",
     "yes": "ஆம்",
     "no": "இல்லை",
-    "profileLoadError": "சுயவிவரம் ஏற்றப்படவில்லை."
+    "profileLoadError": "சுயவிவரம் ஏற்றப்படவில்லை.",
+    "defaultOrder": "இயல்பு",
+    "newest": "புதியவை",
+    "yourLanguages": "உங்கள் மொழிகள்",
+    "allLanguages": "எல்லா மொழிகள்"
   },
   "moderation": {
     "reportUser": "பயனரைப் புகாரளி",
@@ -448,7 +442,8 @@
     "samePassword": "புதிய கடவுச்சொல் பழையதைப் போலவே இருக்கக்கூடாது.",
     "passwordUpdateError": "கடவுச்சொல்லைப் புதுப்பிக்க முடியவில்லை.",
     "emailUpdateError": "மின்னஞ்சலைப் புதுப்பிக்க முடியவில்லை.",
-    "usernameTaken": "இந்தப் பயனர்பெயர் ஏற்கனவே உள்ளது."
+    "usernameTaken": "இந்தப் பயனர்பெயர் ஏற்கனவே உள்ளது.",
+    "previewNote": "உங்கள் டெக்குகளில் இப்படித் தெரிவீர்கள்"
   },
   "swipeDeck": {
     "minutes": "10நிமி",
@@ -493,13 +488,7 @@
     "example": "உதாரணம்",
     "note": "குறிப்பு",
     "completion": {
-      "goalLeft_one": "இலக்குக்கு இன்னும் {{count}} கார்டு",
-      "goalLeft_other": "இலக்குக்கு இன்னும் {{count}} கார்டுகள்",
-      "chapterProgress": "பாட முன்னேற்றம்",
-      "cardsReady_one": "{{count}} தயார்",
-      "cardsReady_other": "{{count}} தயார்",
       "nextChapter": "அடுத்த பாடம்",
-      "chapterMeta": "பாடம் {{chapter}} • {{count}} கார்டு",
       "minutesFromNow_one": "{{count}} நிமி கழித்து",
       "minutesFromNow_other": "{{count}} நிமி கழித்து",
       "hoursFromNow_one": "{{count}} மணி கழித்து",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} நாள் கழித்து",
       "daysFromNow_other": "{{count}} நாள் கழித்து",
       "emptyTitle": "இந்தப் பாடத்தில் இப்போது படிக்கக் கார்டு இல்லை.",
-      "eyebrow": "அமர்வு முடிந்தது",
       "titleGreat": "அருமை!",
       "titleGood": "நன்று!",
       "titleKeepGoing": "நன்றாகப் போகிறது",
-      "heroCaption": "{{studied}}-இல் {{learned}} கார்டு கற்றீர்கள்",
-      "statStudied": "படித்தவை",
       "statLearned": "கற்றவை",
       "todayGoal": "தினசரி இலக்கு",
       "streakDays_one": "{{count}} நாள் ஸ்ட்ரீக்",
       "streakDays_other": "{{count}} நாள் ஸ்ட்ரீக்",
-      "legendLearned": "கற்றவை",
-      "legendLearning": "கற்றலில்",
-      "legendNew": "புதிது",
-      "nextReviewTitle": "அடுத்த திருப்புதல் {{when}}",
       "done": "நிறைவு",
       "emptyNext_one": "அடுத்த திருப்புதல் {{when}}: {{count}} கார்டு.",
       "emptyNext_other": "அடுத்த திருப்புதல் {{when}}: {{count}} கார்டுகள்.",
       "emptyNoReview": "எல்லாக் கார்டுகளையும் கற்றுவிட்டீர்கள்.",
-      "ringLabel": "கற்ற விகிதம்",
       "statReviewShort": "மீண்டும்",
-      "statSwipes": "ஸ்வைப்"
+      "statSwipes": "ஸ்வைப்",
+      "titleChapterDone": "இந்தப் பாடம் இனி உங்களுடையது!",
+      "titleDeckDone": "இந்த டெக் இனி உங்களுடையது!",
+      "titleGoalDone": "இலக்கு முடிந்தது!",
+      "titleRolling": "அசத்துகிறீர்கள்!",
+      "titleHard": "இன்னொரு முறை, மனதில் நிற்கும்",
+      "titleHardAlt": "திரும்பப் படிக்க எளிதாகும்",
+      "nextReview": "அடுத்த திருப்புதல்",
+      "learnedOf": "{{learned}}/{{total}} கற்றவை"
     },
     "tutorial": {
       "flipTitle": "கார்டைத் திருப்பு",
@@ -673,14 +662,8 @@
     "7": "மனம் & வளர்ச்சி",
     "8": "பொது அறிவு"
   },
-  "categorySelector": {
-    "title": "வகை தேர்வு"
-  },
   "createDeck": {
-    "categoryLabel": "வகை",
-    "selectCategory": "வகை தேர்வு",
-    "selectCategoryA11y": "வகை தேர்வு",
-    "motivationText": "உங்கள் டெக்குகளால் கற்றல் பாதையை வடிவமைத்து அறிவை உறுதியாக்குங்கள்."
+    "categoryLabel": "வகை"
   },
   "howToCreate": {
     "title": "எப்படி உருவாக்குவது?",
@@ -729,8 +712,7 @@
       "month": "மாதம்",
       "week": "வாரம்"
     },
-    "noDecks": "டெக் கிடைக்கவில்லை",
-    "sortPopularity": "பிரபலம்"
+    "noDecks": "டெக் கிடைக்கவில்லை"
   },
   "onboarding": {
     "skip": "தவிர்",
@@ -785,7 +767,6 @@
     "showPassword": "கடவுச்சொல் காட்டு",
     "hidePassword": "கடவுச்சொல் மறை",
     "howToTitle": "எப்படிச் செய்வது?",
-    "howToSub": "படிப்படியான வழிகாட்டி",
     "undoChanges": "மாற்றங்களைத் திரும்பப் பெறு",
     "clearForm": "படிவத்தை அழி"
   },

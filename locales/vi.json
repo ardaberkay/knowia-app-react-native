@@ -110,23 +110,18 @@
     "inProgressDecks": "Bộ thẻ đang học",
     "defaultDecks": "Bộ thẻ có sẵn",
     "communityDecks": "Từ cộng đồng",
-    "inProgressDecksDescription": "Củng cố kiến thức với các bộ thẻ bạn đang học",
-    "defaultDecksDescription": "Học ngay với bộ thẻ có sẵn",
-    "communityDecksDescription": "Khám phá và chia sẻ bộ thẻ cộng đồng",
     "emptyHeadTitle": "Bắt đầu!",
     "emptySubtitle": "Chọn bộ thẻ có sẵn hoặc của cộng đồng, hoặc tự tạo bộ thẻ. Bắt đầu học ngay!",
     "allDecks": "Tất cả",
-    "allDecksDescription": "Khám phá mọi bộ thẻ",
     "activeDeckCount_other": "{{count}} bộ đang học",
     "noActiveDecks": "Chưa học bộ nào",
     "emptyInProgressTitle": "Các bộ thẻ bạn học sẽ hiện ở đây",
-    "pickReadyDeck": "Chọn bộ thẻ có sẵn"
+    "pickReadyDeck": "Chọn bộ thẻ có sẵn",
+    "cardsLeft": "Còn {{n}} thẻ"
   },
   "create": {
     "name": "Tên",
-    "nameExam": "VD: Tiếng Anh",
     "toName": "Bản dịch",
-    "toNameExam": "VD: Tiếng Việt",
     "description": "Mô tả",
     "descriptionExam": "Mô tả bộ thẻ...",
     "optional": "Tùy chọn",
@@ -138,20 +133,19 @@
     "requiredCategory": "Hãy chọn danh mục.",
     "saving": "Đang lưu...",
     "save": "Lưu",
-    "language": "Ngôn ngữ",
-    "selectLanguage": "Chọn ngôn ngữ",
-    "languageHeading": "Ngôn ngữ nội dung",
+    "language": "Ngôn ngữ bộ thẻ",
+    "languageHeading": "Ngôn ngữ bộ thẻ",
     "languageSub": "Thẻ được đọc to bằng ngôn ngữ này, và bộ thẻ xuất hiện trong bộ lọc của ngôn ngữ này. Nếu mặt sau là ngôn ngữ khác, hãy chọn cả ngôn ngữ đó.",
     "languageFront": "Mặt trước",
     "languageBack": "Mặt sau",
     "languageBackEmpty": "Tùy chọn",
     "languagePick": "Chọn ngôn ngữ",
     "languageSwap": "Đổi chỗ",
-    "languageBoth": "Hai mặt",
     "languageExample": "VD: mặt trước tiếng Anh “apple”, mặt sau tiếng Việt “quả táo”",
     "requiredLanguage": "Hãy chọn ngôn ngữ mặt trước của thẻ.",
     "languageSearch": "Tìm ngôn ngữ",
-    "moreDetails": "Thêm bản dịch và mô tả"
+    "toNameOptional": "Bản dịch (tùy chọn)",
+    "addValue": "Thêm"
   },
   "common": {
     "error": "Đã có lỗi",
@@ -178,15 +172,11 @@
     "passwordMatchError": "Mật khẩu không khớp",
     "filters": "Bộ lọc",
     "sortBy": "Sắp xếp",
-    "defaultSort": "Mặc định (mới nhất)",
     "favorites": "Yêu thích",
-    "categories": "Danh mục",
     "reset": "Đặt lại",
     "apply": "Áp dụng",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn",
-    "selectCategories": "Chọn danh mục",
-    "selectLanguages": "Chọn ngôn ngữ",
     "done": "Xong",
     "example": "Ví dụ",
     "cancel": "Hủy",
@@ -196,7 +186,11 @@
     "delete": "Xóa",
     "yes": "Có",
     "no": "Không",
-    "profileLoadError": "Không tải được hồ sơ."
+    "profileLoadError": "Không tải được hồ sơ.",
+    "defaultOrder": "Mặc định",
+    "newest": "Mới nhất",
+    "yourLanguages": "Ngôn ngữ của bạn",
+    "allLanguages": "Tất cả ngôn ngữ"
   },
   "moderation": {
     "reportUser": "Báo cáo người dùng",
@@ -436,7 +430,8 @@
     "samePassword": "Mật khẩu mới phải khác mật khẩu cũ.",
     "passwordUpdateError": "Không đổi được mật khẩu.",
     "emailUpdateError": "Không đổi được email.",
-    "usernameTaken": "Tên này đã có người dùng."
+    "usernameTaken": "Tên này đã có người dùng.",
+    "previewNote": "Bạn hiện trên bộ thẻ của mình như thế này"
   },
   "swipeDeck": {
     "minutes": "10p+",
@@ -480,34 +475,30 @@
     "example": "Ví dụ",
     "note": "Ghi chú",
     "completion": {
-      "goalLeft_other": "Còn {{count}} thẻ đến mục tiêu",
-      "chapterProgress": "Tiến độ chương",
-      "cardsReady_other": "{{count}} thẻ chờ học",
       "nextChapter": "Chương sau",
-      "chapterMeta": "Chương {{chapter}} • {{count}} thẻ",
       "minutesFromNow_other": "{{count}} phút nữa",
       "hoursFromNow_other": "{{count}} giờ nữa",
       "daysFromNow_other": "{{count}} ngày nữa",
       "emptyTitle": "Chương này hiện không có thẻ cần học.",
-      "eyebrow": "Xong phiên học",
       "titleGreat": "Xuất sắc!",
       "titleGood": "Làm tốt lắm!",
       "titleKeepGoing": "Bạn đang tiến bộ",
-      "heroCaption": "Bạn đã thuộc {{learned}}/{{studied}} thẻ",
-      "statStudied": "Đã học",
       "statLearned": "Đã thuộc",
       "todayGoal": "Mục tiêu",
       "streakDays_other": "Chuỗi {{count}} ngày",
-      "legendLearned": "đã thuộc",
-      "legendLearning": "đang học",
-      "legendNew": "mới",
-      "nextReviewTitle": "Lần ôn tới: {{when}}",
       "done": "Xong",
       "emptyNext_other": "{{when}} sẽ ôn {{count}} thẻ.",
       "emptyNoReview": "Bạn đã thuộc hết các thẻ.",
-      "ringLabel": "tỉ lệ thuộc",
       "statReviewShort": "Ôn tập",
-      "statSwipes": "Lượt vuốt"
+      "statSwipes": "Lượt vuốt",
+      "titleChapterDone": "Chương này là của bạn rồi!",
+      "titleDeckDone": "Bộ thẻ này là của bạn rồi!",
+      "titleGoalDone": "Đạt mục tiêu!",
+      "titleRolling": "Bạn đang làm rất tốt!",
+      "titleHard": "Thêm một lượt nữa là nhớ",
+      "titleHardAlt": "Càng ôn càng dễ",
+      "nextReview": "Lần ôn tới",
+      "learnedOf": "{{learned}}/{{total}} đã thuộc"
     },
     "tutorial": {
       "flipTitle": "Lật thẻ",
@@ -650,14 +641,8 @@
     "7": "Tư duy & Phát triển",
     "8": "Kiến thức chung"
   },
-  "categorySelector": {
-    "title": "Chọn danh mục"
-  },
   "createDeck": {
-    "categoryLabel": "Danh mục",
-    "selectCategory": "Chọn danh mục",
-    "selectCategoryA11y": "Chọn danh mục",
-    "motivationText": "Thiết kế hành trình học của bạn với bộ thẻ riêng và nắm chắc kiến thức."
+    "categoryLabel": "Danh mục"
   },
   "howToCreate": {
     "title": "Cách tạo?",
@@ -706,8 +691,7 @@
       "month": "Tháng",
       "week": "Tuần"
     },
-    "noDecks": "Không có bộ thẻ",
-    "sortPopularity": "Độ phổ biến"
+    "noDecks": "Không có bộ thẻ"
   },
   "onboarding": {
     "skip": "Bỏ qua",
@@ -761,7 +745,6 @@
     "showPassword": "Hiện mật khẩu",
     "hidePassword": "Ẩn mật khẩu",
     "howToTitle": "Cách dùng?",
-    "howToSub": "Hướng dẫn ngắn từng bước",
     "undoChanges": "Hoàn tác thay đổi",
     "clearForm": "Xóa hết"
   },

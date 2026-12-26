@@ -114,24 +114,19 @@
     "inProgressDecks": "Active Decks",
     "defaultDecks": "Default Decks",
     "communityDecks": "Community Decks",
-    "inProgressDecksDescription": "Reinforce your knowledge with the decks you're studying",
-    "defaultDecksDescription": "Start learning quickly with ready made decks",
-    "communityDecksDescription": "Discover and share community decks",
     "emptyHeadTitle": "Start now!",
     "emptySubtitle": "Choose a ready-made or community deck, or create your own. Start learning now!",
     "allDecks": "All Decks",
-    "allDecksDescription": "Explore all decks",
     "activeDeckCount_one": "{{count}} active deck",
     "activeDeckCount_other": "{{count}} active decks",
     "noActiveDecks": "No active decks",
     "emptyInProgressTitle": "Decks you study will show up here",
-    "pickReadyDeck": "Pick a Default Deck"
+    "pickReadyDeck": "Pick a Default Deck",
+    "cardsLeft": "Cards left: {{n}}"
   },
   "create": {
     "name": "Deck Name",
-    "nameExam": "e.g. English",
     "toName": "Translation",
-    "toNameExam": "e.g. Turkish",
     "description": "Description",
     "descriptionExam": "Description about the deck...",
     "optional": "Optional",
@@ -143,20 +138,19 @@
     "requiredCategory": "Please select a category.",
     "saving": "Saving...",
     "save": "Save",
-    "language": "Content Language",
-    "selectLanguage": "Select Language",
-    "languageHeading": "Content Language",
+    "language": "Deck language",
+    "languageHeading": "Deck language",
     "languageSub": "Cards are read aloud in this language, and your deck shows up under it in language filters. If the back is in another language, pick that too.",
     "languageFront": "Front",
     "languageBack": "Back",
     "languageBackEmpty": "Optional",
     "languagePick": "Select language",
     "languageSwap": "Swap",
-    "languageBoth": "Front and back",
     "languageExample": "Example: front in Spanish “manzana”, back in English “apple”",
     "requiredLanguage": "Please select the language on the front of the cards.",
     "languageSearch": "Search languages",
-    "moreDetails": "Add translation and description"
+    "toNameOptional": "Translation (optional)",
+    "addValue": "Add"
   },
   "common": {
     "error": "An error occurred",
@@ -183,15 +177,11 @@
     "passwordMatchError": "The passwords do not match",
     "filters": "Filters",
     "sortBy": "Sort By",
-    "defaultSort": "Default (Newest First)",
     "favorites": "Favorites",
-    "categories": "Categories",
     "reset": "Reset",
     "apply": "Apply",
     "showMore": "Show More",
     "showLess": "Show Less",
-    "selectCategories": "Select Categories",
-    "selectLanguages": "Select Languages",
     "done": "Done",
     "example": "Example",
     "cancel": "Cancel",
@@ -201,7 +191,11 @@
     "delete": "Delete",
     "yes": "Yes",
     "no": "No",
-    "profileLoadError": "The profile couldn't be loaded."
+    "profileLoadError": "The profile couldn't be loaded.",
+    "defaultOrder": "Default",
+    "newest": "Newest",
+    "yourLanguages": "Your languages",
+    "allLanguages": "All languages"
   },
   "moderation": {
     "reportUser": "Report user",
@@ -448,7 +442,8 @@
     "samePassword": "The new password can't be the same as the old one.",
     "passwordUpdateError": "The password couldn't be updated.",
     "emailUpdateError": "The e-mail couldn't be updated.",
-    "usernameTaken": "This username is taken."
+    "usernameTaken": "This username is taken.",
+    "previewNote": "How you appear on your decks"
   },
   "swipeDeck": {
     "minutes": "10m+",
@@ -493,13 +488,7 @@
     "example": "Example",
     "note": "Note",
     "completion": {
-      "goalLeft_one": "{{count}} card left to your daily goal",
-      "goalLeft_other": "{{count}} cards left to your daily goal",
-      "chapterProgress": "Chapter Progress",
-      "cardsReady_one": "{{count}} ready",
-      "cardsReady_other": "{{count}} ready",
       "nextChapter": "Next Chapter",
-      "chapterMeta": "Chapter {{chapter}} • {{count}} cards",
       "minutesFromNow_one": "{{count}} min",
       "minutesFromNow_other": "{{count}} min",
       "hoursFromNow_one": "{{count}} hr",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} day",
       "daysFromNow_other": "{{count}} days",
       "emptyTitle": "No cards are due in this chapter.",
-      "eyebrow": "Session complete",
       "titleGreat": "Excellent!",
       "titleGood": "Great job!",
       "titleKeepGoing": "You're doing well",
-      "heroCaption": "You learned {{learned}} of {{studied}} cards",
-      "statStudied": "Studied",
       "statLearned": "Learned",
       "todayGoal": "Daily goal",
       "streakDays_one": "{{count}}-day streak",
       "streakDays_other": "{{count}}-day streak",
-      "legendLearned": "learned",
-      "legendLearning": "learning",
-      "legendNew": "new",
-      "nextReviewTitle": "Next review {{when}}",
       "done": "Done",
       "emptyNext_one": "Next review {{when}}: {{count}} card.",
       "emptyNext_other": "Next review {{when}}: {{count}} cards.",
       "emptyNoReview": "You've learned every card.",
-      "ringLabel": "learned rate",
       "statReviewShort": "Review",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "This chapter is yours now!",
+      "titleDeckDone": "This deck is yours now!",
+      "titleGoalDone": "Goal reached!",
+      "titleRolling": "You're on a roll!",
+      "titleHard": "One more round and it'll stick",
+      "titleHardAlt": "It gets easier every time",
+      "nextReview": "Next review",
+      "learnedOf": "{{learned}}/{{total}} learned"
     },
     "tutorial": {
       "flipTitle": "Flip the card",
@@ -673,14 +662,8 @@
     "7": "Mind & Growth",
     "8": "General Knowledge"
   },
-  "categorySelector": {
-    "title": "Select Category"
-  },
   "createDeck": {
-    "categoryLabel": "Category",
-    "selectCategory": "Select category",
-    "selectCategoryA11y": "Select category",
-    "motivationText": "Design your learning journey with personalized decks and master your knowledge."
+    "categoryLabel": "Category"
   },
   "howToCreate": {
     "title": "How to Create?",
@@ -729,8 +712,7 @@
       "month": "Monthly",
       "week": "Weekly"
     },
-    "noDecks": "No decks found",
-    "sortPopularity": "Popularity"
+    "noDecks": "No decks found"
   },
   "onboarding": {
     "skip": "Skip",
@@ -785,7 +767,6 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "howToTitle": "How does it work?",
-    "howToSub": "A short step-by-step guide",
     "undoChanges": "Undo changes",
     "clearForm": "Clear the form"
   },

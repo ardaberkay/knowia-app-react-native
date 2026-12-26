@@ -619,6 +619,8 @@ export default function SwipeDeckScreen({ route, navigation }) {
   const [chapterTotal, setChapterTotal] = useState(0);
   // left + right when the session opened: the cards dealt with before it
   const [doneBeforeSession, setDoneBeforeSession] = useState(0);
+  // { total, learned } of this chapter / deck when the session started
+  const [startProgress, setStartProgress] = useState(null);
   // learned in this session only, for the summary screen
   // Read only by the end screen (rendered when the session ends), so a ref.
   const sessionLearnedCountRef = useRef(0);
@@ -1095,6 +1097,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
       setLeftCount(0);
       setChapterTotal(0);
       setDoneBeforeSession(0);
+      setStartProgress(null);
       sessionLearnedCountRef.current = 0;
       totalSwipeCountRef.current = 0;
       historyRef.current = [];
@@ -1186,6 +1189,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
           setLeftCount(plannedLater);
           setChapterTotal(chapterCounts.total);
           setDoneBeforeSession(chapterCounts.learned + plannedLater);
+          setStartProgress({ total: chapterCounts.total, learned: chapterCounts.learned });
         }
 
         cardsRef.current = learningCards;
@@ -2052,9 +2056,12 @@ export default function SwipeDeckScreen({ route, navigation }) {
         // a failed summary must not take the rest of the screen down
         const sessionCountsPromise = getSwipeSessionCompletionCounts(sessionIdRef.current, userId).catch(() => null);
         const hasChapterScope = Boolean(chapter?.id);
-        const chapterProgressPromise = hasChapterScope
-          ? getChapterProgressCounts(userId, deck.id, chapter.id)
-          : Promise.resolve(null);
+        // learned cards of what was studied: chapter, unassigned cards or deck
+        const progressPromise = getChapterProgressCounts(
+          userId,
+          deck.id,
+          chapter === null ? null : chapter?.id,
+        ).catch(() => null);
         const reviewsPromise = hasChapterScope
           ? getChapterFutureReviewSummary(userId, deck.id, chapter.id)
           : Promise.resolve({ nearest: null, farthest: null });
@@ -2067,9 +2074,9 @@ export default function SwipeDeckScreen({ route, navigation }) {
           .then(() => getActivitySummary(userId, { days: 1, force: true }))
           .catch(() => null);
 
-        const [sessionCounts, chapterProgress, reviews, chapters, activity] = await Promise.all([
+        const [sessionCounts, progress, reviews, chapters, activity] = await Promise.all([
           sessionCountsPromise,
-          chapterProgressPromise,
+          progressPromise,
           reviewsPromise,
           chaptersPromise,
           activityPromise,
@@ -2078,7 +2085,7 @@ export default function SwipeDeckScreen({ route, navigation }) {
         const newBadge = activity ? await takeNewBadge(userId, activity.best_streak, 'celebrated') : null;
         if (cancelled) return;
 
-        setCompletionSummary({ sessionCounts, chapterProgress, reviews, activity, newBadge });
+        setCompletionSummary({ sessionCounts, progress, reviews, activity, newBadge });
         if (hasChapterScope) {
           const chapterIndex = chapters.findIndex(item => item.id === chapter.id);
           const followingChapter = chapterIndex >= 0 ? chapters[chapterIndex + 1] : null;
@@ -2223,6 +2230,10 @@ export default function SwipeDeckScreen({ route, navigation }) {
     return (
       <SwipeCompletionView
         isEmptyChapter={Boolean(chapter?.id) && sessionTargetCount === 0 && cards.length === 0}
+        deckName={deck?.name}
+        chapter={chapter}
+        categorySortOrder={categorySortOrder}
+        startProgress={startProgress}
         sessionLearned={sessionLearnedCountRef.current}
         sessionTargetCount={sessionTargetCount}
         totalSwipeCount={totalSwipeCountRef.current}

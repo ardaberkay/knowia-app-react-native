@@ -1,53 +1,54 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Keyboard, Animated } from 'react-native';
-import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../../components/ui/AppText';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import { StyleSheet, Keyboard, Animated } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useQueryClient } from '@tanstack/react-query';
 import SearchBar from '../../components/tools/SearchBar';
 import DeckList from '../../components/lists/DeckList';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, removeFavoriteDeck, getFavoriteDeckIds } from '../../services/FavoriteService';
-import PhosphorIcon from '../../components/ui/PhosphorIcon';
-import { typography, fontSizes, fonts } from '../../theme/typography';
-import { getCategoryConfig } from '../../components/ui/CategoryHeroHeader';
-import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
+import ContinueDeckCard from '../../components/ui/ContinueDeckCard';
+import { qk } from '../../lib/queryClient';
+import { fontSizes, fonts } from '../../theme/typography';
+import FilterModal, { FilterModalButton, filterCount } from '../../components/modals/FilterModal';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { useListBottomInset } from '../../components/ui/TabBarInset';
 import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
 
-// The hero floats over the list and collapses as it scrolls: icon, title and
-// description slide up and fade, the search + filter row stays pinned under the
-// navigation header. Bottom corners match Home's hero.
-const HERO_RADIUS = 36;
-// Visible space from the hero to the first cards (grid) or to the creator
-// photo, which rises 16 above the community cards.
-const HERO_LIST_GAP = 12;
+// The band at the top (search + filter, the title is the header's): one flat
+// colour per list. It stays in place while the list scrolls under it and moves
+// down with a pull-to-refresh.
+const BAND_COLORS = {
+  defaultDecks: '#4F62C4',
+  inProgressDecks: '#EE6A32',
+  communityDecks: '#07877F',
+};
+const BAND_RADIUS = 32;
+const SEARCH_ROW_HEIGHT = 48;
+const SEARCH_ROW_TOP = 8;
+const SEARCH_ROW_BOTTOM = 20;
+// Space from the band to the first cards (grid) or to the creator photo, which
+// rises 16 above the community cards.
+const LIST_GAP = 14;
 const COMMUNITY_LIST_GAP = 10;
 // Grid rows add 5 of their own above the first cards.
 const GRID_ROW_PADDING = 5;
-// Hero content starts below the transparent navigation header.
-const HERO_TOP_SPACE = 108;
-// Until the hero is measured (icon row + search row + paddings).
-const HERO_ESTIMATED_HEIGHT = 268;
-// Gap between the navigation header and the pinned search row.
-const PINNED_SEARCH_GAP = 8;
 // Far enough for any pull-to-refresh overscroll.
 const MAX_PULL = 1000;
-const HERO_GRADIENT_START = { x: 0, y: 0 };
-const HERO_GRADIENT_END = { x: 1, y: 1 };
-// Rows in the first frame: the hero covers the top, so about three rows show.
+const BACKDROP_SIZE = { w: 1, h: 1 };
+const BACKDROP_START = { x: 0, y: 0 };
+const BACKDROP_END = { x: 1, y: 0 };
+// Rows in the first frame: about three rows show.
 // Fewer rows = the push animation starts sooner (it waits for the first frame).
 const FIRST_FRAME_ROWS = 3;
 // If the push's transitionEnd never comes, start loading anyway after this.
 const TRANSITION_FALLBACK_MS = 700;
-// Hero and search row sizes per category, kept for the next visit (no jump
-// from the estimated height to the measured one).
-const heroLayoutCache = {};
+// Sort keys the server doesn't have for a list.
+const HIDDEN_SORTS = { inProgressDecks: ['popularity'] };
 
 export default function CategoryDeckListScreen({ route }) {
   const { category, title, decks: initialDecks, favoriteDecks: initialFavoriteDecks } = route.params || {};
@@ -60,30 +61,12 @@ export default function CategoryDeckListScreen({ route }) {
   const listBottomInset = useListBottomInset();
   const headerHeight = useHeaderHeight();
 
-  // Drives the hero's collapse and HeroPullBackdrop natively from the list's offset.
+  // Moves the band and HeroPullBackdrop natively from the list's offset.
   const scrollY = useRef(new Animated.Value(0)).current;
   const onScroll = useMemo(
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
     [scrollY]
   );
-  const cachedLayout = heroLayoutCache[category];
-  const [heroSize, setHeroSize] = useState(cachedLayout?.heroSize ?? null);
-  const handleHeroLayout = useCallback((e) => {
-    const { width: w, height: h } = e.nativeEvent.layout;
-    setHeroSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
-  }, []);
-  // Search row's top inside the hero's content block.
-  const [searchRowY, setSearchRowY] = useState(cachedLayout?.searchRowY ?? null);
-  const handleSearchRowLayout = useCallback((e) => {
-    const { y } = e.nativeEvent.layout;
-    setSearchRowY((prev) => (prev === y ? prev : y));
-  }, []);
-  useEffect(() => {
-    if (category && heroSize && searchRowY != null) {
-      heroLayoutCache[category] = { heroSize, searchRowY };
-    }
-  }, [category, heroSize, searchRowY]);
-
   // Home hands over its decks, so the page can open with them and fetch the
   // full first page (plus languages, favourites and the filter sheet) once the
   // slide-in has finished; that work then doesn't land in the animation.
@@ -100,24 +83,6 @@ export default function CategoryDeckListScreen({ route }) {
       unsubscribe();
     };
   }, [ready, navigation]);
-
-  const heroDimensions = useMemo(() => ({
-    iconSize: 64,
-    iconBorderRadius: 32,
-    iconBorderWidth: 2,
-    iconInnerSize: 28,
-    titleFontSize: fontSizes.title1,
-    subtitleFontSize: fontSizes.body,
-    subtitleLineHeight: 20,
-    heroContentMarginBottom: 20,
-    heroIconMarginRight: 16,
-    headerContentPaddingTop: 20,
-    headerContentPaddingBottom: 20,
-    headerContentPaddingHorizontal: 12,
-    titleMarginBottom: 6,
-    searchRowGap: 12,
-    searchRowMarginTop: 8,
-  }), []);
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -305,149 +270,32 @@ export default function CategoryDeckListScreen({ route }) {
     });
   }, [category, debouncedSearch, sort, selectedCategories, selectedLanguages, userId, ready]);
 
-  const heroConfig = useMemo(() => getCategoryConfig(category, t), [category, t]);
-  const heroGradientColors = useMemo(
-    () => [...heroConfig.gradient, ...heroConfig.gradient.slice().reverse()],
-    [heroConfig]
-  );
+  const bandColor = BAND_COLORS[category] || BAND_COLORS.inProgressDecks;
+  const bandHeight = headerHeight + SEARCH_ROW_TOP + SEARCH_ROW_HEIGHT + SEARCH_ROW_BOTTOM;
+  const bandTranslateY = useMemo(() => scrollY.interpolate({
+    inputRange: [-MAX_PULL, 0],
+    outputRange: [MAX_PULL, 0],
+    extrapolate: 'clamp',
+  }), [scrollY]);
 
-  const gradientPaddingTop = HERO_TOP_SPACE - heroDimensions.headerContentPaddingTop;
-  const heroHeight = heroSize?.h ?? HERO_ESTIMATED_HEIGHT;
-  // How far the hero slides up: until the search row sits just under the header.
-  const collapseDistance = searchRowY == null
-    ? 1
-    : Math.max(1, gradientPaddingTop + searchRowY - (headerHeight + PINNED_SEARCH_GAP));
-  // Follows a pull-to-refresh down, slides up while scrolling, then stays pinned.
-  const heroTranslateY = useMemo(() => scrollY.interpolate({
-    inputRange: [-MAX_PULL, 0, collapseDistance],
-    outputRange: [MAX_PULL, 0, -collapseDistance],
-    extrapolate: 'clamp',
-  }), [scrollY, collapseDistance]);
-  const heroContentOpacity = useMemo(() => scrollY.interpolate({
-    inputRange: [0, collapseDistance * 0.6],
-    outputRange: [1, 0],
-    extrapolate: 'clamp',
-  }), [scrollY, collapseDistance]);
-
-  // The title moves into the header as the hero's own title fades out.
-  const headerTitleOpacity = useMemo(() => scrollY.interpolate({
-    inputRange: [collapseDistance * 0.6, collapseDistance],
-    outputRange: [0, 1],
-    extrapolate: 'clamp',
-  }), [scrollY, collapseDistance]);
   const screenTitle = title || t('home.allDecks', 'Tüm Desteler');
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTitle: () => (
-        <Animated.Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-          style={[styles.headerTitle, { opacity: headerTitleOpacity }]}
-        >
-          {screenTitle}
-        </Animated.Text>
-      ),
-    });
-  }, [navigation, headerTitleOpacity, screenTitle]);
+    navigation.setOptions({ headerTitle: screenTitle, headerTitleAlign: 'center', headerTitleStyle: styles.headerTitle });
+  }, [navigation, screenTitle]);
 
-  // Floats over the list. box-none + pointerEvents none on the static parts:
-  // a drag on the hero still scrolls the list behind it; only search and
-  // filter take touches.
-  const heroHeader = useMemo(() => {
-    const config = heroConfig;
+  // Çalıştığım: the deck studied last (the server's order) gets the wide card,
+  // unless the list is searched, filtered or sorted another way.
+  const activeFilters = filterCount(selectedCategories, selectedLanguages);
+  const showsContinue = isProgressDeck && !search.trim() && !debouncedSearch && !activeFilters && sort === 'default';
+  const continueDeck = showsContinue ? visibleDecks[0] : null;
+  const listDecks = useMemo(() => (showsContinue ? visibleDecks.slice(1) : visibleDecks), [showsContinue, visibleDecks]);
 
-    return (
-      <Animated.View
-        pointerEvents="box-none"
-        style={[styles.heroContainer, { transform: [{ translateY: heroTranslateY }] }]}
-        onLayout={handleHeroLayout}
-      >
-        <LinearGradient
-          pointerEvents="box-none"
-          colors={heroGradientColors}
-          start={HERO_GRADIENT_START}
-          end={HERO_GRADIENT_END}
-          style={[styles.heroGradient, { paddingTop: gradientPaddingTop }]}
-        >
-          <View
-            pointerEvents="box-none"
-            style={[
-            styles.headerContent,
-            {
-              paddingHorizontal: heroDimensions.headerContentPaddingHorizontal,
-              paddingTop: heroDimensions.headerContentPaddingTop,
-              paddingBottom: heroDimensions.headerContentPaddingBottom,
-            }
-          ]}>
-            <Animated.View
-              pointerEvents="none"
-              style={[
-              styles.heroContent,
-              { marginBottom: heroDimensions.heroContentMarginBottom, opacity: heroContentOpacity }
-            ]}>
-              <View style={[styles.heroIconContainer, { marginRight: heroDimensions.heroIconMarginRight }]}>
-                <View style={[
-                  styles.iconCircle,
-                  {
-                    width: heroDimensions.iconSize,
-                    height: heroDimensions.iconSize,
-                    borderRadius: heroDimensions.iconBorderRadius,
-                    borderWidth: heroDimensions.iconBorderWidth,
-                  }
-                ]}>
-                  <PhosphorIcon icon={config.icon} size={heroDimensions.iconInnerSize} color="#fff" />
-                </View>
-              </View>
-              <View style={styles.heroTextContainer}>
-                <Text style={[
-                  styles.heroTitle,
-                  {
-                    fontSize: heroDimensions.titleFontSize,
-                    marginBottom: heroDimensions.titleMarginBottom,
-                  }
-                ]} numberOfLines={1} adjustsFontSizeToFit>
-                  {screenTitle}
-                </Text>
-                <Text style={[
-                  styles.heroSubtitle,
-                  {
-                    fontSize: heroDimensions.subtitleFontSize,
-                    lineHeight: heroDimensions.subtitleLineHeight,
-                  }
-                ]}>
-                  {config.description}
-                </Text>
-              </View>
-            </Animated.View>
-
-            <View
-              pointerEvents="box-none"
-              onLayout={handleSearchRowLayout}
-              style={[
-              styles.searchRow,
-              {
-                gap: heroDimensions.searchRowGap,
-                marginTop: heroDimensions.searchRowMarginTop,
-              }
-            ]}>
-              <SearchBar
-                value={search}
-                onChangeText={setSearch}
-                placeholder={t('common.searchDeckPlaceholder', 'Deste ara...')}
-                style={styles.searchBar}
-                variant="light"
-              />
-              <FilterModalButton
-                onPress={() => setFilterModalVisible(true)}
-                variant="light"
-              />
-            </View>
-          </View>
-        </LinearGradient>
-      </Animated.View>
-    );
-  }, [heroConfig, heroGradientColors, gradientPaddingTop, heroTranslateY, heroContentOpacity, title, search, t,
-    heroDimensions, handleHeroLayout, handleSearchRowLayout]);
+  // Languages of the decks being studied, first in the filter.
+  const queryClient = useQueryClient();
+  const ownLanguageIds = useMemo(() => {
+    const own = isProgressDeck ? null : queryClient.getQueryData(qk.homeDecks(userId, 'inProgressDecks'))?.decks;
+    return [...new Set((own || []).flatMap((deck) => (deck.decks_languages || []).map((dl) => dl.language_id)))];
+  }, [isProgressDeck, queryClient, userId, filterModalVisible]);
 
   const filterLanguageOptions = useMemo(() => {
     for (const deck of decks || []) {
@@ -458,17 +306,15 @@ export default function CategoryDeckListScreen({ route }) {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Behind the list: stretches the hero's top row when pulling to refresh. */}
-      <HeroPullBackdrop
-        scrollY={scrollY}
-        heroSize={heroSize}
-        colors={heroGradientColors}
-        start={HERO_GRADIENT_START}
-        end={HERO_GRADIENT_END}
-      />
+      {/* Behind the list: continues the band upwards when pulling to refresh. */}
+      <HeroPullBackdrop scrollY={scrollY} heroSize={BACKDROP_SIZE} colors={[bandColor, bandColor]} start={BACKDROP_START} end={BACKDROP_END} />
 
       <DeckList
-        decks={visibleDecks}
+        decks={listDecks}
+        ListHeaderComponent={continueDeck ? (
+          <ContinueDeckCard deck={continueDeck} onPress={handleDeckPress} style={styles.continueCard} />
+        ) : null}
+        hideEmpty={Boolean(continueDeck)}
         favoriteDecks={favoriteDecks}
         onToggleFavorite={handleToggleFavorite}
         onPressDeck={handleDeckPress}
@@ -486,17 +332,30 @@ export default function CategoryDeckListScreen({ route }) {
         onEndReached={loadMoreDecks}
         refreshing={refreshing}
         onRefresh={handleRefresh}
-        // The hero starts under the status bar; keep the spinner below it.
+        // The band starts under the status bar; keep the spinner below it.
         progressViewOffset={insets.top}
         showPopularityBadge={false}
         loadingMore={loadingMore}
         loading={loading && decks.length === 0}
-        contentPaddingTop={heroHeight + (category === 'communityDecks' ? COMMUNITY_LIST_GAP : HERO_LIST_GAP - GRID_ROW_PADDING)}
+        contentPaddingTop={bandHeight + (category === 'communityDecks' ? COMMUNITY_LIST_GAP : LIST_GAP - GRID_ROW_PADDING)}
         contentPaddingBottom={listBottomInset}
         initialNumToRender={FIRST_FRAME_ROWS}
       />
 
-      {heroHeader}
+      {/* box-none: a drag on the band still scrolls the list behind it */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[styles.band, { backgroundColor: bandColor, height: bandHeight, transform: [{ translateY: bandTranslateY }] }]}
+      >
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('common.searchDeckPlaceholder', 'Deste ara...')}
+          style={styles.searchBar}
+          variant="light"
+        />
+        <FilterModalButton onPress={() => setFilterModalVisible(true)} variant="light" count={activeFilters} />
+      </Animated.View>
 
       {ready && (
       <FilterModal
@@ -505,8 +364,10 @@ export default function CategoryDeckListScreen({ route }) {
         currentSort={sort}
         currentCategories={selectedCategories}
         onApply={handleApplyFilters}
-        showSortOptions={true}
+        hideSorts={HIDDEN_SORTS[category]}
+        defaultSortLabel={category === 'defaultDecks' ? t('common.defaultOrder', 'Varsayılan') : undefined}
         languages={filterLanguageOptions}
+        ownLanguageIds={ownLanguageIds}
         currentLanguages={selectedLanguages}
       />
       )}
@@ -523,60 +384,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: fontSizes.bodyLarge,
   },
-  heroContainer: {
+  band: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     zIndex: 2,
-  },
-  heroGradient: {
-    borderBottomLeftRadius: HERO_RADIUS,
-    borderBottomRightRadius: HERO_RADIUS,
-    overflow: 'hidden',
-    // paddingTop dinamik olarak uygulanacak
-  },
-  headerContent: {
-    // paddingHorizontal, paddingTop, paddingBottom dinamik olarak uygulanacak
-  },
-  heroContent: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'flex-end',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingBottom: SEARCH_ROW_BOTTOM,
+    borderBottomLeftRadius: BAND_RADIUS,
+    borderBottomRightRadius: BAND_RADIUS,
+  },
+  continueCard: {
     marginHorizontal: 12,
-    // marginBottom dinamik olarak uygulanacak
-  },
-  heroIconContainer: {
-    // marginRight dinamik olarak uygulanacak
-  },
-  iconCircle: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    // width, height, borderRadius, borderWidth dinamik olarak uygulanacak
-  },
-  heroTextContainer: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  heroTitle: {
-    ...typography.styles.title2,
-    color: '#fff',
-    fontFamily: fonts.bold,
-    letterSpacing: -0.5,
-    // fontSize, marginBottom dinamik olarak uygulanacak
-  },
-  heroSubtitle: {
-    ...typography.styles.subhead,
-    color: 'rgba(255, 255, 255, 0.85)',
-    fontFamily: fonts.medium,
-    // fontSize, lineHeight dinamik olarak uygulanacak
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // gap, marginTop dinamik olarak uygulanacak
+    marginTop: GRID_ROW_PADDING,
+    marginBottom: 7,
   },
   searchBar: {
     flex: 1,

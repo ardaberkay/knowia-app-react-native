@@ -114,24 +114,19 @@
     "inProgressDecks": "Pågående lekar",
     "defaultDecks": "Färdiga lekar",
     "communityDecks": "Communitylekar",
-    "inProgressDecksDescription": "Befäst dina kunskaper med lekarna du övar på",
-    "defaultDecksDescription": "Kom snabbt igång med färdiga kortlekar",
-    "communityDecksDescription": "Upptäck och dela kortlekar i communityn",
     "emptyHeadTitle": "Kom igång!",
     "emptySubtitle": "Välj en färdig kortlek eller en från communityn, eller skapa din egen. Börja lära dig nu!",
     "allDecks": "Alla kortlekar",
-    "allDecksDescription": "Utforska alla kortlekar",
     "activeDeckCount_one": "{{count}} aktiv kortlek",
     "activeDeckCount_other": "{{count}} aktiva kortlekar",
     "noActiveDecks": "Inga aktiva lekar",
     "emptyInProgressTitle": "Lekarna du övar på samlas här",
-    "pickReadyDeck": "Välj en färdig lek"
+    "pickReadyDeck": "Välj en färdig lek",
+    "cardsLeft": "{{n}} kort kvar"
   },
   "create": {
     "name": "Lekens namn",
-    "nameExam": "T.ex. Engelska",
     "toName": "Översättning",
-    "toNameExam": "T.ex. Svenska",
     "description": "Beskrivning",
     "descriptionExam": "Beskriv kortleken...",
     "optional": "Valfritt",
@@ -143,20 +138,19 @@
     "requiredCategory": "Välj en kategori.",
     "saving": "Sparar...",
     "save": "Spara",
-    "language": "Innehållsspråk",
-    "selectLanguage": "Välj språk",
-    "languageHeading": "Innehållsspråk",
+    "language": "Lekens språk",
+    "languageHeading": "Lekens språk",
     "languageSub": "Korten läses upp på det här språket och leken visas under det i språkfilter. Om baksidan är på ett annat språk, välj det också.",
     "languageFront": "Framsida",
     "languageBack": "Baksida",
     "languageBackEmpty": "Valfritt",
     "languagePick": "Välj språk",
     "languageSwap": "Byt plats",
-    "languageBoth": "Fram och bak",
     "languageExample": "Ex.: framsidan engelska ”apple”, baksidan svenska ”äpple”",
     "requiredLanguage": "Välj språket på kortens framsida.",
     "languageSearch": "Sök språk",
-    "moreDetails": "Lägg till översättning och beskrivning"
+    "toNameOptional": "Översättning (valfritt)",
+    "addValue": "Lägg till"
   },
   "common": {
     "error": "Ett fel uppstod",
@@ -183,15 +177,11 @@
     "passwordMatchError": "Lösenorden matchar inte",
     "filters": "Filter",
     "sortBy": "Sortera",
-    "defaultSort": "Standard (nyast först)",
     "favorites": "Favoriter",
-    "categories": "Kategorier",
     "reset": "Nollställ",
     "apply": "Använd",
     "showMore": "Visa mer",
     "showLess": "Visa mindre",
-    "selectCategories": "Välj kategorier",
-    "selectLanguages": "Välj språk",
     "done": "Klar",
     "example": "Exempel",
     "cancel": "Avbryt",
@@ -201,7 +191,11 @@
     "delete": "Radera",
     "yes": "Ja",
     "no": "Nej",
-    "profileLoadError": "Profilen kunde inte laddas."
+    "profileLoadError": "Profilen kunde inte laddas.",
+    "defaultOrder": "Standard",
+    "newest": "Nyast",
+    "yourLanguages": "Dina språk",
+    "allLanguages": "Alla språk"
   },
   "moderation": {
     "reportUser": "Anmäl användare",
@@ -448,7 +442,8 @@
     "samePassword": "Det nya lösenordet får inte vara samma som det gamla.",
     "passwordUpdateError": "Lösenordet kunde inte uppdateras.",
     "emailUpdateError": "E-posten kunde inte uppdateras.",
-    "usernameTaken": "Användarnamnet är upptaget."
+    "usernameTaken": "Användarnamnet är upptaget.",
+    "previewNote": "Så här syns du på dina lekar"
   },
   "swipeDeck": {
     "minutes": "10m+",
@@ -493,13 +488,7 @@
     "example": "Exempel",
     "note": "Anteckning",
     "completion": {
-      "goalLeft_one": "{{count}} kort kvar till dagsmålet",
-      "goalLeft_other": "{{count}} kort kvar till dagsmålet",
-      "chapterProgress": "Kapitlets framsteg",
-      "cardsReady_one": "{{count}} kort redo",
-      "cardsReady_other": "{{count}} kort redo",
       "nextChapter": "Nästa kapitel",
-      "chapterMeta": "Kapitel {{chapter}} • {{count}} kort",
       "minutesFromNow_one": "om {{count}} min",
       "minutesFromNow_other": "om {{count}} min",
       "hoursFromNow_one": "om {{count}} tim",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "om {{count}} d",
       "daysFromNow_other": "om {{count}} d",
       "emptyTitle": "Inga kort att öva på i kapitlet just nu.",
-      "eyebrow": "Passet klart",
       "titleGreat": "Utmärkt!",
       "titleGood": "Bra jobbat!",
       "titleKeepGoing": "Det går bra",
-      "heroCaption": "Du lärde dig {{learned}} av {{studied}} kort",
-      "statStudied": "Övade",
       "statLearned": "Inlärda",
       "todayGoal": "Dagsmål",
       "streakDays_one": "{{count}} dags svit",
       "streakDays_other": "{{count}} dagars svit",
-      "legendLearned": "inlärda",
-      "legendLearning": "lär mig",
-      "legendNew": "nya",
-      "nextReviewTitle": "Nästa repetition {{when}}",
       "done": "Klar",
       "emptyNext_one": "Nästa repetition {{when}}: {{count}} kort.",
       "emptyNext_other": "Nästa repetition {{when}}: {{count}} kort.",
       "emptyNoReview": "Du har lärt dig alla kort.",
-      "ringLabel": "andel inlärda",
       "statReviewShort": "Repetera",
-      "statSwipes": "Svep"
+      "statSwipes": "Svep",
+      "titleChapterDone": "Kapitlet sitter!",
+      "titleDeckDone": "Leken sitter!",
+      "titleGoalDone": "Målet är nått!",
+      "titleRolling": "Det går kanonbra!",
+      "titleHard": "Ett varv till så sitter det",
+      "titleHardAlt": "Det blir lättare för varje gång",
+      "nextReview": "Nästa repetition",
+      "learnedOf": "{{learned}}/{{total}} inlärda"
     },
     "tutorial": {
       "flipTitle": "Vänd kortet",
@@ -673,14 +662,8 @@
     "7": "Sinne & utveckling",
     "8": "Allmänbildning"
   },
-  "categorySelector": {
-    "title": "Välj kategori"
-  },
   "createDeck": {
-    "categoryLabel": "Kategori",
-    "selectCategory": "Välj kategori",
-    "selectCategoryA11y": "Välj kategori",
-    "motivationText": "Forma din egen lärresa med personliga kortlekar och befäst dina kunskaper."
+    "categoryLabel": "Kategori"
   },
   "howToCreate": {
     "title": "Hur skapar man?",
@@ -729,8 +712,7 @@
       "month": "Månad",
       "week": "Vecka"
     },
-    "noDecks": "Inga kortlekar",
-    "sortPopularity": "Popularitet"
+    "noDecks": "Inga kortlekar"
   },
   "onboarding": {
     "skip": "Hoppa över",
@@ -785,7 +767,6 @@
     "showPassword": "Visa lösenord",
     "hidePassword": "Dölj lösenord",
     "howToTitle": "Hur fungerar det?",
-    "howToSub": "En kort steg-för-steg-guide",
     "undoChanges": "Ångra ändringar",
     "clearForm": "Rensa formuläret"
   },

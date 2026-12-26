@@ -22,13 +22,18 @@ import PhosphorIcon from './PhosphorIcon';
  */
 // Optional leading icon (segment.icon, an ICONS entry from theme/icons.js)
 // + label, drawn in one colour.
-function SegmentContent({ segment, color }) {
+function SegmentContent({ segment, color, fontSize }) {
   return (
     <View style={styles.segmentContent}>
       {segment.icon ? (
         <PhosphorIcon icon={segment.icon} size={16} color={color} />
       ) : null}
-      <Text style={[styles.label, { color }]} numberOfLines={1}>
+      <Text
+        style={[styles.label, { color }, fontSize ? { fontSize } : null]}
+        numberOfLines={1}
+        adjustsFontSizeToFit={Boolean(fontSize)}
+        minimumFontScale={0.8}
+      >
         {segment.label}
       </Text>
     </View>
@@ -46,6 +51,7 @@ function SegmentedControl({
   activeTextColor = '#F98A21',
   borderColor = null,
   height = DEFAULT_HEIGHT,
+  labelSize, // a smaller label for many / long segments; also shrinks to fit
   style,
 }) {
   const [trackWidth, setTrackWidth] = useState(0);
@@ -124,12 +130,12 @@ function SegmentedControl({
             accessibilityLabel={segment.label}
             hitSlop={{ top: 6, bottom: 6 }}
           >
-            <SegmentContent segment={segment} color={inactiveTextColor} />
+            <SegmentContent segment={segment} color={inactiveTextColor} fontSize={labelSize} />
             <Animated.View
               pointerEvents="none"
               style={[styles.labelOverlay, { opacity: activeOpacity }]}
             >
-              <SegmentContent segment={segment} color={activeTextColor} />
+              <SegmentContent segment={segment} color={activeTextColor} fontSize={labelSize} />
             </Animated.View>
           </Pressable>
         );
@@ -174,10 +180,12 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 4,
   },
   segmentContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     gap: 6,
   },
   label: {
@@ -187,6 +195,9 @@ const styles = StyleSheet.create({
   },
   labelOverlay: {
     position: 'absolute',
+    left: 4,
+    right: 4,
+    alignItems: 'center',
   },
 });
 

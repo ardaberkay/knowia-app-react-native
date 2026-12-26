@@ -122,26 +122,21 @@
     "inProgressDecks": "Колоди в роботі",
     "defaultDecks": "Готові колоди",
     "communityDecks": "Колоди спільноти",
-    "inProgressDecksDescription": "Закріплюй знання з колодами, які вивчаєш",
-    "defaultDecksDescription": "Почни одразу з готовими колодами",
-    "communityDecksDescription": "Знаходь колоди спільноти й ділися ними",
     "emptyHeadTitle": "Почни!",
     "emptySubtitle": "Обери готову колоду чи колоду спільноти або створи свою. Почни навчання просто зараз!",
     "allDecks": "Усі колоди",
-    "allDecksDescription": "Переглянь усі колоди",
     "activeDeckCount_one": "{{count}} активна колода",
     "activeDeckCount_few": "{{count}} активні колоди",
     "activeDeckCount_many": "{{count}} активних колод",
     "activeDeckCount_other": "{{count}} активні колоди",
     "noActiveDecks": "Немає активних колод",
     "emptyInProgressTitle": "Тут з’являться колоди, які ти вивчаєш",
-    "pickReadyDeck": "Обрати готову колоду"
+    "pickReadyDeck": "Обрати готову колоду",
+    "cardsLeft": "Залишилось карток: {{n}}"
   },
   "create": {
     "name": "Назва",
-    "nameExam": "Англійська",
     "toName": "Переклад",
-    "toNameExam": "Українська",
     "description": "Опис",
     "descriptionExam": "Опис колоди...",
     "optional": "Необов.",
@@ -153,20 +148,19 @@
     "requiredCategory": "Обери категорію.",
     "saving": "Збереження...",
     "save": "Зберегти",
-    "language": "Мова вмісту",
-    "selectLanguage": "Обери мову",
-    "languageHeading": "Мова вмісту",
+    "language": "Мова колоди",
+    "languageHeading": "Мова колоди",
     "languageSub": "Картки озвучуються цією мовою, а колода з'являється у фільтрах цієї мови. Якщо зворот іншою мовою, обери і її.",
     "languageFront": "Лицьовий",
     "languageBack": "Зворот",
     "languageBackEmpty": "За бажанням",
     "languagePick": "Обери мову",
     "languageSwap": "Поміняти",
-    "languageBoth": "Обидва боки",
     "languageExample": "Приклад: лицьова — «apple» (англ.), зворот — «яблуко» (укр.)",
     "requiredLanguage": "Обери мову лицьового боку карток.",
     "languageSearch": "Пошук мови",
-    "moreDetails": "Додати переклад та опис"
+    "toNameOptional": "Переклад (необов'язково)",
+    "addValue": "Додати"
   },
   "common": {
     "error": "Сталася помилка",
@@ -193,15 +187,11 @@
     "passwordMatchError": "Паролі не збігаються",
     "filters": "Фільтри",
     "sortBy": "Сортування",
-    "defaultSort": "Типово (нові)",
     "favorites": "Обране",
-    "categories": "Категорії",
     "reset": "Скинути",
     "apply": "Застосувати",
     "showMore": "Показати ще",
     "showLess": "Згорнути",
-    "selectCategories": "Категорії",
-    "selectLanguages": "Мови",
     "done": "Готово",
     "example": "Приклад",
     "cancel": "Скасувати",
@@ -211,7 +201,11 @@
     "delete": "Видалити",
     "yes": "Так",
     "no": "Ні",
-    "profileLoadError": "Не вдалося завантажити профіль."
+    "profileLoadError": "Не вдалося завантажити профіль.",
+    "defaultOrder": "Типово",
+    "newest": "Нові",
+    "yourLanguages": "Твої мови",
+    "allLanguages": "Усі мови"
   },
   "moderation": {
     "reportUser": "Поскаржитися",
@@ -472,7 +466,8 @@
     "samePassword": "Новий пароль має відрізнятися від старого.",
     "passwordUpdateError": "Не вдалося змінити пароль.",
     "emailUpdateError": "Не вдалося змінити email.",
-    "usernameTaken": "Це ім'я вже зайняте."
+    "usernameTaken": "Це ім'я вже зайняте.",
+    "previewNote": "Так тебе видно на твоїх колодах"
   },
   "swipeDeck": {
     "minutes": "10хв+",
@@ -519,17 +514,7 @@
     "example": "Приклад",
     "note": "Нотатка",
     "completion": {
-      "goalLeft_one": "До денної мети {{count}} картка",
-      "goalLeft_few": "До денної мети {{count}} картки",
-      "goalLeft_many": "До денної мети {{count}} карток",
-      "goalLeft_other": "До денної мети {{count}} картки",
-      "chapterProgress": "Прогрес",
-      "cardsReady_one": "Готово: {{count}}",
-      "cardsReady_few": "Готово: {{count}}",
-      "cardsReady_many": "Готово: {{count}}",
-      "cardsReady_other": "Готово: {{count}}",
       "nextChapter": "Далі",
-      "chapterMeta": "Розділ {{chapter}} • карток: {{count}}",
       "minutesFromNow_one": "через {{count}} хв",
       "minutesFromNow_few": "через {{count}} хв",
       "minutesFromNow_many": "через {{count}} хв",
@@ -543,31 +528,31 @@
       "daysFromNow_many": "через {{count}} дн.",
       "daysFromNow_other": "через {{count}} дн.",
       "emptyTitle": "У цьому розділі поки нічого повторювати.",
-      "eyebrow": "Сесію завершено",
       "titleGreat": "Чудово!",
       "titleGood": "Молодець!",
       "titleKeepGoing": "Так тримати",
-      "heroCaption": "Вивчено {{learned}} з {{studied}}",
-      "statStudied": "Пройдено",
       "statLearned": "Вивчено",
       "todayGoal": "Мета на день",
       "streakDays_one": "Серія {{count}} день",
       "streakDays_few": "Серія {{count}} дні",
       "streakDays_many": "Серія {{count}} днів",
       "streakDays_other": "Серія {{count}} дні",
-      "legendLearned": "вивчено",
-      "legendLearning": "вчу",
-      "legendNew": "нові",
-      "nextReviewTitle": "Повтор {{when}}",
       "done": "Готово",
       "emptyNext_one": "Повтор {{when}}: {{count}} картка.",
       "emptyNext_few": "Повтор {{when}}: {{count}} картки.",
       "emptyNext_many": "Повтор {{when}}: {{count}} карток.",
       "emptyNext_other": "Повтор {{when}}: {{count}} картки.",
       "emptyNoReview": "Усі картки вивчено.",
-      "ringLabel": "вивчено",
       "statReviewShort": "Повтор",
-      "statSwipes": "Свайпи"
+      "statSwipes": "Свайпи",
+      "titleChapterDone": "Цей розділ тепер твій!",
+      "titleDeckDone": "Ця колода тепер твоя!",
+      "titleGoalDone": "Мету досягнуто!",
+      "titleRolling": "Тобі чудово вдається!",
+      "titleHard": "Ще одне коло, і запам'ятається",
+      "titleHardAlt": "З кожним повтором легше",
+      "nextReview": "Наступний повтор",
+      "learnedOf": "{{learned}}/{{total}} вивчено"
     },
     "tutorial": {
       "flipTitle": "Переверни",
@@ -719,14 +704,8 @@
     "7": "Розум і розвиток",
     "8": "Ерудиція"
   },
-  "categorySelector": {
-    "title": "Обери категорію"
-  },
   "createDeck": {
-    "categoryLabel": "Категорія",
-    "selectCategory": "Обери категорію",
-    "selectCategoryA11y": "Обрати категорію",
-    "motivationText": "Створи свій шлях навчання з власними колодами й закріплюй знання."
+    "categoryLabel": "Категорія"
   },
   "howToCreate": {
     "title": "Як створити?",
@@ -775,8 +754,7 @@
       "month": "Місяць",
       "week": "Тиждень"
     },
-    "noDecks": "Колод немає",
-    "sortPopularity": "Популярність"
+    "noDecks": "Колод немає"
   },
   "onboarding": {
     "skip": "Пропустити",
@@ -833,7 +811,6 @@
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
     "howToTitle": "Як це працює?",
-    "howToSub": "Коротка покрокова інструкція",
     "undoChanges": "Скасувати зміни",
     "clearForm": "Очистити все"
   },

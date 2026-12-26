@@ -114,24 +114,19 @@
     "inProgressDecks": "Kesken olevat",
     "defaultDecks": "Valmiit pakat",
     "communityDecks": "Yhteisön pakat",
-    "inProgressDecksDescription": "Vahvista osaamistasi pakoilla, joita harjoittelet",
-    "defaultDecksDescription": "Aloita nopeasti valmiilla pakoilla",
-    "communityDecksDescription": "Löydä ja jaa yhteisön pakkoja",
     "emptyHeadTitle": "Aloita nyt!",
     "emptySubtitle": "Valitse valmis pakka tai yhteisön pakka, tai luo oma. Aloita oppiminen nyt!",
     "allDecks": "Kaikki pakat",
-    "allDecksDescription": "Selaa kaikkia pakkoja",
     "activeDeckCount_one": "{{count}} aktiivinen pakka",
     "activeDeckCount_other": "{{count}} aktiivista pakkaa",
     "noActiveDecks": "Ei aktiivisia pakkoja",
     "emptyInProgressTitle": "Opiskelemasi pakat kertyvät tähän",
-    "pickReadyDeck": "Valitse valmis pakka"
+    "pickReadyDeck": "Valitse valmis pakka",
+    "cardsLeft": "Kortteja jäljellä: {{n}}"
   },
   "create": {
     "name": "Pakan nimi",
-    "nameExam": "Esim. Englanti",
     "toName": "Käännös",
-    "toNameExam": "Esim. Suomi",
     "description": "Kuvaus",
     "descriptionExam": "Kuvaile pakkaa...",
     "optional": "Valinnainen",
@@ -143,20 +138,19 @@
     "requiredCategory": "Valitse kategoria.",
     "saving": "Tallennetaan...",
     "save": "Tallenna",
-    "language": "Sisällön kieli",
-    "selectLanguage": "Valitse kieli",
-    "languageHeading": "Sisällön kieli",
+    "language": "Pakan kieli",
+    "languageHeading": "Pakan kieli",
     "languageSub": "Kortit luetaan ääneen tällä kielellä, ja pakkasi löytyy sen alta kielisuodattimista. Jos kääntöpuoli on eri kielellä, valitse sekin.",
     "languageFront": "Etupuoli",
     "languageBack": "Takapuoli",
     "languageBackEmpty": "Valinnainen",
     "languagePick": "Valitse kieli",
     "languageSwap": "Vaihda päittäin",
-    "languageBoth": "Etu- ja takapuoli",
     "languageExample": "Esim.: etupuoli englanniksi ”apple”, takapuoli suomeksi ”omena”",
     "requiredLanguage": "Valitse korttien etupuolen kieli.",
     "languageSearch": "Hae kieltä",
-    "moreDetails": "Lisää käännös ja kuvaus"
+    "toNameOptional": "Käännös (valinnainen)",
+    "addValue": "Lisää"
   },
   "common": {
     "error": "Tapahtui virhe",
@@ -183,15 +177,11 @@
     "passwordMatchError": "Salasanat eivät täsmää",
     "filters": "Suodata",
     "sortBy": "Järjestä",
-    "defaultSort": "Oletus (uusimmat ensin)",
     "favorites": "Suosikit",
-    "categories": "Kategoriat",
     "reset": "Nollaa",
     "apply": "Käytä",
     "showMore": "Näytä lisää",
     "showLess": "Näytä vähemmän",
-    "selectCategories": "Valitse kategoriat",
-    "selectLanguages": "Valitse kielet",
     "done": "Valmis",
     "example": "Esimerkki",
     "cancel": "Peruuta",
@@ -201,7 +191,11 @@
     "delete": "Poista",
     "yes": "Kyllä",
     "no": "Ei",
-    "profileLoadError": "Profiilia ei voitu ladata."
+    "profileLoadError": "Profiilia ei voitu ladata.",
+    "defaultOrder": "Oletus",
+    "newest": "Uusimmat",
+    "yourLanguages": "Omat kielesi",
+    "allLanguages": "Kaikki kielet"
   },
   "moderation": {
     "reportUser": "Ilmoita käyttäjästä",
@@ -448,7 +442,8 @@
     "samePassword": "Uusi salasana ei voi olla sama kuin vanha.",
     "passwordUpdateError": "Salasanaa ei voitu päivittää.",
     "emailUpdateError": "Sähköpostia ei voitu päivittää.",
-    "usernameTaken": "Käyttäjänimi on varattu."
+    "usernameTaken": "Käyttäjänimi on varattu.",
+    "previewNote": "Näin näyt pakoissasi"
   },
   "swipeDeck": {
     "minutes": "10m+",
@@ -493,13 +488,7 @@
     "example": "Esimerkki",
     "note": "Muistiinpano",
     "completion": {
-      "goalLeft_one": "{{count}} kortti päivän tavoitteeseen",
-      "goalLeft_other": "{{count}} korttia päivän tavoitteeseen",
-      "chapterProgress": "Osion edistyminen",
-      "cardsReady_one": "{{count}} valmiina",
-      "cardsReady_other": "{{count}} valmiina",
       "nextChapter": "Seuraava osio",
-      "chapterMeta": "Osio {{chapter}} • {{count}} korttia",
       "minutesFromNow_one": "{{count}} min päästä",
       "minutesFromNow_other": "{{count}} min päästä",
       "hoursFromNow_one": "{{count}} t päästä",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} pv päästä",
       "daysFromNow_other": "{{count}} pv päästä",
       "emptyTitle": "Tässä osiossa ei ole nyt kortteja harjoiteltavana.",
-      "eyebrow": "Harjoitus valmis",
       "titleGreat": "Erinomaista!",
       "titleGood": "Hienoa työtä!",
       "titleKeepGoing": "Hyvin menee",
-      "heroCaption": "Opit {{learned}}/{{studied}} korttia",
-      "statStudied": "Harjoiteltu",
       "statLearned": "Opittu",
       "todayGoal": "Päivän tavoite",
       "streakDays_one": "{{count}} päivän putki",
       "streakDays_other": "{{count}} päivän putki",
-      "legendLearned": "opittu",
-      "legendLearning": "opittavana",
-      "legendNew": "uusi",
-      "nextReviewTitle": "Seuraava kertaus {{when}}",
       "done": "Valmis",
       "emptyNext_one": "Seuraava kertaus {{when}}: {{count}} kortti.",
       "emptyNext_other": "Seuraava kertaus {{when}}: {{count}} korttia.",
       "emptyNoReview": "Olet oppinut kaikki kortit.",
-      "ringLabel": "opittu osuus",
       "statReviewShort": "Kertaus",
-      "statSwipes": "Pyyhkäisyt"
+      "statSwipes": "Pyyhkäisyt",
+      "titleChapterDone": "Tämä osio on nyt hallussa!",
+      "titleDeckDone": "Tämä pakka on nyt hallussa!",
+      "titleGoalDone": "Tavoite täynnä!",
+      "titleRolling": "Loistava vauhti!",
+      "titleHard": "Vielä yksi kierros, niin se jää mieleen",
+      "titleHardAlt": "Kertaamalla se helpottuu",
+      "nextReview": "Seuraava kertaus",
+      "learnedOf": "{{learned}}/{{total}} opittu"
     },
     "tutorial": {
       "flipTitle": "Käännä kortti",
@@ -673,14 +662,8 @@
     "7": "Mieli ja kehitys",
     "8": "Yleissivistys"
   },
-  "categorySelector": {
-    "title": "Valitse kategoria"
-  },
   "createDeck": {
-    "categoryLabel": "Kategoria",
-    "selectCategory": "Valitse kategoria",
-    "selectCategoryA11y": "Valitse kategoria",
-    "motivationText": "Suunnittele oma oppimispolkusi omilla pakoilla ja vahvista osaamistasi."
+    "categoryLabel": "Kategoria"
   },
   "howToCreate": {
     "title": "Miten luodaan?",
@@ -729,8 +712,7 @@
       "month": "Kuukausi",
       "week": "Viikko"
     },
-    "noDecks": "Pakkoja ei löytynyt",
-    "sortPopularity": "Suosio"
+    "noDecks": "Pakkoja ei löytynyt"
   },
   "onboarding": {
     "skip": "Ohita",
@@ -785,7 +767,6 @@
     "showPassword": "Näytä salasana",
     "hidePassword": "Piilota salasana",
     "howToTitle": "Miten se toimii?",
-    "howToSub": "Lyhyt opas vaihe vaiheelta",
     "undoChanges": "Kumoa muutokset",
     "clearForm": "Tyhjennä lomake"
   },

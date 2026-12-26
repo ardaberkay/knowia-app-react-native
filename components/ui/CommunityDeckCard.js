@@ -21,8 +21,9 @@ const compactCount = (value, lang) => {
 
 const CARD_HEIGHT = 120;
 const STRIP_HEIGHT = 36;
-const AVATAR_SIZE = 46;
-const AVATAR_OVERHANG = 16; // how far the creator photo rises above the card
+const AVATAR_SIZE = 43; // with the ring; the photo itself is 40
+const AVATAR_RING = 1.5;
+const AVATAR_OVERHANG = 16; // room for the creator photo above the card
 const WHITE = '#FFFFFF';
 const ORANGE = '#F98A21';
 
@@ -89,7 +90,8 @@ const deckLanguageCodes = (deck, codes) => {
  * holds card + chapter counts and the deck's languages. The heart is pinned
  * to the top-right corner. `cornerAction` ({ icon, onPress, label }) puts
  * another button there instead of the heart (Widget settings: remove from
- * the widget).
+ * the widget). `preview`: only to look at, no touch and no corner button
+ * (Profili Düzenle).
  */
 const CommunityDeckCard = ({
     deck,
@@ -98,6 +100,7 @@ const CommunityDeckCard = ({
     onToggleFavorite,
     isFavorite = false,
     cornerAction = null,
+    preview = false,
 }) => {
     const { t, i18n } = useTranslation();
     const [localFavorite, setLocalFavorite] = useState(isFavorite);
@@ -133,7 +136,7 @@ const CommunityDeckCard = ({
     }
 
     return (
-        <TouchableOpacity onPress={() => onPress(deck)} activeOpacity={0.85} style={styles.wrapper}>
+        <TouchableOpacity onPress={() => onPress(deck)} disabled={preview} activeOpacity={0.85} style={styles.wrapper}>
             {/* solid rounded base so iOS draws the shadow from the bounds */}
             <View style={[styles.card, { backgroundColor: gradientColors[1] }]}>
                 <View style={styles.cardClip}>
@@ -207,7 +210,7 @@ const CommunityDeckCard = ({
                 </View>
 
                 {/* heart (or cornerAction): pinned to the corner, outside the layout */}
-                {cornerAction ? (
+                {preview ? null : cornerAction ? (
                     <TouchableOpacity
                         style={styles.cornerButton}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -282,7 +285,7 @@ const styles = StyleSheet.create({
     },
     creatorRow: {
         height: 20,
-        marginLeft: AVATAR_SIZE + 4,
+        marginLeft: AVATAR_SIZE + 5,
         marginRight: 34, // room for the corner button
         flexDirection: 'row',
         alignItems: 'center',
@@ -383,12 +386,12 @@ const styles = StyleSheet.create({
     },
     avatarRing: {
         position: 'absolute',
-        top: 0,
-        left: 14,
+        top: 1.5,
+        left: 15.5,
         width: AVATAR_SIZE,
         height: AVATAR_SIZE,
         borderRadius: AVATAR_SIZE / 2,
-        borderWidth: 3,
+        borderWidth: AVATAR_RING,
         overflow: 'hidden',
         zIndex: 20,
         elevation: 6, // above the card's shadow on Android

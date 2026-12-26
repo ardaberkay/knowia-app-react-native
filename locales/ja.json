@@ -110,23 +110,18 @@
     "inProgressDecks": "学習中のデッキ",
     "defaultDecks": "公式デッキ",
     "communityDecks": "みんなのデッキ",
-    "inProgressDecksDescription": "学習中のデッキで知識を定着させよう",
-    "defaultDecksDescription": "公式デッキですぐに学習を始めよう",
-    "communityDecksDescription": "みんなのデッキを探して共有しよう",
     "emptyHeadTitle": "始めよう！",
     "emptySubtitle": "公式デッキやみんなのデッキから選ぶか、自分のデッキを作りましょう。今すぐ学習を始めよう！",
     "allDecks": "全デッキ",
-    "allDecksDescription": "すべてのデッキを見る",
     "activeDeckCount_other": "学習中{{count}}個",
     "noActiveDecks": "学習中のデッキなし",
     "emptyInProgressTitle": "学習中のデッキはここに表示されます",
-    "pickReadyDeck": "公式デッキを選ぶ"
+    "pickReadyDeck": "公式デッキを選ぶ",
+    "cardsLeft": "残り{{n}}枚"
   },
   "create": {
     "name": "デッキ名",
-    "nameExam": "例：英語",
     "toName": "訳",
-    "toNameExam": "例：日本語",
     "description": "説明",
     "descriptionExam": "デッキの説明...",
     "optional": "任意",
@@ -138,20 +133,19 @@
     "requiredCategory": "カテゴリを選んでください。",
     "saving": "保存中...",
     "save": "保存",
-    "language": "内容の言語",
-    "selectLanguage": "言語を選択",
-    "languageHeading": "内容の言語",
+    "language": "デッキの言語",
+    "languageHeading": "デッキの言語",
     "languageSub": "カードはこの言語で読み上げられ、言語フィルターではこの言語のデッキとして表示されます。裏面が別の言語なら、それも選んでください。",
     "languageFront": "表面",
     "languageBack": "裏面",
     "languageBackEmpty": "任意",
     "languagePick": "言語を選択",
     "languageSwap": "入れ替え",
-    "languageBoth": "表面と裏面",
     "languageExample": "例：表面は英語「apple」、裏面は日本語「りんご」",
     "requiredLanguage": "カード表面の言語を選んでください。",
     "languageSearch": "言語を検索",
-    "moreDetails": "訳と説明を追加"
+    "toNameOptional": "訳（任意）",
+    "addValue": "追加"
   },
   "common": {
     "error": "エラーが発生しました",
@@ -178,15 +172,11 @@
     "passwordMatchError": "パスワードが一致しません",
     "filters": "絞り込み",
     "sortBy": "並べ替え",
-    "defaultSort": "標準（新しい順）",
     "favorites": "お気に入り",
-    "categories": "カテゴリ",
     "reset": "リセット",
     "apply": "適用",
     "showMore": "もっと見る",
     "showLess": "閉じる",
-    "selectCategories": "カテゴリを選択",
-    "selectLanguages": "言語を選択",
     "done": "完了",
     "example": "例",
     "cancel": "キャンセル",
@@ -196,7 +186,11 @@
     "delete": "削除",
     "yes": "はい",
     "no": "いいえ",
-    "profileLoadError": "プロフィールを読み込めませんでした。"
+    "profileLoadError": "プロフィールを読み込めませんでした。",
+    "defaultOrder": "標準",
+    "newest": "新しい順",
+    "yourLanguages": "あなたの言語",
+    "allLanguages": "すべての言語"
   },
   "moderation": {
     "reportUser": "ユーザーを報告",
@@ -436,7 +430,8 @@
     "samePassword": "新しいパスワードは以前と同じにできません。",
     "passwordUpdateError": "パスワードを更新できませんでした。",
     "emailUpdateError": "メールを更新できませんでした。",
-    "usernameTaken": "このユーザー名は使われています。"
+    "usernameTaken": "このユーザー名は使われています。",
+    "previewNote": "あなたのデッキではこう表示されます"
   },
   "swipeDeck": {
     "minutes": "10分+",
@@ -480,34 +475,30 @@
     "example": "例文",
     "note": "メモ",
     "completion": {
-      "goalLeft_other": "1日の目標まであと{{count}}枚",
-      "chapterProgress": "章の進捗",
-      "cardsReady_other": "{{count}}枚 準備OK",
       "nextChapter": "次の章",
-      "chapterMeta": "第{{chapter}}章 • {{count}}枚",
       "minutesFromNow_other": "{{count}}分後",
       "hoursFromNow_other": "{{count}}時間後",
       "daysFromNow_other": "{{count}}日後",
       "emptyTitle": "この章には今学習するカードがありません。",
-      "eyebrow": "セッション完了",
       "titleGreat": "すばらしい！",
       "titleGood": "上出来！",
       "titleKeepGoing": "いい調子",
-      "heroCaption": "{{studied}}枚中{{learned}}枚を習得しました",
-      "statStudied": "学習",
       "statLearned": "習得",
       "todayGoal": "1日の目標",
       "streakDays_other": "{{count}}日連続",
-      "legendLearned": "習得",
-      "legendLearning": "学習中",
-      "legendNew": "新規",
-      "nextReviewTitle": "次の復習 {{when}}",
       "done": "完了",
       "emptyNext_other": "次の復習 {{when}}：{{count}}枚",
       "emptyNoReview": "すべてのカードを習得しました。",
-      "ringLabel": "習得率",
       "statReviewShort": "復習",
-      "statSwipes": "スワイプ"
+      "statSwipes": "スワイプ",
+      "titleChapterDone": "この章はもうマスター！",
+      "titleDeckDone": "このデッキはもうマスター！",
+      "titleGoalDone": "目標達成！",
+      "titleRolling": "絶好調！",
+      "titleHard": "もう一周で覚えられます",
+      "titleHardAlt": "くり返すほど楽になります",
+      "nextReview": "次の復習",
+      "learnedOf": "{{learned}}/{{total}} 習得"
     },
     "tutorial": {
       "flipTitle": "カードをめくる",
@@ -650,14 +641,8 @@
     "7": "心と成長",
     "8": "一般教養"
   },
-  "categorySelector": {
-    "title": "カテゴリを選択"
-  },
   "createDeck": {
-    "categoryLabel": "カテゴリ",
-    "selectCategory": "カテゴリを選択",
-    "selectCategoryA11y": "カテゴリを選択",
-    "motivationText": "自分だけのデッキで学びの道をデザインし、知識を自分のものにしよう。"
+    "categoryLabel": "カテゴリ"
   },
   "howToCreate": {
     "title": "作り方",
@@ -706,8 +691,7 @@
       "month": "月間",
       "week": "週間"
     },
-    "noDecks": "デッキがありません",
-    "sortPopularity": "人気順"
+    "noDecks": "デッキがありません"
   },
   "onboarding": {
     "skip": "スキップ",
@@ -761,7 +745,6 @@
     "showPassword": "パスワードを表示",
     "hidePassword": "パスワードを隠す",
     "howToTitle": "使い方",
-    "howToSub": "手順をかんたんに解説",
     "undoChanges": "変更を元に戻す",
     "clearForm": "すべてクリア"
   },

@@ -6,7 +6,7 @@ import PhosphorIcon from '../ui/PhosphorIcon';
 import { fontSizes, fonts } from '../../theme/typography';
 
 // icon: an ICONS entry from theme/icons.js, shown before the text when showIcon.
-export default function CreateButton({ onPress, disabled = false, text, loading = false, style, textStyle, colors, showIcon = false, icon }) {
+export default function CreateButton({ onPress, disabled = false, text, loading = false, loadingText, style, textStyle, colors, showIcon = false, icon }) {
   const { t } = useTranslation();
 
   const gradientColors = colors || ['#F98A21', '#FF6B35'];
@@ -35,7 +35,7 @@ export default function CreateButton({ onPress, disabled = false, text, loading 
           styles.createButtonText,
           textStyle
         ]}>
-          {loading ? t('create.creating', 'Oluşturuluyor...') : (text || t('create.create', 'Oluştur'))}
+          {loading ? (loadingText || t('create.creating', 'Oluşturuluyor...')) : (text || t('create.create', 'Oluştur'))}
         </Text>
       </LinearGradient>
     </TouchableOpacity>

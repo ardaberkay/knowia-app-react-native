@@ -114,24 +114,19 @@
     "inProgressDecks": "Aktive Decks",
     "defaultDecks": "Standard Decks",
     "communityDecks": "Community Decks",
-    "inProgressDecksDescription": "Festige dein Wissen mit aktiven Decks",
-    "defaultDecksDescription": "Schnell starten mit fertigen Decks",
-    "communityDecksDescription": "Community Decks entdecken und teilen",
     "emptyHeadTitle": "Jetzt starten!",
     "emptySubtitle": "Wähle ein fertiges oder Community-Deck oder erstelle dein eigenes. Starte jetzt!",
     "allDecks": "Alle Decks",
-    "allDecksDescription": "Entdecke alle Decks",
     "activeDeckCount_one": "{{count}} aktives Deck",
     "activeDeckCount_other": "{{count}} aktive Decks",
     "noActiveDecks": "Keine aktiven Decks",
     "emptyInProgressTitle": "Hier sammeln sich die Decks, die du lernst",
-    "pickReadyDeck": "Standard-Deck wählen"
+    "pickReadyDeck": "Standard-Deck wählen",
+    "cardsLeft": "Noch {{n}} Karten"
   },
   "create": {
     "name": "Deckname",
-    "nameExam": "z. B. Englisch",
     "toName": "Übersetzung",
-    "toNameExam": "z. B. Türkisch",
     "description": "Beschreibung",
     "descriptionExam": "Beschreibung des Decks...",
     "optional": "Optional",
@@ -143,20 +138,19 @@
     "requiredCategory": "Bitte Kategorie wählen.",
     "saving": "Speichern...",
     "save": "Speichern",
-    "language": "Inhaltssprache",
-    "selectLanguage": "Sprache wählen",
-    "languageHeading": "Inhaltssprache",
+    "language": "Decksprache",
+    "languageHeading": "Decksprache",
     "languageSub": "Karten werden in dieser Sprache vorgelesen, und dein Deck erscheint unter ihr in den Sprachfiltern. Ist die Rückseite in einer anderen Sprache, wähle sie auch.",
     "languageFront": "Vorderseite",
     "languageBack": "Rückseite",
     "languageBackEmpty": "Optional",
     "languagePick": "Sprache wählen",
     "languageSwap": "Tauschen",
-    "languageBoth": "Vorder- und Rückseite",
     "languageExample": "Beispiel: Vorderseite Englisch „apple“, Rückseite Deutsch „Apfel“",
     "requiredLanguage": "Bitte wähle die Sprache der Kartenvorderseite.",
     "languageSearch": "Sprache suchen",
-    "moreDetails": "Übersetzung und Beschreibung hinzufügen"
+    "toNameOptional": "Übersetzung (optional)",
+    "addValue": "Hinzufügen"
   },
   "common": {
     "error": "Ein Fehler ist aufgetreten",
@@ -183,9 +177,7 @@
     "passwordMatchError": "Passwörter stimmen nicht überein",
     "filters": "Filter",
     "sortBy": "Sortieren nach",
-    "defaultSort": "Standard (Neueste zuerst)",
     "favorites": "Favoriten",
-    "categories": "Kategorien",
     "reset": "Reset",
     "apply": "Anwenden",
     "delete": "Löschen",
@@ -194,14 +186,16 @@
     "profileLoadError": "Das Profil konnte nicht geladen werden.",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
-    "selectCategories": "Kategorien wählen",
-    "selectLanguages": "Sprachen wählen",
     "done": "Fertig",
     "example": "Beispiel",
     "cancel": "Abbrechen",
     "clear": "Leeren",
     "user": "Nutzer",
-    "official": "Offiziell"
+    "official": "Offiziell",
+    "defaultOrder": "Standard",
+    "newest": "Neueste",
+    "yourLanguages": "Deine Sprachen",
+    "allLanguages": "Alle Sprachen"
   },
   "tabs": {
     "discover": "Entdecken",
@@ -422,7 +416,8 @@
     "update": "Aktualisieren",
     "choosePhoto": "Foto auswählen",
     "removePhotoAction": "Foto entfernen",
-    "password": "Passwort"
+    "password": "Passwort",
+    "previewNote": "So erscheinst du bei deinen Decks"
   },
   "swipeDeck": {
     "minutes": "10 Min+",
@@ -467,13 +462,7 @@
     "example": "Beispiel",
     "note": "Notiz",
     "completion": {
-      "goalLeft_one": "Noch {{count}} Karte bis zum Tagesziel",
-      "goalLeft_other": "Noch {{count}} Karten bis zum Tagesziel",
-      "chapterProgress": "Kapitelstand",
-      "cardsReady_one": "{{count}} bereit",
-      "cardsReady_other": "{{count}} bereit",
       "nextChapter": "Nächstes Kapitel",
-      "chapterMeta": "Kapitel {{chapter}} • {{count}} Karten",
       "minutesFromNow_one": "{{count}} Min.",
       "minutesFromNow_other": "{{count}} Min.",
       "hoursFromNow_one": "{{count}} Std.",
@@ -481,27 +470,27 @@
       "daysFromNow_one": "{{count}} Tag",
       "daysFromNow_other": "{{count}} Tage",
       "emptyTitle": "In diesem Kapitel sind keine Karten fällig.",
-      "eyebrow": "Sitzung abgeschlossen",
       "titleGreat": "Ausgezeichnet!",
       "titleGood": "Gut gemacht!",
       "titleKeepGoing": "Du machst das gut",
-      "heroCaption": "Du hast {{learned}} von {{studied}} Karten gelernt",
-      "statStudied": "Geübt",
       "statLearned": "Gelernt",
       "todayGoal": "Tagesziel",
       "streakDays_one": "{{count}} Tag in Folge",
       "streakDays_other": "{{count}} Tage in Folge",
-      "legendLearned": "gelernt",
-      "legendLearning": "wird gelernt",
-      "legendNew": "neu",
-      "nextReviewTitle": "Nächste Wiederholung {{when}}",
       "done": "Fertig",
       "emptyNext_one": "Nächste Wiederholung {{when}}: {{count}} Karte.",
       "emptyNext_other": "Nächste Wiederholung {{when}}: {{count}} Karten.",
       "emptyNoReview": "Du hast alle Karten gelernt.",
-      "ringLabel": "Lernquote",
       "statReviewShort": "Wiederholen",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "Dieses Kapitel sitzt!",
+      "titleDeckDone": "Dieses Deck sitzt!",
+      "titleGoalDone": "Ziel erreicht!",
+      "titleRolling": "Du bist super dabei!",
+      "titleHard": "Noch eine Runde, dann sitzt es",
+      "titleHardAlt": "Mit jeder Wiederholung leichter",
+      "nextReview": "Nächste Wiederholung",
+      "learnedOf": "{{learned}}/{{total}} gelernt"
     },
     "tutorial": {
       "flipTitle": "Karte umdrehen",
@@ -647,14 +636,8 @@
     "7": "Geist & Entwicklung",
     "8": "Allgemeinwissen"
   },
-  "categorySelector": {
-    "title": "Kategorie auswählen"
-  },
   "createDeck": {
-    "categoryLabel": "Kategorie",
-    "selectCategory": "Kategorie auswählen",
-    "selectCategoryA11y": "Kategorie auswählen",
-    "motivationText": "Gestalte deinen Lernweg mit personalisierten Decks und meistere dein Wissen."
+    "categoryLabel": "Kategorie"
   },
   "howToCreate": {
     "title": "Wie erstellen?",
@@ -703,8 +686,7 @@
       "month": "Monatlich",
       "week": "Wöchentlich"
     },
-    "noDecks": "Keine Decks gefunden",
-    "sortPopularity": "Beliebtheit"
+    "noDecks": "Keine Decks gefunden"
   },
   "onboarding": {
     "skip": "Überspringen",
@@ -785,7 +767,6 @@
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "howToTitle": "Wie funktioniert das?",
-    "howToSub": "Eine kurze Schritt-für-Schritt-Anleitung",
     "undoChanges": "Änderungen rückgängig machen",
     "clearForm": "Formular leeren"
   },

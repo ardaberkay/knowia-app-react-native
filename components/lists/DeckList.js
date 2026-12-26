@@ -464,6 +464,8 @@ const DeckList = ({
   // iOS: 'automatic' for a list under a see-through header (SCROLL_EDGE_HEADER).
   contentInsetAdjustmentBehavior = "never",
   listRef,
+  // the header already shows a deck: no "no decks" text under it
+  hideEmpty = false,
 }) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -744,7 +746,7 @@ const DeckList = ({
               ))}
             </View>
           )
-        ) : (
+        ) : hideEmpty ? null : (
           <View style={styles.noDecksEmpty}>
             <ListEmptyState
               icon={ICONS.deck}

@@ -1,5 +1,5 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, TouchableOpacity, Alert, Image } from 'react-native';
+import { Children, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, Pressable, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../ui/AppText';
@@ -15,11 +15,10 @@ import CreateButton from '../tools/CreateButton';
  *   useForm                 values / errors / dirty tracking / reset
  *   useUnsavedChangesGuard  asks before leaving a page with unsaved changes
  *   confirmDiscard          "discard changes?" confirm (undo button)
- *   FormHeader              create page intro: text + image, "how to" row
- *   FormCard / FormDivider  the card fields sit in, line between fields
+ *   FormCard                the card fields sit in
+ *   FormRows / FormRow      a box of tappable rows: icon, label, value
  *   FormLabel               orange icon + title (+ counter)
  *   FormField               label + text box + counter + inline error / hint
- *   FormSelect              label + picker box (same shape as a text box)
  *   FormMessage             inline error / hint under a field
  *   OptionalSection         tinted row that opens the optional fields
  *   FormActions             full-width main button + small undo text button
@@ -112,45 +111,6 @@ export function confirmDiscard(t, isDirty, onConfirm) {
   );
 }
 
-/**
- * Create page intro (the title is the app bar's): text + image on the right,
- * then a "how to" row opening the guide.
- */
-export function FormHeader({ text, image, onHowTo }) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  return (
-    <View style={styles.header}>
-      <View style={styles.headerTop}>
-        <Text style={[styles.headerBody, { color: colors.muted }]}>{text}</Text>
-        {image ? <Image source={image} style={styles.headerImage} resizeMode="contain" fadeDuration={0} /> : null}
-      </View>
-      {onHowTo ? (
-        <Pressable
-          onPress={() => {
-            triggerHaptic('selection');
-            requestAnimationFrame(onHowTo);
-          }}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.guideRow,
-            { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder, opacity: pressed ? 0.75 : 1 },
-          ]}
-        >
-          <View style={[styles.guideIcon, { backgroundColor: ACCENT + '26' }]}>
-            <PhosphorIcon icon={ICONS.guide} size={18} color={ACCENT} />
-          </View>
-          <View style={styles.guideText}>
-            <Text style={[styles.guideTitle, { color: colors.text }]}>{t('form.howToTitle', 'Nasıl oluşturulur?')}</Text>
-            <Text style={[styles.guideSub, { color: colors.muted }]}>{t('form.howToSub', 'Adım adım kısa rehber')}</Text>
-          </View>
-          <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 /** The card fields sit in. */
 export function FormCard({ children, style }) {
   const { colors } = useTheme();
@@ -165,11 +125,11 @@ export function FormCard({ children, style }) {
  * Bottom of a form: one full-width main button, and under it a small text
  * button (clear / undo changes) that shows only when something changed.
  */
-export function FormActions({ primaryText, onPrimary, loading = false, secondaryText, onSecondary, showSecondary = false }) {
+export function FormActions({ primaryText, loadingText, onPrimary, loading = false, secondaryText, onSecondary, showSecondary = false }) {
   const { colors } = useTheme();
   return (
     <View style={styles.actions}>
-      <CreateButton onPress={onPrimary} disabled={loading} loading={loading} text={primaryText} style={styles.primary} />
+      <CreateButton onPress={onPrimary} disabled={loading} loading={loading} loadingText={loadingText} text={primaryText} style={styles.primary} />
       {showSecondary && onSecondary ? (
         <Pressable
           onPress={onSecondary}
@@ -185,10 +145,46 @@ export function FormActions({ primaryText, onPrimary, loading = false, secondary
   );
 }
 
-/** Line between two fields in one card. */
-export function FormDivider() {
+/** One box of rows (FormRow) with a line between them. */
+export function FormRows({ children, style }) {
   const { colors } = useTheme();
-  return <View style={[styles.divider, { backgroundColor: colors.cardBorder }]} />;
+  const rows = Children.toArray(children);
+  return (
+    <View style={[styles.rows, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }, style]}>
+      {rows.map((row, i) => (
+        <View key={row.key}>
+          {i > 0 ? <View style={[styles.rowLine, { backgroundColor: colors.cardBorder }]} /> : null}
+          {row}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Icon + label, the value on the right, caret at the end. `expanded` turns the
+ * caret down and shows `children` under the row; `locked` can't be opened.
+ */
+export function FormRow({ icon, label, value, onPress, error = false, expanded, locked = false, children }) {
+  const { colors } = useTheme();
+  return (
+    <>
+      <Pressable
+        onPress={() => { triggerHaptic('selection'); onPress(); }}
+        disabled={locked}
+        accessibilityRole="button"
+        accessibilityLabel={value ? `${label}, ${value}` : label}
+        accessibilityState={{ disabled: locked, expanded }}
+        style={({ pressed }) => [styles.row, { opacity: locked ? 0.5 : pressed ? 0.6 : 1 }]}
+      >
+        <PhosphorIcon icon={icon} size={20} color={error ? colors.error : colors.muted} />
+        <Text style={[styles.rowLabel, { color: colors.text }]} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.rowValue, { color: error ? colors.error : colors.muted }]} numberOfLines={1}>{value}</Text>
+        <PhosphorIcon icon={locked ? ICONS.locked : ICONS.chevronRight} size={15} color={colors.muted} style={expanded ? styles.rowOpen : null} />
+      </Pressable>
+      {expanded ? children : null}
+    </>
+  );
 }
 
 /** Orange icon + title; counter (n/max) on the right when given. */
@@ -327,31 +323,6 @@ export const FormField = forwardRef(function FormField({
   );
 });
 
-/** Label + picker box (category etc.): same shape as a text box, caret on the right. */
-export function FormSelect({ icon, label, valueText, valueIcon, placeholder, onPress, error, accessibilityLabel }) {
-  const { colors } = useTheme();
-  const box = useFieldBox({ error: Boolean(error) });
-  return (
-    <View style={styles.field}>
-      <FormLabel icon={icon} label={label} />
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel || label}
-        style={[styles.select, box]}
-      >
-        {valueIcon ? <PhosphorIcon icon={valueIcon} size={20} color={colors.text} /> : null}
-        <Text style={[styles.selectText, { color: valueText ? colors.text : colors.muted }]} numberOfLines={1}>
-          {valueText || placeholder}
-        </Text>
-        <PhosphorIcon icon={ICONS.dropdown} size={18} color={colors.muted} />
-      </TouchableOpacity>
-      <FormMessage error={error} />
-    </View>
-  );
-}
-
 /**
  * Tinted row that opens / closes the optional fields under it (instant).
  * Right side: "Opsiyonel", or "n dolu" when closed with values inside.
@@ -380,24 +351,6 @@ export function OptionalSection({ title, expanded, onToggle, filledCount = 0, ch
 }
 
 const styles = StyleSheet.create({
-  header: { width: '100%', maxWidth: 440, paddingTop: 4, paddingBottom: 14, gap: 12 },
-  headerTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
-  headerBody: { flex: 1, fontSize: fontSizes.subhead, fontFamily: fonts.regular, lineHeight: 22, paddingRight: 12 },
-  headerImage: { width: 132, height: 132 },
-  guideRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  guideIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  guideText: { flex: 1 },
-  guideTitle: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
-  guideSub: { fontSize: fontSizes.caption, fontFamily: fonts.regular, marginTop: 1 },
-
   card: {
     width: '100%',
     maxWidth: 440,
@@ -406,7 +359,13 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 12,
   },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: 18 },
+
+  rows: { width: '100%', maxWidth: 440, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
+  rowLine: { height: StyleSheet.hairlineWidth, marginLeft: 32 },
+  rowLabel: { fontSize: fontSizes.body, fontFamily: fonts.medium, flexShrink: 0, maxWidth: '60%' },
+  rowValue: { flex: 1, textAlign: 'right', fontSize: fontSizes.body, fontFamily: fonts.regular },
+  rowOpen: { transform: [{ rotate: '90deg' }] },
 
   field: { width: '100%' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, minHeight: 20 },
@@ -418,8 +377,6 @@ const styles = StyleSheet.create({
   clear: { padding: 4, borderRadius: 10 },
   message: { fontSize: fontSizes.footnote, fontFamily: fonts.medium, marginTop: 6, marginLeft: 4 },
 
-  select: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  selectText: { flex: 1, fontSize: fontSizes.body, fontFamily: fonts.regular },
 
   actions: { width: '100%', maxWidth: 440, marginTop: 12, alignItems: 'center' },
   primary: { flex: 0, alignSelf: 'stretch' },

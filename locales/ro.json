@@ -118,25 +118,20 @@
     "inProgressDecks": "Pachete active",
     "defaultDecks": "Pachete gata",
     "communityDecks": "Din comunitate",
-    "inProgressDecksDescription": "Consolidează-ți cunoștințele cu pachetele pe care le studiezi",
-    "defaultDecksDescription": "Începe rapid cu pachete gata făcute",
-    "communityDecksDescription": "Descoperă și distribuie pachete",
     "emptyHeadTitle": "Începe acum!",
     "emptySubtitle": "Alege un pachet gata făcut sau din comunitate ori creează-ți propriul pachet. Începe să înveți acum!",
     "allDecks": "Toate pachetele",
-    "allDecksDescription": "Explorează toate pachetele",
     "activeDeckCount_one": "Active: {{count}}",
     "activeDeckCount_few": "Active: {{count}}",
     "activeDeckCount_other": "Active: {{count}}",
     "noActiveDecks": "Niciun pachet activ",
     "emptyInProgressTitle": "Pachetele pe care le studiezi apar aici",
-    "pickReadyDeck": "Alege un pachet gata"
+    "pickReadyDeck": "Alege un pachet gata",
+    "cardsLeft": "Carduri rămase: {{n}}"
   },
   "create": {
     "name": "Nume",
-    "nameExam": "Engleză",
     "toName": "Traducere",
-    "toNameExam": "Română",
     "description": "Descriere",
     "descriptionExam": "Descrierea pachetului...",
     "optional": "Opțional",
@@ -148,20 +143,19 @@
     "requiredCategory": "Alege o categorie.",
     "saving": "Se salvează...",
     "save": "Salvează",
-    "language": "Limba conținutului",
-    "selectLanguage": "Alege limba",
-    "languageHeading": "Limba conținutului",
+    "language": "Limba pachetului",
+    "languageHeading": "Limba pachetului",
     "languageSub": "Cardurile sunt citite cu voce tare în această limbă, iar pachetul apare la filtrul acestei limbi. Dacă verso-ul e în altă limbă, alege-o și pe aceea.",
     "languageFront": "Față",
     "languageBack": "Verso",
     "languageBackEmpty": "Opțional",
     "languagePick": "Alege limba",
     "languageSwap": "Inversează",
-    "languageBoth": "Față și verso",
     "languageExample": "Exemplu: față în engleză „apple”, verso în română „măr”",
     "requiredLanguage": "Alege limba feței cardurilor.",
     "languageSearch": "Caută limba",
-    "moreDetails": "Adaugă traducere și descriere"
+    "toNameOptional": "Traducere (opțional)",
+    "addValue": "Adaugă"
   },
   "common": {
     "error": "A apărut o eroare",
@@ -188,15 +182,11 @@
     "passwordMatchError": "Parolele nu se potrivesc",
     "filters": "Filtre",
     "sortBy": "Sortează",
-    "defaultSort": "Implicit (cele mai noi)",
     "favorites": "Favorite",
-    "categories": "Categorii",
     "reset": "Resetează",
     "apply": "Aplică",
     "showMore": "Arată mai mult",
     "showLess": "Arată mai puțin",
-    "selectCategories": "Alege categorii",
-    "selectLanguages": "Alege limbi",
     "done": "Gata",
     "example": "Exemplu",
     "cancel": "Anulează",
@@ -206,7 +196,11 @@
     "delete": "Șterge",
     "yes": "Da",
     "no": "Nu",
-    "profileLoadError": "Profilul nu s-a încărcat."
+    "profileLoadError": "Profilul nu s-a încărcat.",
+    "defaultOrder": "Implicit",
+    "newest": "Cele mai noi",
+    "yourLanguages": "Limbile tale",
+    "allLanguages": "Toate limbile"
   },
   "moderation": {
     "reportUser": "Raportează utilizatorul",
@@ -460,7 +454,8 @@
     "samePassword": "Parola nouă trebuie să difere de cea veche.",
     "passwordUpdateError": "Parola nu s-a schimbat.",
     "emailUpdateError": "E-mailul nu s-a schimbat.",
-    "usernameTaken": "Numele e deja folosit."
+    "usernameTaken": "Numele e deja folosit.",
+    "previewNote": "Așa apari pe pachetele tale"
   },
   "swipeDeck": {
     "minutes": "10min+",
@@ -506,15 +501,7 @@
     "example": "Exemplu",
     "note": "Notă",
     "completion": {
-      "goalLeft_one": "Mai ai {{count}} card până la țintă",
-      "goalLeft_few": "Mai ai {{count}} carduri până la țintă",
-      "goalLeft_other": "Mai ai {{count}} de carduri până la țintă",
-      "chapterProgress": "Progres",
-      "cardsReady_one": "Gata: {{count}}",
-      "cardsReady_few": "Gata: {{count}}",
-      "cardsReady_other": "Gata: {{count}}",
       "nextChapter": "Capitolul următor",
-      "chapterMeta": "Capitolul {{chapter}} • carduri: {{count}}",
       "minutesFromNow_one": "peste {{count}} min",
       "minutesFromNow_few": "peste {{count}} min",
       "minutesFromNow_other": "peste {{count}} min",
@@ -525,29 +512,29 @@
       "daysFromNow_few": "peste {{count}} zile",
       "daysFromNow_other": "peste {{count}} de zile",
       "emptyTitle": "Acum nu ai carduri de studiat în acest capitol.",
-      "eyebrow": "Sesiune gata",
       "titleGreat": "Excelent!",
       "titleGood": "Bravo!",
       "titleKeepGoing": "Merge bine",
-      "heroCaption": "Ai învățat {{learned}} din {{studied}}",
-      "statStudied": "Exersate",
       "statLearned": "Învățate",
       "todayGoal": "Țintă zilnică",
       "streakDays_one": "Serie de {{count}} zi",
       "streakDays_few": "Serie de {{count}} zile",
       "streakDays_other": "Serie de {{count}} de zile",
-      "legendLearned": "învățate",
-      "legendLearning": "în curs",
-      "legendNew": "noi",
-      "nextReviewTitle": "Următoarea repetare: {{when}}",
       "done": "Gata",
       "emptyNext_one": "Repetare {{when}}: {{count}} card.",
       "emptyNext_few": "Repetare {{when}}: {{count}} carduri.",
       "emptyNext_other": "Repetare {{when}}: {{count}} de carduri.",
       "emptyNoReview": "Ai învățat toate cardurile.",
-      "ringLabel": "învățate",
       "statReviewShort": "Repetare",
-      "statSwipes": "Glisări"
+      "statSwipes": "Glisări",
+      "titleChapterDone": "Capitolul ăsta e al tău!",
+      "titleDeckDone": "Pachetul ăsta e al tău!",
+      "titleGoalDone": "Țintă atinsă!",
+      "titleRolling": "Îți merge grozav!",
+      "titleHard": "Încă o rundă și îl știi",
+      "titleHardAlt": "Cu fiecare repetare e mai ușor",
+      "nextReview": "Următoarea repetare",
+      "learnedOf": "{{learned}}/{{total}} învățate"
     },
     "tutorial": {
       "flipTitle": "Întoarce cardul",
@@ -696,14 +683,8 @@
     "7": "Minte și dezvoltare",
     "8": "Cultură generală"
   },
-  "categorySelector": {
-    "title": "Alege categoria"
-  },
   "createDeck": {
-    "categoryLabel": "Categorie",
-    "selectCategory": "Alege categoria",
-    "selectCategoryA11y": "Alege categoria",
-    "motivationText": "Construiește-ți drumul de învățare cu pachete personalizate și fixează-ți cunoștințele."
+    "categoryLabel": "Categorie"
   },
   "howToCreate": {
     "title": "Cum creez?",
@@ -752,8 +733,7 @@
       "month": "Lună",
       "week": "Săptămână"
     },
-    "noDecks": "Niciun pachet",
-    "sortPopularity": "Popularitate"
+    "noDecks": "Niciun pachet"
   },
   "onboarding": {
     "skip": "Sari",
@@ -809,7 +789,6 @@
     "showPassword": "Arată parola",
     "hidePassword": "Ascunde parola",
     "howToTitle": "Cum funcționează?",
-    "howToSub": "Ghid scurt, pas cu pas",
     "undoChanges": "Anulează modificările",
     "clearForm": "Golește tot"
   },

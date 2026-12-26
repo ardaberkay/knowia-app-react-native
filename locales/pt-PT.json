@@ -118,25 +118,20 @@
     "inProgressDecks": "Baralhos ativos",
     "defaultDecks": "Baralhos prontos",
     "communityDecks": "Comunidade",
-    "inProgressDecksDescription": "Reforce o seu conhecimento com os baralhos que está a estudar",
-    "defaultDecksDescription": "Comece a aprender rapidamente com baralhos prontos",
-    "communityDecksDescription": "Descubra e partilhe baralhos da comunidade",
     "emptyHeadTitle": "Comece já!",
     "emptySubtitle": "Escolha um baralho pronto ou da comunidade, ou crie o seu. Comece a aprender!",
     "allDecks": "Todos",
-    "allDecksDescription": "Explore todos",
     "activeDeckCount_one": "{{count}} baralho ativo",
     "activeDeckCount_many": "{{count}} baralhos ativos",
     "activeDeckCount_other": "{{count}} baralhos ativos",
     "noActiveDecks": "Nenhum baralho ativo",
     "emptyInProgressTitle": "Os baralhos que estudas aparecem aqui",
-    "pickReadyDeck": "Escolher baralho pronto"
+    "pickReadyDeck": "Escolher baralho pronto",
+    "cardsLeft": "Faltam {{n}} cartões"
   },
   "create": {
     "name": "Nome",
-    "nameExam": "Ex.: Inglês",
     "toName": "Tradução",
-    "toNameExam": "Ex.: Português",
     "description": "Descrição",
     "descriptionExam": "Descrição do baralho...",
     "optional": "Opcional",
@@ -148,20 +143,19 @@
     "requiredCategory": "Escolha uma categoria.",
     "saving": "A guardar...",
     "save": "Guardar",
-    "language": "Idioma",
-    "selectLanguage": "Selecionar idioma",
-    "languageHeading": "Idioma do conteúdo",
+    "language": "Idioma do baralho",
+    "languageHeading": "Idioma do baralho",
     "languageSub": "Os cartões são lidos em voz alta neste idioma e o seu baralho aparece nos filtros deste idioma. Se o verso estiver noutro idioma, escolha-o também.",
     "languageFront": "Frente",
     "languageBack": "Verso",
     "languageBackEmpty": "Opcional",
     "languagePick": "Escolher idioma",
     "languageSwap": "Trocar",
-    "languageBoth": "Frente e verso",
     "languageExample": "Exemplo: frente em inglês “apple”, verso em português “maçã”",
     "requiredLanguage": "Escolha o idioma da frente dos cartões.",
     "languageSearch": "Pesquisar idioma",
-    "moreDetails": "Adicionar tradução e descrição"
+    "toNameOptional": "Tradução (opcional)",
+    "addValue": "Adicionar"
   },
   "common": {
     "error": "Ocorreu um erro",
@@ -188,15 +182,11 @@
     "passwordMatchError": "As palavras-passe não coincidem",
     "filters": "Filtros",
     "sortBy": "Ordenar por",
-    "defaultSort": "Predefinido (mais recentes)",
     "favorites": "Favoritos",
-    "categories": "Categorias",
     "reset": "Limpar",
     "apply": "Aplicar",
     "showMore": "Mostrar mais",
     "showLess": "Mostrar menos",
-    "selectCategories": "Selecionar categorias",
-    "selectLanguages": "Selecionar idiomas",
     "delete": "Eliminar",
     "yes": "Sim",
     "no": "Não",
@@ -206,7 +196,11 @@
     "cancel": "Cancelar",
     "clear": "Limpar",
     "user": "Utilizador",
-    "official": "Oficial"
+    "official": "Oficial",
+    "defaultOrder": "Predefinido",
+    "newest": "Recentes",
+    "yourLanguages": "Os teus idiomas",
+    "allLanguages": "Todos os idiomas"
   },
   "tabs": {
     "discover": "Descobrir",
@@ -434,7 +428,8 @@
     "update": "Atualizar",
     "choosePhoto": "Escolher foto",
     "removePhotoAction": "Remover foto",
-    "password": "Palavra-passe"
+    "password": "Palavra-passe",
+    "previewNote": "É assim que apareces nos teus baralhos"
   },
   "swipeDeck": {
     "minutes": "10 min+",
@@ -480,15 +475,7 @@
     "example": "Exemplo",
     "note": "Nota",
     "completion": {
-      "goalLeft_one": "Falta {{count}} cartão para a meta diária",
-      "goalLeft_many": "Faltam {{count}} cartões para a meta diária",
-      "goalLeft_other": "Faltam {{count}} cartões para a meta diária",
-      "chapterProgress": "Progresso",
-      "cardsReady_one": "{{count}} pronto",
-      "cardsReady_many": "{{count}} prontos",
-      "cardsReady_other": "{{count}} prontos",
       "nextChapter": "Próximo capítulo",
-      "chapterMeta": "Capítulo {{chapter}} • {{count}} cartões",
       "minutesFromNow_one": "{{count}} min",
       "minutesFromNow_many": "{{count}} min",
       "minutesFromNow_other": "{{count}} min",
@@ -499,29 +486,29 @@
       "daysFromNow_many": "{{count}} dias",
       "daysFromNow_other": "{{count}} dias",
       "emptyTitle": "Não há cartões para estudar neste capítulo.",
-      "eyebrow": "Sessão concluída",
       "titleGreat": "Excelente!",
       "titleGood": "Muito bem!",
       "titleKeepGoing": "Vai no bom caminho",
-      "heroCaption": "Aprendeu {{learned}} de {{studied}} cartões",
-      "statStudied": "Estudados",
       "statLearned": "Aprendidos",
       "todayGoal": "Meta diária",
       "streakDays_one": "Série de {{count}} dia",
       "streakDays_many": "Série de {{count}} dias",
       "streakDays_other": "Série de {{count}} dias",
-      "legendLearned": "aprendidos",
-      "legendLearning": "em estudo",
-      "legendNew": "novos",
-      "nextReviewTitle": "Próxima revisão {{when}}",
       "done": "Pronto",
       "emptyNext_one": "Próxima revisão {{when}}: {{count}} cartão.",
       "emptyNext_many": "Próxima revisão {{when}}: {{count}} cartões.",
       "emptyNext_other": "Próxima revisão {{when}}: {{count}} cartões.",
       "emptyNoReview": "Aprendeu tudo!",
-      "ringLabel": "aprendido",
       "statReviewShort": "Rever",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "Este capítulo já é teu!",
+      "titleDeckDone": "Este baralho já é teu!",
+      "titleGoalDone": "Meta cumprida!",
+      "titleRolling": "Estás a ir muito bem!",
+      "titleHard": "Mais uma volta e fica",
+      "titleHardAlt": "Com a revisão fica mais fácil",
+      "nextReview": "Próxima revisão",
+      "learnedOf": "{{learned}}/{{total}} aprendidos"
     },
     "tutorial": {
       "flipTitle": "Vire o cartão",
@@ -626,9 +613,6 @@
     "7": "Mente e crescimento",
     "8": "Cultura geral"
   },
-  "categorySelector": {
-    "title": "Selecionar categoria"
-  },
   "chapters": {
     "noChaptersDesc": "Ainda não foram criados capítulos para este baralho.",
     "distributed": "Os cartões não atribuídos foram distribuídos pelos capítulos.",
@@ -674,10 +658,7 @@
     "noChapter": "Cartões não atribuídos"
   },
   "createDeck": {
-    "categoryLabel": "Categoria",
-    "selectCategory": "Escolher categoria",
-    "selectCategoryA11y": "Selecionar categoria",
-    "motivationText": "Trace o seu percurso de aprendizagem com baralhos personalizados e domine o que aprende."
+    "categoryLabel": "Categoria"
   },
   "howToCreate": {
     "title": "Como criar?",
@@ -726,8 +707,7 @@
       "month": "Mensal",
       "week": "Semanal"
     },
-    "noDecks": "Nenhum baralho",
-    "sortPopularity": "Popularidade"
+    "noDecks": "Nenhum baralho"
   },
   "onboarding": {
     "skip": "Saltar",
@@ -809,7 +789,6 @@
     "showPassword": "Mostrar palavra-passe",
     "hidePassword": "Ocultar palavra-passe",
     "howToTitle": "Como funciona?",
-    "howToSub": "Um guia rápido passo a passo",
     "undoChanges": "Anular alterações",
     "clearForm": "Limpar tudo"
   },

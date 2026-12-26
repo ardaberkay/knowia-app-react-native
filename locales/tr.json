@@ -110,23 +110,18 @@
     "inProgressDecks": "Çalıştığım Desteler",
     "defaultDecks": "Hazır Desteler",
     "communityDecks": "Topluluk Desteleri",
-    "inProgressDecksDescription": "Çalıştığınız destelerle bilginizi pekiştirin",
-    "defaultDecksDescription": "Hazır destelerle hızlıca öğrenmeye başlayın",
-    "communityDecksDescription": "Topluluk destelerini keşfedin ve paylaşın",
     "emptyHeadTitle": "Hemen başla!",
     "emptySubtitle": "Hazır ve topluluk destelerinden sana uygun olanı seç veya kendi desteni oluştur. Öğrenmeye şimdi başla!",
     "allDecks": "Tüm Desteler",
-    "allDecksDescription": "Tüm desteleri keşfedin",
     "activeDeckCount": "{{count}} aktif deste",
     "noActiveDecks": "Aktif deste yok",
     "emptyInProgressTitle": "Çalıştığın desteler burada birikir",
-    "pickReadyDeck": "Hazır Deste Seç"
+    "pickReadyDeck": "Hazır Deste Seç",
+    "cardsLeft": "{{n}} kart kaldı"
   },
   "create": {
     "name": "Deste Adı",
-    "nameExam": "Örn: İngilizce",
     "toName": "Karşılığı",
-    "toNameExam": "Örn: Türkçe",
     "description": "Açıklama",
     "descriptionExam": "Deste hakkında açıklama...",
     "optional": "Opsiyonel",
@@ -135,23 +130,22 @@
     "creating": "Oluşturuluyor...",
     "error": "Deste oluşturulamadı.",
     "requiredName": "Deste adı zorunludur.",
-    "requiredCategory": "Lütfen bir kategori seçin.",
+    "requiredCategory": "Bir kategori seç.",
     "saving": "Kaydediliyor...",
     "save": "Kaydet",
-    "language": "İçerik Dili",
-    "selectLanguage": "Dil Seç",
-    "languageHeading": "İçerik Dili",
+    "language": "Deste dili",
+    "languageHeading": "Deste dili",
     "languageSub": "Kartların bu dilde sesli okunur, desten de dil filtrelerinde bu dille bulunur. Arka yüz farklı bir dildeyse onu da seç.",
     "languageFront": "Ön yüz",
     "languageBack": "Arka yüz",
     "languageBackEmpty": "İsteğe bağlı",
     "languagePick": "Dil seç",
     "languageSwap": "Yerlerini değiştir",
-    "languageBoth": "Ön ve arka yüz",
     "languageExample": "Örnek: ön yüz İngilizce “apple”, arka yüz Türkçe “elma”",
     "requiredLanguage": "Lütfen kartın ön yüzündeki dili seç.",
     "languageSearch": "Dil ara",
-    "moreDetails": "Karşılığı ve açıklama ekle"
+    "toNameOptional": "Karşılığı (istersen)",
+    "addValue": "Ekle"
   },
   "common": {
     "error": "Bir hata oluştu",
@@ -177,16 +171,12 @@
     "usernameLengthError": "Kullanıcı adı 3 ile 16 karakter arasında olmalıdır",
     "passwordMatchError": "Şifreler eşleşmiyor",
     "filters": "Filtreler",
-    "sortBy": "Sırala",
-    "defaultSort": "Varsayılan (En Yeniler)",
+    "sortBy": "Sıralama",
     "favorites": "Favoriler",
-    "categories": "Kategoriler",
     "reset": "Sıfırla",
     "apply": "Uygula",
     "showMore": "Daha Fazla Göster",
     "showLess": "Daha Az Göster",
-    "selectCategories": "Kategorileri Seç",
-    "selectLanguages": "Dilleri Seç",
     "done": "Tamam",
     "example": "Örnek",
     "cancel": "İptal",
@@ -196,7 +186,11 @@
     "delete": "Sil",
     "yes": "Evet",
     "no": "Hayır",
-    "profileLoadError": "Profil yüklenemedi."
+    "profileLoadError": "Profil yüklenemedi.",
+    "defaultOrder": "Varsayılan",
+    "newest": "En yeni",
+    "yourLanguages": "Senin dillerin",
+    "allLanguages": "Tüm diller"
   },
   "moderation": {
     "reportUser": "Kullanıcıyı şikayet et",
@@ -406,7 +400,7 @@
     "userName": "Kullanıcı Adı",
     "userNamePlaceholder": "Kullanıcı adınız",
     "usernameHint": "3-16 karakter arasında olmalıdır",
-    "email": "Email",
+    "email": "E-posta",
     "emailPlaceholder": "Email adresiniz",
     "save": "Kaydet",
     "saving": "Kaydediliyor...",
@@ -436,7 +430,8 @@
     "samePassword": "Yeni şifre eskisiyle aynı olamaz.",
     "passwordUpdateError": "Şifre güncellenemedi.",
     "emailUpdateError": "E-posta güncellenemedi.",
-    "usernameTaken": "Bu kullanıcı adı alınmış."
+    "usernameTaken": "Bu kullanıcı adı alınmış.",
+    "previewNote": "Destelerinde böyle görünürsün"
   },
   "swipeDeck": {
     "minutes": "10dk+",
@@ -481,12 +476,7 @@
     "example": "Örnek",
     "note": "Not",
     "completion": {
-      "goalLeft": "Günlük hedefe {{count}} kart kaldı",
-      "chapterProgress": "Bölüm İlerlemesi",
-      "cardsReady_one": "{{count}} kart hazır",
-      "cardsReady_other": "{{count}} kart hazır",
-      "nextChapter": "Sonraki Bölüm",
-      "chapterMeta": "Bölüm {{chapter}} • {{count}} kart",
+      "nextChapter": "Sonraki bölüm",
       "minutesFromNow_one": "{{count}} dk sonra",
       "minutesFromNow_other": "{{count}} dk sonra",
       "hoursFromNow_one": "{{count}} sa sonra",
@@ -494,25 +484,25 @@
       "daysFromNow_one": "{{count}} gün sonra",
       "daysFromNow_other": "{{count}} gün sonra",
       "emptyTitle": "Bu bölümde şu anda çalışılacak kart yok.",
-      "eyebrow": "Oturum tamamlandı",
       "titleGreat": "Mükemmel!",
       "titleGood": "Harika iş!",
       "titleKeepGoing": "İyi gidiyorsun",
-      "heroCaption": "{{studied}} karttan {{learned}} tanesini öğrendin",
-      "statStudied": "Çalışılan",
-      "statLearned": "Öğrenildi",
-      "todayGoal": "Günlük hedef",
+      "statLearned": "Öğrendin",
+      "todayGoal": "Günlük Hedef",
       "streakDays": "{{count}} günlük seri",
-      "legendLearned": "öğrenildi",
-      "legendLearning": "öğreniliyor",
-      "legendNew": "yeni",
-      "nextReviewTitle": "Sıradaki tekrar {{when}}",
       "done": "Bitir",
       "emptyNext": "Sıradaki tekrar {{when}}: {{count}} kart.",
       "emptyNoReview": "Bütün kartları öğrendin.",
-      "ringLabel": "öğrenme oranı",
-      "statReviewShort": "Tekrar",
-      "statSwipes": "Kaydırma"
+      "statReviewShort": "Tekrar gelecek",
+      "statSwipes": "Kaydırma",
+      "titleChapterDone": "Bu bölüm artık senin!",
+      "titleDeckDone": "Bu deste artık senin!",
+      "titleGoalDone": "Hedef tamam!",
+      "titleRolling": "Harika gidiyorsun!",
+      "titleHard": "Bir turda daha oturur",
+      "titleHardAlt": "Tekrar ettikçe kolaylaşır",
+      "nextReview": "Sıradaki tekrar",
+      "learnedOf": "{{learned}}/{{total}} kart öğrenildi"
     },
     "tutorial": {
       "flipTitle": "Kartı çevir",
@@ -656,14 +646,8 @@
     "7": "Zihin ve Gelişim",
     "8": "Genel Kültür"
   },
-  "categorySelector": {
-    "title": "Kategori Seçiniz"
-  },
   "createDeck": {
-    "categoryLabel": "Kategori",
-    "selectCategory": "Kategori seçiniz",
-    "selectCategoryA11y": "Kategori seç",
-    "motivationText": "Kişiselleştirilmiş destelerle öğrenme yolculuğunu tasarla ve bilgini pekiştir."
+    "categoryLabel": "Kategori"
   },
   "howToCreate": {
     "title": "Nasıl Oluşturulur?",
@@ -712,8 +696,7 @@
       "month": "Aylık",
       "week": "Haftalık"
     },
-    "noDecks": "Deste Bulunamadı",
-    "sortPopularity": "Popülerlik"
+    "noDecks": "Deste Bulunamadı"
   },
   "onboarding": {
     "skip": "Atla",
@@ -767,7 +750,6 @@
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "howToTitle": "Nasıl oluşturulur?",
-    "howToSub": "Adım adım kısa rehber",
     "undoChanges": "Değişiklikleri geri al",
     "clearForm": "Formu temizle"
   },

@@ -122,26 +122,21 @@
     "inProgressDecks": "Aktywne talie",
     "defaultDecks": "Gotowe talie",
     "communityDecks": "Talie społeczności",
-    "inProgressDecksDescription": "Utrwalaj wiedzę z taliami, z których się uczysz",
-    "defaultDecksDescription": "Zacznij szybko z gotowymi taliami",
-    "communityDecksDescription": "Odkrywaj i udostępniaj talie społeczności",
     "emptyHeadTitle": "Zaczynaj!",
     "emptySubtitle": "Wybierz gotową talię lub talię społeczności albo utwórz własną. Zacznij naukę już teraz!",
     "allDecks": "Wszystkie",
-    "allDecksDescription": "Przeglądaj wszystkie talie",
     "activeDeckCount_one": "Aktywne talie: {{count}}",
     "activeDeckCount_few": "Aktywne talie: {{count}}",
     "activeDeckCount_many": "Aktywne talie: {{count}}",
     "activeDeckCount_other": "Aktywne talie: {{count}}",
     "noActiveDecks": "Brak aktywnych talii",
     "emptyInProgressTitle": "Tu pojawią się talie, których się uczysz",
-    "pickReadyDeck": "Wybierz gotową talię"
+    "pickReadyDeck": "Wybierz gotową talię",
+    "cardsLeft": "Pozostało fiszek: {{n}}"
   },
   "create": {
     "name": "Nazwa",
-    "nameExam": "Np. angielski",
     "toName": "Tłumaczenie",
-    "toNameExam": "Np. polski",
     "description": "Opis",
     "descriptionExam": "Opis talii...",
     "optional": "Opcjonalne",
@@ -153,20 +148,19 @@
     "requiredCategory": "Wybierz kategorię.",
     "saving": "Zapisywanie...",
     "save": "Zapisz",
-    "language": "Język treści",
-    "selectLanguage": "Wybierz język",
-    "languageHeading": "Język treści",
+    "language": "Język talii",
+    "languageHeading": "Język talii",
     "languageSub": "Fiszki są czytane na głos w tym języku, a talia pojawia się w filtrach tego języka. Jeśli tył jest w innym języku, wybierz też ten język.",
     "languageFront": "Przód",
     "languageBack": "Tył",
     "languageBackEmpty": "Opcjonalnie",
     "languagePick": "Wybierz język",
     "languageSwap": "Zamień",
-    "languageBoth": "Przód i tył",
     "languageExample": "Przykład: przód po angielsku „apple”, tył po polsku „jabłko”",
     "requiredLanguage": "Wybierz język przodu fiszek.",
     "languageSearch": "Szukaj języka",
-    "moreDetails": "Dodaj tłumaczenie i opis"
+    "toNameOptional": "Tłumaczenie (opcjonalnie)",
+    "addValue": "Dodaj"
   },
   "common": {
     "error": "Wystąpił błąd",
@@ -193,15 +187,11 @@
     "passwordMatchError": "Hasła się nie zgadzają",
     "filters": "Filtry",
     "sortBy": "Sortuj",
-    "defaultSort": "Domyślnie (najnowsze)",
     "favorites": "Ulubione",
-    "categories": "Kategorie",
     "reset": "Wyczyść",
     "apply": "Zastosuj",
     "showMore": "Pokaż więcej",
     "showLess": "Pokaż mniej",
-    "selectCategories": "Wybierz kategorie",
-    "selectLanguages": "Wybierz języki",
     "done": "Gotowe",
     "example": "Przykład",
     "cancel": "Anuluj",
@@ -211,7 +201,11 @@
     "delete": "Usuń",
     "yes": "Tak",
     "no": "Nie",
-    "profileLoadError": "Nie udało się wczytać profilu."
+    "profileLoadError": "Nie udało się wczytać profilu.",
+    "defaultOrder": "Domyślne",
+    "newest": "Najnowsze",
+    "yourLanguages": "Twoje języki",
+    "allLanguages": "Wszystkie języki"
   },
   "moderation": {
     "reportUser": "Zgłoś użytkownika",
@@ -472,7 +466,8 @@
     "samePassword": "Nowe hasło musi się różnić od starego.",
     "passwordUpdateError": "Nie udało się zmienić hasła.",
     "emailUpdateError": "Nie udało się zmienić e-maila.",
-    "usernameTaken": "Ta nazwa jest zajęta."
+    "usernameTaken": "Ta nazwa jest zajęta.",
+    "previewNote": "Tak widać Cię przy Twoich taliach"
   },
   "swipeDeck": {
     "minutes": "10min+",
@@ -519,17 +514,7 @@
     "example": "Przykład",
     "note": "Notka",
     "completion": {
-      "goalLeft_one": "Do celu dziennego: {{count}} fiszka",
-      "goalLeft_few": "Do celu dziennego: {{count}} fiszki",
-      "goalLeft_many": "Do celu dziennego: {{count}} fiszek",
-      "goalLeft_other": "Do celu dziennego: {{count}} fiszki",
-      "chapterProgress": "Postęp",
-      "cardsReady_one": "Gotowe: {{count}}",
-      "cardsReady_few": "Gotowe: {{count}}",
-      "cardsReady_many": "Gotowe: {{count}}",
-      "cardsReady_other": "Gotowe: {{count}}",
       "nextChapter": "Następny",
-      "chapterMeta": "Rozdział {{chapter}} • fiszki: {{count}}",
       "minutesFromNow_one": "za {{count}} min",
       "minutesFromNow_few": "za {{count}} min",
       "minutesFromNow_many": "za {{count}} min",
@@ -543,31 +528,31 @@
       "daysFromNow_many": "za {{count}} dn.",
       "daysFromNow_other": "za {{count}} dn.",
       "emptyTitle": "W tym rozdziale nie ma teraz fiszek do nauki.",
-      "eyebrow": "Sesja zakończona",
       "titleGreat": "Świetnie!",
       "titleGood": "Brawo!",
       "titleKeepGoing": "Idzie ci dobrze",
-      "heroCaption": "Znane: {{learned}} z {{studied}} fiszek",
-      "statStudied": "Ćwiczone",
       "statLearned": "Znane",
       "todayGoal": "Cel dzienny",
       "streakDays_one": "Seria: {{count}} dzień",
       "streakDays_few": "Seria: {{count}} dni",
       "streakDays_many": "Seria: {{count}} dni",
       "streakDays_other": "Seria: {{count}} dni",
-      "legendLearned": "znane",
-      "legendLearning": "w trakcie",
-      "legendNew": "nowe",
-      "nextReviewTitle": "Powtórka {{when}}",
       "done": "Gotowe",
       "emptyNext_one": "Powtórka {{when}}: {{count}} fiszka.",
       "emptyNext_few": "Powtórka {{when}}: {{count}} fiszki.",
       "emptyNext_many": "Powtórka {{when}}: {{count}} fiszek.",
       "emptyNext_other": "Powtórka {{when}}: {{count}} fiszki.",
       "emptyNoReview": "Opanowano wszystkie fiszki.",
-      "ringLabel": "znane",
       "statReviewShort": "Powtórka",
-      "statSwipes": "Ruchy"
+      "statSwipes": "Ruchy",
+      "titleChapterDone": "Ten rozdział jest już Twój!",
+      "titleDeckDone": "Ta talia jest już Twoja!",
+      "titleGoalDone": "Cel osiągnięty!",
+      "titleRolling": "Świetnie Ci idzie!",
+      "titleHard": "Jeszcze jedna runda i zapamiętasz",
+      "titleHardAlt": "Z każdą powtórką jest łatwiej",
+      "nextReview": "Następna powtórka",
+      "learnedOf": "{{learned}}/{{total}} znane"
     },
     "tutorial": {
       "flipTitle": "Odwróć fiszkę",
@@ -719,14 +704,8 @@
     "7": "Umysł i rozwój",
     "8": "Wiedza ogólna"
   },
-  "categorySelector": {
-    "title": "Wybierz kategorię"
-  },
   "createDeck": {
-    "categoryLabel": "Kategoria",
-    "selectCategory": "Wybierz kategorię",
-    "selectCategoryA11y": "Wybierz kategorię",
-    "motivationText": "Zaprojektuj swoją ścieżkę nauki z własnymi taliami i utrwal wiedzę."
+    "categoryLabel": "Kategoria"
   },
   "howToCreate": {
     "title": "Jak utworzyć?",
@@ -775,8 +754,7 @@
       "month": "Miesiąc",
       "week": "Tydzień"
     },
-    "noDecks": "Brak talii",
-    "sortPopularity": "Popularność"
+    "noDecks": "Brak talii"
   },
   "onboarding": {
     "skip": "Pomiń",
@@ -833,7 +811,6 @@
     "showPassword": "Pokaż hasło",
     "hidePassword": "Ukryj hasło",
     "howToTitle": "Jak to działa?",
-    "howToSub": "Krótki przewodnik",
     "undoChanges": "Cofnij zmiany",
     "clearForm": "Wyczyść formularz"
   },

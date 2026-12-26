@@ -114,24 +114,19 @@
     "inProgressDecks": "चालू डेक",
     "defaultDecks": "तयार डेक",
     "communityDecks": "कम्युनिटी डेक",
-    "inProgressDecksDescription": "तुम्ही शिकत असलेल्या डेकने ज्ञान पक्के करा",
-    "defaultDecksDescription": "तयार डेकने पटकन शिकायला सुरुवात करा",
-    "communityDecksDescription": "कम्युनिटी डेक शोधा आणि शेअर करा",
     "emptyHeadTitle": "आता सुरू करा!",
     "emptySubtitle": "तयार किंवा कम्युनिटी डेकमधून निवडा, किंवा तुमचा डेक तयार करा. आत्ताच शिकायला सुरुवात करा!",
     "allDecks": "सर्व डेक",
-    "allDecksDescription": "सर्व डेक पाहा",
     "activeDeckCount_one": "{{count}} सक्रिय डेक",
     "activeDeckCount_other": "{{count}} सक्रिय डेक",
     "noActiveDecks": "सक्रिय डेक नाही",
     "emptyInProgressTitle": "तुम्ही अभ्यास करत असलेले डेक इथे दिसतील",
-    "pickReadyDeck": "तयार डेक निवडा"
+    "pickReadyDeck": "तयार डेक निवडा",
+    "cardsLeft": "{{n}} कार्ड बाकी"
   },
   "create": {
     "name": "डेकचे नाव",
-    "nameExam": "उदा. इंग्रजी",
     "toName": "भाषांतर",
-    "toNameExam": "उदा. मराठी",
     "description": "वर्णन",
     "descriptionExam": "डेकबद्दल लिहा...",
     "optional": "ऐच्छिक",
@@ -143,20 +138,19 @@
     "requiredCategory": "कृपया एक श्रेणी निवडा.",
     "saving": "सेव्ह होत आहे...",
     "save": "सेव्ह करा",
-    "language": "मजकुराची भाषा",
-    "selectLanguage": "भाषा निवडा",
-    "languageHeading": "मजकुराची भाषा",
+    "language": "डेकची भाषा",
+    "languageHeading": "डेकची भाषा",
     "languageSub": "कार्ड या भाषेत मोठ्याने वाचली जातील आणि भाषा फिल्टरमध्ये तुमचा डेक या भाषेखाली दिसेल. मागची बाजू दुसऱ्या भाषेत असल्यास तीही निवडा.",
     "languageFront": "पुढची बाजू",
     "languageBack": "मागची बाजू",
     "languageBackEmpty": "ऐच्छिक",
     "languagePick": "भाषा निवडा",
     "languageSwap": "अदलाबदल",
-    "languageBoth": "पुढे आणि मागे",
     "languageExample": "उदा. पुढे इंग्रजीत “apple”, मागे मराठीत “सफरचंद”",
     "requiredLanguage": "कृपया कार्डच्या पुढच्या बाजूची भाषा निवडा.",
     "languageSearch": "भाषा शोधा",
-    "moreDetails": "भाषांतर व वर्णन जोडा"
+    "toNameOptional": "भाषांतर (ऐच्छिक)",
+    "addValue": "जोडा"
   },
   "common": {
     "error": "त्रुटी आली",
@@ -183,15 +177,11 @@
     "passwordMatchError": "पासवर्ड जुळत नाहीत",
     "filters": "फिल्टर",
     "sortBy": "क्रम",
-    "defaultSort": "डीफॉल्ट (नवीन आधी)",
     "favorites": "आवडते",
-    "categories": "श्रेणी",
     "reset": "रीसेट",
     "apply": "लागू करा",
     "showMore": "अधिक दाखवा",
     "showLess": "कमी दाखवा",
-    "selectCategories": "श्रेणी निवडा",
-    "selectLanguages": "भाषा निवडा",
     "done": "झाले",
     "example": "उदाहरण",
     "cancel": "रद्द करा",
@@ -201,7 +191,11 @@
     "delete": "हटवा",
     "yes": "होय",
     "no": "नाही",
-    "profileLoadError": "प्रोफाइल लोड झाले नाही."
+    "profileLoadError": "प्रोफाइल लोड झाले नाही.",
+    "defaultOrder": "डीफॉल्ट",
+    "newest": "नवीन",
+    "yourLanguages": "तुमच्या भाषा",
+    "allLanguages": "सर्व भाषा"
   },
   "moderation": {
     "reportUser": "वापरकर्त्याची तक्रार करा",
@@ -448,7 +442,8 @@
     "samePassword": "नवीन पासवर्ड जुन्यासारखा असू शकत नाही.",
     "passwordUpdateError": "पासवर्ड अपडेट झाला नाही.",
     "emailUpdateError": "ईमेल अपडेट झाला नाही.",
-    "usernameTaken": "हे वापरकर्तानाव आधीच घेतले आहे."
+    "usernameTaken": "हे वापरकर्तानाव आधीच घेतले आहे.",
+    "previewNote": "तुमच्या डेकवर तुम्ही असे दिसता"
   },
   "swipeDeck": {
     "minutes": "10मि+",
@@ -493,13 +488,7 @@
     "example": "उदाहरण",
     "note": "टीप",
     "completion": {
-      "goalLeft_one": "रोजच्या ध्येयासाठी {{count}} कार्ड बाकी",
-      "goalLeft_other": "रोजच्या ध्येयासाठी {{count}} कार्ड बाकी",
-      "chapterProgress": "धड्याची प्रगती",
-      "cardsReady_one": "{{count}} तयार",
-      "cardsReady_other": "{{count}} तयार",
       "nextChapter": "पुढचा धडा",
-      "chapterMeta": "धडा {{chapter}} • {{count}} कार्ड",
       "minutesFromNow_one": "{{count}} मिनिटाने",
       "minutesFromNow_other": "{{count}} मिनिटांनी",
       "hoursFromNow_one": "{{count}} तासाने",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} दिवसाने",
       "daysFromNow_other": "{{count}} दिवसांनी",
       "emptyTitle": "या धड्यात सध्या सरावासाठी कार्ड नाहीत.",
-      "eyebrow": "सत्र पूर्ण",
       "titleGreat": "उत्कृष्ट!",
       "titleGood": "शाब्बास!",
       "titleKeepGoing": "छान चालले आहे",
-      "heroCaption": "{{studied}} पैकी {{learned}} कार्ड शिकलात",
-      "statStudied": "सराव",
       "statLearned": "शिकलेले",
       "todayGoal": "रोजचे ध्येय",
       "streakDays_one": "{{count}} दिवसाची स्ट्रीक",
       "streakDays_other": "{{count}} दिवसांची स्ट्रीक",
-      "legendLearned": "शिकलेले",
-      "legendLearning": "शिकत आहे",
-      "legendNew": "नवीन",
-      "nextReviewTitle": "पुढील उजळणी {{when}}",
       "done": "झाले",
       "emptyNext_one": "पुढील उजळणी {{when}}: {{count}} कार्ड.",
       "emptyNext_other": "पुढील उजळणी {{when}}: {{count}} कार्ड.",
       "emptyNoReview": "तुम्ही सर्व कार्ड शिकलात.",
-      "ringLabel": "शिकण्याचे प्रमाण",
       "statReviewShort": "उजळणी",
-      "statSwipes": "स्वाइप"
+      "statSwipes": "स्वाइप",
+      "titleChapterDone": "हा धडा आता तुमचा!",
+      "titleDeckDone": "हा डेक आता तुमचा!",
+      "titleGoalDone": "ध्येय पूर्ण!",
+      "titleRolling": "जोरात चालले आहे!",
+      "titleHard": "आणखी एक फेरी, मग लक्षात राहील",
+      "titleHardAlt": "सरावाने सोपे होत जाईल",
+      "nextReview": "पुढील उजळणी",
+      "learnedOf": "{{learned}}/{{total}} शिकलेले"
     },
     "tutorial": {
       "flipTitle": "कार्ड उलटा",
@@ -673,14 +662,8 @@
     "7": "मन व विकास",
     "8": "सामान्य ज्ञान"
   },
-  "categorySelector": {
-    "title": "श्रेणी निवडा"
-  },
   "createDeck": {
-    "categoryLabel": "श्रेणी",
-    "selectCategory": "श्रेणी निवडा",
-    "selectCategoryA11y": "श्रेणी निवडा",
-    "motivationText": "तुमच्या डेकने शिकण्याचा तुमचा मार्ग आखा आणि ज्ञान पक्के करा."
+    "categoryLabel": "श्रेणी"
   },
   "howToCreate": {
     "title": "कसे तयार करायचे?",
@@ -729,8 +712,7 @@
       "month": "मासिक",
       "week": "साप्ताहिक"
     },
-    "noDecks": "डेक सापडले नाहीत",
-    "sortPopularity": "लोकप्रियता"
+    "noDecks": "डेक सापडले नाहीत"
   },
   "onboarding": {
     "skip": "वगळा",
@@ -785,7 +767,6 @@
     "showPassword": "पासवर्ड दाखवा",
     "hidePassword": "पासवर्ड लपवा",
     "howToTitle": "हे कसे काम करते?",
-    "howToSub": "छोटे, टप्प्याटप्प्याने मार्गदर्शन",
     "undoChanges": "बदल मागे घ्या",
     "clearForm": "फॉर्म साफ करा"
   },

@@ -114,24 +114,19 @@
     "inProgressDecks": "Aktív paklik",
     "defaultDecks": "Kész paklik",
     "communityDecks": "Közösségi paklik",
-    "inProgressDecksDescription": "Erősítsd a tudásod a paklikkal, amiket tanulsz",
-    "defaultDecksDescription": "Kezdj gyorsan kész paklikkal",
-    "communityDecksDescription": "Fedezz fel és ossz meg közösségi paklikat",
     "emptyHeadTitle": "Kezdd el most!",
     "emptySubtitle": "Válassz egy kész vagy közösségi paklit, vagy hozd létre a sajátodat. Kezdj el tanulni most!",
     "allDecks": "Összes pakli",
-    "allDecksDescription": "Fedezd fel az összes paklit",
     "activeDeckCount_one": "{{count}} aktív pakli",
     "activeDeckCount_other": "{{count}} aktív pakli",
     "noActiveDecks": "Nincs aktív pakli",
     "emptyInProgressTitle": "Az általad tanult paklik itt jelennek meg",
-    "pickReadyDeck": "Kész pakli választása"
+    "pickReadyDeck": "Kész pakli választása",
+    "cardsLeft": "Még {{n}} kártya"
   },
   "create": {
     "name": "Név",
-    "nameExam": "Pl. Angol",
     "toName": "Fordítás",
-    "toNameExam": "Pl. Magyar",
     "description": "Leírás",
     "descriptionExam": "A pakli leírása...",
     "optional": "Opcionális",
@@ -143,20 +138,19 @@
     "requiredCategory": "Válassz kategóriát.",
     "saving": "Mentés...",
     "save": "Mentés",
-    "language": "Tartalom nyelve",
-    "selectLanguage": "Nyelv választása",
-    "languageHeading": "Tartalom nyelve",
+    "language": "Pakli nyelve",
+    "languageHeading": "Pakli nyelve",
     "languageSub": "A kártyákat ezen a nyelven olvassa fel az app, a pakli pedig e nyelv szűrőjében jelenik meg. Ha a hátoldal más nyelvű, azt is válaszd ki.",
     "languageFront": "Előlap",
     "languageBack": "Hátlap",
     "languageBackEmpty": "Opcionális",
     "languagePick": "Nyelv választása",
     "languageSwap": "Csere",
-    "languageBoth": "Elő- és hátlap",
     "languageExample": "Példa: előlap angolul „apple”, hátlap magyarul „alma”",
     "requiredLanguage": "Válaszd ki a kártyák előlapjának nyelvét.",
     "languageSearch": "Nyelv keresése",
-    "moreDetails": "Fordítás és leírás hozzáadása"
+    "toNameOptional": "Fordítás (opcionális)",
+    "addValue": "Hozzáadás"
   },
   "common": {
     "error": "Hiba történt",
@@ -183,15 +177,11 @@
     "passwordMatchError": "A jelszavak nem egyeznek",
     "filters": "Szűrők",
     "sortBy": "Rendezés",
-    "defaultSort": "Alapért. (legújabb)",
     "favorites": "Kedvencek",
-    "categories": "Kategóriák",
     "reset": "Törlés",
     "apply": "Alkalmaz",
     "showMore": "Több",
     "showLess": "Kevesebb",
-    "selectCategories": "Kategóriák",
-    "selectLanguages": "Nyelvek",
     "done": "Kész",
     "example": "Példa",
     "cancel": "Mégse",
@@ -201,7 +191,11 @@
     "delete": "Törlés",
     "yes": "Igen",
     "no": "Nem",
-    "profileLoadError": "A profil nem tölthető be."
+    "profileLoadError": "A profil nem tölthető be.",
+    "defaultOrder": "Alap",
+    "newest": "Legújabb",
+    "yourLanguages": "A te nyelveid",
+    "allLanguages": "Összes nyelv"
   },
   "moderation": {
     "reportUser": "Felhasználó jelentése",
@@ -448,7 +442,8 @@
     "samePassword": "Az új jelszó nem egyezhet a régivel.",
     "passwordUpdateError": "A jelszót nem sikerült módosítani.",
     "emailUpdateError": "Az e-mailt nem sikerült módosítani.",
-    "usernameTaken": "Ez a név foglalt."
+    "usernameTaken": "Ez a név foglalt.",
+    "previewNote": "Így jelensz meg a paklijaidnál"
   },
   "swipeDeck": {
     "minutes": "10p+",
@@ -493,13 +488,7 @@
     "example": "Példa",
     "note": "Megj.",
     "completion": {
-      "goalLeft_one": "Még {{count}} kártya a napi célig",
-      "goalLeft_other": "Még {{count}} kártya a napi célig",
-      "chapterProgress": "Haladás",
-      "cardsReady_one": "{{count}} kész",
-      "cardsReady_other": "{{count}} kész",
       "nextChapter": "Következő",
-      "chapterMeta": "{{chapter}}. fejezet • {{count}} kártya",
       "minutesFromNow_one": "{{count}} perc múlva",
       "minutesFromNow_other": "{{count}} perc múlva",
       "hoursFromNow_one": "{{count}} óra múlva",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} nap múlva",
       "daysFromNow_other": "{{count}} nap múlva",
       "emptyTitle": "Ebben a fejezetben most nincs tanulnivaló.",
-      "eyebrow": "Kész a kör",
       "titleGreat": "Kiváló!",
       "titleGood": "Szép munka!",
       "titleKeepGoing": "Jól megy",
-      "heroCaption": "{{studied}} kártyából {{learned}} megtanulva",
-      "statStudied": "Gyakorolt",
       "statLearned": "Megtanult",
       "todayGoal": "Napi cél",
       "streakDays_one": "{{count}} napos sorozat",
       "streakDays_other": "{{count}} napos sorozat",
-      "legendLearned": "megtanult",
-      "legendLearning": "tanulás",
-      "legendNew": "új",
-      "nextReviewTitle": "Következő ismétlés: {{when}}",
       "done": "Kész",
       "emptyNext_one": "Ismétlés {{when}}: {{count}} kártya.",
       "emptyNext_other": "Ismétlés {{when}}: {{count}} kártya.",
       "emptyNoReview": "Minden kártyát megtanultál.",
-      "ringLabel": "megtanult",
       "statReviewShort": "Ismétlés",
-      "statSwipes": "Húzások"
+      "statSwipes": "Húzások",
+      "titleChapterDone": "Ez a fejezet már a tiéd!",
+      "titleDeckDone": "Ez a pakli már a tiéd!",
+      "titleGoalDone": "Megvan a cél!",
+      "titleRolling": "Remekül haladsz!",
+      "titleHard": "Még egy kör, és megmarad",
+      "titleHardAlt": "Ismétléssel egyre könnyebb",
+      "nextReview": "Következő ismétlés",
+      "learnedOf": "{{learned}}/{{total}} megtanult"
     },
     "tutorial": {
       "flipTitle": "Fordítsd meg",
@@ -673,14 +662,8 @@
     "7": "Elme és fejlődés",
     "8": "Általános műveltség"
   },
-  "categorySelector": {
-    "title": "Kategória választása"
-  },
   "createDeck": {
-    "categoryLabel": "Kategória",
-    "selectCategory": "Válassz kategóriát",
-    "selectCategoryA11y": "Kategória választása",
-    "motivationText": "Tervezd meg a tanulási utad saját paklikkal, és szilárdítsd meg a tudásod."
+    "categoryLabel": "Kategória"
   },
   "howToCreate": {
     "title": "Hogyan készítsd?",
@@ -729,8 +712,7 @@
       "month": "Hónap",
       "week": "Hét"
     },
-    "noDecks": "Nincs pakli",
-    "sortPopularity": "Népszerűség"
+    "noDecks": "Nincs pakli"
   },
   "onboarding": {
     "skip": "Kihagyás",
@@ -785,7 +767,6 @@
     "showPassword": "Jelszó mutatása",
     "hidePassword": "Jelszó elrejtése",
     "howToTitle": "Hogyan működik?",
-    "howToSub": "Rövid, lépésenkénti útmutató",
     "undoChanges": "Módosítások visszavonása",
     "clearForm": "Összes törlése"
   },

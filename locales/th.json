@@ -110,23 +110,18 @@
     "inProgressDecks": "กำลังเรียน",
     "defaultDecks": "ชุดการ์ดสำเร็จรูป",
     "communityDecks": "ชุดการ์ดจากชุมชน",
-    "inProgressDecksDescription": "ทบทวนความรู้ด้วยชุดการ์ดที่คุณกำลังเรียน",
-    "defaultDecksDescription": "เริ่มเรียนได้ทันทีด้วยชุดการ์ดสำเร็จรูป",
-    "communityDecksDescription": "ค้นพบและแบ่งปันชุดการ์ดจากชุมชน",
     "emptyHeadTitle": "เริ่มเลย!",
     "emptySubtitle": "เลือกชุดการ์ดสำเร็จรูปหรือจากชุมชน หรือสร้างชุดของคุณเอง เริ่มเรียนตอนนี้เลย!",
     "allDecks": "ชุดการ์ดทั้งหมด",
-    "allDecksDescription": "ดูชุดการ์ดทั้งหมด",
     "activeDeckCount_other": "กำลังเรียน {{count}} ชุด",
     "noActiveDecks": "ไม่มีชุดที่กำลังเรียน",
     "emptyInProgressTitle": "ชุดการ์ดที่คุณเรียนจะแสดงที่นี่",
-    "pickReadyDeck": "เลือกชุดการ์ดสำเร็จรูป"
+    "pickReadyDeck": "เลือกชุดการ์ดสำเร็จรูป",
+    "cardsLeft": "เหลือ {{n}} การ์ด"
   },
   "create": {
     "name": "ชื่อชุดการ์ด",
-    "nameExam": "เช่น ภาษาอังกฤษ",
     "toName": "คำแปล",
-    "toNameExam": "เช่น ภาษาไทย",
     "description": "คำอธิบาย",
     "descriptionExam": "อธิบายเกี่ยวกับชุดการ์ด...",
     "optional": "ไม่บังคับ",
@@ -138,20 +133,19 @@
     "requiredCategory": "โปรดเลือกหมวดหมู่",
     "saving": "กำลังบันทึก...",
     "save": "บันทึก",
-    "language": "ภาษาของเนื้อหา",
-    "selectLanguage": "เลือกภาษา",
-    "languageHeading": "ภาษาของเนื้อหา",
+    "language": "ภาษาของชุดการ์ด",
+    "languageHeading": "ภาษาของชุดการ์ด",
     "languageSub": "ระบบจะอ่านการ์ดออกเสียงเป็นภาษานี้ และชุดการ์ดจะแสดงในตัวกรองภาษานี้ หากด้านหลังเป็นภาษาอื่น ให้เลือกภาษานั้นด้วย",
     "languageFront": "ด้านหน้า",
     "languageBack": "ด้านหลัง",
     "languageBackEmpty": "ไม่บังคับ",
     "languagePick": "เลือกภาษา",
     "languageSwap": "สลับ",
-    "languageBoth": "หน้าและหลัง",
     "languageExample": "เช่น ด้านหน้าภาษาอังกฤษ “apple” ด้านหลังภาษาไทย “แอปเปิล”",
     "requiredLanguage": "โปรดเลือกภาษาด้านหน้าของการ์ด",
     "languageSearch": "ค้นหาภาษา",
-    "moreDetails": "เพิ่มคำแปลและคำอธิบาย"
+    "toNameOptional": "คำแปล (ไม่บังคับ)",
+    "addValue": "เพิ่ม"
   },
   "common": {
     "error": "เกิดข้อผิดพลาด",
@@ -178,15 +172,11 @@
     "passwordMatchError": "รหัสผ่านไม่ตรงกัน",
     "filters": "ตัวกรอง",
     "sortBy": "เรียงตาม",
-    "defaultSort": "ค่าเริ่มต้น (ใหม่สุดก่อน)",
     "favorites": "รายการโปรด",
-    "categories": "หมวดหมู่",
     "reset": "รีเซ็ต",
     "apply": "ใช้",
     "showMore": "แสดงเพิ่ม",
     "showLess": "แสดงน้อยลง",
-    "selectCategories": "เลือกหมวดหมู่",
-    "selectLanguages": "เลือกภาษา",
     "done": "เสร็จ",
     "example": "ตัวอย่าง",
     "cancel": "ยกเลิก",
@@ -196,7 +186,11 @@
     "delete": "ลบ",
     "yes": "ใช่",
     "no": "ไม่",
-    "profileLoadError": "โหลดโปรไฟล์ไม่ได้"
+    "profileLoadError": "โหลดโปรไฟล์ไม่ได้",
+    "defaultOrder": "ค่าเริ่มต้น",
+    "newest": "ใหม่สุด",
+    "yourLanguages": "ภาษาของคุณ",
+    "allLanguages": "ทุกภาษา"
   },
   "moderation": {
     "reportUser": "รายงานผู้ใช้",
@@ -436,7 +430,8 @@
     "samePassword": "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
     "passwordUpdateError": "อัปเดตรหัสผ่านไม่ได้",
     "emailUpdateError": "อัปเดตอีเมลไม่ได้",
-    "usernameTaken": "ชื่อผู้ใช้นี้มีคนใช้แล้ว"
+    "usernameTaken": "ชื่อผู้ใช้นี้มีคนใช้แล้ว",
+    "previewNote": "ชุดการ์ดของคุณจะแสดงแบบนี้"
   },
   "swipeDeck": {
     "minutes": "10นาที+",
@@ -480,34 +475,30 @@
     "example": "ตัวอย่าง",
     "note": "โน้ต",
     "completion": {
-      "goalLeft_other": "อีก {{count}} การ์ดถึงเป้าหมายวันนี้",
-      "chapterProgress": "ความคืบหน้าของบท",
-      "cardsReady_other": "พร้อม {{count}}",
       "nextChapter": "บทถัดไป",
-      "chapterMeta": "บทที่ {{chapter}} • {{count}} การ์ด",
       "minutesFromNow_other": "อีก {{count}} นาที",
       "hoursFromNow_other": "อีก {{count}} ชม.",
       "daysFromNow_other": "อีก {{count}} วัน",
       "emptyTitle": "ตอนนี้ไม่มีการ์ดให้ทบทวนในบทนี้",
-      "eyebrow": "จบรอบแล้ว",
       "titleGreat": "ยอดเยี่ยม!",
       "titleGood": "เก่งมาก!",
       "titleKeepGoing": "ไปได้ดี",
-      "heroCaption": "คุณจำได้ {{learned}} จาก {{studied}} การ์ด",
-      "statStudied": "ทบทวน",
       "statLearned": "จำได้",
       "todayGoal": "เป้าหมายรายวัน",
       "streakDays_other": "ต่อเนื่อง {{count}} วัน",
-      "legendLearned": "จำได้แล้ว",
-      "legendLearning": "กำลังเรียน",
-      "legendNew": "ใหม่",
-      "nextReviewTitle": "ทบทวนครั้งถัดไป {{when}}",
       "done": "เสร็จ",
       "emptyNext_other": "ทบทวนครั้งถัดไป {{when}}: {{count}} การ์ด",
       "emptyNoReview": "คุณจำได้ครบทุกการ์ดแล้ว",
-      "ringLabel": "อัตราที่จำได้",
       "statReviewShort": "ทวนอีก",
-      "statSwipes": "การปัด"
+      "statSwipes": "การปัด",
+      "titleChapterDone": "บทนี้เป็นของคุณแล้ว!",
+      "titleDeckDone": "ชุดนี้เป็นของคุณแล้ว!",
+      "titleGoalDone": "ถึงเป้าหมายแล้ว!",
+      "titleRolling": "ไปได้สวยมาก!",
+      "titleHard": "อีกรอบเดียวก็จำได้",
+      "titleHardAlt": "ยิ่งทวนยิ่งง่าย",
+      "nextReview": "ทบทวนครั้งถัดไป",
+      "learnedOf": "{{learned}}/{{total}} จำได้แล้ว"
     },
     "tutorial": {
       "flipTitle": "พลิกการ์ด",
@@ -650,14 +641,8 @@
     "7": "จิตใจและการเติบโต",
     "8": "ความรู้ทั่วไป"
   },
-  "categorySelector": {
-    "title": "เลือกหมวดหมู่"
-  },
   "createDeck": {
-    "categoryLabel": "หมวดหมู่",
-    "selectCategory": "เลือกหมวดหมู่",
-    "selectCategoryA11y": "เลือกหมวดหมู่",
-    "motivationText": "ออกแบบเส้นทางการเรียนรู้ด้วยชุดการ์ดของคุณเอง และตอกย้ำความรู้"
+    "categoryLabel": "หมวดหมู่"
   },
   "howToCreate": {
     "title": "สร้างอย่างไร?",
@@ -706,8 +691,7 @@
       "month": "รายเดือน",
       "week": "รายสัปดาห์"
     },
-    "noDecks": "ไม่พบชุดการ์ด",
-    "sortPopularity": "ความนิยม"
+    "noDecks": "ไม่พบชุดการ์ด"
   },
   "onboarding": {
     "skip": "ข้าม",
@@ -761,7 +745,6 @@
     "showPassword": "แสดงรหัสผ่าน",
     "hidePassword": "ซ่อนรหัสผ่าน",
     "howToTitle": "ใช้งานอย่างไร?",
-    "howToSub": "คู่มือสั้นๆ ทีละขั้นตอน",
     "undoChanges": "ยกเลิกการเปลี่ยนแปลง",
     "clearForm": "ล้างแบบฟอร์ม"
   },

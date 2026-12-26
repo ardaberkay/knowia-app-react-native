@@ -44,6 +44,7 @@ export const ICONS = {
   visible: { name: 'eye', weight: 'bold' },
   hidden: { name: 'eye-slash', weight: 'bold' }, // hidden (password fields)
   user: { name: 'user', weight: 'fill' },
+  camera: { name: 'camera', weight: 'fill' }, // change the profile photo
   haptics: { name: 'vibrate', weight: 'bold' },
   notifications: { name: 'bell', weight: 'bold' },
   community: { name: 'users-three', weight: 'fill' },
@@ -62,7 +63,7 @@ export const ICONS = {
   invalid: { name: 'circle', weight: 'bold' }, // password rule not met yet
   apple: { name: 'apple-logo', weight: 'fill' },
 
-  // Home sections (HomeScreen headers, CategoryHeroHeader / CategoryDeckList hero)
+  // Home sections (HomeScreen headers)
   inProgressDecks: { name: 'book-open-user', weight: 'fill' }, // Çalıştığım Desteler
   readyDecks: { name: 'sparkle', weight: 'fill' }, // Hazır Desteler
   // Topluluk Desteleri uses community; an unknown section falls back to deck.
@@ -88,7 +89,7 @@ export const ICONS = {
   // Deck / card forms (label icons stay regular so a form's column matches)
   deckName: { name: 'exam', weight: 'bold' },
   pair: { name: 'arrows-left-right', weight: 'bold' }, // "Karşılığı", front ⇄ back languages
-  description: { name: 'file-text', weight: 'bold' },
+  description: { name: 'text-align-left', weight: 'bold' },
   createCard: { name: 'file-plus', weight: 'bold' },
   required: { name: 'asterisk', weight: 'bold' },
 
@@ -102,7 +103,6 @@ export const ICONS = {
   question: { name: 'question', weight: 'bold' },
   answer: { name: 'check-circle', weight: 'bold' },
   hint: { name: 'lightbulb', weight: 'bold' },
-  guide: { name: 'book-open-text', weight: 'fill' }, // 'Nasıl oluşturulur?' row on the create pages
   note: { name: 'note-pencil', weight: 'bold' },
   image: { name: 'image', weight: 'fill' },
 
@@ -128,6 +128,9 @@ export const ICONS = {
   tapToFlip: { name: 'hand-tap', weight: 'bold' },
   swipeToLearn: { name: 'hand-swipe-right', weight: 'bold' },
   reviewInterval: { name: 'clock-countdown', weight: 'bold' },
+  // Session summary
+  goal: { name: 'target', weight: 'bold' }, // daily goal
+  nextReview: { name: 'clock-clockwise', weight: 'bold' },
 };
 
 // --- Categories ---

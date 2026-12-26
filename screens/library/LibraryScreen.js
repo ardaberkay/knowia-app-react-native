@@ -26,7 +26,7 @@ import DeckList from '../../components/lists/DeckList';
 import { DeckStackCarousel } from '../../components/ui/DeckUi';
 import MyDecksSkeleton from '../../components/skeleton/MyDecksSkeleton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
-import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
+import FilterModal, { FilterModalButton, filterCount } from '../../components/modals/FilterModal';
 import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -57,6 +57,7 @@ const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
   query,
   onQueryChange,
   onOpenFilter,
+  activeFilters,
 }) {
   const { t } = useTranslation();
   // Intro text + illustration now live in the LibraryHeader hero; the list
@@ -70,7 +71,7 @@ const MyDecksListHeaderCard = React.memo(function MyDecksListHeaderCard({
           placeholder={t('common.searchPlaceholder', 'Destelerde ara...')}
           style={{ flex: 1 }}
         />
-        <FilterModalButton onPress={onOpenFilter} />
+        <FilterModalButton onPress={onOpenFilter} count={activeFilters} />
       </View>
     </View>
   );
@@ -582,6 +583,7 @@ export default function LibraryScreen() {
         query={myDecksQuery}
         onQueryChange={setMyDecksQuery}
         onOpenFilter={openMyDecksFilterModal}
+        activeFilters={filterCount(myDecksSelectedCategories, selectedLanguages)}
       />
     ) : (
       <View style={{ height: 10 }} />
@@ -595,6 +597,8 @@ export default function LibraryScreen() {
       myDecksSearchContainerTopMargin,
       myDecksQuery,
       openMyDecksFilterModal,
+      myDecksSelectedCategories,
+      selectedLanguages,
     ]
   );
 
@@ -797,7 +801,6 @@ export default function LibraryScreen() {
           setMyDecksFilterModalVisible(false);
           setSelectedLanguages(newLanguages || []);
         }}
-        showSortOptions={true}
         languages={languagesInUse(allLanguages, myDecks, selectedLanguages)}
         currentLanguages={selectedLanguages}
       />

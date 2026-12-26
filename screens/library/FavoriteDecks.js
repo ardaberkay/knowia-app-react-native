@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { getFavoriteDecks, peekFavoriteDecks, addFavoriteDeck, removeFavoriteDeck } from '../../services/FavoriteService';
 import SearchBar from '../../components/tools/SearchBar';
-import FilterModal, { FilterModalButton } from '../../components/modals/FilterModal';
+import FilterModal, { FilterModalButton, filterCount } from '../../components/modals/FilterModal';
 import DeckList from '../../components/lists/DeckList';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
 import { ICONS } from '../../theme/icons';
@@ -17,6 +17,7 @@ import { useListBottomInset } from '../../components/ui/TabBarInset';
 
 // First page size of this list (also its cache key).
 const FAVORITE_DECKS_PAGE_SIZE = 50;
+const HIDDEN_SORTS = ['favorites', 'az'];
 
 export default function FavoriteDecks() {
   const navigation = useNavigation();
@@ -242,6 +243,7 @@ export default function FavoriteDecks() {
                 />
 
                 <FilterModalButton
+                  count={filterCount(selectedCategories, selectedLanguages)}
                   onPress={() =>
                     setFilterModalVisible(true)
                   }
@@ -277,9 +279,7 @@ export default function FavoriteDecks() {
         currentSort={sort}
         currentCategories={selectedCategories}
         onApply={handleApplyFilters}
-        showSortOptions={true}
-        hideFavorites={true}
-        hideAz={true}
+        hideSorts={HIDDEN_SORTS}
         languages={filterLanguageOptions}
         currentLanguages={selectedLanguages}
       />

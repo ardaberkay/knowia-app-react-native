@@ -17,7 +17,6 @@ import {
 } from '../../services/LanguageService';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
-import { useFieldBox } from '../layout/FormField';
 
 
 // Code badge ("JA") instead of a flag: languages aren't countries, and there
@@ -306,75 +305,6 @@ export default function DeckLanguageModal({
   );
 }
 
-/**
- * The deck language field shown on the create / edit screens: front → back
- * with face labels, plus a swap button when two languages are picked.
- * Tapping the field opens the picker (`onPress`).
- */
-export function DeckLanguageField({ languages = [], selectedLanguage = [], onPress, onSwap, error = false }) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const box = useFieldBox({ error }); // same box as the form's text fields
-  const primaryColor = colors.buttonColor || '#F98A21';
-
-  const picked = selectedLanguage
-    .map((id) => languages.find((l) => l.id === id))
-    .filter(Boolean);
-  const [front, back] = picked;
-
-  const renderFace = (label, language) => (
-    <View style={fieldStyles.face}>
-      <Text style={[fieldStyles.faceLabel, { color: colors.muted }]} numberOfLines={1}>{label}</Text>
-      <View style={fieldStyles.faceValueRow}>
-        <LanguageCodeBadge language={language} size="sm" />
-        <Text style={[fieldStyles.faceValue, typography.styles.body, { color: colors.text }]} numberOfLines={1}>
-          {languageNativeName(language, t)}
-        </Text>
-      </View>
-    </View>
-  );
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={onPress}
-      style={[fieldStyles.field, box]}
-      accessibilityRole="button"
-      accessibilityLabel={t('create.selectLanguage', 'Dil seç')}
-    >
-      {!front ? (
-        <Text style={[fieldStyles.placeholder, typography.styles.body, { color: colors.muted }]}>
-          {t('create.selectLanguage', 'Dil seç')}
-        </Text>
-      ) : back ? (
-        <View style={fieldStyles.pairRow}>
-          {renderFace(t('create.languageFront', 'Ön yüz'), front)}
-          <PhosphorIcon icon={ICONS.arrowRight} size={18} color={colors.muted} />
-          {renderFace(t('create.languageBack', 'Arka yüz'), back)}
-        </View>
-      ) : (
-        <View style={fieldStyles.pairRow}>
-          {renderFace(t('create.languageBoth', 'Ön ve arka yüz'), front)}
-        </View>
-      )}
-
-      {back ? (
-        <TouchableOpacity
-          onPress={onSwap}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={[fieldStyles.swapButton, { backgroundColor: `${primaryColor}18` }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('create.languageSwap', 'Yerlerini değiştir')}
-        >
-          <PhosphorIcon icon={ICONS.pair} size={20} color={primaryColor} />
-        </TouchableOpacity>
-      ) : (
-        <PhosphorIcon icon={ICONS.dropdown} size={18} color={colors.muted} />
-      )}
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   fixedHeader: {
     paddingHorizontal: 20,
@@ -515,50 +445,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: fontSizes.caption,
     fontFamily: fonts.bold,
-  },
-});
-
-const fieldStyles = StyleSheet.create({
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  placeholder: {
-    flex: 1,
-  },
-  pairRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginRight: 8,
-  },
-  face: {
-    flexShrink: 1,
-  },
-  faceLabel: {
-    fontSize: fontSizes.micro,
-    fontFamily: fonts.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginBottom: 2,
-  },
-  faceValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  faceValue: {
-    flexShrink: 1,
-  },
-  swapButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
 

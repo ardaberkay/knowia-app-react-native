@@ -153,12 +153,12 @@ const styles = StyleSheet.create({
     },
     avatarRing: {
         position: 'absolute',
-        top: 0,
-        left: 14,
-        width: 46,
-        height: 46,
-        borderRadius: 23,
-        borderWidth: 3,
+        top: 1.5,
+        left: 15.5,
+        width: 43,
+        height: 43,
+        borderRadius: 21.5,
+        borderWidth: 1.5,
         overflow: 'hidden',
     },
     avatar: {

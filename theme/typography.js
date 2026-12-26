@@ -78,3 +78,20 @@ export const typography = {
 const TALL_SCRIPT = /[\u0900-\u0DFF\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF]/;
 export const lineHeightFor = (text, lineHeight) =>
   TALL_SCRIPT.test(String(text ?? '')) ? Math.round(lineHeight * 1.15) : lineHeight;
+
+// Scripts written without spaces: the system wraps them inside a "word".
+const NO_SPACES = /[\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+const WIDE_SCRIPT = /[^\u0000-\u024F]/;
+/**
+ * Largest size of the scale (from `max` down to micro) at which the longest
+ * word of `text` fits into `width`, by the average letter width of Inter. For
+ * short labels in narrow columns, where a long word would be cut in two.
+ */
+export const fitFontSize = (text, width, max) => {
+  const value = String(text ?? '');
+  if (NO_SPACES.test(value)) return max;
+  const letters = Math.max(...value.split(/\s+/).map((word) => word.length), 1);
+  const perLetter = WIDE_SCRIPT.test(value) ? 0.64 : 0.58;
+  const sizes = [fontSizes.body, fontSizes.subhead, fontSizes.footnote, fontSizes.caption].filter((size) => size <= max);
+  return sizes.find((size) => letters * size * perLetter <= width) ?? fontSizes.micro;
+};

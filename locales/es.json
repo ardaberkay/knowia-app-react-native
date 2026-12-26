@@ -118,25 +118,20 @@
     "inProgressDecks": "En Curso",
     "defaultDecks": "Predeterminados",
     "communityDecks": "Comunidad",
-    "inProgressDecksDescription": "Refuerza lo que sabes con los mazos que estás estudiando",
-    "defaultDecksDescription": "Empieza a aprender rápido con mazos listos",
-    "communityDecksDescription": "Descubre y comparte mazos de la comunidad",
     "emptyHeadTitle": "¡Empieza ya!",
     "emptySubtitle": "Elige un mazo listo o de la comunidad, o crea el tuyo. ¡Empieza a aprender!",
     "allDecks": "Todos",
-    "allDecksDescription": "Explora todos los mazos",
     "activeDeckCount_one": "{{count}} mazo activo",
     "activeDeckCount_many": "{{count}} mazos activos",
     "activeDeckCount_other": "{{count}} mazos activos",
     "noActiveDecks": "No hay mazos activos",
     "emptyInProgressTitle": "Aquí aparecerán los mazos que estudies",
-    "pickReadyDeck": "Elegir un mazo"
+    "pickReadyDeck": "Elegir un mazo",
+    "cardsLeft": "Tarjetas restantes: {{n}}"
   },
   "create": {
     "name": "Nombre",
-    "nameExam": "ej. Inglés",
     "toName": "Traducción",
-    "toNameExam": "ej. Español",
     "description": "Descripción",
     "descriptionExam": "Descripción del mazo...",
     "optional": "Opcional",
@@ -148,20 +143,19 @@
     "requiredCategory": "Elige una categoría.",
     "saving": "Guardando...",
     "save": "Guardar",
-    "language": "Idioma",
-    "selectLanguage": "Elegir idioma",
-    "languageHeading": "Idioma del contenido",
+    "language": "Idioma del mazo",
+    "languageHeading": "Idioma del mazo",
     "languageSub": "Las tarjetas se leen en voz alta en este idioma y tu mazo aparece con él en los filtros de idioma. Si el reverso está en otro idioma, elígelo también.",
     "languageFront": "Anverso",
     "languageBack": "Reverso",
     "languageBackEmpty": "Opcional",
     "languagePick": "Elegir idioma",
     "languageSwap": "Intercambiar",
-    "languageBoth": "Anverso y reverso",
     "languageExample": "Ejemplo: anverso en inglés “apple”, reverso en español “manzana”",
     "requiredLanguage": "Elige el idioma del anverso de las tarjetas.",
     "languageSearch": "Buscar idioma",
-    "moreDetails": "Añadir traducción y descripción"
+    "toNameOptional": "Traducción (opcional)",
+    "addValue": "Añadir"
   },
   "common": {
     "error": "Ocurrió un error",
@@ -188,15 +182,11 @@
     "passwordMatchError": "Las contraseñas no coinciden",
     "filters": "Filtros",
     "sortBy": "Ordenar por",
-    "defaultSort": "Por defecto (Más recientes)",
     "favorites": "Favoritos",
-    "categories": "Categorías",
     "reset": "Limpiar",
     "apply": "Aplicar",
     "showMore": "Mostrar Más",
     "showLess": "Mostrar Menos",
-    "selectCategories": "Elegir categorías",
-    "selectLanguages": "Elegir idiomas",
     "delete": "Eliminar",
     "yes": "Sí",
     "no": "No",
@@ -206,7 +196,11 @@
     "cancel": "Cancelar",
     "clear": "Borrar",
     "user": "Usuario",
-    "official": "Oficial"
+    "official": "Oficial",
+    "defaultOrder": "Por defecto",
+    "newest": "Recientes",
+    "yourLanguages": "Tus idiomas",
+    "allLanguages": "Todos los idiomas"
   },
   "tabs": {
     "discover": "Descubrir",
@@ -434,7 +428,8 @@
     "update": "Actualizar",
     "choosePhoto": "Elegir foto",
     "removePhotoAction": "Quitar foto",
-    "password": "Contraseña"
+    "password": "Contraseña",
+    "previewNote": "Así apareces en tus mazos"
   },
   "swipeDeck": {
     "minutes": "10 min+",
@@ -480,15 +475,7 @@
     "example": "Ejemplo",
     "note": "Nota",
     "completion": {
-      "goalLeft_one": "Falta {{count}} tarjeta para tu meta diaria",
-      "goalLeft_many": "Faltan {{count}} tarjetas para tu meta diaria",
-      "goalLeft_other": "Faltan {{count}} tarjetas para tu meta diaria",
-      "chapterProgress": "Progreso",
-      "cardsReady_one": "{{count}} lista",
-      "cardsReady_many": "{{count}} listas",
-      "cardsReady_other": "{{count}} listas",
       "nextChapter": "Siguiente capítulo",
-      "chapterMeta": "Capítulo {{chapter}} • {{count}} tarjetas",
       "minutesFromNow_one": "{{count}} min",
       "minutesFromNow_many": "{{count}} min",
       "minutesFromNow_other": "{{count}} min",
@@ -499,29 +486,29 @@
       "daysFromNow_many": "{{count}} días",
       "daysFromNow_other": "{{count}} días",
       "emptyTitle": "No hay tarjetas pendientes en este capítulo.",
-      "eyebrow": "Sesión completada",
       "titleGreat": "¡Excelente!",
       "titleGood": "¡Buen trabajo!",
       "titleKeepGoing": "Vas bien",
-      "heroCaption": "Aprendiste {{learned}} de {{studied}} tarjetas",
-      "statStudied": "Estudiadas",
       "statLearned": "Aprendidas",
       "todayGoal": "Meta diaria",
       "streakDays_one": "Racha de {{count}} día",
       "streakDays_many": "Racha de {{count}} días",
       "streakDays_other": "Racha de {{count}} días",
-      "legendLearned": "aprendidas",
-      "legendLearning": "en curso",
-      "legendNew": "nuevas",
-      "nextReviewTitle": "Próximo repaso {{when}}",
       "done": "Listo",
       "emptyNext_one": "Próximo repaso {{when}}: {{count}} tarjeta.",
       "emptyNext_many": "Próximo repaso {{when}}: {{count}} tarjetas.",
       "emptyNext_other": "Próximo repaso {{when}}: {{count}} tarjetas.",
       "emptyNoReview": "Ya aprendiste todas.",
-      "ringLabel": "aprendido",
       "statReviewShort": "Repasar",
-      "statSwipes": "Swipes"
+      "statSwipes": "Swipes",
+      "titleChapterDone": "¡Este capítulo ya es tuyo!",
+      "titleDeckDone": "¡Este mazo ya es tuyo!",
+      "titleGoalDone": "¡Meta cumplida!",
+      "titleRolling": "¡Vas genial!",
+      "titleHard": "Una ronda más y lo tienes",
+      "titleHardAlt": "Con cada repaso es más fácil",
+      "nextReview": "Próximo repaso",
+      "learnedOf": "{{learned}}/{{total}} aprendidas"
     },
     "tutorial": {
       "flipTitle": "Voltea la tarjeta",
@@ -626,9 +613,6 @@
     "7": "Mente y Crecimiento",
     "8": "Cultura General"
   },
-  "categorySelector": {
-    "title": "Seleccionar Categoría"
-  },
   "chapters": {
     "noChaptersDesc": "Este mazo aún no tiene capítulos.",
     "distributed": "Las tarjetas sin asignar se repartieron entre los capítulos.",
@@ -674,10 +658,7 @@
     "noChapter": "Tarjetas sin asignar"
   },
   "createDeck": {
-    "categoryLabel": "Categoría",
-    "selectCategory": "Seleccionar categoría",
-    "selectCategoryA11y": "Elegir categoría",
-    "motivationText": "Diseña tu camino de aprendizaje con mazos a tu medida y domina cada tema."
+    "categoryLabel": "Categoría"
   },
   "howToCreate": {
     "title": "¿Cómo Crear?",
@@ -726,8 +707,7 @@
       "month": "Mensual",
       "week": "Semanal"
     },
-    "noDecks": "Sin mazos",
-    "sortPopularity": "Popularidad"
+    "noDecks": "Sin mazos"
   },
   "onboarding": {
     "skip": "Saltar",
@@ -809,7 +789,6 @@
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "howToTitle": "¿Cómo funciona?",
-    "howToSub": "Una guía breve paso a paso",
     "undoChanges": "Deshacer cambios",
     "clearForm": "Vaciar todo"
   },

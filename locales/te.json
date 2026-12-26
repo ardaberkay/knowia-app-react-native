@@ -114,24 +114,19 @@
     "inProgressDecks": "చదువుతున్న డెక్‌లు",
     "defaultDecks": "సిద్ధమైన డెక్‌లు",
     "communityDecks": "కమ్యూనిటీ డెక్‌లు",
-    "inProgressDecksDescription": "మీరు చదువుతున్న డెక్‌లతో జ్ఞానాన్ని బలపరచుకోండి",
-    "defaultDecksDescription": "సిద్ధమైన డెక్‌లతో త్వరగా మొదలుపెట్టండి",
-    "communityDecksDescription": "కమ్యూనిటీ డెక్‌లను కనుగొని షేర్ చేయండి",
     "emptyHeadTitle": "మొదలుపెట్టండి!",
     "emptySubtitle": "సిద్ధమైన లేదా కమ్యూనిటీ డెక్ ఎంచుకోండి, లేదా మీ సొంత డెక్ సృష్టించండి. ఇప్పుడే నేర్చుకోవడం మొదలుపెట్టండి!",
     "allDecks": "అన్ని డెక్‌లు",
-    "allDecksDescription": "అన్ని డెక్‌లను చూడండి",
     "activeDeckCount_one": "{{count}} యాక్టివ్ డెక్",
     "activeDeckCount_other": "{{count}} యాక్టివ్ డెక్‌లు",
     "noActiveDecks": "యాక్టివ్ డెక్‌లు లేవు",
     "emptyInProgressTitle": "మీరు చదువుతున్న డెక్‌లు ఇక్కడ కనిపిస్తాయి",
-    "pickReadyDeck": "సిద్ధమైన డెక్ ఎంచుకోండి"
+    "pickReadyDeck": "సిద్ధమైన డెక్ ఎంచుకోండి",
+    "cardsLeft": "మిగిలిన కార్డులు: {{n}}"
   },
   "create": {
     "name": "డెక్ పేరు",
-    "nameExam": "ఉదా: ఇంగ్లీష్",
     "toName": "అనువాదం",
-    "toNameExam": "ఉదా: తెలుగు",
     "description": "వివరణ",
     "descriptionExam": "డెక్ గురించి రాయండి...",
     "optional": "ఐచ్ఛికం",
@@ -143,20 +138,19 @@
     "requiredCategory": "దయచేసి ఒక వర్గం ఎంచుకోండి.",
     "saving": "సేవ్ అవుతోంది...",
     "save": "సేవ్",
-    "language": "కంటెంట్ భాష",
-    "selectLanguage": "భాష ఎంచుకోండి",
-    "languageHeading": "కంటెంట్ భాష",
+    "language": "డెక్ భాష",
+    "languageHeading": "డెక్ భాష",
     "languageSub": "కార్డులు ఈ భాషలో చదివి వినిపిస్తాయి, భాష ఫిల్టర్‌లలో మీ డెక్ ఈ భాష కింద కనిపిస్తుంది. వెనుక వైపు వేరే భాషలో ఉంటే దాన్ని కూడా ఎంచుకోండి.",
     "languageFront": "ముందు",
     "languageBack": "వెనుక",
     "languageBackEmpty": "ఐచ్ఛికం",
     "languagePick": "భాష ఎంచుకోండి",
     "languageSwap": "మార్చు",
-    "languageBoth": "ముందు, వెనుక",
     "languageExample": "ఉదా: ముందు ఇంగ్లీష్‌లో “apple”, వెనుక తెలుగులో “ఆపిల్”",
     "requiredLanguage": "కార్డుల ముందు వైపు భాషను ఎంచుకోండి.",
     "languageSearch": "భాష వెతకండి",
-    "moreDetails": "అనువాదం, వివరణ జోడించండి"
+    "toNameOptional": "అనువాదం (ఐచ్ఛికం)",
+    "addValue": "జోడించండి"
   },
   "common": {
     "error": "లోపం జరిగింది",
@@ -183,15 +177,11 @@
     "passwordMatchError": "పాస్‌వర్డ్‌లు సరిపోలలేదు",
     "filters": "ఫిల్టర్‌లు",
     "sortBy": "క్రమం",
-    "defaultSort": "డిఫాల్ట్ (కొత్తవి ముందు)",
     "favorites": "ఇష్టమైనవి",
-    "categories": "వర్గాలు",
     "reset": "రీసెట్",
     "apply": "వర్తించు",
     "showMore": "మరిన్ని",
     "showLess": "తక్కువ చూపు",
-    "selectCategories": "వర్గాలు ఎంచుకోండి",
-    "selectLanguages": "భాషలు ఎంచుకోండి",
     "done": "పూర్తి",
     "example": "ఉదాహరణ",
     "cancel": "రద్దు",
@@ -201,7 +191,11 @@
     "delete": "తొలగించు",
     "yes": "అవును",
     "no": "కాదు",
-    "profileLoadError": "ప్రొఫైల్ లోడ్ కాలేదు."
+    "profileLoadError": "ప్రొఫైల్ లోడ్ కాలేదు.",
+    "defaultOrder": "డిఫాల్ట్",
+    "newest": "కొత్తవి",
+    "yourLanguages": "మీ భాషలు",
+    "allLanguages": "అన్ని భాషలు"
   },
   "moderation": {
     "reportUser": "యూజర్‌ను రిపోర్ట్ చేయి",
@@ -448,7 +442,8 @@
     "samePassword": "కొత్త పాస్‌వర్డ్ పాతదానిలా ఉండకూడదు.",
     "passwordUpdateError": "పాస్‌వర్డ్ అప్‌డేట్ కాలేదు.",
     "emailUpdateError": "ఈమెయిల్ అప్‌డేట్ కాలేదు.",
-    "usernameTaken": "ఈ యూజర్‌నేమ్ ఇప్పటికే తీసుకున్నారు."
+    "usernameTaken": "ఈ యూజర్‌నేమ్ ఇప్పటికే తీసుకున్నారు.",
+    "previewNote": "మీ డెక్‌లపై మీరు ఇలా కనిపిస్తారు"
   },
   "swipeDeck": {
     "minutes": "10నిమి+",
@@ -493,13 +488,7 @@
     "example": "ఉదాహరణ",
     "note": "నోట్",
     "completion": {
-      "goalLeft_one": "రోజువారీ లక్ష్యానికి {{count}} కార్డ్ మిగిలింది",
-      "goalLeft_other": "రోజువారీ లక్ష్యానికి {{count}} కార్డులు మిగిలాయి",
-      "chapterProgress": "అధ్యాయ పురోగతి",
-      "cardsReady_one": "{{count}} సిద్ధం",
-      "cardsReady_other": "{{count}} సిద్ధం",
       "nextChapter": "తర్వాతి అధ్యాయం",
-      "chapterMeta": "అధ్యాయం {{chapter}} • {{count}} కార్డులు",
       "minutesFromNow_one": "{{count}} నిమిషంలో",
       "minutesFromNow_other": "{{count}} నిమిషాల్లో",
       "hoursFromNow_one": "{{count}} గంటలో",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "{{count}} రోజులో",
       "daysFromNow_other": "{{count}} రోజుల్లో",
       "emptyTitle": "ఈ అధ్యాయంలో ఇప్పుడు చదవాల్సిన కార్డులు లేవు.",
-      "eyebrow": "సెషన్ పూర్తి",
       "titleGreat": "అద్భుతం!",
       "titleGood": "చాలా బాగుంది!",
       "titleKeepGoing": "బాగా చేస్తున్నారు",
-      "heroCaption": "{{studied}} కార్డులలో {{learned}} నేర్చుకున్నారు",
-      "statStudied": "చదివినవి",
       "statLearned": "నేర్చినవి",
       "todayGoal": "రోజువారీ లక్ష్యం",
       "streakDays_one": "{{count}} రోజు స్ట్రీక్",
       "streakDays_other": "{{count}} రోజుల స్ట్రీక్",
-      "legendLearned": "నేర్చినవి",
-      "legendLearning": "అభ్యాసంలో",
-      "legendNew": "కొత్తవి",
-      "nextReviewTitle": "తర్వాతి పునరావృతం {{when}}",
       "done": "పూర్తి",
       "emptyNext_one": "తర్వాతి పునరావృతం {{when}}: {{count}} కార్డ్.",
       "emptyNext_other": "తర్వాతి పునరావృతం {{when}}: {{count}} కార్డులు.",
       "emptyNoReview": "మీరు అన్ని కార్డులు నేర్చుకున్నారు.",
-      "ringLabel": "నేర్చిన శాతం",
       "statReviewShort": "మళ్లీ",
-      "statSwipes": "స్వైప్‌లు"
+      "statSwipes": "స్వైప్‌లు",
+      "titleChapterDone": "ఈ అధ్యాయం ఇక మీదే!",
+      "titleDeckDone": "ఈ డెక్ ఇక మీదే!",
+      "titleGoalDone": "లక్ష్యం పూర్తయింది!",
+      "titleRolling": "అదరగొడుతున్నారు!",
+      "titleHard": "ఇంకోసారి చదివితే గుర్తుంటుంది",
+      "titleHardAlt": "మళ్లీ చదివే కొద్దీ సులభం",
+      "nextReview": "తర్వాతి పునరావృతం",
+      "learnedOf": "{{learned}}/{{total}} నేర్చినవి"
     },
     "tutorial": {
       "flipTitle": "కార్డ్ తిప్పండి",
@@ -673,14 +662,8 @@
     "7": "మనసు & వికాసం",
     "8": "సామాన్య జ్ఞానం"
   },
-  "categorySelector": {
-    "title": "వర్గం ఎంచుకోండి"
-  },
   "createDeck": {
-    "categoryLabel": "వర్గం",
-    "selectCategory": "వర్గం ఎంచుకోండి",
-    "selectCategoryA11y": "వర్గం ఎంచుకోండి",
-    "motivationText": "మీ సొంత డెక్‌లతో నేర్చుకునే దారి రూపొందించుకుని జ్ఞానాన్ని బలపరచుకోండి."
+    "categoryLabel": "వర్గం"
   },
   "howToCreate": {
     "title": "ఎలా సృష్టించాలి?",
@@ -729,8 +712,7 @@
       "month": "నెలవారీ",
       "week": "వారంవారీ"
     },
-    "noDecks": "డెక్‌లు దొరకలేదు",
-    "sortPopularity": "పాపులారిటీ"
+    "noDecks": "డెక్‌లు దొరకలేదు"
   },
   "onboarding": {
     "skip": "దాటవేయి",
@@ -785,7 +767,6 @@
     "showPassword": "పాస్‌వర్డ్ చూపించు",
     "hidePassword": "పాస్‌వర్డ్ దాచు",
     "howToTitle": "ఇది ఎలా పనిచేస్తుంది?",
-    "howToSub": "దశలవారీ చిన్న గైడ్",
     "undoChanges": "మార్పులు రద్దు",
     "clearForm": "ఫారం క్లియర్"
   },

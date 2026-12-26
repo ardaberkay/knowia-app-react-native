@@ -122,26 +122,21 @@
     "inProgressDecks": "Aktívne balíčky",
     "defaultDecks": "Hotové balíčky",
     "communityDecks": "Balíčky komunity",
-    "inProgressDecksDescription": "Upevni si vedomosti s balíčkami, ktoré sa učíš",
-    "defaultDecksDescription": "Začni rýchlo s hotovými balíčkami",
-    "communityDecksDescription": "Objavuj a zdieľaj balíčky komunity",
     "emptyHeadTitle": "Začni hneď!",
     "emptySubtitle": "Vyber si hotový balíček alebo balíček komunity, prípadne si vytvor vlastný. Začni sa učiť hneď!",
     "allDecks": "Všetky balíčky",
-    "allDecksDescription": "Pozri všetky balíčky",
     "activeDeckCount_one": "Aktívne: {{count}}",
     "activeDeckCount_few": "Aktívne: {{count}}",
     "activeDeckCount_many": "Aktívne: {{count}}",
     "activeDeckCount_other": "Aktívne: {{count}}",
     "noActiveDecks": "Žiadne aktívne balíčky",
     "emptyInProgressTitle": "Balíčky, ktoré študuješ, sa zobrazia tu",
-    "pickReadyDeck": "Vybrať hotový balíček"
+    "pickReadyDeck": "Vybrať hotový balíček",
+    "cardsLeft": "Zostáva kartičiek: {{n}}"
   },
   "create": {
     "name": "Názov",
-    "nameExam": "Angličtina",
     "toName": "Preklad",
-    "toNameExam": "Slovenčina",
     "description": "Popis",
     "descriptionExam": "Popis balíčka...",
     "optional": "Voliteľné",
@@ -153,20 +148,19 @@
     "requiredCategory": "Vyber kategóriu.",
     "saving": "Ukladá sa...",
     "save": "Uložiť",
-    "language": "Jazyk obsahu",
-    "selectLanguage": "Vyber jazyk",
-    "languageHeading": "Jazyk obsahu",
+    "language": "Jazyk balíčka",
+    "languageHeading": "Jazyk balíčka",
     "languageSub": "Kartičky sa čítajú nahlas v tomto jazyku a balíček sa zobrazí vo filtroch tohto jazyka. Ak je rub v inom jazyku, vyber aj ten.",
     "languageFront": "Líce",
     "languageBack": "Rub",
     "languageBackEmpty": "Voliteľné",
     "languagePick": "Vyber jazyk",
     "languageSwap": "Prehodiť",
-    "languageBoth": "Líce aj rub",
     "languageExample": "Príklad: líce po anglicky „apple“, rub po slovensky „jablko“",
     "requiredLanguage": "Vyber jazyk lícnej strany kartičiek.",
     "languageSearch": "Hľadať jazyk",
-    "moreDetails": "Pridať preklad a popis"
+    "toNameOptional": "Preklad (voliteľné)",
+    "addValue": "Pridať"
   },
   "common": {
     "error": "Nastala chyba",
@@ -193,15 +187,11 @@
     "passwordMatchError": "Heslá sa nezhodujú",
     "filters": "Filtre",
     "sortBy": "Zoradiť",
-    "defaultSort": "Predvolené (najnovšie)",
     "favorites": "Obľúbené",
-    "categories": "Kategórie",
     "reset": "Resetovať",
     "apply": "Použiť",
     "showMore": "Zobraziť viac",
     "showLess": "Zobraziť menej",
-    "selectCategories": "Vyber kategórie",
-    "selectLanguages": "Vyber jazyky",
     "done": "Hotovo",
     "example": "Príklad",
     "cancel": "Zrušiť",
@@ -211,7 +201,11 @@
     "delete": "Zmazať",
     "yes": "Áno",
     "no": "Nie",
-    "profileLoadError": "Profil sa nepodarilo načítať."
+    "profileLoadError": "Profil sa nepodarilo načítať.",
+    "defaultOrder": "Predvolené",
+    "newest": "Najnovšie",
+    "yourLanguages": "Tvoje jazyky",
+    "allLanguages": "Všetky jazyky"
   },
   "moderation": {
     "reportUser": "Nahlásiť používateľa",
@@ -472,7 +466,8 @@
     "samePassword": "Nové heslo sa musí líšiť od starého.",
     "passwordUpdateError": "Heslo sa nepodarilo zmeniť.",
     "emailUpdateError": "E-mail sa nepodarilo zmeniť.",
-    "usernameTaken": "Toto meno je obsadené."
+    "usernameTaken": "Toto meno je obsadené.",
+    "previewNote": "Takto ťa vidno pri tvojich balíčkoch"
   },
   "swipeDeck": {
     "minutes": "10min+",
@@ -519,17 +514,7 @@
     "example": "Príklad",
     "note": "Pozn.",
     "completion": {
-      "goalLeft_one": "K cieľu ešte {{count}} kartička",
-      "goalLeft_few": "K cieľu ešte {{count}} kartičky",
-      "goalLeft_many": "K cieľu ešte {{count}} kartičky",
-      "goalLeft_other": "K cieľu ešte {{count}} kartičiek",
-      "chapterProgress": "Pokrok",
-      "cardsReady_one": "Pripravené: {{count}}",
-      "cardsReady_few": "Pripravené: {{count}}",
-      "cardsReady_many": "Pripravené: {{count}}",
-      "cardsReady_other": "Pripravené: {{count}}",
       "nextChapter": "Ďalšia kapitola",
-      "chapterMeta": "Kapitola {{chapter}} • {{count}} kart.",
       "minutesFromNow_one": "o {{count}} min",
       "minutesFromNow_few": "o {{count}} min",
       "minutesFromNow_many": "o {{count}} min",
@@ -543,31 +528,31 @@
       "daysFromNow_many": "o {{count}} d",
       "daysFromNow_other": "o {{count}} d",
       "emptyTitle": "V tejto kapitole teraz nie je čo sa učiť.",
-      "eyebrow": "Lekcia hotová",
       "titleGreat": "Skvelé!",
       "titleGood": "Dobrá práca!",
       "titleKeepGoing": "Ide ti to",
-      "heroCaption": "Naučené {{learned}} z {{studied}}",
-      "statStudied": "Precvičené",
       "statLearned": "Naučené",
       "todayGoal": "Denný cieľ",
       "streakDays_one": "Séria {{count}} deň",
       "streakDays_few": "Séria {{count}} dni",
       "streakDays_many": "Séria {{count}} dni",
       "streakDays_other": "Séria {{count}} dní",
-      "legendLearned": "naučené",
-      "legendLearning": "učím sa",
-      "legendNew": "nové",
-      "nextReviewTitle": "Ďalšie opakovanie: {{when}}",
       "done": "Hotovo",
       "emptyNext_one": "Opakovanie {{when}}: {{count}} kartička.",
       "emptyNext_few": "Opakovanie {{when}}: {{count}} kartičky.",
       "emptyNext_many": "Opakovanie {{when}}: {{count}} kartičky.",
       "emptyNext_other": "Opakovanie {{when}}: {{count}} kartičiek.",
       "emptyNoReview": "Všetky kartičky vieš.",
-      "ringLabel": "naučené",
       "statReviewShort": "Opakovanie",
-      "statSwipes": "Ťahy"
+      "statSwipes": "Ťahy",
+      "titleChapterDone": "Táto kapitola je tvoja!",
+      "titleDeckDone": "Tento balíček je tvoj!",
+      "titleGoalDone": "Cieľ splnený!",
+      "titleRolling": "Ide ti to skvele!",
+      "titleHard": "Ešte jedno kolo a sadne to",
+      "titleHardAlt": "Opakovaním to bude ľahšie",
+      "nextReview": "Ďalšie opakovanie",
+      "learnedOf": "{{learned}}/{{total}} naučené"
     },
     "tutorial": {
       "flipTitle": "Otoč kartičku",
@@ -719,14 +704,8 @@
     "7": "Myseľ a rozvoj",
     "8": "Všeobecný prehľad"
   },
-  "categorySelector": {
-    "title": "Vyber kategóriu"
-  },
   "createDeck": {
-    "categoryLabel": "Kategória",
-    "selectCategory": "Vyber kategóriu",
-    "selectCategoryA11y": "Vybrať kategóriu",
-    "motivationText": "Navrhni si cestu učenia s vlastnými balíčkami a upevni si vedomosti."
+    "categoryLabel": "Kategória"
   },
   "howToCreate": {
     "title": "Ako vytvoriť?",
@@ -775,8 +754,7 @@
       "month": "Mesiac",
       "week": "Týždeň"
     },
-    "noDecks": "Žiadne balíčky",
-    "sortPopularity": "Obľúbenosť"
+    "noDecks": "Žiadne balíčky"
   },
   "onboarding": {
     "skip": "Preskočiť",
@@ -833,7 +811,6 @@
     "showPassword": "Zobraziť heslo",
     "hidePassword": "Skryť heslo",
     "howToTitle": "Ako to funguje?",
-    "howToSub": "Krátky návod krok za krokom",
     "undoChanges": "Vrátiť zmeny",
     "clearForm": "Vymazať všetko"
   },

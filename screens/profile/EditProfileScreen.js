@@ -3,17 +3,18 @@ import { View, StyleSheet, TouchableOpacity, StatusBar, Alert, Keyboard, Platfor
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { MenuView } from '@expo/ui/community/menu';
 import { Image } from '../../components/ui/AppImage';
-import { Text } from '../../components/ui/AppText';
+import { Text, TextInput } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormScrollView from '../../components/layout/FormScrollView';
 import {
   useForm, useUnsavedChangesGuard, confirmDiscard, FORM_SIDE_PADDING,
-  FormActions, FormCard, FormField,
+  FormActions, FormField, FormMessage, FormRow, FormRows,
 } from '../../components/layout/FormField';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
 import { getCurrentUserProfile, updateProfile } from '../../services/ProfileService';
 import { uploadAvatar, removeAvatar, storagePathFromPublicUrl, pickResizedImage, readFileBuffer } from '../../services/StorageService';
+import { getDecksByCategory } from '../../services/DeckService';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -24,12 +25,13 @@ import { triggerHaptic } from '../../lib/hapticManager';
 import { PROFILE_LIMITS } from '../../lib/limits';
 import CreateButton from '../../components/tools/CreateButton';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
+import CommunityDeckCard from '../../components/ui/CommunityDeckCard';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { menuIcon } from '../../theme/menuIcons';
 
 const ACCENT = '#F98A21';
-const AVATAR_SIZE = 112;
+const AVATAR_SIZE = 92;
 const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const isLocalFile = (uri) => Boolean(uri) && !/^https?:\/\//i.test(uri);
 
@@ -202,7 +204,8 @@ function AccountSheet({ kind, visible, currentEmail, onClose }) {
             onPress={handleSubmit}
             disabled={saving}
             loading={saving}
-            text={saving ? t('editProfile.saving') : t('editProfile.update', 'Güncelle')}
+            loadingText={t('editProfile.saving')}
+            text={t('editProfile.update', 'Güncelle')}
             style={styles.sheetButton}
           />
         </View>
@@ -212,8 +215,9 @@ function AccountSheet({ kind, visible, currentEmail, onClose }) {
 }
 
 /**
- * "Profili Düzenle": avatar (tap → choose / remove), username card, and the
- * e-mail / password rows that open their own sheets. Save covers photo + name.
+ * "Profili Düzenle": avatar (tap → choose / remove) with the username next to
+ * it, how both look on a deck in the community, and the e-mail / password rows
+ * that open their own sheets. Save covers photo + name.
  */
 export default function EditProfileScreen({ navigation }) {
   const { colors, isDarkMode } = useTheme();
@@ -224,6 +228,7 @@ export default function EditProfileScreen({ navigation }) {
   const { session } = useAuth();
 
   const [profile, setProfile] = useState(null);
+  const [ownDeck, setOwnDeck] = useState(null); // the deck in the preview
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [imageFilePath, setImageFilePath] = useState(null); // storage path of the saved photo
@@ -244,8 +249,12 @@ export default function EditProfileScreen({ navigation }) {
       try {
         setLoading(true);
         if (!session?.user?.id) throw new Error('no session');
-        const data = await getCurrentUserProfile(session.user.id);
+        const [data, decks] = await Promise.all([
+          getCurrentUserProfile(session.user.id),
+          getDecksByCategory(session.user.id, 'myDecks', { limit: 1 }).catch(() => []),
+        ]);
         setProfile(data);
+        setOwnDeck(decks?.[0] || null);
         reset({ username: data.username || '', image: data.image_url || '' });
         setImageFilePath(data.image_url ? storagePathFromPublicUrl(data.image_url, 'avatars') : null);
       } catch (err) {
@@ -331,19 +340,16 @@ export default function EditProfileScreen({ navigation }) {
     );
   }
 
-  const renderAccountRow = (key, icon, label, value) => (
-    <Pressable
-      onPress={() => { if (isOAuthUser) return; triggerHaptic('selection'); Keyboard.dismiss(); setSheet(key); }}
-      disabled={isOAuthUser}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.accountRow, { opacity: isOAuthUser ? 0.5 : pressed ? 0.7 : 1 }]}
-    >
-      <PhosphorIcon icon={icon} size={18} color={ACCENT} />
-      <Text style={[styles.accountLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.accountValue, { color: colors.muted }]} numberOfLines={1}>{value}</Text>
-      <PhosphorIcon icon={isOAuthUser ? ICONS.locked : ICONS.chevronRight} size={16} color={colors.muted} />
-    </Pressable>
-  );
+  const previewDeck = {
+    name: t('create.name', 'Deste Adı'),
+    to_name: t('create.toName', 'Karşılığı'),
+    categories: { sort_order: 2 },
+    ...ownDeck,
+    is_admin_created: false,
+    profiles: { username: values.username.trim() || t('editProfile.userName', 'Kullanıcı Adı'), image_url: values.image },
+  };
+  const tooShort = values.username !== initialValues.username && values.username.trim().length < PROFILE_LIMITS.usernameMin;
+  const openSheet = (kind) => { Keyboard.dismiss(); setSheet(kind); };
 
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
@@ -355,47 +361,63 @@ export default function EditProfileScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* avatar: tap → choose / remove */}
-        <MenuView
-          actions={photoActions}
-          onOpenMenu={() => triggerHaptic('selection')}
-          onPressAction={({ nativeEvent }) => {
-            if (nativeEvent.event === 'pick') handlePickImage();
-            else if (nativeEvent.event === 'remove') setValue('image', ''); // removed from storage after Save
-          }}
-          style={styles.avatarWrap}
-        >
-          <View>
-            <Image
-              source={values.image ? { uri: values.image } : require('../../assets/images/avatar_default.webp')}
-              style={[styles.avatar, { borderColor: colors.cardBorder }]}
-            />
-            <View style={[styles.avatarBadge, { backgroundColor: ACCENT, borderColor: colors.background }]}>
-              <PhosphorIcon icon={ICONS.edit} size={16} color="#FFFFFF" />
+        <View style={styles.identity}>
+          {/* avatar: tap → choose / remove */}
+          <MenuView
+            actions={photoActions}
+            onOpenMenu={() => triggerHaptic('selection')}
+            onPressAction={({ nativeEvent }) => {
+              if (nativeEvent.event === 'pick') handlePickImage();
+              else if (nativeEvent.event === 'remove') setValue('image', ''); // removed from storage after Save
+            }}
+          >
+            <View>
+              <Image
+                source={values.image ? { uri: values.image } : require('../../assets/images/avatar_default.webp')}
+                style={styles.avatar}
+              />
+              <View style={[styles.avatarBadge, { borderColor: colors.background }]}>
+                <PhosphorIcon icon={ICONS.camera} size={16} color="#1C1C1C" />
+              </View>
             </View>
-          </View>
-        </MenuView>
+          </MenuView>
+          <Pressable style={styles.nameField} onPress={() => usernameRef.current?.focus()} accessible={false}>
+            <Text style={[styles.nameLabel, { color: colors.muted }]}>{t('editProfile.userName', 'Kullanıcı Adı')}</Text>
+            <TextInput
+              ref={usernameRef}
+              value={values.username}
+              onChangeText={(v) => setValue('username', v)}
+              maxLength={PROFILE_LIMITS.usernameMax}
+              placeholder={t('editProfile.userNamePlaceholder')}
+              placeholderTextColor={colors.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              selectionColor={ACCENT}
+              cursorColor={ACCENT}
+              accessibilityLabel={t('editProfile.userName', 'Kullanıcı Adı')}
+              style={[styles.nameInput, { color: colors.text, borderBottomColor: errors.username ? colors.error : ACCENT }]}
+            />
+          </Pressable>
+        </View>
+        <View style={styles.wide}>
+          <FormMessage error={errors.username} hint={tooShort ? t('editProfile.usernameHint') : null} />
+          <Text style={[styles.previewTitle, { color: colors.muted }]}>{t('editProfile.previewNote', 'Destelerinde böyle görünürsün')}</Text>
+        </View>
+        <View style={styles.preview} pointerEvents="none">
+          <CommunityDeckCard deck={previewDeck} colors={colors} preview />
+        </View>
 
-        <FormCard>
-          <FormField
-            ref={usernameRef}
-            icon={ICONS.user}
-            label={t('editProfile.userName')}
-            value={values.username}
-            onChangeText={(v) => setValue('username', v)}
-            maxLength={PROFILE_LIMITS.usernameMax}
-            placeholder={t('editProfile.userNamePlaceholder')}
-            autoCapitalize="none"
-            error={errors.username}
-            hint={t('editProfile.usernameHint')}
+        <FormRows style={styles.account}>
+          <FormRow icon={ICONS.email} label={t('editProfile.email')} value={email} locked={isOAuthUser} onPress={() => openSheet('email')} />
+          <FormRow
+            icon={ICONS.password}
+            label={t('editProfile.password', 'Şifre')}
+            value={isOAuthUser ? '' : t('addCard.changeImage', 'Değiştir')}
+            locked={isOAuthUser}
+            onPress={() => openSheet('password')}
           />
-        </FormCard>
-
-        <FormCard style={styles.accountCard}>
-          {renderAccountRow('email', ICONS.email, t('editProfile.email'), email)}
-          <View style={[styles.rowDivider, { backgroundColor: colors.cardBorder }]} />
-          {renderAccountRow('password', ICONS.password, t('editProfile.password', 'Şifre'), '••••••••')}
-        </FormCard>
+        </FormRows>
         {isOAuthUser ? (
           <Text style={[styles.oauthNote, { color: colors.muted }]}>
             {t('editProfile.oauthLocked', 'Google veya Apple ile giriş yaptığın için e-posta ve şifre buradan değiştirilemez.')}
@@ -403,7 +425,8 @@ export default function EditProfileScreen({ navigation }) {
         ) : null}
 
         <FormActions
-          primaryText={saving ? t('editProfile.saving') : t('editProfile.save')}
+          primaryText={t('editProfile.save')}
+          loadingText={t('editProfile.saving')}
           onPrimary={handleSave}
           loading={saving}
           secondaryText={t('form.undoChanges', 'Değişiklikleri geri al')}
@@ -422,26 +445,29 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: FORM_SIDE_PADDING, paddingTop: 12 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 200, marginTop: -120 },
 
-  avatarWrap: { alignSelf: 'center', marginBottom: 22 },
-  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, borderWidth: 3, backgroundColor: '#3A3A3A' },
+  wide: { width: '100%', maxWidth: 440, paddingHorizontal: 4 },
+  identity: { width: '100%', maxWidth: 440, flexDirection: 'row', alignItems: 'center', gap: 20, paddingHorizontal: 4, marginBottom: 6 },
+  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, backgroundColor: '#3A3A3A' },
   avatarBadge: {
     position: 'absolute',
-    right: 0,
-    bottom: 2,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    right: -4,
+    bottom: -2,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 3,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  nameField: { flex: 1 },
+  nameLabel: { fontSize: fontSizes.subhead, fontFamily: fonts.medium },
+  nameInput: { fontSize: fontSizes.title1, fontFamily: fonts.bold, paddingTop: 4, paddingBottom: 8, paddingHorizontal: 0, borderBottomWidth: 2 },
+  previewTitle: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, marginTop: 24, marginBottom: 6, marginLeft: 4 },
+  preview: { width: '100%', maxWidth: 456, marginHorizontal: -8 },
 
-  accountCard: { paddingVertical: 4 },
-  accountRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
-  accountLabel: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
-  accountValue: { flex: 1, textAlign: 'right', fontSize: fontSizes.subhead, fontFamily: fonts.regular },
-  rowDivider: { height: StyleSheet.hairlineWidth },
-  oauthNote: { width: '100%', maxWidth: 440, fontSize: fontSizes.footnote, lineHeight: 18, paddingHorizontal: 8, marginTop: -4, marginBottom: 12 },
+  account: { marginTop: 22, marginBottom: 8 },
+  oauthNote: { width: '100%', maxWidth: 440, fontSize: fontSizes.footnote, lineHeight: 18, paddingHorizontal: 8, marginTop: 6, marginBottom: 8 },
 
 
   sheet: { paddingHorizontal: 20, paddingTop: 8 },

@@ -110,23 +110,18 @@
     "inProgressDecks": "正在學習的牌組",
     "defaultDecks": "官方牌組",
     "communityDecks": "社群牌組",
-    "inProgressDecksDescription": "用正在學習的牌組鞏固知識",
-    "defaultDecksDescription": "用現成的牌組快速開始學習",
-    "communityDecksDescription": "發現並分享社群牌組",
     "emptyHeadTitle": "現在開始！",
     "emptySubtitle": "從官方牌組或社群牌組中挑選，或者建立你自己的牌組。現在就開始學習吧！",
     "allDecks": "全部牌組",
-    "allDecksDescription": "瀏覽全部牌組",
     "activeDeckCount_other": "{{count}} 個學習中",
     "noActiveDecks": "沒有學習中的牌組",
     "emptyInProgressTitle": "你正在學習的牌組會顯示在這裡",
-    "pickReadyDeck": "選擇官方牌組"
+    "pickReadyDeck": "選擇官方牌組",
+    "cardsLeft": "還剩 {{n}} 張"
   },
   "create": {
     "name": "牌組名稱",
-    "nameExam": "例：英語",
     "toName": "譯文",
-    "toNameExam": "例：中文",
     "description": "簡介",
     "descriptionExam": "牌組簡介…",
     "optional": "選填",
@@ -138,20 +133,19 @@
     "requiredCategory": "請選擇分類。",
     "saving": "儲存中…",
     "save": "儲存",
-    "language": "內容語言",
-    "selectLanguage": "選擇語言",
-    "languageHeading": "內容語言",
+    "language": "牌組語言",
+    "languageHeading": "牌組語言",
     "languageSub": "卡片會用這種語言朗讀，牌組也會在語言篩選中歸入這種語言。如果背面是另一種語言，也請選擇它。",
     "languageFront": "正面",
     "languageBack": "背面",
     "languageBackEmpty": "選填",
     "languagePick": "選擇語言",
     "languageSwap": "互換",
-    "languageBoth": "正面和背面",
     "languageExample": "例如：正面是英語「apple」，背面是中文「蘋果」",
     "requiredLanguage": "請選擇卡片正面的語言。",
     "languageSearch": "搜尋語言",
-    "moreDetails": "新增譯文和簡介"
+    "toNameOptional": "譯文（選填）",
+    "addValue": "新增"
   },
   "common": {
     "error": "發生錯誤",
@@ -178,15 +172,11 @@
     "passwordMatchError": "兩次密碼不一致",
     "filters": "篩選",
     "sortBy": "排序",
-    "defaultSort": "預設（最新）",
     "favorites": "收藏",
-    "categories": "分類",
     "reset": "重設",
     "apply": "套用",
     "showMore": "顯示更多",
     "showLess": "收起",
-    "selectCategories": "選擇分類",
-    "selectLanguages": "選擇語言",
     "done": "完成",
     "example": "例句",
     "cancel": "取消",
@@ -196,7 +186,11 @@
     "delete": "刪除",
     "yes": "是",
     "no": "否",
-    "profileLoadError": "無法載入資料。"
+    "profileLoadError": "無法載入資料。",
+    "defaultOrder": "預設",
+    "newest": "最新",
+    "yourLanguages": "你的語言",
+    "allLanguages": "所有語言"
   },
   "moderation": {
     "reportUser": "檢舉使用者",
@@ -436,7 +430,8 @@
     "samePassword": "新密碼不能與舊密碼相同。",
     "passwordUpdateError": "無法更新密碼。",
     "emailUpdateError": "無法更新電子郵件。",
-    "usernameTaken": "該使用者名稱已被使用。"
+    "usernameTaken": "該使用者名稱已被使用。",
+    "previewNote": "你在自己的牌組上這樣顯示"
   },
   "swipeDeck": {
     "minutes": "10分鐘+",
@@ -480,34 +475,30 @@
     "example": "例句",
     "note": "筆記",
     "completion": {
-      "goalLeft_other": "距離每日目標還差 {{count}} 張",
-      "chapterProgress": "章節進度",
-      "cardsReady_other": "{{count}} 張待學",
       "nextChapter": "下一章",
-      "chapterMeta": "第 {{chapter}} 章 • {{count}} 張",
       "minutesFromNow_other": "{{count}} 分鐘後",
       "hoursFromNow_other": "{{count}} 小時後",
       "daysFromNow_other": "{{count}} 天後",
       "emptyTitle": "本章節目前沒有要學習的卡片。",
-      "eyebrow": "本輪完成",
       "titleGreat": "太棒了！",
       "titleGood": "做得好！",
       "titleKeepGoing": "繼續加油",
-      "heroCaption": "{{studied}} 張中掌握了 {{learned}} 張",
-      "statStudied": "已學",
       "statLearned": "已掌握",
       "todayGoal": "每日目標",
       "streakDays_other": "連續 {{count}} 天",
-      "legendLearned": "已掌握",
-      "legendLearning": "學習中",
-      "legendNew": "新卡",
-      "nextReviewTitle": "下次複習：{{when}}",
       "done": "完成",
       "emptyNext_other": "{{when}}複習 {{count}} 張。",
       "emptyNoReview": "你已掌握全部卡片。",
-      "ringLabel": "掌握率",
       "statReviewShort": "複習",
-      "statSwipes": "滑動"
+      "statSwipes": "滑動",
+      "titleChapterDone": "這一章是你的了！",
+      "titleDeckDone": "這個牌組是你的了！",
+      "titleGoalDone": "目標達成！",
+      "titleRolling": "狀態真好！",
+      "titleHard": "再來一輪就記住了",
+      "titleHardAlt": "越複習越輕鬆",
+      "nextReview": "下次複習",
+      "learnedOf": "{{learned}}/{{total}} 已掌握"
     },
     "tutorial": {
       "flipTitle": "翻轉卡片",
@@ -650,14 +641,8 @@
     "7": "心智與成長",
     "8": "常識"
   },
-  "categorySelector": {
-    "title": "選擇分類"
-  },
   "createDeck": {
-    "categoryLabel": "分類",
-    "selectCategory": "選擇分類",
-    "selectCategoryA11y": "選擇分類",
-    "motivationText": "用個人化牌組規劃你的學習之旅，牢牢掌握知識。"
+    "categoryLabel": "分類"
   },
   "howToCreate": {
     "title": "如何建立？",
@@ -706,8 +691,7 @@
       "month": "月榜",
       "week": "週榜"
     },
-    "noDecks": "沒有找到牌組",
-    "sortPopularity": "熱門程度"
+    "noDecks": "沒有找到牌組"
   },
   "onboarding": {
     "skip": "跳過",
@@ -761,7 +745,6 @@
     "showPassword": "顯示密碼",
     "hidePassword": "隱藏密碼",
     "howToTitle": "如何使用？",
-    "howToSub": "簡短的分步指南",
     "undoChanges": "復原變更",
     "clearForm": "清空表單"
   },

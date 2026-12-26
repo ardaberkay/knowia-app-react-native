@@ -110,23 +110,18 @@
     "inProgressDecks": "Dek yang dipelajari",
     "defaultDecks": "Dek siap pakai",
     "communityDecks": "Dek komunitas",
-    "inProgressDecksDescription": "Perkuat pengetahuan dengan dek yang sedang kamu pelajari",
-    "defaultDecksDescription": "Mulai belajar cepat dengan dek siap pakai",
-    "communityDecksDescription": "Temukan dan bagikan dek komunitas",
     "emptyHeadTitle": "Ayo mulai!",
     "emptySubtitle": "Pilih dek siap pakai atau dek komunitas, atau buat dekmu sendiri. Mulai belajar sekarang!",
     "allDecks": "Semua dek",
-    "allDecksDescription": "Jelajahi semua dek",
     "activeDeckCount_other": "{{count}} dek aktif",
     "noActiveDecks": "Tidak ada dek aktif",
     "emptyInProgressTitle": "Dek yang kamu pelajari akan muncul di sini",
-    "pickReadyDeck": "Pilih dek siap pakai"
+    "pickReadyDeck": "Pilih dek siap pakai",
+    "cardsLeft": "Sisa {{n}} kartu"
   },
   "create": {
     "name": "Nama dek",
-    "nameExam": "Mis.: Inggris",
     "toName": "Terjemahan",
-    "toNameExam": "Mis.: Indonesia",
     "description": "Deskripsi",
     "descriptionExam": "Deskripsi dek...",
     "optional": "Opsional",
@@ -138,20 +133,19 @@
     "requiredCategory": "Pilih kategori.",
     "saving": "Menyimpan...",
     "save": "Simpan",
-    "language": "Bahasa konten",
-    "selectLanguage": "Pilih bahasa",
-    "languageHeading": "Bahasa konten",
+    "language": "Bahasa dek",
+    "languageHeading": "Bahasa dek",
     "languageSub": "Kartu dibacakan dalam bahasa ini, dan dekmu muncul di filter bahasa ini. Jika sisi belakang berbahasa lain, pilih juga bahasa itu.",
     "languageFront": "Depan",
     "languageBack": "Belakang",
     "languageBackEmpty": "Opsional",
     "languagePick": "Pilih bahasa",
     "languageSwap": "Tukar",
-    "languageBoth": "Depan & belakang",
     "languageExample": "Contoh: depan Inggris “apple”, belakang Indonesia “apel”",
     "requiredLanguage": "Pilih bahasa sisi depan kartu.",
     "languageSearch": "Cari bahasa",
-    "moreDetails": "Tambah terjemahan & deskripsi"
+    "toNameOptional": "Terjemahan (opsional)",
+    "addValue": "Tambah"
   },
   "common": {
     "error": "Terjadi kesalahan",
@@ -178,15 +172,11 @@
     "passwordMatchError": "Kata sandi tidak cocok",
     "filters": "Filter",
     "sortBy": "Urutkan",
-    "defaultSort": "Default (terbaru)",
     "favorites": "Favorit",
-    "categories": "Kategori",
     "reset": "Reset",
     "apply": "Terapkan",
     "showMore": "Lihat lebih banyak",
     "showLess": "Lihat lebih sedikit",
-    "selectCategories": "Pilih kategori",
-    "selectLanguages": "Pilih bahasa",
     "done": "Selesai",
     "example": "Contoh",
     "cancel": "Batal",
@@ -196,7 +186,11 @@
     "delete": "Hapus",
     "yes": "Ya",
     "no": "Tidak",
-    "profileLoadError": "Profil gagal dimuat."
+    "profileLoadError": "Profil gagal dimuat.",
+    "defaultOrder": "Default",
+    "newest": "Terbaru",
+    "yourLanguages": "Bahasamu",
+    "allLanguages": "Semua bahasa"
   },
   "moderation": {
     "reportUser": "Laporkan pengguna",
@@ -436,7 +430,8 @@
     "samePassword": "Kata sandi baru harus beda dari yang lama.",
     "passwordUpdateError": "Kata sandi gagal diperbarui.",
     "emailUpdateError": "Email gagal diperbarui.",
-    "usernameTaken": "Nama ini sudah dipakai."
+    "usernameTaken": "Nama ini sudah dipakai.",
+    "previewNote": "Begini tampilanmu di dekmu"
   },
   "swipeDeck": {
     "minutes": "10mnt+",
@@ -480,34 +475,30 @@
     "example": "Contoh",
     "note": "Catatan",
     "completion": {
-      "goalLeft_other": "Kurang {{count}} kartu ke target harian",
-      "chapterProgress": "Progres bab",
-      "cardsReady_other": "{{count}} kartu siap",
       "nextChapter": "Bab berikutnya",
-      "chapterMeta": "Bab {{chapter}} • {{count}} kartu",
       "minutesFromNow_other": "{{count}} mnt lagi",
       "hoursFromNow_other": "{{count}} jam lagi",
       "daysFromNow_other": "{{count}} hari lagi",
       "emptyTitle": "Saat ini tak ada kartu untuk dipelajari di bab ini.",
-      "eyebrow": "Sesi selesai",
       "titleGreat": "Luar biasa!",
       "titleGood": "Kerja bagus!",
       "titleKeepGoing": "Terus begitu",
-      "heroCaption": "Kamu menghafal {{learned}} dari {{studied}} kartu",
-      "statStudied": "Dilatih",
       "statLearned": "Dihafal",
       "todayGoal": "Target harian",
       "streakDays_other": "Runtunan {{count}} hari",
-      "legendLearned": "dihafal",
-      "legendLearning": "dipelajari",
-      "legendNew": "baru",
-      "nextReviewTitle": "Ulang berikutnya: {{when}}",
       "done": "Selesai",
       "emptyNext_other": "Ulang berikutnya {{when}}: {{count}} kartu.",
       "emptyNoReview": "Semua kartu sudah dihafal.",
-      "ringLabel": "dihafal",
       "statReviewShort": "Ulang",
-      "statSwipes": "Geseran"
+      "statSwipes": "Geseran",
+      "titleChapterDone": "Bab ini sudah kamu kuasai!",
+      "titleDeckDone": "Dek ini sudah kamu kuasai!",
+      "titleGoalDone": "Target tercapai!",
+      "titleRolling": "Kamu hebat hari ini!",
+      "titleHard": "Satu putaran lagi pasti ingat",
+      "titleHardAlt": "Makin diulang makin mudah",
+      "nextReview": "Ulang berikutnya",
+      "learnedOf": "{{learned}}/{{total}} dihafal"
     },
     "tutorial": {
       "flipTitle": "Balik kartu",
@@ -650,14 +641,8 @@
     "7": "Pikiran & Pengembangan",
     "8": "Pengetahuan Umum"
   },
-  "categorySelector": {
-    "title": "Pilih kategori"
-  },
   "createDeck": {
-    "categoryLabel": "Kategori",
-    "selectCategory": "Pilih kategori",
-    "selectCategoryA11y": "Pilih kategori",
-    "motivationText": "Rancang perjalanan belajarmu dengan dek pribadi dan kuasai pengetahuanmu."
+    "categoryLabel": "Kategori"
   },
   "howToCreate": {
     "title": "Cara membuat?",
@@ -706,8 +691,7 @@
       "month": "Bulanan",
       "week": "Mingguan"
     },
-    "noDecks": "Tidak ada dek",
-    "sortPopularity": "Popularitas"
+    "noDecks": "Tidak ada dek"
   },
   "onboarding": {
     "skip": "Lewati",
@@ -761,7 +745,6 @@
     "showPassword": "Tampilkan sandi",
     "hidePassword": "Sembunyikan sandi",
     "howToTitle": "Cara kerjanya?",
-    "howToSub": "Panduan singkat langkah demi langkah",
     "undoChanges": "Urungkan perubahan",
     "clearForm": "Kosongkan formulir"
   },

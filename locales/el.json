@@ -114,24 +114,19 @@
     "inProgressDecks": "Σε εξέλιξη",
     "defaultDecks": "Έτοιμες τράπουλες",
     "communityDecks": "Της κοινότητας",
-    "inProgressDecksDescription": "Εμπέδωσε όσα μαθαίνεις με τις τράπουλες που μελετάς",
-    "defaultDecksDescription": "Ξεκίνα γρήγορα με έτοιμες τράπουλες",
-    "communityDecksDescription": "Ανακάλυψε και μοιράσου τράπουλες",
     "emptyHeadTitle": "Ξεκίνα τώρα!",
     "emptySubtitle": "Διάλεξε μια έτοιμη τράπουλα ή μια της κοινότητας, ή φτιάξε τη δική σου. Ξεκίνα τη μάθηση τώρα!",
     "allDecks": "Όλες οι τράπουλες",
-    "allDecksDescription": "Δες όλες τις τράπουλες",
     "activeDeckCount_one": "{{count}} ενεργή τράπουλα",
     "activeDeckCount_other": "{{count}} ενεργές τράπουλες",
     "noActiveDecks": "Καμία ενεργή",
     "emptyInProgressTitle": "Οι τράπουλες που μελετάς θα εμφανίζονται εδώ",
-    "pickReadyDeck": "Έτοιμες τράπουλες"
+    "pickReadyDeck": "Έτοιμες τράπουλες",
+    "cardsLeft": "Κάρτες που μένουν: {{n}}"
   },
   "create": {
     "name": "Όνομα τράπουλας",
-    "nameExam": "Π.χ. Αγγλικά",
     "toName": "Μετάφραση",
-    "toNameExam": "Π.χ. Ελληνικά",
     "description": "Περιγραφή",
     "descriptionExam": "Περιγραφή της τράπουλας...",
     "optional": "Προαιρετικό",
@@ -143,20 +138,19 @@
     "requiredCategory": "Διάλεξε μια κατηγορία.",
     "saving": "Αποθήκευση...",
     "save": "Αποθήκευση",
-    "language": "Γλώσσα περιεχομένου",
-    "selectLanguage": "Επιλογή γλώσσας",
-    "languageHeading": "Γλώσσα περιεχομένου",
+    "language": "Γλώσσα τράπουλας",
+    "languageHeading": "Γλώσσα τράπουλας",
     "languageSub": "Οι κάρτες διαβάζονται φωναχτά σε αυτή τη γλώσσα και η τράπουλα εμφανίζεται στο φίλτρο της. Αν η πίσω όψη είναι σε άλλη γλώσσα, διάλεξε κι αυτήν.",
     "languageFront": "Μπροστά",
     "languageBack": "Πίσω",
     "languageBackEmpty": "Προαιρετικό",
     "languagePick": "Διάλεξε γλώσσα",
     "languageSwap": "Εναλλαγή",
-    "languageBoth": "Μπροστά και πίσω",
     "languageExample": "Π.χ.: μπροστά αγγλικά «apple», πίσω ελληνικά «μήλο»",
     "requiredLanguage": "Διάλεξε τη γλώσσα της μπροστινής όψης.",
     "languageSearch": "Αναζήτηση γλώσσας",
-    "moreDetails": "Πρόσθεσε μετάφραση και περιγραφή"
+    "toNameOptional": "Μετάφραση (προαιρετικά)",
+    "addValue": "Προσθήκη"
   },
   "common": {
     "error": "Παρουσιάστηκε σφάλμα",
@@ -183,15 +177,11 @@
     "passwordMatchError": "Οι κωδικοί δεν ταιριάζουν",
     "filters": "Φίλτρα",
     "sortBy": "Ταξινόμηση",
-    "defaultSort": "Προεπιλογή (νεότερα)",
     "favorites": "Αγαπημένα",
-    "categories": "Κατηγορίες",
     "reset": "Επαναφορά",
     "apply": "Εφαρμογή",
     "showMore": "Περισσότερα",
     "showLess": "Λιγότερα",
-    "selectCategories": "Επιλογή κατηγοριών",
-    "selectLanguages": "Επιλογή γλωσσών",
     "done": "Τέλος",
     "example": "Παράδειγμα",
     "cancel": "Άκυρο",
@@ -201,7 +191,11 @@
     "delete": "Διαγραφή",
     "yes": "Ναι",
     "no": "Όχι",
-    "profileLoadError": "Το προφίλ δεν φορτώθηκε."
+    "profileLoadError": "Το προφίλ δεν φορτώθηκε.",
+    "defaultOrder": "Προεπιλογή",
+    "newest": "Νεότερα",
+    "yourLanguages": "Οι γλώσσες σου",
+    "allLanguages": "Όλες οι γλώσσες"
   },
   "moderation": {
     "reportUser": "Αναφορά χρήστη",
@@ -448,7 +442,8 @@
     "samePassword": "Ο νέος κωδικός δεν μπορεί να είναι ίδιος με τον παλιό.",
     "passwordUpdateError": "Ο κωδικός δεν ενημερώθηκε.",
     "emailUpdateError": "Το email δεν ενημερώθηκε.",
-    "usernameTaken": "Το όνομα χρήστη είναι πιασμένο."
+    "usernameTaken": "Το όνομα χρήστη είναι πιασμένο.",
+    "previewNote": "Έτσι φαίνεσαι στις τράπουλές σου"
   },
   "swipeDeck": {
     "minutes": "10λ+",
@@ -493,13 +488,7 @@
     "example": "Παράδειγμα",
     "note": "Σημείωση",
     "completion": {
-      "goalLeft_one": "Μένει {{count}} κάρτα για τον στόχο",
-      "goalLeft_other": "Μένουν {{count}} κάρτες για τον στόχο",
-      "chapterProgress": "Πρόοδος ενότητας",
-      "cardsReady_one": "{{count}} έτοιμη",
-      "cardsReady_other": "{{count}} έτοιμες",
       "nextChapter": "Επόμενη ενότητα",
-      "chapterMeta": "Ενότητα {{chapter}} • {{count}} κάρτες",
       "minutesFromNow_one": "σε {{count}} λεπ.",
       "minutesFromNow_other": "σε {{count}} λεπ.",
       "hoursFromNow_one": "σε {{count}} ώρ.",
@@ -507,27 +496,27 @@
       "daysFromNow_one": "σε {{count}} ημ.",
       "daysFromNow_other": "σε {{count}} ημ.",
       "emptyTitle": "Αυτή η ενότητα δεν έχει κάρτες για μελέτη τώρα.",
-      "eyebrow": "Τέλος συνεδρίας",
       "titleGreat": "Εξαιρετικά!",
       "titleGood": "Μπράβο!",
       "titleKeepGoing": "Τα πας καλά",
-      "heroCaption": "Έμαθες {{learned}} από {{studied}} κάρτες",
-      "statStudied": "Μελέτησες",
       "statLearned": "Έμαθες",
       "todayGoal": "Στόχος μέρας",
       "streakDays_one": "Σερί {{count}} ημέρας",
       "streakDays_other": "Σερί {{count}} ημερών",
-      "legendLearned": "μαθημένες",
-      "legendLearning": "σε μάθηση",
-      "legendNew": "νέες",
-      "nextReviewTitle": "Επόμενη επανάληψη {{when}}",
       "done": "Τέλος",
       "emptyNext_one": "Επόμενη επανάληψη {{when}}: {{count}} κάρτα.",
       "emptyNext_other": "Επόμενη επανάληψη {{when}}: {{count}} κάρτες.",
       "emptyNoReview": "Έμαθες όλες τις κάρτες.",
-      "ringLabel": "ποσοστό μάθησης",
       "statReviewShort": "Επανάληψη",
-      "statSwipes": "Συρσίματα"
+      "statSwipes": "Συρσίματα",
+      "titleChapterDone": "Αυτή η ενότητα είναι δική σου!",
+      "titleDeckDone": "Αυτή η τράπουλα είναι δική σου!",
+      "titleGoalDone": "Ο στόχος πιάστηκε!",
+      "titleRolling": "Πας τέλεια!",
+      "titleHard": "Άλλος ένας γύρος και το 'χεις",
+      "titleHardAlt": "Με την επανάληψη γίνεται πιο εύκολο",
+      "nextReview": "Επόμενη επανάληψη",
+      "learnedOf": "{{learned}}/{{total}} μαθημένες"
     },
     "tutorial": {
       "flipTitle": "Γύρνα την κάρτα",
@@ -673,14 +662,8 @@
     "7": "Νους & εξέλιξη",
     "8": "Γενικές γνώσεις"
   },
-  "categorySelector": {
-    "title": "Επιλογή κατηγορίας"
-  },
   "createDeck": {
-    "categoryLabel": "Κατηγορία",
-    "selectCategory": "Διάλεξε κατηγορία",
-    "selectCategoryA11y": "Διάλεξε κατηγορία",
-    "motivationText": "Σχεδίασε τη δική σου διαδρομή μάθησης με προσωπικές τράπουλες και εμπέδωσε τις γνώσεις σου."
+    "categoryLabel": "Κατηγορία"
   },
   "howToCreate": {
     "title": "Πώς φτιάχνεται;",
@@ -729,8 +712,7 @@
       "month": "Μήνας",
       "week": "Εβδομάδα"
     },
-    "noDecks": "Δεν βρέθηκαν τράπουλες",
-    "sortPopularity": "Δημοφιλία"
+    "noDecks": "Δεν βρέθηκαν τράπουλες"
   },
   "onboarding": {
     "skip": "Παράλειψη",
@@ -785,7 +767,6 @@
     "showPassword": "Εμφάνιση κωδικού",
     "hidePassword": "Απόκρυψη κωδικού",
     "howToTitle": "Πώς λειτουργεί;",
-    "howToSub": "Σύντομος οδηγός βήμα-βήμα",
     "undoChanges": "Αναίρεση αλλαγών",
     "clearForm": "Καθαρισμός φόρμας"
   },
