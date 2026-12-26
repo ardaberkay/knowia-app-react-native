@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "স্ট্রিক",
-      "best": "সেরা",
+      "decks": "ডেক",
       "studied": "পড়া",
       "learned": "শেখা",
       "goalTitle": "দৈনিক লক্ষ্য",
@@ -96,8 +95,8 @@
     "cardsSection": "কার্ড",
     "favoriteDecksEmptyHint": "পছন্দের ডেক হার্ট দিয়ে সেভ করুন, এখানে দেখা যাবে।",
     "favoriteCardsEmptyHint": "পড়ার সময় কার্ডের হার্টে ট্যাপ করুন, এখানে দেখা যাবে।",
-    "myDecksHeroText": "নিজের ডেক দিয়ে শেখা শুরু করুন।",
-    "favoritesHeroText": "আপনার পছন্দের ডেক ও কার্ড।"
+    "deckCount_one": "{{count}}টি ডেক",
+    "deckCount_other": "{{count}}টি ডেক"
   },
   "home": {
     "activity": {

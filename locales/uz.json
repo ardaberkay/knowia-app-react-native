@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Seriya",
-      "best": "Rekord",
+      "decks": "Toʻplamlar",
       "studied": "Koʻrilgan",
       "learned": "Oʻrganilgan",
       "goalTitle": "Kunlik maqsad",
@@ -96,8 +95,8 @@
     "cardsSection": "Kartalar",
     "favoriteDecksEmptyHint": "Yoqqan toʻplamlarni yurakcha bilan saqlang, ular shu yerda chiqadi.",
     "favoriteCardsEmptyHint": "Oʻrganayotganda kartadagi yurakchani bosing, u shu yerda chiqadi.",
-    "myDecksHeroText": "Oʻz toʻplamlaringiz bilan oʻrganing.",
-    "favoritesHeroText": "Sizga yoqqan toʻplam va kartalar."
+    "deckCount_one": "{{count}} toʻplam",
+    "deckCount_other": "{{count}} toʻplam"
   },
   "home": {
     "activity": {

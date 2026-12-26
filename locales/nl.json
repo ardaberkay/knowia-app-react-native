@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Reeks",
-      "best": "Record",
+      "decks": "Decks",
       "studied": "Geoefend",
       "learned": "Geleerd",
       "goalTitle": "Dagdoel",
@@ -96,8 +95,8 @@
     "cardsSection": "Kaarten",
     "favoriteDecksEmptyHint": "Bewaar decks die je leuk vindt met het hartje, dan staan ze hier.",
     "favoriteCardsEmptyHint": "Tik tijdens het leren op het hartje van een kaart, dan staat die hier.",
-    "myDecksHeroText": "Begin met leren met je eigen decks.",
-    "favoritesHeroText": "Decks en kaarten die je leuk vindt."
+    "deckCount_one": "{{count}} deck",
+    "deckCount_other": "{{count}} decks"
   },
   "home": {
     "activity": {

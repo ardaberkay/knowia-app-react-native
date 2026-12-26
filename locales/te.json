@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "స్ట్రీక్",
-      "best": "ఉత్తమం",
+      "decks": "డెక్‌లు",
       "studied": "చదివినవి",
       "learned": "నేర్చినవి",
       "goalTitle": "రోజువారీ లక్ష్యం",
@@ -96,8 +95,8 @@
     "cardsSection": "కార్డులు",
     "favoriteDecksEmptyHint": "నచ్చిన డెక్‌లను హార్ట్‌తో సేవ్ చేయండి, అవి ఇక్కడ కనిపిస్తాయి.",
     "favoriteCardsEmptyHint": "చదివేటప్పుడు కార్డుపై హార్ట్ నొక్కండి, అది ఇక్కడ కనిపిస్తుంది.",
-    "myDecksHeroText": "మీ డెక్‌లతో నేర్చుకోవడం మొదలుపెట్టండి.",
-    "favoritesHeroText": "మీకు నచ్చిన డెక్‌లు, కార్డులు."
+    "deckCount_one": "{{count}} డెక్",
+    "deckCount_other": "{{count}} డెక్‌లు"
   },
   "home": {
     "activity": {

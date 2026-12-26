@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Svit",
-      "best": "Bästa",
+      "decks": "Kortlekar",
       "studied": "Övade",
       "learned": "Inlärda",
       "goalTitle": "Dagsmål",
@@ -96,8 +95,8 @@
     "cardsSection": "Kort",
     "favoriteDecksEmptyHint": "Spara kortlekar du gillar med hjärtat så visas de här.",
     "favoriteCardsEmptyHint": "Tryck på hjärtat på ett kort när du övar så visas det här.",
-    "myDecksHeroText": "Börja lära dig med egna kortlekar.",
-    "favoritesHeroText": "Kortlekar och kort du gillat."
+    "deckCount_one": "{{count}} kortlek",
+    "deckCount_other": "{{count}} kortlekar"
   },
   "home": {
     "activity": {

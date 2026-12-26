@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "連続",
-      "best": "最長",
+      "decks": "デッキ",
       "studied": "学習",
       "learned": "習得",
       "goalTitle": "1日の目標",
@@ -94,8 +93,7 @@
     "cardsSection": "カード",
     "favoriteDecksEmptyHint": "気に入ったデッキをハートで保存すると、ここに表示されます。",
     "favoriteCardsEmptyHint": "学習中にカードのハートをタップすると、ここに表示されます。",
-    "myDecksHeroText": "自分のデッキで学習を始めよう。",
-    "favoritesHeroText": "お気に入りのデッキとカード。"
+    "deckCount_other": "デッキ{{count}}個"
   },
   "home": {
     "activity": {

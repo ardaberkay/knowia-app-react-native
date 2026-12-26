@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "연속",
-      "best": "최장",
+      "decks": "덱",
       "studied": "학습",
       "learned": "암기",
       "goalTitle": "일일 목표",
@@ -94,8 +93,7 @@
     "cardsSection": "카드",
     "favoriteDecksEmptyHint": "마음에 드는 덱을 하트로 저장하면 여기에 표시돼요.",
     "favoriteCardsEmptyHint": "학습할 때 카드의 하트를 누르면 여기에 표시돼요.",
-    "myDecksHeroText": "나만의 덱으로 학습을 시작하세요.",
-    "favoritesHeroText": "마음에 든 덱과 카드."
+    "deckCount_other": "덱 {{count}}개"
   },
   "home": {
     "activity": {

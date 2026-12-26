@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "स्ट्रीक",
-      "best": "सबसे लंबी",
+      "decks": "डेक",
       "studied": "पढ़े",
       "learned": "सीखे",
       "goalTitle": "रोज़ का लक्ष्य",
@@ -96,8 +95,8 @@
     "cardsSection": "कार्ड",
     "favoriteDecksEmptyHint": "पसंद आए डेक को दिल वाले आइकन से सेव करें, वे यहाँ दिखेंगे।",
     "favoriteCardsEmptyHint": "पढ़ते समय कार्ड पर दिल वाला आइकन दबाएँ, वह यहाँ दिखेगा।",
-    "myDecksHeroText": "अपने डेक से सीखना शुरू करें।",
-    "favoritesHeroText": "आपको पसंद आए डेक और कार्ड।"
+    "deckCount_one": "{{count}} डेक",
+    "deckCount_other": "{{count}} डेक"
   },
   "home": {
     "activity": {

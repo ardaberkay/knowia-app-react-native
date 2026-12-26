@@ -21,7 +21,7 @@ export const WIDGET_PALETTE = {
 };
 
 /**
- * The home screen card widget drawn in the app (Profile, Widget settings),
+ * The home screen card widget drawn in the app (Widget settings),
  * looking like widgets/KnowiaCardWidget.*: same colours, folded corner,
  * faded logo, and the flip style (answer hidden, flip button).
  *
@@ -116,6 +116,24 @@ export default function WidgetPreview({ card, mode = 'open', color = 'dark', siz
   );
 }
 
+/** The widget as a small thumbnail in a row (Profile): question and answer only. */
+export function WidgetThumb({ card, mode = 'open', color = 'dark' }) {
+  const theme = WIDGET_PALETTE[color] || WIDGET_PALETTE.dark;
+  return (
+    <View style={[styles.mini, { backgroundColor: theme.bg }]} accessible={false}>
+      <Text allowFontScaling={false} style={[styles.miniQ, { color: theme.q }]} numberOfLines={1}>
+        {card?.q || ''}
+      </Text>
+      {mode !== 'flip' ? (
+        <Text allowFontScaling={false} style={[styles.miniA, { color: theme.a }]} numberOfLines={2}>
+          {card?.a || ''}
+        </Text>
+      ) : null}
+      <Image source={require('../../assets/widget/fold.png')} style={styles.miniFold} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   widget: {
     width: '100%',
@@ -125,6 +143,33 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     paddingTop: 14,
     gap: 3,
+  },
+  mini: {
+    width: 118,
+    height: 64,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    paddingHorizontal: 11,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  miniQ: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontFamily: fonts.bold,
+    paddingRight: 10,
+  },
+  miniA: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  miniFold: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 18,
+    height: 18,
   },
   deckRow: {
     flexDirection: 'row',

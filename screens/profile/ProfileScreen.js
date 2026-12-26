@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Pressable, Animated } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
 import { Text } from '../../components/ui/AppText';
@@ -31,7 +31,8 @@ import {
   sampleWidgetCard,
   subscribeWidgetChanges,
 } from '../../services/WidgetService';
-import WidgetPreview from '../../components/ui/WidgetPreview';
+import { WidgetThumb } from '../../components/ui/WidgetPreview';
+import { getLibrarySummary, peekLibrarySummary } from '../../services/DeckService';
 import TopGlow from '../../components/ui/TopGlow';
 import StreakWeek from '../../components/streak/StreakWeek';
 import { StreakMedalRow } from '../../components/streak/StreakMedals';
@@ -176,6 +177,18 @@ export default function ProfileScreen() {
     }, [authUserId, loadProfile])
   );
 
+  // Own decks (the first of the numbers under the name).
+  const [deckCount, setDeckCount] = useState(() => peekLibrarySummary(authUserId)?.myDecks ?? 0);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getLibrarySummary(authUserId)
+        .then((summary) => { if (active && summary) setDeckCount(summary.myDecks); })
+        .catch(() => {});
+      return () => { active = false; };
+    }, [authUserId])
+  );
+
   // Widget section: the widget's current card (or an example) in the chosen style.
   const [widgetCard, setWidgetCard] = useState(() => peekWidgetPreviewCard());
   const [widgetMode, setWidgetMode] = useState(() => peekWidgetSettings(authUserId)?.mode || 'open');
@@ -203,19 +216,14 @@ export default function ProfileScreen() {
   const dailyGoal = activity?.daily_goal ?? DEFAULT_DAILY_GOAL;
   const todaySwipes = activity?.today_swipes ?? 0;
   const streak = activity?.current_streak ?? 0;
+  const bestStreak = activity?.best_streak ?? 0;
   const flame = streakFlame(streak);
 
   const stats = [
     {
-      key: 'streak',
-      icon: ICONS.fire,
-      value: String(activity?.current_streak ?? 0),
-      label: t('profile.activity.streak', 'Seri'),
-    },
-    {
-      key: 'best',
-      value: String(activity?.best_streak ?? 0),
-      label: t('profile.activity.best', 'En uzun'),
+      key: 'decks',
+      value: String(deckCount),
+      label: t('profile.activity.decks', 'Deste'),
     },
     {
       key: 'studied',
@@ -283,25 +291,20 @@ export default function ProfileScreen() {
                   accessibilityLabel={t('profile.settings', 'Ayarlar')}
                   style={[styles.editButton, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.06)' }]}
                 >
-                  <PhosphorIcon icon={ICONS.settings} size={18} color={colors.text} />
+                  <PhosphorIcon icon={ICONS.settings} size={21} color={colors.text} />
                 </TouchableOpacity>
               </View>
               <Text style={[styles.email, { color: colors.muted }]} numberOfLines={1}>{profile?.email || ' '}</Text>
             </View>
           </View>
 
-          <View style={[styles.statsRow, { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)' }]}>
+          <View style={styles.statsRow}>
             {stats.map((stat, index) => (
-              <View
-                key={stat.key}
-                style={[styles.stat, index > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }]}
-              >
-                <View style={styles.statValueRow}>
-                  {stat.icon ? <PhosphorIcon icon={stat.icon} size={16} color={colors.buttonColor} /> : null}
-                  <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                    {stat.value}
-                  </Text>
-                </View>
+              <View key={stat.key} style={styles.stat}>
+                {index > 0 ? <View style={[styles.statSeparator, { backgroundColor: colors.border }]} /> : null}
+                <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {stat.value}
+                </Text>
                 <Text style={[styles.statLabel, { color: colors.muted }]} numberOfLines={1}>{stat.label}</Text>
               </View>
             ))}
@@ -309,9 +312,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.body}>
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-          {/* Streak: flame + days, today against the goal, this week, the badges.
+          {/* Streak: flame + days, the longest streak, this week, the badges.
               The goal, calendar and badge details are on the Streak page. */}
           <Pressable
             onPress={() => {
@@ -329,21 +330,23 @@ export default function ProfileScreen() {
             <View style={styles.streakHeader}>
               <Image source={flame.image} style={{ width: 30, height: 30 * FLAME_RATIO }} contentFit="contain" />
               <View style={{ flex: 1 }}>
-                <Text style={[typography.styles.headline, { color: colors.text, fontSize: fontSizes.bodyLarge, fontFamily: fonts.bold }]} numberOfLines={1}>
+                <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
                   {t('swipeDeck.completion.streakDays', { count: streak, defaultValue: `${streak} günlük seri` })}
                 </Text>
-                <Text style={[typography.styles.footnote, { color: colors.muted, marginTop: 1 }]} numberOfLines={1}>
-                  {`${t('streak.today', 'Bugün')} ${todaySwipes}/${dailyGoal} ${t('home.activity.cards', 'kart')}`}
+                <Text style={[typography.styles.footnote, styles.cardSubtitle, { color: colors.muted }]} numberOfLines={1}>
+                  {bestStreak > 0
+                    ? t('streak.best', { count: bestStreak, defaultValue: `En uzun serin ${bestStreak} gün` })
+                    : `${t('streak.today', 'Bugün')} ${todaySwipes}/${dailyGoal} ${t('home.activity.cards', 'kart')}`}
                 </Text>
               </View>
               <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
             </View>
             <StreakWeek summary={activity} colors={colors} isDarkMode={isDarkMode} language={i18n.language} size={30} />
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <StreakMedalRow bestStreak={activity?.best_streak ?? 0} size={31} />
+            <StreakMedalRow bestStreak={bestStreak} size={31} />
           </Pressable>
 
-          {/* Widget: a card in the menu cards' style; title row on top, the widget under it. */}
+          {/* Widget: a small picture of it and how many decks it shows. */}
           <Pressable
             onPress={() => {
               triggerHaptic('selection');
@@ -357,24 +360,16 @@ export default function ProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('widget.title', 'Widget')}
           >
-            <View style={styles.widgetCardHeader}>
-              <View style={styles.sectionTitleRow}>
-                <PhosphorIcon icon={ICONS.widget} size={16} color={colors.buttonColor} />
-                <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('widget.title', 'Widget')}</Text>
-              </View>
-              <Text
-                style={[typography.styles.footnote, { color: colors.muted, flex: 1, textAlign: 'right' }]}
-                numberOfLines={1}
-              >
+            <WidgetThumb card={widgetCard || sampleWidgetCard()} mode={widgetMode} color={widgetColor} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>{t('widget.title', 'Widget')}</Text>
+              <Text style={[typography.styles.footnote, styles.cardSubtitle, { color: colors.muted }]} numberOfLines={2}>
                 {widgetDeckCount > 0
-                  ? `${widgetDeckCount} · ${widgetMode === 'flip' ? t('widget.modeFlipShort', 'Tıkla gör') : t('widget.modeOpenShort', 'Açık')}`
+                  ? t('library.deckCount', { count: widgetDeckCount, defaultValue: `${widgetDeckCount} deste` })
                   : t('widget.pickDecks', 'Widget için deste seç')}
               </Text>
-              <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
             </View>
-            <View pointerEvents="none">
-              <WidgetPreview card={widgetCard || sampleWidgetCard()} mode={widgetMode} color={widgetColor} size="medium" />
-            </View>
+            <PhosphorIcon icon={ICONS.chevronRight} size={18} color={colors.muted} />
           </Pressable>
 
           <View style={styles.footer}>
@@ -420,9 +415,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
   },
   editButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 'auto',
@@ -434,18 +429,18 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     marginTop: 20,
-    paddingVertical: 10,
-    borderRadius: 16,
   },
   stat: {
     flex: 1,
     alignItems: 'center',
     paddingHorizontal: 4,
   },
-  statValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
+  statSeparator: {
+    position: 'absolute',
+    left: 0,
+    top: 4,
+    bottom: 4,
+    width: StyleSheet.hairlineWidth,
   },
   statValue: {
     fontSize: fontSizes.title3,
@@ -453,7 +448,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     marginTop: 2,
-    fontSize: fontSizes.micro,
+    fontSize: fontSizes.caption,
   },
   body: {
     paddingHorizontal: SIDE_PADDING,
@@ -461,15 +456,16 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
   },
-  sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  cardTitle: {
+    fontSize: fontSizes.bodyLarge,
+    fontFamily: fonts.semibold,
+  },
+  cardSubtitle: {
+    marginTop: 1,
   },
   streakCard: {
     gap: 12,
     padding: 14,
-    marginTop: 16,
     borderRadius: 26,
     borderCurve: 'continuous',
   },
@@ -479,25 +475,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   widgetCard: {
-    gap: 12,
-    padding: 12,
-    paddingTop: 14,
-    marginTop: 16,
-    borderRadius: 26,
-    borderCurve: 'continuous',
-    marginBottom: 16,
-  },
-  widgetCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 6,
-  },
-  sectionLabel: {
-    fontSize: fontSizes.caption,
-    fontFamily: fonts.bold,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    gap: 14,
+    padding: 14,
+    marginTop: 12,
+    borderRadius: 26,
+    borderCurve: 'continuous',
   },
   footer: {
     alignItems: 'center',

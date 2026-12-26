@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Série",
-      "best": "Recorde",
+      "decks": "Baralhos",
       "studied": "Estudados",
       "learned": "Aprendidos",
       "goalTitle": "Meta diária",
@@ -98,8 +97,9 @@
     "cardsSection": "Cartões",
     "favoriteDecksEmptyHint": "Salve com o coração os baralhos de que você gosta e eles aparecem aqui.",
     "favoriteCardsEmptyHint": "Toque no coração de um cartão enquanto estuda e ele aparece aqui.",
-    "myDecksHeroText": "Comece a aprender com seus próprios baralhos.",
-    "favoritesHeroText": "Os baralhos e cartões que você curtiu."
+    "deckCount_one": "{{count}} baralho",
+    "deckCount_many": "{{count}} baralhos",
+    "deckCount_other": "{{count}} baralhos"
   },
   "home": {
     "activity": {

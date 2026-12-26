@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Σερί",
-      "best": "Ρεκόρ",
+      "decks": "Τράπουλες",
       "studied": "Μελέτησες",
       "learned": "Έμαθες",
       "goalTitle": "Στόχος μέρας",
@@ -96,8 +95,8 @@
     "cardsSection": "Κάρτες",
     "favoriteDecksEmptyHint": "Αποθήκευσε τράπουλες που σου αρέσουν με την καρδιά και θα εμφανίζονται εδώ.",
     "favoriteCardsEmptyHint": "Πάτησε την καρδιά σε μια κάρτα όταν μελετάς και θα εμφανιστεί εδώ.",
-    "myDecksHeroText": "Ξεκίνα με τις δικές σου τράπουλες.",
-    "favoritesHeroText": "Τράπουλες και κάρτες που σου άρεσαν."
+    "deckCount_one": "{{count}} τράπουλα",
+    "deckCount_other": "{{count}} τράπουλες"
   },
   "home": {
     "activity": {

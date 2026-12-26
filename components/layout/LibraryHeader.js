@@ -1,23 +1,20 @@
 import { memo, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Text, MAX_FONT_SIZE_MULTIPLIER } from '../ui/AppText';
+import { Text } from '../ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import SegmentedControl from '../ui/SegmentedControl';
 import { useTheme } from '../../theme/theme';
-import { typography, fonts, lineHeights } from '../../theme/typography';
+import { typography } from '../../theme/typography';
 import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
-import { ICONS } from '../../theme/icons';
-import PhosphorIcon from '../ui/PhosphorIcon';
 
 /**
  * Library header: part of the page (no card surface), lit by a soft top glow
  * that takes the selected tab's colour (orange / pink, same strength as
  * Discover). Holds the page title ("Kitaplığım", same place and style as
- * Discover's), a per-tab intro (one short line, a summary line with real
- * counts, illustration) and the tabs under it. The tabs name the sections,
- * so the intro has no title of its own.
+ * Discover's), per tab the deck and card counts (low, near the tabs) and an
+ * illustration beside the title, and the tabs under it.
  *
  * `progress` = PagerView position + offset (native Animated value). The intro
  * cross-fades between tabs on that value, so swiping the pager animates the
@@ -68,18 +65,14 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
     {
       key: 'myDecks',
       label: t('library.myDecks', 'Destelerim'),
-      icon: ICONS.deck,
-      subtitle: t('library.myDecksHeroText', 'Kendi destelerinle öğrenmeye başla.'),
-      summary: summary ? { decks: summary.myDecks, cards: summary.myCards } : null,
+      counts: summary ? { decks: summary.myDecks, cards: summary.myCards } : null,
       glow: colors.buttonColor,
       image: require('../../assets/images/mydecks_hedgehog.webp'),
     },
     {
       key: 'favorites',
       label: t('library.favorites', 'Favorilerim'),
-      icon: ICONS.favorite,
-      subtitle: t('library.favoritesHeroText', 'Beğendiğin desteler ve kartlar.'),
-      summary: summary ? { decks: summary.favoriteDecks, cards: summary.favoriteCards } : null,
+      counts: summary ? { decks: summary.favoriteDecks, cards: summary.favoriteCards } : null,
       glow: '#F5576C',
       image: require('../../assets/images/favorites_hedgehog.webp'),
     },
@@ -124,48 +117,31 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
           {t('tabs.library', 'Kitaplığım')}
         </Text>
       </View>
-      <View style={styles.introArea}>
-        {tabs.map((tab, index) => {
-          const { introOpacity, introTranslateY } = tabAnim[index];
-          return (
-            <Animated.View
-              key={tab.key}
-              pointerEvents="none"
-              style={[styles.intro, { opacity: introOpacity, transform: [{ translateY: introTranslateY }] }]}
-            >
-              <View style={styles.introText}>
-                <Animated.Text maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
-                  style={[typography.styles.body, styles.subtitle, { color: colors.muted }]}
-                  numberOfLines={SUBTITLE_LINES}
-                >
-                  {tab.subtitle?.trim()}
-                </Animated.Text>
-                {/* counts with icons, no words: decks · cards */}
-                {tab.summary ? (
-                  <View style={styles.summaryRow}>
-                    <PhosphorIcon icon={ICONS.deck} size={16} color={colors.buttonColor} />
-                    <Text
-                      style={[typography.styles.subhead, styles.summary, { color: colors.buttonColor }]}
-                      numberOfLines={1}
-                    >
-                      {tab.summary.decks}
-                    </Text>
-                    <View style={[styles.summaryDot, { backgroundColor: colors.buttonColor }]} />
-                    <PhosphorIcon icon={ICONS.stack} size={16} color={colors.buttonColor} />
-                    <Text
-                      style={[typography.styles.subhead, styles.summary, { color: colors.buttonColor }]}
-                      numberOfLines={1}
-                    >
-                      {tab.summary.cards}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Image source={tab.image} style={[styles.introImage, tab.imageStyle]} fadeDuration={0} />
-            </Animated.View>
-          );
-        })}
-      </View>
+      <View style={styles.introArea} />
+      {tabs.map((tab, index) => {
+        const { introOpacity, introTranslateY } = tabAnim[index];
+        return (
+          <Animated.View
+            key={tab.key}
+            pointerEvents="none"
+            style={[styles.intro, { opacity: introOpacity, transform: [{ translateY: introTranslateY }] }]}
+          >
+            <View style={styles.counts}>
+              {tab.counts ? (
+                <>
+                  <Text style={[typography.styles.body, { color: colors.muted }]} numberOfLines={1}>
+                    {t('library.deckCount', { count: tab.counts.decks, defaultValue: `${tab.counts.decks} deste` })}
+                  </Text>
+                  <Text style={[typography.styles.body, { color: colors.muted }]} numberOfLines={1}>
+                    {t('profile.activity.goalCount', { count: tab.counts.cards, defaultValue: `${tab.counts.cards} kart` })}
+                  </Text>
+                </>
+              ) : null}
+            </View>
+            <Image source={tab.image} style={styles.introImage} fadeDuration={0} />
+          </Animated.View>
+        );
+      })}
       </Animated.View>
 
       {/* Underline tabs sit on the hero's bottom edge as its "hinge" to the
@@ -186,7 +162,9 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 150;
+const IMAGE_SIZE = 136;
+// Space under the title: the rest of the illustration.
+const INTRO_HEIGHT = 84;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 8;
 const SURFACE_PADDING_BOTTOM = 4;
@@ -194,8 +172,7 @@ const SURFACE_PADDING_BOTTOM = 4;
 export const LIBRARY_TABS_BLOCK_HEIGHT = TABS_MARGIN_TOP + TABS_HEIGHT + SURFACE_PADDING_BOTTOM;
 // First-render guess of the full height (corrected by onHeightChange), so
 // the lists don't jump when the header is measured.
-export const LIBRARY_HEADER_ESTIMATED_HEIGHT = SCREEN_TITLE_HEIGHT + IMAGE_SIZE + LIBRARY_TABS_BLOCK_HEIGHT;
-const SUBTITLE_LINES = 2;
+export const LIBRARY_HEADER_ESTIMATED_HEIGHT = SCREEN_TITLE_HEIGHT + INTRO_HEIGHT + LIBRARY_TABS_BLOCK_HEIGHT;
 // Same as Discover's glow.
 const GLOW_STRENGTH = 0.18;
 
@@ -215,48 +192,21 @@ const styles = StyleSheet.create({
     height: SCREEN_TITLE_HEIGHT,
     justifyContent: 'center',
   },
-  // Both tab intros share one spot (each is full width with a -100% right
-  // margin, so they overlap) but stay in the layout: the area takes the
-  // tallest intro's height, so longer text (or a larger OS font) pushes the
-  // tabs down instead of running into them.
+  // Height under the title; the counts and the illustration are drawn over it.
   introArea: {
-    flexDirection: 'row',
-    minHeight: IMAGE_SIZE,
+    height: INTRO_HEIGHT,
   },
+  // One per tab, on top of each other: counts at the bottom left, illustration
+  // at the right, next to the title.
   intro: {
-    width: '100%',
-    marginRight: '-100%',
+    ...StyleSheet.absoluteFillObject,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
   },
-  // Text + summary centred next to the illustration. The subtitle always takes
-  // two lines of space, so the group has the same height on both tabs and the
-  // text and summary sit in the same spots whatever the text length.
-  introText: {
+  counts: {
     flex: 1,
-    alignSelf: 'stretch',
-    justifyContent: 'center',
     marginRight: spacing.md,
-  },
-  subtitle: {
-    lineHeight: lineHeights.body,
-    minHeight: lineHeights.body * SUBTITLE_LINES,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: spacing.sm,
-  },
-  summary: {
-    fontFamily: fonts.semibold,
-  },
-  summaryDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    marginHorizontal: 5,
-    opacity: 0.7,
+    marginBottom: spacing.sm,
   },
   introImage: {
     width: IMAGE_SIZE,

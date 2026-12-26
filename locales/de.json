@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Serie",
-      "best": "Rekord",
+      "decks": "Decks",
       "studied": "Gelernt",
       "learned": "Gemerkt",
       "goalTitle": "Tagesziel",
@@ -96,8 +95,8 @@
     "cardsSection": "Karten",
     "favoriteDecksEmptyHint": "Speichere Decks, die dir gefallen, mit dem Herz – sie erscheinen dann hier.",
     "favoriteCardsEmptyHint": "Tippe beim Lernen auf das Herz einer Karte – sie erscheint dann hier.",
-    "myDecksHeroText": "Lerne mit deinen eigenen Decks.",
-    "favoritesHeroText": "Decks und Karten, die dir gefallen."
+    "deckCount_one": "{{count}} Deck",
+    "deckCount_other": "{{count}} Decks"
   },
   "home": {
     "activity": {

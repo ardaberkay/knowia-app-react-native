@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Seri",
-      "best": "En uzun",
+      "decks": "Deste",
       "studied": "Çalışılan",
       "learned": "Öğrenilen",
       "goalTitle": "Günlük hedef",
@@ -94,8 +93,7 @@
     "cardsSection": "Kartlar",
     "favoriteDecksEmptyHint": "Beğendiğin desteleri kalple kaydet, burada görünsün.",
     "favoriteCardsEmptyHint": "Çalışırken karttaki kalbe dokun, burada görünsün.",
-    "myDecksHeroText": "Kendi destelerinle öğrenmeye başla.",
-    "favoritesHeroText": "Beğendiğin desteler ve kartlar."
+    "deckCount": "{{count}} deste"
   },
   "home": {
     "activity": {

@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Sorozat",
-      "best": "Rekord",
+      "decks": "Paklik",
       "studied": "Gyakorolt",
       "learned": "Megtanult",
       "goalTitle": "Napi cél",
@@ -96,8 +95,8 @@
     "cardsSection": "Kártyák",
     "favoriteDecksEmptyHint": "Koppints a szívre a tetsző paklikon, és itt lesznek.",
     "favoriteCardsEmptyHint": "Tanulás közben koppints a kártyán a szívre, és itt lesz.",
-    "myDecksHeroText": "Kezdj el tanulni a saját paklijaiddal.",
-    "favoritesHeroText": "Paklik és kártyák, amik tetszenek."
+    "deckCount_one": "{{count}} pakli",
+    "deckCount_other": "{{count}} pakli"
   },
   "home": {
     "activity": {

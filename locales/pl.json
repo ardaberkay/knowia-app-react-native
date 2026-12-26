@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Seria",
-      "best": "Rekord",
+      "decks": "Talie",
       "studied": "Ćwiczone",
       "learned": "Znane",
       "goalTitle": "Cel dzienny",
@@ -100,8 +99,10 @@
     "cardsSection": "Fiszki",
     "favoriteDecksEmptyHint": "Dotknij serca na talii, którą lubisz, a pojawi się tutaj.",
     "favoriteCardsEmptyHint": "Podczas nauki dotknij serca na fiszce, a pojawi się tutaj.",
-    "myDecksHeroText": "Zacznij naukę z własnymi taliami.",
-    "favoritesHeroText": "Talie i fiszki, które lubisz."
+    "deckCount_one": "{{count}} talia",
+    "deckCount_few": "{{count}} talie",
+    "deckCount_many": "{{count}} talii",
+    "deckCount_other": "{{count}} talii"
   },
   "home": {
     "activity": {

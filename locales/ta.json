@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "ஸ்ட்ரீக்",
-      "best": "நீண்டது",
+      "decks": "டெக்குகள்",
       "studied": "படித்தவை",
       "learned": "கற்றவை",
       "goalTitle": "தினசரி இலக்கு",
@@ -96,8 +95,8 @@
     "cardsSection": "கார்டுகள்",
     "favoriteDecksEmptyHint": "பிடித்த டெக்குகளை இதயம் மூலம் சேமியுங்கள், இங்கே தெரியும்.",
     "favoriteCardsEmptyHint": "படிக்கும்போது கார்டில் உள்ள இதயத்தைத் தட்டுங்கள், இங்கே தெரியும்.",
-    "myDecksHeroText": "உங்கள் டெக்குகளுடன் கற்கத் தொடங்குங்கள்.",
-    "favoritesHeroText": "உங்களுக்குப் பிடித்த டெக்குகள், கார்டுகள்."
+    "deckCount_one": "{{count}} டெக்",
+    "deckCount_other": "{{count}} டெக்குகள்"
   },
   "home": {
     "activity": {

@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Серия",
-      "best": "Рекорд",
+      "decks": "Колоды",
       "studied": "Пройдено",
       "learned": "Выучено",
       "goalTitle": "Цель на день",
@@ -100,8 +99,10 @@
     "cardsSection": "Карточки",
     "favoriteDecksEmptyHint": "Сохраняй понравившиеся колоды сердечком — они появятся здесь.",
     "favoriteCardsEmptyHint": "Во время учёбы нажми на сердечко на карточке — она появится здесь.",
-    "myDecksHeroText": "Начни учиться со своими колодами.",
-    "favoritesHeroText": "Любимые колоды и карточки."
+    "deckCount_one": "{{count}} колода",
+    "deckCount_few": "{{count}} колоды",
+    "deckCount_many": "{{count}} колод",
+    "deckCount_other": "{{count}} колоды"
   },
   "home": {
     "activity": {

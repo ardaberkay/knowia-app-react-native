@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Serie",
-      "best": "Record",
+      "decks": "Mazzi",
       "studied": "Studiate",
       "learned": "Imparate",
       "goalTitle": "Obiettivo",
@@ -98,8 +97,9 @@
     "cardsSection": "Carte",
     "favoriteDecksEmptyHint": "Salva i mazzi che ti piacciono con il cuore e li troverai qui.",
     "favoriteCardsEmptyHint": "Mentre studi, tocca il cuore su una carta e la troverai qui.",
-    "myDecksHeroText": "Inizia a imparare con i tuoi mazzi.",
-    "favoritesHeroText": "Mazzi e carte che ti piacciono."
+    "deckCount_one": "{{count}} mazzo",
+    "deckCount_many": "{{count}} mazzi",
+    "deckCount_other": "{{count}} mazzi"
   },
   "home": {
     "activity": {

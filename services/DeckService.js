@@ -375,8 +375,14 @@ export const getDiscoverDecks = async (userId, tab = 'trend', timeFilter = 'all'
   const favIds = new Set(await getFavoriteDeckIds(userId));
   return (decks || []).map(d => ({ ...d, is_favorite: favIds.has(d.id) }));
 };
+// Last counts per user, so a page can show them on its first frame.
+let lastLibrarySummary = null;
+export const peekLibrarySummary = (userId) => (
+  userId && lastLibrarySummary?.userId === userId ? lastLibrarySummary.counts : null
+);
+
 /**
- * Counts for the Library hero summary line. The lists themselves are paged
+ * Counts for the Library header and the Profile page. The lists themselves are paged
  * (favourite cards 20 at a time), so counting loaded rows would be wrong:
  * favourites use head-only count requests (no rows), and own decks read only
  * the card_count column to sum the cards.
@@ -390,10 +396,12 @@ export const getLibrarySummary = async (userId) => {
   ]);
   if (mine.error || favDecks.error || favCards.error) return null;
   const rows = mine.data || [];
-  return {
+  const counts = {
     myDecks: rows.length,
     myCards: rows.reduce((sum, d) => sum + Number(d.card_count || 0), 0),
     favoriteDecks: favDecks.count || 0,
     favoriteCards: favCards.count || 0,
   };
+  lastLibrarySummary = { userId, counts };
+  return counts;
 };

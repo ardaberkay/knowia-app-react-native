@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Chuỗi",
-      "best": "Kỷ lục",
+      "decks": "Bộ thẻ",
       "studied": "Đã học",
       "learned": "Đã thuộc",
       "goalTitle": "Mục tiêu",
@@ -94,8 +93,7 @@
     "cardsSection": "Thẻ",
     "favoriteDecksEmptyHint": "Thả tim bộ thẻ bạn thích, chúng sẽ hiện ở đây.",
     "favoriteCardsEmptyHint": "Khi học, chạm trái tim trên thẻ để thẻ hiện ở đây.",
-    "myDecksHeroText": "Bắt đầu học với bộ thẻ của bạn.",
-    "favoritesHeroText": "Bộ thẻ và thẻ bạn thích."
+    "deckCount_other": "{{count}} bộ thẻ"
   },
   "home": {
     "activity": {

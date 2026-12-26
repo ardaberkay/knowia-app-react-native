@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "连续",
-      "best": "最长",
+      "decks": "卡组",
       "studied": "已学",
       "learned": "已掌握",
       "goalTitle": "每日目标",
@@ -94,8 +93,7 @@
     "cardsSection": "卡片",
     "favoriteDecksEmptyHint": "用爱心收藏喜欢的卡组，它们会出现在这里。",
     "favoriteCardsEmptyHint": "学习时点卡片上的爱心，它就会出现在这里。",
-    "myDecksHeroText": "用你自己的卡组开始学习。",
-    "favoritesHeroText": "你喜欢的卡组和卡片。"
+    "deckCount_other": "{{count}} 个卡组"
   },
   "home": {
     "activity": {

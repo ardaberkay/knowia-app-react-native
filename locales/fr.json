@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Série",
-      "best": "Record",
+      "decks": "Decks",
       "studied": "Étudiées",
       "learned": "Apprises",
       "goalTitle": "Objectif du jour",
@@ -98,8 +97,9 @@
     "cardsSection": "Cartes",
     "favoriteDecksEmptyHint": "Enregistre les decks que tu aimes avec le cœur, ils apparaîtront ici.",
     "favoriteCardsEmptyHint": "Touche le cœur d’une carte pendant tes révisions, elle apparaîtra ici.",
-    "myDecksHeroText": "Commence à apprendre avec tes propres decks.",
-    "favoritesHeroText": "Les decks et cartes que tu as aimés."
+    "deckCount_one": "{{count}} deck",
+    "deckCount_many": "{{count}} decks",
+    "deckCount_other": "{{count}} decks"
   },
   "home": {
     "activity": {

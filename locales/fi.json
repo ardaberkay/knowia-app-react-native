@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Putki",
-      "best": "Paras",
+      "decks": "Pakat",
       "studied": "Harjoiteltu",
       "learned": "Opittu",
       "goalTitle": "Päivän tavoite",
@@ -96,8 +95,8 @@
     "cardsSection": "Kortit",
     "favoriteDecksEmptyHint": "Tallenna pitämäsi pakat sydämellä, niin ne näkyvät täällä.",
     "favoriteCardsEmptyHint": "Napauta kortin sydäntä harjoitellessa, niin se näkyy täällä.",
-    "myDecksHeroText": "Aloita oppiminen omilla pakoillasi.",
-    "favoritesHeroText": "Pakat ja kortit, joista pidit."
+    "deckCount_one": "{{count}} pakka",
+    "deckCount_other": "{{count}} pakkaa"
   },
   "home": {
     "activity": {

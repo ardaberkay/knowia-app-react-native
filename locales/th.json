@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "วันต่อเนื่อง",
-      "best": "สูงสุด",
+      "decks": "ชุดการ์ด",
       "studied": "ทบทวน",
       "learned": "จำได้",
       "goalTitle": "เป้าหมายรายวัน",
@@ -94,8 +93,7 @@
     "cardsSection": "การ์ด",
     "favoriteDecksEmptyHint": "กดหัวใจเพื่อบันทึกชุดการ์ดที่ชอบ แล้วจะแสดงที่นี่",
     "favoriteCardsEmptyHint": "กดหัวใจบนการ์ดขณะทบทวน แล้วจะแสดงที่นี่",
-    "myDecksHeroText": "เริ่มเรียนด้วยชุดการ์ดของคุณเอง",
-    "favoritesHeroText": "ชุดการ์ดและการ์ดที่คุณชอบ"
+    "deckCount_other": "{{count}} ชุด"
   },
   "home": {
     "activity": {

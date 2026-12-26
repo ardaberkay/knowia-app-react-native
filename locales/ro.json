@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Serie",
-      "best": "Record",
+      "decks": "Pachete",
       "studied": "Exersate",
       "learned": "Învățate",
       "goalTitle": "Țintă zilnică",
@@ -98,8 +97,9 @@
     "cardsSection": "Carduri",
     "favoriteDecksEmptyHint": "Salvează cu inimioara pachetele care îți plac și apar aici.",
     "favoriteCardsEmptyHint": "Când înveți, atinge inimioara de pe card și cardul apare aici.",
-    "myDecksHeroText": "Începe să înveți cu pachetele tale.",
-    "favoritesHeroText": "Pachete și carduri care îți plac."
+    "deckCount_one": "{{count}} pachet",
+    "deckCount_few": "{{count}} pachete",
+    "deckCount_other": "{{count}} de pachete"
   },
   "home": {
     "activity": {

@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Серія",
-      "best": "Рекорд",
+      "decks": "Колоди",
       "studied": "Пройдено",
       "learned": "Вивчено",
       "goalTitle": "Мета на день",
@@ -100,8 +99,10 @@
     "cardsSection": "Картки",
     "favoriteDecksEmptyHint": "Зберігай улюблені колоди сердечком — вони з'являться тут.",
     "favoriteCardsEmptyHint": "Під час навчання натисни сердечко на картці — вона з'явиться тут.",
-    "myDecksHeroText": "Почни навчання зі своїми колодами.",
-    "favoritesHeroText": "Улюблені колоди й картки."
+    "deckCount_one": "{{count}} колода",
+    "deckCount_few": "{{count}} колоди",
+    "deckCount_many": "{{count}} колод",
+    "deckCount_other": "{{count}} колоди"
   },
   "home": {
     "activity": {

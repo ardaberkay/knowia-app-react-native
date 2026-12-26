@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Séria",
-      "best": "Rekord",
+      "decks": "Balíčky",
       "studied": "Precvičené",
       "learned": "Naučené",
       "goalTitle": "Denný cieľ",
@@ -100,8 +99,10 @@
     "cardsSection": "Kartičky",
     "favoriteDecksEmptyHint": "Ulož si balíčky, ktoré sa ti páčia, srdiečkom a objavia sa tu.",
     "favoriteCardsEmptyHint": "Pri učení ťukni na srdiečko na kartičke a objaví sa tu.",
-    "myDecksHeroText": "Začni sa učiť s vlastnými balíčkami.",
-    "favoritesHeroText": "Balíčky a kartičky, ktoré sa ti páčia."
+    "deckCount_one": "{{count}} balíček",
+    "deckCount_few": "{{count}} balíčky",
+    "deckCount_many": "{{count}} balíčka",
+    "deckCount_other": "{{count}} balíčkov"
   },
   "home": {
     "activity": {

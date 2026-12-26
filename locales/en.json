@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Streak",
-      "best": "Best",
+      "decks": "Decks",
       "studied": "Studied",
       "learned": "Learned",
       "goalTitle": "Daily goal",
@@ -96,8 +95,8 @@
     "cardsSection": "Cards",
     "favoriteDecksEmptyHint": "Save decks you like with the heart and they will show up here.",
     "favoriteCardsEmptyHint": "Tap the heart on a card while studying and it will show up here.",
-    "myDecksHeroText": "Start learning with your own decks.",
-    "favoritesHeroText": "Decks and cards you liked."
+    "deckCount_one": "{{count}} deck",
+    "deckCount_other": "{{count}} decks"
   },
   "home": {
     "activity": {

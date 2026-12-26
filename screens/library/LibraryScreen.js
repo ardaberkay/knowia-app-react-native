@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { typography, fontSizes, fonts, lineHeights } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { getDecksByCategory, getLibrarySummary, withKnowiaAuthor, withKnowiaAuthors } from '../../services/DeckService';
+import { getDecksByCategory, getLibrarySummary, peekLibrarySummary, withKnowiaAuthor, withKnowiaAuthors } from '../../services/DeckService';
 import { qk, STALE } from '../../lib/queryClient';
 import { deleteCard } from '../../services/CardService';
 import { getFavoriteDecks, getFavoriteCards, peekFavoriteDecks, peekFavoriteCards, addFavoriteDeck, removeFavoriteDeck, addFavoriteCard, removeFavoriteCard } from '../../services/FavoriteService';
@@ -150,7 +150,7 @@ export default function LibraryScreen() {
   const [favoriteCardIds, setFavoriteCardIds] = useState(() => (peekedFavorites?.cards || []).map((card) => card.id));
   // Hero summary ("12 deste · 32 kart"): real counts from the server, refreshed
   // when the loaded lists change size (create/delete/favourite) and on focus.
-  const [librarySummary, setLibrarySummary] = useState(null);
+  const [librarySummary, setLibrarySummary] = useState(() => peekLibrarySummary(userId));
   const [myDecksQuery, setMyDecksQuery] = useState('');
   const [myDecksSort, setMyDecksSort] = useState('default');
   const [myDecksSelectedCategories, setMyDecksSelectedCategories] = useState([]);
@@ -607,11 +607,9 @@ export default function LibraryScreen() {
     <DelayedSpinner style={styles.loadingContainer} />
   );
 
-  // Favorilerim section header, same look as Home's: plain icon, title,
-  // "Tümü ›" link.
-  const renderFavoriteSectionHeader = ({ icon, title, onSeeAll }) => (
+  // Favorilerim section header: title and "Tümü ›" link.
+  const renderFavoriteSectionHeader = ({ title, onSeeAll }) => (
     <View style={styles.favoriteSectionHeader}>
-      <PhosphorIcon icon={icon} size={22} color="#F98A21" />
       <Text style={[typography.styles.title3, styles.favoriteSectionTitle, { color: colors.text }]} numberOfLines={1}>
         {title}
       </Text>
@@ -708,7 +706,6 @@ export default function LibraryScreen() {
               scrollEventThrottle={16}
             >
               {renderFavoriteSectionHeader({
-                icon: ICONS.deck,
                 title: t('library.decksSection', 'Desteler'),
                 onSeeAll: () => navigation.navigate('FavoriteDecks'),
               })}
@@ -730,7 +727,6 @@ export default function LibraryScreen() {
 
               <View style={styles.favoriteSectionGap} />
               {renderFavoriteSectionHeader({
-                icon: ICONS.stack,
                 title: t('library.cardsSection', 'Kartlar'),
                 onSeeAll: () => navigation.navigate('FavoriteCards'),
               })}

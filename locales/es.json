@@ -1,8 +1,7 @@
 {
   "profile": {
     "activity": {
-      "streak": "Racha",
-      "best": "Récord",
+      "decks": "Mazos",
       "studied": "Estudiadas",
       "learned": "Aprendidas",
       "goalTitle": "Meta diaria",
@@ -98,8 +97,9 @@
     "cardsSection": "Tarjetas",
     "favoriteDecksEmptyHint": "Guarda con el corazón los mazos que te gusten y aparecerán aquí.",
     "favoriteCardsEmptyHint": "Toca el corazón de una tarjeta mientras estudias y aparecerá aquí.",
-    "myDecksHeroText": "Empieza a aprender con tus propios mazos.",
-    "favoritesHeroText": "Los mazos y tarjetas que te gustaron."
+    "deckCount_one": "{{count}} mazo",
+    "deckCount_many": "{{count}} mazos",
+    "deckCount_other": "{{count}} mazos"
   },
   "home": {
     "activity": {
