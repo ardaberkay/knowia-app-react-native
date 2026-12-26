@@ -37,7 +37,7 @@ export default {
     name: "Knowia",
     slug: "knowia",
     backgroundColor: "#FF8D1A",
-    version: "1.4.0",
+    version: "1.4.1",
     owner: "imati",
     orientation: "portrait",
     icon: "./assets/images/app_icon.png",
