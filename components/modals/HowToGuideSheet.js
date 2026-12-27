@@ -24,13 +24,13 @@ const splitExample = (description) => {
 /**
  * Numbered timeline of guide steps. Each step: its icon, title, a required /
  * optional badge, the description with its example on its own line, and any
- * extra content (children). Used by HowToGuideSheet and the CSV upload sheet.
+ * extra content (children).
  *
  * steps: [{ icon, title, description?, required?: boolean, children? }]
  * (required undefined = no badge, e.g. the final "press create" step)
  * animate: run the staggered entrance (false while the sheet is closed)
  */
-export function GuideSteps({ steps, animate = true }) {
+function GuideSteps({ steps, animate = true }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
 
@@ -70,7 +70,7 @@ export function GuideSteps({ steps, animate = true }) {
 }
 
 /** Tip box under a guide. */
-export function GuideTip({ text }) {
+function GuideTip({ text }) {
   const { colors } = useTheme();
   if (!text) return null;
   return (
