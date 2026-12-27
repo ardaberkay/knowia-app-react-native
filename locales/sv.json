@@ -889,6 +889,6 @@
   "search": {
     "recent": "Senaste sökningar",
     "categories": "Kategorier",
-    "emptyText": "Prova ett kortare ord eller skapa en egen kortlek."
+    "emptyText": "Hittade du inte det du sökte? Du kan skapa en egen kortlek."
   }
 }

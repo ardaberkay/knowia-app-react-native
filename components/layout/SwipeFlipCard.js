@@ -540,16 +540,7 @@ function SwipeFlipCard({
               onLayout={handleBackContentLayout}
             >
               <View style={styles.answerSection}>
-                <Pill
-                  label={t('swipeDeck.answer', 'Answer')}
-                  icon={
-                    <PhosphorIcon
-                      icon={ICONS.answer}
-                      size={14}
-                      color="#fff"
-                    />
-                  }
-                />
+                <Pill label={t('swipeDeck.answer', 'Answer')} />
                 {backImage ? (
                   <View style={[styles.backImageContainer, { height: cardHeight * 0.3 }]}>
                     <Image
@@ -570,10 +561,7 @@ function SwipeFlipCard({
                 <>
                   <SectionDivider />
                   <View style={styles.answerSection}>
-                    <Pill
-                      label={t('swipeDeck.example', 'Example')}
-                      icon={<PhosphorIcon icon={ICONS.hint} size={14} color="#fff" />}
-                    />
+                    <Pill label={t('swipeDeck.example', 'Example')} />
                     <Text maxFontSizeMultiplier={1}
                       style={[subTextStyle, { lineHeight: lineHeightFor(card.cards.example, 22) }]}
                     >
@@ -587,16 +575,7 @@ function SwipeFlipCard({
                 <>
                   <SectionDivider />
                   <View style={styles.answerSection}>
-                    <Pill
-                      label={t('swipeDeck.note', 'Note')}
-                      icon={
-                        <PhosphorIcon
-                          icon={ICONS.note}
-                          size={14}
-                          color="#fff"
-                        />
-                      }
-                    />
+                    <Pill label={t('swipeDeck.note', 'Note')} />
                     <Text maxFontSizeMultiplier={1}
                       style={[noteTextStyle, { lineHeight: lineHeightFor(card.cards.note, 22) }]}
                     >
@@ -638,10 +617,9 @@ function SwipeFlipCard({
 }
 
 // The back face's section heading and divider.
-const Pill = memo(function Pill({ label, icon }) {
+const Pill = memo(function Pill({ label }) {
   return (
     <View style={styles.pill}>
-      {icon ? <View style={styles.pillIcon}>{icon}</View> : null}
       <Text style={styles.pillText}>{label}</Text>
     </View>
   );
@@ -1127,18 +1105,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
     marginBottom: 8,
-  },
-  pillIcon: {
-    marginRight: 6,
   },
   pillText: {
     color: '#fff',

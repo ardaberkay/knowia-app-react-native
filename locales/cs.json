@@ -945,6 +945,6 @@
   "search": {
     "recent": "Poslední hledání",
     "categories": "Kategorie",
-    "emptyText": "Zkus kratší slovo, nebo si vytvoř vlastní balíček."
+    "emptyText": "Nenašel se vhodný balíček? Můžeš si vytvořit vlastní."
   }
 }

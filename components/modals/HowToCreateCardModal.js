@@ -6,9 +6,7 @@ import { useTranslation } from 'react-i18next';
 import StepGuideSheet from './StepGuideSheet';
 import { Image } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
-import PhosphorIcon from '../ui/PhosphorIcon';
-import { CATEGORY_DECOR_COLOR, STUDY_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
-import { getCategoryDecorIcon } from '../../theme/icons';
+import { STUDY_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
 import { fontSizes, fonts, lineHeights } from '../../theme/typography';
 import { useTheme } from '../../theme/theme';
 
@@ -17,7 +15,6 @@ const FLIP = { duration: 520, easing: Easing.inOut(Easing.cubic) };
 
 /** One side of the example card. */
 function Face({ width, height, colors, children }) {
-  const iconSize = width * 0.62;
   return (
     <LinearGradient
       colors={getCategoryColors(colors, LANGUAGE)}
@@ -26,12 +23,6 @@ function Face({ width, height, colors, children }) {
       style={[styles.face, { width, height }]}
     >
       <LinearGradient colors={STUDY_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.7 }} style={StyleSheet.absoluteFill} />
-      <PhosphorIcon
-        icon={getCategoryDecorIcon(LANGUAGE)}
-        size={iconSize}
-        color={CATEGORY_DECOR_COLOR}
-        style={[styles.decor, { right: -iconSize * 0.34, top: height * 0.3 }]}
-      />
       {children}
     </LinearGradient>
   );
@@ -123,7 +114,6 @@ export default function HowToCreateCardModal({ isVisible, onClose }) {
 
 const styles = StyleSheet.create({
   face: { borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)' },
-  decor: { position: 'absolute', transform: [{ rotate: '-10deg' }] },
   side: { position: 'absolute', top: 0, left: 0, backfaceVisibility: 'hidden' },
   behind: { position: 'absolute', borderRadius: 22, opacity: 0.45 },
   behindLeft: { transform: [{ rotate: '-4deg' }] },

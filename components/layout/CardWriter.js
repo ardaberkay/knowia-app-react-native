@@ -8,8 +8,8 @@ import Reanimated, {
 import { Image } from '../ui/AppImage';
 import { MAX_FONT_SIZE_MULTIPLIER, Text, TextInput } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
-import { ICONS, getCategoryDecorIcon } from '../../theme/icons';
-import { CATEGORY_DECOR_COLOR, STUDY_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
+import { ICONS } from '../../theme/icons';
+import { STUDY_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
 import { fontSizes, fonts, lineHeights } from '../../theme/typography';
 import { useTheme } from '../../theme/theme';
 import { CARD_LIMITS } from '../../lib/limits';
@@ -227,9 +227,6 @@ export const WriterCard = memo(function WriterCard({
 
       {showOpen ? (
         <Reanimated.View style={openStyle} onLayout={handleOpenLayout} pointerEvents={open ? 'auto' : 'none'}>
-          <View style={styles.decor} pointerEvents="none">
-            <PhosphorIcon icon={getCategoryDecorIcon(sortOrder)} size={130} color={CATEGORY_DECOR_COLOR} />
-          </View>
           <Part
             inputRef={questionRef}
             label={t('addCard.question', 'Soru')}
@@ -341,7 +338,6 @@ export function NextCardTab({ sortOrder, onPress }) {
 const styles = StyleSheet.create({
   card: { overflow: 'hidden' },
   cardSmall: { height: SMALL_HEIGHT },
-  decor: { position: 'absolute', right: -40, bottom: -46, transform: [{ rotate: '-14deg' }] },
   pressed: { opacity: 0.6 },
 
   part: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18 },

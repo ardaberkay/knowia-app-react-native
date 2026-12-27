@@ -289,7 +289,7 @@ export default function SearchScreen({ route }) {
         <>
           {typed ? (
             <Text style={[styles.nothingText, styles.center, { color: colors.muted }]}>
-              {t('search.emptyText', 'Daha kısa bir kelime dene ya da kendi desteni oluştur.')}
+              {t('search.emptyText', 'Aradığını bulamadıysan kendi desteni oluşturabilirsin.')}
             </Text>
           ) : null}
           <CreateButton text={t('tabs.createDeck', 'Deste Oluştur')} onPress={() => navigation.navigate('CreateDeck')} style={styles.create} />

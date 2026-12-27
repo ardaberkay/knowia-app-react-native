@@ -861,6 +861,6 @@
   "search": {
     "recent": "최근 검색",
     "categories": "카테고리",
-    "emptyText": "더 짧은 단어로 찾거나 나만의 덱을 만들어 보세요."
+    "emptyText": "찾는 덱이 없다면 직접 만들 수 있어요."
   }
 }
