@@ -659,7 +659,16 @@
       "month": "月榜",
       "week": "週榜"
     },
-    "noDecks": "沒有找到牌組"
+    "noDecks": "沒有找到牌組",
+    "forYou": "為你推薦",
+    "languages": "推薦語言",
+    "topics": "主題",
+    "pickTopics": "選幾個主題，我們為你推薦牌組。",
+    "showSuggestions": "查看推薦",
+    "askLanguages": "想看哪些語言的推薦？",
+    "doneTitle": "今天就到這裡",
+    "doneText": "明天這裡會有新的推薦。",
+    "notForMe": "不感興趣"
   },
   "onboarding": {
     "skip": "跳過",

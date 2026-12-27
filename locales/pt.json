@@ -677,7 +677,16 @@
       "month": "Mensal",
       "week": "Semanal"
     },
-    "noDecks": "Nenhum baralho"
+    "noDecks": "Nenhum baralho",
+    "forYou": "Para você",
+    "languages": "Idiomas",
+    "topics": "Temas",
+    "pickTopics": "Escolha alguns temas e vamos sugerir baralhos.",
+    "showSuggestions": "Ver sugestões",
+    "askLanguages": "Em quais idiomas você quer as sugestões?",
+    "doneTitle": "Por hoje é só",
+    "doneText": "Amanhã haverá novas sugestões aqui.",
+    "notForMe": "Não é para mim"
   },
   "onboarding": {
     "skip": "Pular",

@@ -681,7 +681,16 @@
       "month": "Maand",
       "week": "Week"
     },
-    "noDecks": "Geen decks"
+    "noDecks": "Geen decks",
+    "forYou": "Voor jou",
+    "languages": "Talen",
+    "topics": "Onderwerpen",
+    "pickTopics": "Kies een paar onderwerpen, dan stellen we decks voor.",
+    "showSuggestions": "Toon suggesties",
+    "askLanguages": "In welke talen wil je suggesties?",
+    "doneTitle": "Dat was het voor vandaag",
+    "doneText": "Morgen staan hier nieuwe suggesties.",
+    "notForMe": "Niets voor mij"
   },
   "onboarding": {
     "skip": "Sla over",

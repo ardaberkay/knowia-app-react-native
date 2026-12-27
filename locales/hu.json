@@ -681,7 +681,16 @@
       "month": "Hónap",
       "week": "Hét"
     },
-    "noDecks": "Nincs pakli"
+    "noDecks": "Nincs pakli",
+    "forYou": "Neked",
+    "languages": "Javaslatok nyelve",
+    "topics": "Témák",
+    "pickTopics": "Válassz néhány témát, és paklikat ajánlunk neked.",
+    "showSuggestions": "Javaslatok mutatása",
+    "askLanguages": "Milyen nyelveken szeretnél javaslatokat?",
+    "doneTitle": "Mára ennyi volt",
+    "doneText": "Holnap új javaslatok várnak itt.",
+    "notForMe": "Nem nekem való"
   },
   "onboarding": {
     "skip": "Kihagyás",

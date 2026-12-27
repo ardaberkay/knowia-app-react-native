@@ -681,7 +681,16 @@
       "month": "Oylik",
       "week": "Haftalik"
     },
-    "noDecks": "Toʻplam topilmadi"
+    "noDecks": "Toʻplam topilmadi",
+    "forYou": "Siz uchun",
+    "languages": "Tavsiya tillari",
+    "topics": "Mavzular",
+    "pickTopics": "Bir nechta mavzu tanlang, sizga toʻplam tavsiya qilamiz.",
+    "showSuggestions": "Tavsiyalarni koʻrsatish",
+    "askLanguages": "Tavsiyalar qaysi tillarda boʻlsin?",
+    "doneTitle": "Bugunga shuncha",
+    "doneText": "Yangi tavsiyalar ertaga shu yerda boʻladi.",
+    "notForMe": "Menga mos emas"
   },
   "onboarding": {
     "skip": "Oʻtkazish",

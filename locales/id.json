@@ -659,7 +659,16 @@
       "month": "Bulanan",
       "week": "Mingguan"
     },
-    "noDecks": "Tidak ada dek"
+    "noDecks": "Tidak ada dek",
+    "forYou": "Untukmu",
+    "languages": "Bahasa saran",
+    "topics": "Topik",
+    "pickTopics": "Pilih beberapa topik, kami akan menyarankan dek.",
+    "showSuggestions": "Lihat saran",
+    "askLanguages": "Saran dalam bahasa apa saja?",
+    "doneTitle": "Cukup untuk hari ini",
+    "doneText": "Saran baru akan ada di sini besok.",
+    "notForMe": "Bukan untukku"
   },
   "onboarding": {
     "skip": "Lewati",

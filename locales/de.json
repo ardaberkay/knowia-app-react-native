@@ -655,7 +655,16 @@
       "month": "Monatlich",
       "week": "Wöchentlich"
     },
-    "noDecks": "Keine Decks gefunden"
+    "noDecks": "Keine Decks gefunden",
+    "forYou": "Für dich",
+    "languages": "Sprachen",
+    "topics": "Themen",
+    "pickTopics": "Wähle ein paar Themen, wir schlagen dir Decks vor.",
+    "showSuggestions": "Vorschläge zeigen",
+    "askLanguages": "In welchen Sprachen möchtest du Vorschläge?",
+    "doneTitle": "Das war's für heute",
+    "doneText": "Morgen findest du hier neue Vorschläge.",
+    "notForMe": "Nichts für mich"
   },
   "onboarding": {
     "skip": "Überspringen",

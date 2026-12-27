@@ -681,7 +681,16 @@
       "month": "Månad",
       "week": "Vecka"
     },
-    "noDecks": "Inga kortlekar"
+    "noDecks": "Inga kortlekar",
+    "forYou": "För dig",
+    "languages": "Språk för förslag",
+    "topics": "Ämnen",
+    "pickTopics": "Välj några ämnen så föreslår vi kortlekar.",
+    "showSuggestions": "Visa förslag",
+    "askLanguages": "På vilka språk vill du ha förslag?",
+    "doneTitle": "Det var allt för idag",
+    "doneText": "Nya förslag finns här i morgon.",
+    "notForMe": "Inget för mig"
   },
   "onboarding": {
     "skip": "Hoppa över",

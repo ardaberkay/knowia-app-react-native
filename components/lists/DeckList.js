@@ -154,6 +154,8 @@ export const DeckCard = React.memo(
     showPopularityBadge = false,
     // narrower cards than the grid's: smaller names with less space beside them
     compact = false,
+    // for the names on a larger card
+    titleStyle,
   }) => {
     const [localFavorite, setLocalFavorite] = useState(isInitiallyFavorite);
 
@@ -198,6 +200,7 @@ export const DeckCard = React.memo(
             style={[
               typography.styles.headline,
               compact && styles.titleCompact,
+              titleStyle,
               {
                 color: colors.headText,
                 textAlign: "center",
@@ -218,6 +221,7 @@ export const DeckCard = React.memo(
           style={[
             typography.styles.headline,
             compact && styles.titleCompact,
+              titleStyle,
             {
               color: colors.headText,
               textAlign: "center",

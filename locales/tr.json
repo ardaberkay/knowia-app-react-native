@@ -664,7 +664,16 @@
       "month": "Aylık",
       "week": "Haftalık"
     },
-    "noDecks": "Deste Bulunamadı"
+    "noDecks": "Deste Bulunamadı",
+    "forYou": "Sana Özel",
+    "languages": "Öneri dilleri",
+    "topics": "Konular",
+    "pickTopics": "Birkaç konu seç, sana deste önerelim.",
+    "showSuggestions": "Önerileri göster",
+    "askLanguages": "Öneriler hangi dillerde olsun?",
+    "doneTitle": "Bugünlük bu kadar",
+    "doneText": "Yeni öneriler yarın burada olacak.",
+    "notForMe": "Bana göre değil"
   },
   "onboarding": {
     "skip": "Atla",

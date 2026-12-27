@@ -1,33 +1,28 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 import { Image } from '../../components/ui/AppImage';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import CreateButton from '../../components/tools/CreateButton';
-import { DeckCard } from '../../components/lists/DeckList';
+import DeckRow, { SectionHead } from '../../components/lists/DeckRow';
+import CategoryTiles from '../../components/ui/CategoryTiles';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import { getDecksByCategory, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, getFavoriteDeckIds, getFavoriteDecks, removeFavoriteDeck } from '../../services/FavoriteService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../theme/theme';
-import { CARD_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
-import { CATEGORY_ICONS, ICONS, getCategoryDecorIcon, getCategoryIcon } from '../../theme/icons';
+import { ICONS } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { triggerHaptic } from '../../lib/hapticManager';
 
 const SECTION_LIMIT = 10;
 const TYPING_PAUSE_MS = 350;
-const CARD_WIDTH = 142;
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.32);
-const CARD_ICON = { verticalIconSize: 110 };
 const MAX_RECENT = 5;
-const SORT_ORDERS = Object.keys(CATEGORY_ICONS).map(Number);
 
 const recentKey = (userId) => `recent_searches_${userId}`;
 const readRecent = async (userId) => {
@@ -73,56 +68,6 @@ const searchDecks = async (userId, searchQuery, category) => {
     .map((section) => ({ ...section, decks: section.decks.map(withKnowiaAuthor) }))
     .filter((section) => section.decks.length > 0);
 };
-
-const ResultRow = memo(function ResultRow({ title, allLabel, decks, favorites, colors, onAll, onPressDeck, onToggleFavorite }) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Text style={[typography.styles.title3, styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
-        {onAll ? (
-          <Pressable onPress={onAll} hitSlop={12} accessibilityRole="button" style={({ pressed }) => [styles.all, pressed && styles.pressed]}>
-            <Text style={[styles.allText, { color: colors.muted }]}>{allLabel}</Text>
-            <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.muted} />
-          </Pressable>
-        ) : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.cards}>
-        {decks.map((deck) => {
-          const sortOrder = deck.categories?.sort_order;
-          return (
-            <DeckCard
-              key={deck.id}
-              deck={deck}
-              onPress={onPressDeck}
-              onToggleFavorite={onToggleFavorite}
-              isInitiallyFavorite={favorites.has(deck.id)}
-              colors={colors}
-              variant={deck.variant}
-              compact
-              gradientColors={getCategoryColors(colors, sortOrder)}
-              categoryIcon={getCategoryDecorIcon(sortOrder)}
-              cardStyle={styles.card}
-              height={CARD_HEIGHT}
-              iconDimensions={CARD_ICON}
-            />
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-});
-
-function CategoryTile({ sortOrder, label, colors, onPress }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-      <LinearGradient colors={getCategoryColors(colors, sortOrder)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tileFill}>
-        <LinearGradient colors={CARD_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.7 }} style={StyleSheet.absoluteFill} />
-        <PhosphorIcon icon={getCategoryIcon(sortOrder)} size={24} color="#fff" />
-        <Text style={styles.tileText} numberOfLines={2}>{label}</Text>
-      </LinearGradient>
-    </Pressable>
-  );
-}
 
 /**
  * The system's own search field in the native header. The navigator gives it to
@@ -300,12 +245,14 @@ export default function SearchScreen({ route }) {
     <>
       {recent.length > 0 ? (
         <View style={styles.recent}>
-          <View style={styles.sectionHead}>
-            <Text style={[typography.styles.title3, styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>{t('search.recent', 'Son aramalar')}</Text>
-            <Pressable onPress={() => saveRecent([])} hitSlop={12} accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
-              <Text style={[styles.allText, { color: colors.muted }]}>{t('common.clear', 'Temizle')}</Text>
-            </Pressable>
-          </View>
+          <SectionHead
+            title={t('search.recent', 'Son aramalar')}
+            right={(
+              <Pressable onPress={() => saveRecent([])} hitSlop={12} accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
+                <Text style={[styles.clear, { color: colors.muted }]}>{t('common.clear', 'Temizle')}</Text>
+              </Pressable>
+            )}
+          />
           {recent.map((text) => (
             <View key={text} style={styles.recentRow}>
               <Pressable onPress={() => searchAgain(text)} accessibilityRole="button" style={({ pressed }) => [styles.recentText, pressed && styles.pressed]}>
@@ -324,14 +271,8 @@ export default function SearchScreen({ route }) {
           ))}
         </View>
       ) : null}
-      <View style={styles.sectionHead}>
-        <Text style={[typography.styles.title3, styles.sectionTitle, { color: colors.text }]} numberOfLines={1}>{t('search.categories', 'Kategoriler')}</Text>
-      </View>
-      <View style={styles.tiles}>
-        {SORT_ORDERS.map((sortOrder) => (
-          <CategoryTile key={sortOrder} sortOrder={sortOrder} label={t(`categories.${sortOrder}`)} colors={colors} onPress={() => openCategory(sortOrder)} />
-        ))}
-      </View>
+      <SectionHead title={t('search.categories', 'Kategoriler')} />
+      <CategoryTiles onPress={openCategory} />
     </>
   );
 
@@ -358,13 +299,11 @@ export default function SearchScreen({ route }) {
     if (!sections) return <DelayedSpinner style={styles.spinner} />;
     if (!sections.length) return renderNothing();
     return sections.map(({ key, decks, hasMore }) => (
-      <ResultRow
+      <DeckRow
         key={key}
         title={titles[key]}
-        allLabel={t('library.all', 'Tümü')}
         decks={decks}
         favorites={favorites}
-        colors={colors}
         onAll={key !== 'library' && (hasMore || decks.length > 2) ? () => openAll(key) : null}
         onPressDeck={openDeck}
         onToggleFavorite={toggleFavorite}
@@ -391,23 +330,11 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   center: { textAlign: 'center' },
 
-  section: { marginBottom: 22 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 10 },
-  sectionTitle: { flex: 1 },
-  all: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  allText: { fontSize: fontSizes.subhead, fontFamily: fonts.medium },
-  cards: { paddingHorizontal: spacing.lg, gap: 10 },
-  card: { width: CARD_WIDTH, borderRadius: 18, overflow: 'hidden' },
-
   recent: { marginBottom: 22 },
+  clear: { fontSize: fontSizes.subhead, fontFamily: fonts.medium },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg },
   recentText: { flex: 1, height: 44, justifyContent: 'center' },
   recentRemove: { width: 32, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
-
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, paddingHorizontal: spacing.lg },
-  tile: { width: '48.5%' },
-  tileFill: { height: 60, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
-  tileText: { flex: 1, color: '#fff', fontSize: fontSizes.subhead, lineHeight: lineHeights.subhead, fontFamily: fonts.semibold },
 
   spinner: { height: 240 },
   nothing: { alignItems: 'center', paddingHorizontal: 40, paddingTop: 56 },

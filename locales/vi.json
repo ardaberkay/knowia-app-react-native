@@ -659,7 +659,16 @@
       "month": "Tháng",
       "week": "Tuần"
     },
-    "noDecks": "Không có bộ thẻ"
+    "noDecks": "Không có bộ thẻ",
+    "forYou": "Dành cho bạn",
+    "languages": "Ngôn ngữ gợi ý",
+    "topics": "Chủ đề",
+    "pickTopics": "Chọn vài chủ đề, chúng tôi sẽ gợi ý bộ thẻ.",
+    "showSuggestions": "Xem gợi ý",
+    "askLanguages": "Bạn muốn gợi ý bằng ngôn ngữ nào?",
+    "doneTitle": "Hôm nay đến đây thôi",
+    "doneText": "Ngày mai sẽ có gợi ý mới ở đây.",
+    "notForMe": "Không dành cho tôi"
   },
   "onboarding": {
     "skip": "Bỏ qua",

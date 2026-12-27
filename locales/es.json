@@ -677,7 +677,16 @@
       "month": "Mensual",
       "week": "Semanal"
     },
-    "noDecks": "Sin mazos"
+    "noDecks": "Sin mazos",
+    "forYou": "Para ti",
+    "languages": "Idiomas",
+    "topics": "Temas",
+    "pickTopics": "Elige algunos temas y te sugeriremos mazos.",
+    "showSuggestions": "Ver sugerencias",
+    "askLanguages": "¿En qué idiomas quieres las sugerencias?",
+    "doneTitle": "Eso es todo por hoy",
+    "doneText": "Mañana tendrás aquí nuevas sugerencias.",
+    "notForMe": "No es para mí"
   },
   "onboarding": {
     "skip": "Saltar",

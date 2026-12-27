@@ -681,7 +681,16 @@
       "month": "Kuukausi",
       "week": "Viikko"
     },
-    "noDecks": "Pakkoja ei löytynyt"
+    "noDecks": "Pakkoja ei löytynyt",
+    "forYou": "Sinulle",
+    "languages": "Ehdotusten kielet",
+    "topics": "Aiheet",
+    "pickTopics": "Valitse muutama aihe, niin ehdotamme pakkoja.",
+    "showSuggestions": "Näytä ehdotukset",
+    "askLanguages": "Millä kielillä haluat ehdotuksia?",
+    "doneTitle": "Siinä kaikki tältä päivältä",
+    "doneText": "Uudet ehdotukset löytyvät täältä huomenna.",
+    "notForMe": "Ei minulle"
   },
   "onboarding": {
     "skip": "Ohita",

@@ -703,7 +703,16 @@
       "month": "Lună",
       "week": "Săptămână"
     },
-    "noDecks": "Niciun pachet"
+    "noDecks": "Niciun pachet",
+    "forYou": "Pentru tine",
+    "languages": "Limbile sugestiilor",
+    "topics": "Teme",
+    "pickTopics": "Alege câteva teme și îți sugerăm pachete.",
+    "showSuggestions": "Arată sugestii",
+    "askLanguages": "În ce limbi vrei sugestiile?",
+    "doneTitle": "Atât pentru azi",
+    "doneText": "Mâine vei găsi aici sugestii noi.",
+    "notForMe": "Nu e pentru mine"
   },
   "onboarding": {
     "skip": "Sari",

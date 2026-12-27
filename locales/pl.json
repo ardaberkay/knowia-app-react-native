@@ -725,7 +725,16 @@
       "month": "Miesiąc",
       "week": "Tydzień"
     },
-    "noDecks": "Brak talii"
+    "noDecks": "Brak talii",
+    "forYou": "Dla Ciebie",
+    "languages": "Języki propozycji",
+    "topics": "Tematy",
+    "pickTopics": "Wybierz kilka tematów, a zaproponujemy Ci talie.",
+    "showSuggestions": "Pokaż propozycje",
+    "askLanguages": "W jakich językach mają być propozycje?",
+    "doneTitle": "To wszystko na dziś",
+    "doneText": "Nowe propozycje pojawią się tu jutro.",
+    "notForMe": "Nie dla mnie"
   },
   "onboarding": {
     "skip": "Pomiń",

@@ -725,7 +725,16 @@
       "month": "Mesiac",
       "week": "Týždeň"
     },
-    "noDecks": "Žiadne balíčky"
+    "noDecks": "Žiadne balíčky",
+    "forYou": "Pre teba",
+    "languages": "Jazyky odporúčaní",
+    "topics": "Témy",
+    "pickTopics": "Vyber si pár tém a odporučíme ti balíčky.",
+    "showSuggestions": "Zobraziť odporúčania",
+    "askLanguages": "V akých jazykoch chceš odporúčania?",
+    "doneTitle": "Na dnes je to všetko",
+    "doneText": "Nové odporúčania tu budú zajtra.",
+    "notForMe": "Nie je pre mňa"
   },
   "onboarding": {
     "skip": "Preskočiť",

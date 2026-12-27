@@ -677,7 +677,16 @@
       "month": "Mensuel",
       "week": "Hebdo"
     },
-    "noDecks": "Aucun deck trouvé"
+    "noDecks": "Aucun deck trouvé",
+    "forYou": "Pour toi",
+    "languages": "Langues",
+    "topics": "Thèmes",
+    "pickTopics": "Choisis quelques thèmes et nous te proposerons des decks.",
+    "showSuggestions": "Voir les suggestions",
+    "askLanguages": "Dans quelles langues veux-tu les suggestions ?",
+    "doneTitle": "C'est tout pour aujourd'hui",
+    "doneText": "De nouvelles suggestions t'attendent ici demain.",
+    "notForMe": "Pas pour moi"
   },
   "onboarding": {
     "skip": "Passer",

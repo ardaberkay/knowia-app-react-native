@@ -659,7 +659,16 @@
       "month": "월간",
       "week": "주간"
     },
-    "noDecks": "덱이 없어요"
+    "noDecks": "덱이 없어요",
+    "forYou": "맞춤 추천",
+    "languages": "추천 언어",
+    "topics": "주제",
+    "pickTopics": "주제를 몇 개 고르면 덱을 추천해 드려요.",
+    "showSuggestions": "추천 보기",
+    "askLanguages": "어떤 언어로 추천받을까요?",
+    "doneTitle": "오늘은 여기까지예요",
+    "doneText": "내일 새로운 추천이 올라와요.",
+    "notForMe": "관심 없음"
   },
   "onboarding": {
     "skip": "건너뛰기",

@@ -659,7 +659,16 @@
       "month": "月間",
       "week": "週間"
     },
-    "noDecks": "デッキがありません"
+    "noDecks": "デッキがありません",
+    "forYou": "おすすめ",
+    "languages": "おすすめの言語",
+    "topics": "トピック",
+    "pickTopics": "トピックを選ぶと、おすすめのデッキを紹介します。",
+    "showSuggestions": "おすすめを見る",
+    "askLanguages": "どの言語のおすすめを表示しますか？",
+    "doneTitle": "今日はここまで",
+    "doneText": "明日また新しいおすすめが届きます。",
+    "notForMe": "興味なし"
   },
   "onboarding": {
     "skip": "スキップ",

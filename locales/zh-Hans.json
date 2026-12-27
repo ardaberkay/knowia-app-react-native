@@ -659,7 +659,16 @@
       "month": "月榜",
       "week": "周榜"
     },
-    "noDecks": "没有找到卡组"
+    "noDecks": "没有找到卡组",
+    "forYou": "为你推荐",
+    "languages": "推荐语言",
+    "topics": "主题",
+    "pickTopics": "选几个主题，我们为你推荐卡组。",
+    "showSuggestions": "查看推荐",
+    "askLanguages": "想看哪些语言的推荐？",
+    "doneTitle": "今天就到这里",
+    "doneText": "明天这里会有新的推荐。",
+    "notForMe": "不感兴趣"
   },
   "onboarding": {
     "skip": "跳过",

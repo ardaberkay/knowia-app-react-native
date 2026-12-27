@@ -10,6 +10,7 @@ import LibraryScreen from '../screens/library/LibraryScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import DeckDetailScreen from '../screens/decks/DeckDetailScreen';
 import DiscoverScreen from '../screens/home/DiscoverScreen';
+import DiscoverListScreen from '../screens/home/DiscoverListScreen';
 import SearchScreen, { searchScreenOptions } from '../screens/home/SearchScreen';
 import CategoryDeckListScreen from '../screens/home/CategoryDeckListScreen';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
@@ -275,10 +276,10 @@ export default function AppNavigator() {
             />
             <Stack.Screen
               name="Discover"
-              component={DiscoverScreen}
+              component={DiscoverListScreen}
               options={{
                 headerShown: true,
-                title: '',
+                title: t('tabs.discover', 'Keşfet'),
                 headerTransparent: true,
                 headerBackButtonDisplayMode: 'minimal',
                 contentStyle: {
@@ -288,6 +289,9 @@ export default function AppNavigator() {
                 headerStyle: {
                   backgroundColor: 'transparent',
                 },
+                // the page draws its own bar under the header
+                headerShadowVisible: false,
+                scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
                 headerTintColor: colors.text, // Geri butonu beyaz olsun
               }}
             />
