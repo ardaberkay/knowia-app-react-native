@@ -357,7 +357,6 @@
     "svgNote": "Uwaga: format SVG nie jest obsługiwany.",
     "noImagesSelected": "Nie wybrano obrazów",
     "pickImages": "Wybierz obrazy",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Połącz",
     "csvTooLarge": "Plik CSV może mieć maks. 5 MB.",
     "csvTooManyCards": "Plik CSV może mieć maks. {{count}} fiszek.",

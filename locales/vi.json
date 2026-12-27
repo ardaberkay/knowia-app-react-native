@@ -339,7 +339,6 @@
     "svgNote": "Lưu ý: không hỗ trợ định dạng SVG.",
     "noImagesSelected": "Chưa chọn ảnh nào",
     "pickImages": "Chọn ảnh",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Ghép",
     "csvTooLarge": "Tệp CSV tối đa 5 MB.",
     "csvTooManyCards": "Mỗi CSV tối đa {{count}} thẻ.",

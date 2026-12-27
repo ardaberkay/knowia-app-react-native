@@ -339,7 +339,6 @@
     "svgNote": "Catatan: format SVG tidak didukung.",
     "noImagesSelected": "Belum ada gambar dipilih",
     "pickImages": "Pilih gambar",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Cocokkan",
     "csvTooLarge": "File CSV maksimal 5 MB.",
     "csvTooManyCards": "Satu CSV maksimal berisi {{count}} kartu.",

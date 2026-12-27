@@ -351,7 +351,6 @@
     "svgNote": "Notă: formatul SVG nu e acceptat.",
     "noImagesSelected": "Nicio imagine aleasă",
     "pickImages": "Alege imagini",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Asociază",
     "csvTooLarge": "Fișierul CSV poate avea max. 5 MB.",
     "csvTooManyCards": "Max. carduri într-un CSV: {{count}}.",

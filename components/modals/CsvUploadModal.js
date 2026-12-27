@@ -202,7 +202,7 @@ export default function CsvUploadModal({
     if (columnMap.question === undefined || columnMap.answer === undefined) {
       return {
         validCards: [],
-        errors: [{ type: 'MISSING_REQUIRED_HEADERS', message: t('common.missingRequiredHeaders', 'Soru ve cevap sütunları gerekli') }],
+        errors: [{ type: 'MISSING_REQUIRED_HEADERS', message: t('common.missingRequiredHeaders', 'question ve answer sütunları gerekli') }],
         ignoredColumns: ignoredColumns,
         totalRows: rows.length - 1
       };
@@ -227,7 +227,7 @@ export default function CsvUploadModal({
     // The table the sheet shows, as a file (the BOM lets Excel read the letters right).
     const rows = example.rows.map((row) => [row.question, row.answer, '', row.note || '', row.image || '']);
     const csvContent = `\uFEFF${[example.columns, ...rows].map((cells) => cells.join(',')).join('\n')}`;
-    const fileUri = FileSystem.documentDirectory + 'ornek_kartlar.csv';
+    const fileUri = FileSystem.documentDirectory + 'example_cards.csv';
     try {
       await FileSystem.writeAsStringAsync(fileUri, csvContent, { encoding: 'utf8' });
       if (await Sharing.isAvailableAsync()) {

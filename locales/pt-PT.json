@@ -325,7 +325,6 @@
     "svgNote": "Nota: o formato SVG não é suportado.",
     "noImagesSelected": "Nenhuma imagem escolhida",
     "pickImages": "Escolher imagens",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Associar",
     "imagesSelectedCount_one": "{{count}} imagem escolhida",
     "imagesSelectedCount_many": "{{count}} imagens escolhidas",

@@ -339,7 +339,6 @@
     "svgNote": "참고: SVG 형식은 지원하지 않아요.",
     "noImagesSelected": "선택한 이미지 없음",
     "pickImages": "이미지 선택",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "연결",
     "csvTooLarge": "CSV 파일은 최대 5MB예요.",
     "csvTooManyCards": "CSV 하나에 카드는 최대 {{count}}장이에요.",

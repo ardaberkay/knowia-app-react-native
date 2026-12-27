@@ -357,7 +357,6 @@
     "svgNote": "Pozor: formát SVG nie je podporovaný.",
     "noImagesSelected": "Zatiaľ žiadne obrázky",
     "pickImages": "Vybrať obrázky",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Priradiť",
     "csvTooLarge": "Súbor CSV môže mať max. 5 MB.",
     "csvTooManyCards": "Max. počet kartičiek v CSV: {{count}}.",

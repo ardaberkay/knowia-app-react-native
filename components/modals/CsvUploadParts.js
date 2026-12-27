@@ -27,15 +27,16 @@ const DIVIDER = 'rgba(255, 255, 255, 0.14)';
 const GRID_GAP = 8;
 // The example shows language learning, so its cards have that category's colour.
 const EXAMPLE_CATEGORY = 1;
+// The same in every language, so one file works everywhere (the reader takes the Turkish names too).
+const COLUMNS = ['question', 'answer', 'example', 'note', 'image'];
 const COLUMN_FLEX = [1.2, 1.05, 1.05, 1.1, 1.05];
 const MUSHROOM = require('../../assets/images/guide_mushroom.webp');
 const FEATHER = require('../../assets/images/guide_feather.webp');
 const LEAF = require('../../assets/images/guide_leaf.webp');
 
-/** Column names in the person's language, and the example rows under them. */
+/** Column names, and the example rows under them in the person's language. */
 export const useCsvExample = () => {
   const { t } = useTranslation();
-  const columns = t('addCard.tableColumnsText', 'soru, cevap, ornek, not, gorsel').split(',').map((name) => name.trim());
   const mushroom = t('howToCreateCard.exAnswer', 'mantar');
   const feather = t('csv.feather', 'tüy');
   const rows = [
@@ -43,7 +44,7 @@ export const useCsvExample = () => {
     { question: t('csv.leafQuestion', 'leaf'), answer: t('csv.leaf', 'yaprak'), note: t('csv.autumn', 'sonbahar') },
     { question: t('csv.featherQuestion', 'feather'), answer: feather, image: feather, picture: FEATHER },
   ];
-  return { columns, rows };
+  return { columns: COLUMNS, rows };
 };
 
 /** A piece of a spreadsheet: header row, then the cells. */
@@ -80,7 +81,7 @@ export function CsvIntro({ onImageHelp }) {
   const { t } = useTranslation();
   const { columns, rows } = useCsvExample();
   const notes = [
-    t('csv.needed', 'soru ve cevap dolu olmalı, diğerleri boş kalabilir.'),
+    t('csv.needed', 'question ve answer dolu olmalı, diğerleri boş kalabilir.'),
     t('csv.excel', "Excel ya da Google E-Tablolar'dan CSV olarak kaydet."),
     t('csv.limits', { cards: CSV_LIMITS.maxCards, images: CSV_LIMITS.maxImages, defaultValue: 'Tek seferde {{cards}} kart ve {{images}} görsel.' }),
   ];

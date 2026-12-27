@@ -345,7 +345,6 @@
     "svgNote": "గమనిక: SVG ఫార్మాట్‌కు మద్దతు లేదు.",
     "noImagesSelected": "ఇంకా చిత్రాలు ఎంచుకోలేదు",
     "pickImages": "చిత్రాలు ఎంచుకోండి",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "జత చేయి",
     "csvTooLarge": "CSV ఫైల్ గరిష్ఠంగా 5 MB ఉండవచ్చు.",
     "csvTooManyCards": "ఒక CSVలో గరిష్ఠంగా {{count}} కార్డులు ఉండవచ్చు.",

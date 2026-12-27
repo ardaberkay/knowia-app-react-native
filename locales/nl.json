@@ -345,7 +345,6 @@
     "svgNote": "Let op: SVG wordt niet ondersteund.",
     "noImagesSelected": "Nog geen afbeeldingen gekozen",
     "pickImages": "Kies afbeeldingen",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Koppel",
     "csvTooLarge": "Het CSV-bestand mag max. 5 MB zijn.",
     "csvTooManyCards": "Een CSV mag max. {{count}} kaarten bevatten.",

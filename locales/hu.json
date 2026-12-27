@@ -345,7 +345,6 @@
     "svgNote": "Megj.: az SVG formátum nem támogatott.",
     "noImagesSelected": "Még nincs kiválasztott kép",
     "pickImages": "Képek kiválasztása",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Párosítás",
     "csvTooLarge": "A CSV-fájl max. 5 MB lehet.",
     "csvTooManyCards": "Egy CSV-ben max. {{count}} kártya lehet.",

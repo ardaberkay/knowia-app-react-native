@@ -345,7 +345,6 @@
     "svgNote": "ध्यान दें: SVG फ़ॉर्मैट समर्थित नहीं है।",
     "noImagesSelected": "अभी कोई तस्वीर नहीं चुनी",
     "pickImages": "तस्वीरें चुनें",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "मिलाएँ",
     "csvTooLarge": "CSV फ़ाइल ज़्यादा से ज़्यादा 5 MB हो सकती है।",
     "csvTooManyCards": "एक CSV में ज़्यादा से ज़्यादा {{count}} कार्ड हो सकते हैं।",

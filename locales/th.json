@@ -339,7 +339,6 @@
     "svgNote": "หมายเหตุ: ไม่รองรับไฟล์ SVG",
     "noImagesSelected": "ยังไม่ได้เลือกรูป",
     "pickImages": "เลือกรูป",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "จับคู่",
     "csvTooLarge": "ไฟล์ CSV ต้องไม่เกิน 5 MB",
     "csvTooManyCards": "CSV หนึ่งไฟล์มีการ์ดได้ไม่เกิน {{count}} ใบ",

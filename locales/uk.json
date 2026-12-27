@@ -357,7 +357,6 @@
     "svgNote": "Увага: формат SVG не підтримується.",
     "noImagesSelected": "Фото не обрано",
     "pickImages": "Обрати фото",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Зіставити",
     "csvTooLarge": "Розмір CSV — не більше 5 МБ.",
     "csvTooManyCards": "Максимум карток у CSV: {{count}}.",

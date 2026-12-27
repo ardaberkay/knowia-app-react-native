@@ -345,7 +345,6 @@
     "svgNote": "দ্রষ্টব্য: SVG ফরম্যাট সমর্থিত নয়।",
     "noImagesSelected": "এখনও কোনো ছবি বাছা হয়নি",
     "pickImages": "ছবি বেছে নিন",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "মেলান",
     "csvTooLarge": "CSV ফাইল সর্বোচ্চ 5 MB হতে পারে।",
     "csvTooManyCards": "একটি CSV-তে সর্বোচ্চ {{count}}টি কার্ড থাকতে পারে।",

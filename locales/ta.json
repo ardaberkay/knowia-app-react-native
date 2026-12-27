@@ -345,7 +345,6 @@
     "svgNote": "குறிப்பு: SVG வடிவம் ஆதரிக்கப்படவில்லை.",
     "noImagesSelected": "இன்னும் படம் தேர்வுசெய்யவில்லை",
     "pickImages": "படங்கள் தேர்வு",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "பொருத்து",
     "csvTooLarge": "CSV கோப்பு அதிகபட்சம் 5 MB இருக்கலாம்.",
     "csvTooManyCards": "ஒரு CSV-இல் அதிகபட்சம் {{count}} கார்டுகள் இருக்கலாம்.",

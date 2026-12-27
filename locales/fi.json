@@ -345,7 +345,6 @@
     "svgNote": "Huom: SVG-muotoa ei tueta.",
     "noImagesSelected": "Kuvia ei ole valittu",
     "pickImages": "Valitse kuvat",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Yhdistä",
     "csvTooLarge": "CSV-tiedosto voi olla enintään 5 Mt.",
     "csvTooManyCards": "CSV:ssä voi olla enintään {{count}} korttia.",

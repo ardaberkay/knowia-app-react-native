@@ -339,7 +339,6 @@
     "svgNote": "注意：SVG形式には対応していません。",
     "noImagesSelected": "画像が未選択です",
     "pickImages": "画像を選択",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "ひも付け",
     "csvTooLarge": "CSVファイルは5MBまでです。",
     "csvTooManyCards": "1つのCSVに入れられるカードは{{count}}枚までです。",

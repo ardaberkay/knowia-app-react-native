@@ -345,7 +345,6 @@
     "svgNote": "Obs: SVG-formatet stöds inte.",
     "noImagesSelected": "Inga bilder valda än",
     "pickImages": "Välj bilder",
-    "tableColumnsText": "question, answer, example, note, image",
     "matchImages": "Koppla",
     "csvTooLarge": "CSV-filen får vara högst 5 MB.",
     "csvTooManyCards": "En CSV får ha högst {{count}} kort.",
