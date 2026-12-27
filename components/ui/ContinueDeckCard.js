@@ -13,14 +13,14 @@ const HEIGHT = 148;
 const DECOR_SIZE = 130;
 
 /**
- * Wide card of the deck studied last (top of Çalıştığım Desteler): names, how
- * many cards are left and the progress along the bottom edge.
+ * Wide card of the deck studied last (top of Çalıştığım Desteler): names and
+ * how many cards are left.
  */
 function ContinueDeckCard({ deck, onPress, style }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const gradient = getCategoryColors(colors, deck.categories?.sort_order);
-  const { remaining = 0, progress = 0 } = deck.deckProgress || {};
+  const { remaining = 0 } = deck.deckProgress || {};
   return (
     <TouchableOpacity
       onPress={() => onPress(deck)}
@@ -38,11 +38,11 @@ function ContinueDeckCard({ deck, onPress, style }) {
       <View style={styles.bottom}>
         <Text style={styles.left} numberOfLines={1}>{t('home.cardsLeft', { n: remaining, defaultValue: '{{n}} kart kaldı' })}</Text>
         <View style={styles.button}>
-          <PhosphorIcon icon={ICONS.play} size={14} color="#1C1C1C" />
+          <LinearGradient colors={['#F98A21', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <PhosphorIcon icon={ICONS.play} size={14} color="#fff" />
           <Text style={styles.buttonText}>{t('home.activity.continue', 'Devam et')}</Text>
         </View>
       </View>
-      <View style={[styles.progress, { width: `${Math.round(Math.min(1, progress) * 100)}%` }]} />
       <View style={styles.border} pointerEvents="none" />
     </TouchableOpacity>
   );
@@ -58,7 +58,6 @@ const styles = StyleSheet.create({
   toName: { fontSize: fontSizes.body, fontFamily: fonts.medium, color: 'rgba(255, 255, 255, 0.85)', marginTop: 3, ...CARD_TITLE_SHADOW },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   left: { flexShrink: 1, fontSize: fontSizes.subhead, fontFamily: fonts.semibold, color: '#fff' },
-  button: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#fff' },
-  buttonText: { fontSize: fontSizes.body, fontFamily: fonts.semibold, color: '#1C1C1C' },
-  progress: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: '#F98A21' },
+  button: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 20, overflow: 'hidden', backgroundColor: '#F98A21' },
+  buttonText: { fontSize: fontSizes.body, fontFamily: fonts.semibold, color: '#fff' },
 });

@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { Image } from '../../components/ui/AppImage';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
-import SearchBar from '../../components/tools/SearchBar';
 import CreateButton from '../../components/tools/CreateButton';
 import { DeckCard } from '../../components/lists/DeckList';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
@@ -126,6 +125,33 @@ function CategoryTile({ sortOrder, label, colors, onPress }) {
 }
 
 /**
+ * The system's own search field in the native header. The navigator gives it to
+ * the page from its first frame, so nothing moves in after the page has opened.
+ */
+const searchField = (t, colors, category) => ({
+  placeholder: t('common.searchDeckPlaceholder', 'Deste ara...'),
+  autoCapitalize: 'none',
+  textColor: colors.text,
+  // iOS
+  placement: 'stacked',
+  hideWhenScrolling: false,
+  hideNavigationBar: false,
+  tintColor: colors.buttonColor,
+  // Android
+  autoFocus: !category,
+  hintTextColor: colors.muted,
+  headerIconColor: colors.text,
+  disableBackButtonOverride: true,
+});
+export const searchScreenOptions = (route, t, colors) => {
+  const category = route.params?.category;
+  return {
+    title: category ? t(`categories.${category}`) : t('tabs.discover', 'Keşfet'),
+    headerSearchBarOptions: searchField(t, colors, category),
+  };
+};
+
+/**
  * Search in the whole app, opened from Keşfet. With nothing typed: the last
  * searches and the categories. With a `category` param: the decks of that
  * category, and the field searches within it.
@@ -139,6 +165,7 @@ export default function SearchScreen({ route }) {
   const { session } = useAuth();
   const userId = session?.user?.id;
 
+  const fieldRef = useRef(null);
   const [query, setQuery] = useState('');
   const [term, setTerm] = useState(''); // what is searched: the query after a short pause
   const [sections, setSections] = useState(null); // null = no answer yet
@@ -221,6 +248,35 @@ export default function SearchScreen({ route }) {
     }
   }, [userId]);
 
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerSearchBarOptions: {
+        ...searchField(t, colors, category),
+        ref: fieldRef,
+        onChangeText: (e) => setQuery(e.nativeEvent.text),
+        onSearchButtonPress: remember,
+        // iOS empties the field without telling onChangeText
+        onCancelButtonPress: () => setQuery(''),
+        onClose: () => setQuery(''),
+      },
+    });
+  }, [navigation, t, colors, category, remember]);
+
+  // iOS: the keyboard comes once the page is in place; together they slide twice.
+  useEffect(() => {
+    if (category || Platform.OS !== 'ios') return undefined;
+    const unsubscribe = navigation.addListener('transitionEnd', (e) => {
+      unsubscribe();
+      if (!e.data?.closing) fieldRef.current?.focus();
+    });
+    return unsubscribe;
+  }, [navigation, category]);
+
+  const searchAgain = (text) => {
+    fieldRef.current?.setText(text);
+    setQuery(text);
+  };
+
   const titles = useMemo(() => ({
     library: t('tabs.library', 'Kitaplığım'),
     defaultDecks: t('home.defaultDecks', 'Hazır Desteler'),
@@ -252,7 +308,7 @@ export default function SearchScreen({ route }) {
           </View>
           {recent.map((text) => (
             <View key={text} style={styles.recentRow}>
-              <Pressable onPress={() => setQuery(text)} accessibilityRole="button" style={({ pressed }) => [styles.recentText, pressed && styles.pressed]}>
+              <Pressable onPress={() => searchAgain(text)} accessibilityRole="button" style={({ pressed }) => [styles.recentText, pressed && styles.pressed]}>
                 <Text style={[typography.styles.body, { color: colors.text }]} numberOfLines={1}>{text}</Text>
               </Pressable>
               <Pressable
@@ -317,52 +373,21 @@ export default function SearchScreen({ route }) {
   };
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.bar}>
-        <Pressable
-          onPress={() => navigation.goBack()}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={t('swipeDeck.tutorial.back', 'Geri')}
-          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-        >
-          <PhosphorIcon icon={ICONS.chevronLeft} size={20} color={colors.text} />
-        </Pressable>
-        <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          onClear={() => setQuery('')}
-          onSubmitEditing={remember}
-          autoFocus={!category}
-          leading={category ? (
-            <LinearGradient colors={getCategoryColors(colors, category)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.categoryMark}>
-              <PhosphorIcon icon={getCategoryIcon(category)} size={17} color="#fff" />
-            </LinearGradient>
-          ) : null}
-          placeholder={category ? t(`categories.${category}`) : t('common.searchDeckPlaceholder', 'Deste ara...')}
-        />
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        onScrollBeginDrag={Keyboard.dismiss}
-        showsVerticalScrollIndicator={false}
-      >
-        {searching ? renderResults() : renderStart()}
-      </ScrollView>
-    </SafeAreaView>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + spacing.xl }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      onScrollBeginDrag={Keyboard.dismiss}
+      showsVerticalScrollIndicator={false}
+    >
+      {searching ? renderResults() : renderStart()}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.lg, paddingVertical: 6 },
-  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  categoryMark: { width: 32, height: 32, borderRadius: 16, marginLeft: -3, marginRight: 2, alignItems: 'center', justifyContent: 'center' },
-  scroll: { flex: 1 },
   pressed: { opacity: 0.6 },
   center: { textAlign: 'center' },
 

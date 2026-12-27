@@ -23,7 +23,9 @@ import { CARD_LIMITS } from '../../lib/limits';
  * (EditCardForm).
  */
 
-const TRANSITION = { duration: 260, easing: Easing.out(Easing.cubic) };
+// Starts slowly: the frames in which the new card is still being built go unseen.
+const TRANSITION = { duration: 300, easing: Easing.inOut(Easing.cubic) };
+const UNMOUNT_DELAY = 200; // the closed card's fields stay until the cursor is on the next card
 const NO_LIMIT = 100000;
 const GAP = 8;
 const TAB_INSET = 14;
@@ -45,6 +47,9 @@ export const isEmptyDraft = (d) => !d.question.trim() && !d.answer.trim() && !d.
 // a new card grows to it in step with the shrinking one, without waiting to be
 // measured, so nothing under the cards moves back and forth.
 let blankHeight = 0;
+
+/** Where the card added under this one will be, once this one is small. */
+export const nextCardBox = (top) => ({ top: top + SMALL_HEIGHT + GAP, height: blankHeight });
 
 export const RoundButton = ({ icon, size = 12, onPress, label, style }) => (
   <Pressable
@@ -111,12 +116,12 @@ export const AddChip = ({ label, onPress }) => (
 /**
  * draft: { key, question, answer, example, note, image, hasExample, hasNote }
  * open: being written; otherwise the small card
- * isNew: added with "Kart ekle": grows out of the tab and takes the cursor
+ * isNew: added with "Kart ekle": grows out of the tab
  * removable: shows the ✕ (more than one card on the page)
  * onChange(key, patch), onOpen(key), onRemove(key) after the card has closed
  * (an empty card closes for good), confirmRemove(draft, go), onPickImage(key),
  * onOpened(view) once fully open
- * registry: ref to a Map, key → focus('question' | 'answer')
+ * registry: ref to a Map, key → { focus('question' | 'answer'), view }
  */
 export const WriterCard = memo(function WriterCard({
   registry, draft, sortOrder, open, isFirst, isNew, removable,
@@ -136,17 +141,19 @@ export const WriterCard = memo(function WriterCard({
   // The open content stays mounted until the card has shrunk, so the text
   // fades out in place and the keyboard moves on to the next card.
   const [mounted, setMounted] = useState(open);
+  const [shrunk, setShrunk] = useState(false);
   const showOpen = open || mounted;
   const openHeight = useRef(0);
   const growing = useRef(isNew); // waiting for the open content's height
-  const [takesCursor, setTakesCursor] = useState(isNew); // only when it is added, not when reopened
   const limit = useSharedValue(isNew ? 0 : open ? NO_LIMIT : SMALL_HEIGHT);
   const openness = useSharedValue(open && !isNew ? 1 : 0);
-  const inset = useSharedValue(isNew ? TAB_INSET : 0);
 
   useEffect(() => {
     const cards = registry.current;
-    cards.set(key, (field) => (field === 'answer' ? answerRef : questionRef).current?.focus());
+    cards.set(key, {
+      focus: (field) => (field === 'answer' ? answerRef : questionRef).current?.focus(),
+      view: () => viewRef.current,
+    });
     return () => { cards.delete(key); };
   }, [key, registry]);
 
@@ -154,7 +161,6 @@ export const WriterCard = memo(function WriterCard({
 
   const grow = useCallback((height) => {
     growing.current = false;
-    inset.value = withTiming(0, TRANSITION);
     openness.value = withTiming(1, TRANSITION);
     limit.value = withTiming(height, TRANSITION, (finished) => {
       'worklet';
@@ -162,7 +168,7 @@ export const WriterCard = memo(function WriterCard({
       limit.value = NO_LIMIT; // from now on it follows the text
       runOnJS(handleOpened)();
     });
-  }, [handleOpened, inset, limit, openness]);
+  }, [handleOpened, limit, openness]);
 
   const empty = isEmptyDraft(draft);
   const wasOpen = useRef(open);
@@ -180,17 +186,25 @@ export const WriterCard = memo(function WriterCard({
     }
     growing.current = false;
     setJustAdded(null);
-    setTakesCursor(false);
     limit.value = Math.min(limit.value, openHeight.current || SMALL_HEIGHT);
     openness.value = withTiming(0, TRANSITION);
-    inset.value = withTiming(0, TRANSITION);
     limit.value = withTiming(empty ? 0 : SMALL_HEIGHT, TRANSITION, (finished) => {
       'worklet';
       if (!finished) return;
       if (empty) runOnJS(onRemove)(key);
-      else runOnJS(setMounted)(false);
+      else runOnJS(setShrunk)(true);
     });
-  }, [open, empty, key, grow, onRemove, inset, limit, openness]);
+  }, [open, empty, key, grow, onRemove, limit, openness]);
+
+  // Small for good: its fields go away a moment later (not if it was reopened).
+  useEffect(() => {
+    if (!shrunk) return undefined;
+    const timer = setTimeout(() => {
+      setShrunk(false);
+      if (!wasOpen.current) setMounted(false);
+    }, UNMOUNT_DELAY);
+    return () => clearTimeout(timer);
+  }, [shrunk]);
 
   const handleOpenLayout = (e) => {
     openHeight.current = e.nativeEvent.layout.height;
@@ -209,8 +223,6 @@ export const WriterCard = memo(function WriterCard({
   const cardStyle = useAnimatedStyle(() => ({
     maxHeight: limit.value,
     marginTop: isFirst ? 0 : interpolate(limit.value, [0, SMALL_HEIGHT], [0, GAP], 'clamp'),
-    marginLeft: inset.value,
-    marginRight: inset.value,
     borderRadius: interpolate(openness.value, [0, 1], [18, 26]),
   }));
   const openStyle = useAnimatedStyle(() => ({ opacity: openness.value }));
@@ -237,7 +249,6 @@ export const WriterCard = memo(function WriterCard({
             maxLength={CARD_LIMITS.question}
             placeholder={t('addCard.questionPlaceholder', 'Kartın sorusu')}
             main
-            autoFocus={takesCursor}
             onRemove={removable ? remove : null}
             removeLabel={removeLabel}
           >

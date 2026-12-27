@@ -1,16 +1,15 @@
 import { useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { Image } from '../ui/AppImage';
 import { Text, TextInput } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
-import { useStableHeaderHeight } from '../ui/TabBarInset';
 import { useSnackbarHelpers } from '../ui/Snackbar';
 import FormScrollView from './FormScrollView';
-import { FORM_SIDE_PADDING, FormActions, useForm, useUnsavedChangesGuard } from './FormField';
+import { FORM_SIDE_PADDING, FormActions, FormPage, useForm, useUnsavedChangesGuard } from './FormField';
 import { AddChip, RoundButton, SELECTION } from './CardWriter';
 import { updateCard } from '../../services/CardService';
 import { uploadCardImage, removeUnusedCardImages, pickResizedImage, readFileBuffer } from '../../services/StorageService';
@@ -103,8 +102,6 @@ function CardForm({ card, deck, onSaved }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const measuredHeader = useStableHeaderHeight();
-  const headerHeight = Platform.OS === 'ios' ? measuredHeader : 0; // Android: opaque, above the page
   const { session } = useAuth();
   const userId = session?.user?.id;
   const { showError } = useSnackbarHelpers();
@@ -126,8 +123,6 @@ function CardForm({ card, deck, onSaved }) {
   const gradient = getCategoryColors(colors, deck?.categories?.sort_order);
   const faceWidth = Math.min(pageSize.width - 2 * FACE_SIDE, FACE_MAX_WIDTH);
   const faceStep = faceWidth + FACE_GAP;
-  // The cards fill the page down to the button; longer texts make it scroll.
-  const contentHeight = pageSize.height - headerHeight - insets.bottom;
 
   const showFace = (index) => pagerRef.current?.scrollTo({ x: index * faceStep, animated: true });
 
@@ -200,18 +195,19 @@ function CardForm({ card, deck, onSaved }) {
   const noteLabel = t('addCard.note', 'Not');
 
   return (
-    <SafeAreaView
-      edges={['left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
+    <FormPage
+      isDirty={isDirty}
+      edgeSwipe
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         setPageSize((now) => (now.width === width && now.height === height ? now : { width, height }));
       }}
     >
       <FormScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        underHeader
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.content, { minHeight: contentHeight }]}
+        // the cards fill the page down to the button; longer texts make it scroll
+        contentContainerStyle={[styles.content, { minHeight: pageSize.height, paddingBottom: insets.bottom + BOTTOM_PADDING }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={false}
@@ -328,7 +324,7 @@ function CardForm({ card, deck, onSaved }) {
           <FormActions primaryText={t('cardDetail.save', 'Kaydet')} onPrimary={handleSubmit} loading={loading} />
         </View>
       </FormScrollView>
-    </SafeAreaView>
+    </FormPage>
   );
 }
 
@@ -350,7 +346,7 @@ export function EditCardScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, paddingTop: TOP_PADDING, paddingBottom: BOTTOM_PADDING },
+  content: { flexGrow: 1, paddingTop: TOP_PADDING },
   pressed: { opacity: 0.6 },
 
   pager: { flexGrow: 1, flexShrink: 0 },

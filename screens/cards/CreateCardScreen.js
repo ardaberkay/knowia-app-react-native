@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Image, Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Image, Keyboard, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import HowToCreateCardModal from '../../components/modals/HowToCreateCardModal';
 import CsvUploadModal from '../../components/modals/CsvUploadModal';
 import FormScrollView from '../../components/layout/FormScrollView';
-import { FORM_SIDE_PADDING, FormActions, confirmDiscard, useUnsavedChangesGuard } from '../../components/layout/FormField';
-import { NextCardTab, WriterCard, isEmptyDraft } from '../../components/layout/CardWriter';
+import { FORM_SIDE_PADDING, FormActions, FormPage, confirmDiscard, useUnsavedChangesGuard } from '../../components/layout/FormField';
+import { NextCardTab, WriterCard, isEmptyDraft, nextCardBox } from '../../components/layout/CardWriter';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
@@ -81,10 +81,11 @@ export default function AddCardScreen() {
   const isDirty = drafts.some((d) => !isEmptyDraft(d));
   useUnsavedChangesGuard(isDirty);
 
-  const cardFocus = useRef(new Map()); // card key → focus(field)
+  const cards = useRef(new Map()); // card key → { focus(field), view() }
   const pendingFocus = useRef(null);
   const scrollRef = useRef(null);
-  const scrollY = useRef(-headerHeight); // iOS counts from under the header
+  const columnRef = useRef(null);
+  const scrollY = useRef(0);
   const sortOrder = deck?.categories?.sort_order;
 
   useEffect(() => {
@@ -128,24 +129,54 @@ export default function AddCardScreen() {
     }
   }, [handleChange, showError, t]);
 
-  // Once a card has fully opened: scroll so that all of it is above the keyboard.
+  // Scrolls until the whole card and the "Kart ekle" tab under it are above the
+  // keyboard; a card too tall for that keeps its top in view, and the field
+  // being written always stays visible. top: within the column.
+  const reveal = useCallback((top, height, keyboardTop = Keyboard.metrics()?.screenY) => {
+    const visibleTop = Platform.OS === 'ios' ? 0 : insets.top + 56; // where the list starts on the screen
+    const covered = Platform.OS === 'ios' ? headerHeight : 0; // of the list, by the see-through header
+    const visible = (keyboardTop ?? windowHeight - insets.bottom) - visibleTop;
+    const cardTop = covered + TOP_PADDING + top;
+    const scrollTo = (writingBottom = 0) => {
+      const target = Math.max(
+        Math.min(cardTop + height + TAB_ROOM - visible, cardTop - covered - 12),
+        writingBottom ? covered + TOP_PADDING + writingBottom + 24 - visible : 0,
+      );
+      if (target > scrollY.current + 2) scrollRef.current?.scrollTo({ y: target, animated: true });
+    };
+    const input = TextInput.State.currentlyFocusedInput?.();
+    if (input?.measureLayout && columnRef.current) {
+      input.measureLayout(columnRef.current, (x, y, w, h) => scrollTo(y + h), () => scrollTo());
+    } else {
+      scrollTo();
+    }
+  }, [headerHeight, insets.bottom, insets.top, windowHeight]);
+
+  const measureCard = useCallback((view, use) => {
+    if (view?.measureLayout && columnRef.current) view.measureLayout(columnRef.current, (x, y, w, h) => use(y, h), () => {});
+  }, []);
+
+  // Once a card has fully opened: the cursor goes to it, all of it comes into view.
   const handleOpened = useCallback((view) => {
     if (pendingFocus.current) {
-      cardFocus.current.get(pendingFocus.current.key)?.(pendingFocus.current.field);
+      cards.current.get(pendingFocus.current.key)?.focus(pendingFocus.current.field);
       pendingFocus.current = null;
     }
-    view?.measureInWindow((x, y, width, height) => {
-      const bottom = Keyboard.metrics()?.screenY ?? windowHeight - insets.bottom;
-      const top = Platform.OS === 'ios' ? headerHeight : insets.top + 56;
-      const delta = Math.min(y + height + 16 - bottom, y - top - 12);
-      if (delta > 0) scrollRef.current?.scrollTo({ y: scrollY.current + delta, animated: true });
+    measureCard(view, reveal);
+  }, [measureCard, reveal]);
+
+  // The keyboard opens on a card: with it, the rest of that card comes into view.
+  useEffect(() => {
+    const sub = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      measureCard(cards.current.get(openKey)?.view(), (y, h) => reveal(y, h, e.endCoordinates.screenY));
     });
-  }, [headerHeight, insets.bottom, insets.top, windowHeight]);
+    return () => sub.remove();
+  }, [measureCard, openKey, reveal]);
 
   /** Puts the cursor on the card's missing field, opening the card first if needed. */
   const goToMissing = (draft, field) => {
     if (draft.key === openKey) {
-      cardFocus.current.get(draft.key)?.(field);
+      cards.current.get(draft.key)?.focus(field);
       return;
     }
     pendingFocus.current = { key: draft.key, field };
@@ -161,6 +192,12 @@ export default function AddCardScreen() {
     }
     triggerHaptic('selection');
     const draft = newDraft(true);
+    pendingFocus.current = { key: draft.key, field: 'question' };
+    // scroll along while the cards change places
+    measureCard(cards.current.get(openKey)?.view(), (y) => {
+      const next = nextCardBox(y);
+      reveal(next.top, next.height);
+    });
     setPage((page) => ({ drafts: [...page.drafts, draft], openKey: draft.key }));
   };
 
@@ -235,23 +272,23 @@ export default function AddCardScreen() {
         }}
         deck={deck}
       />
-      <SafeAreaView edges={['left', 'right']} style={[styles.page, { backgroundColor: colors.background }]}>
+      <FormPage isDirty={isDirty}>
         <FormScrollView
           ref={scrollRef}
+          underHeader
           onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
-          contentInsetAdjustmentBehavior="automatic"
           style={styles.page}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.column} pointerEvents={saving ? 'none' : 'auto'}>
+          <View ref={columnRef} style={styles.column} pointerEvents={saving ? 'none' : 'auto'}>
             <AddCardHeader deckName={deck?.name} onHowTo={() => setHowToVisible(true)} />
             <View style={styles.cards}>
               {drafts.map((draft, index) => (
                 <WriterCard
                   key={draft.key}
-                  registry={cardFocus}
+                  registry={cards}
                   draft={draft}
                   sortOrder={sortOrder}
                   open={draft.key === openKey}
@@ -278,18 +315,20 @@ export default function AddCardScreen() {
             showSecondary={isDirty}
           />
         </FormScrollView>
-      </SafeAreaView>
+      </FormPage>
       <HowToCreateCardModal isVisible={howToVisible} onClose={() => setHowToVisible(false)} />
     </>
   );
 }
 
+const TOP_PADDING = 8;
+const TAB_ROOM = 58; // the "Kart ekle" tab under the open card, and a gap
 const HEADER_HEIGHT = 130;
 const IMAGE_SIZE = 140;
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: FORM_SIDE_PADDING, paddingTop: 8 },
+  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: FORM_SIDE_PADDING, paddingTop: TOP_PADDING },
   column: { width: '100%', maxWidth: 440 },
   pressed: { opacity: 0.6 },
 

@@ -4,11 +4,11 @@ import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-she
 import { MenuView } from '@expo/ui/community/menu';
 import { Image } from '../../components/ui/AppImage';
 import { Text, TextInput } from '../../components/ui/AppText';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormScrollView from '../../components/layout/FormScrollView';
 import {
   useForm, useUnsavedChangesGuard, confirmDiscard, FORM_SIDE_PADDING,
-  FormActions, FormField, FormMessage, FormRow, FormRows,
+  FormActions, FormField, FormMessage, FormPage, FormRow, FormRows,
 } from '../../components/layout/FormField';
 import { useTheme } from '../../theme/theme';
 import { typography, fontSizes, fonts } from '../../theme/typography';
@@ -352,10 +352,10 @@ export default function EditProfileScreen({ navigation }) {
   const openSheet = (kind) => { Keyboard.dismiss(); setSheet(kind); };
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <FormPage isDirty={isDirty}>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       <FormScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        underHeader
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
@@ -437,7 +437,7 @@ export default function EditProfileScreen({ navigation }) {
 
       <AccountSheet kind="email" visible={sheet === 'email'} currentEmail={email} onClose={() => setSheet(null)} />
       <AccountSheet kind="password" visible={sheet === 'password'} currentEmail={email} onClose={() => setSheet(null)} />
-    </SafeAreaView>
+    </FormPage>
   );
 }
 

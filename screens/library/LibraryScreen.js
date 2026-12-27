@@ -181,8 +181,8 @@ export default function LibraryScreen() {
 
 
   // The header floats over the pages: the lists start below it.
-  const favoritesScrollViewPaddingTop = headerHeight + 4; // same top as Destelerim
-  const myDecksListPaddingTop = headerHeight + 4;
+  const favoritesScrollViewPaddingTop = headerHeight; // same top as Destelerim
+  const myDecksListPaddingTop = headerHeight;
 
   const myDecksSearchContainerTopMargin = 8;
 
@@ -952,8 +952,8 @@ const myDecksListHeaderStyles = StyleSheet.create({
   // Aligned with DeckList's grid padding (listPaddingHorizontal = 12).
   myDecksCardContainer: {
     paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 14,
+    paddingTop: 4,
+    paddingBottom: 12,
   },
   myDecksSearchContainer: {
     flexDirection: 'row',

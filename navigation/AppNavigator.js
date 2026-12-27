@@ -10,7 +10,7 @@ import LibraryScreen from '../screens/library/LibraryScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import DeckDetailScreen from '../screens/decks/DeckDetailScreen';
 import DiscoverScreen from '../screens/home/DiscoverScreen';
-import SearchScreen from '../screens/home/SearchScreen';
+import SearchScreen, { searchScreenOptions } from '../screens/home/SearchScreen';
 import CategoryDeckListScreen from '../screens/home/CategoryDeckListScreen';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 import { renderToImageAsync } from 'expo-font';
@@ -294,7 +294,14 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Search"
               component={SearchScreen}
-              options={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+              options={({ route }) => ({
+                headerShown: true,
+                headerTitleAlign: 'center',
+                headerBackButtonDisplayMode: 'minimal',
+                contentStyle: { backgroundColor: colors.background },
+                ...SCROLL_EDGE_HEADER,
+                ...searchScreenOptions(route, t, colors),
+              })}
             />
             <Stack.Screen
               name="CategoryDeckList"

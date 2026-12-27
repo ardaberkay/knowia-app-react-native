@@ -1,5 +1,8 @@
 import { Children, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, Platform, Pressable, TouchableOpacity, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { runOnJS } from 'react-native-reanimated';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput } from '../ui/AppText';
@@ -14,6 +17,7 @@ import CreateButton from '../tools/CreateButton';
  * Shared form building blocks (deck, card and profile forms):
  *   useForm                 values / errors / dirty tracking / reset
  *   useUnsavedChangesGuard  asks before leaving a page with unsaved changes
+ *   FormPage                the page around a form: swipe back asks first
  *   confirmDiscard          "discard changes?" confirm (undo button)
  *   FormRows / FormRow      a box of tappable rows: icon, label, value
  *   FormLabel               orange icon + title (+ counter)
@@ -94,6 +98,44 @@ export function useUnsavedChangesGuard(isDirty) {
   }, [pendingLeave]);
 
   return useCallback((fn) => setPendingLeave({ fn }), []);
+}
+
+/**
+ * The page around a form. iOS slides a page away and back again when a swipe
+ * back is refused, so with unsaved changes its own gesture is off and the same
+ * swipe asks at once, with the page in place (useUnsavedChangesGuard).
+ * edgeSwipe: only from the left edge (pages that scroll sideways).
+ */
+export function FormPage({ isDirty, edgeSwipe = false, onLayout, children }) {
+  const navigation = useNavigation();
+  const { colors } = useTheme();
+  const asks = Platform.OS === 'ios' && Boolean(isDirty);
+
+  useEffect(() => {
+    if (Platform.OS === 'ios') navigation.setOptions({ gestureEnabled: !asks });
+  }, [navigation, asks]);
+
+  const swipeBack = useMemo(() => {
+    const goBack = () => navigation.goBack(); // stopped by the guard, which asks
+    const pan = Gesture.Pan()
+      .enabled(asks)
+      .maxPointers(1)
+      .activeOffsetX(24)
+      .failOffsetX(-12)
+      .failOffsetY([-16, 16])
+      .onEnd((e) => {
+        if (e.translationX > 70 || e.velocityX > 600) runOnJS(goBack)();
+      });
+    return edgeSwipe ? pan.hitSlop({ left: 0, width: 30 }) : pan;
+  }, [asks, edgeSwipe, navigation]);
+
+  return (
+    <GestureDetector gesture={swipeBack}>
+      <View style={[styles.page, { backgroundColor: colors.background }]} collapsable={false} onLayout={onLayout}>
+        <SafeAreaView edges={['left', 'right']} style={styles.page}>{children}</SafeAreaView>
+      </View>
+    </GestureDetector>
+  );
 }
 
 /** "Discard changes?" confirm; runs onConfirm right away when nothing changed. */
@@ -312,6 +354,8 @@ export const FormField = forwardRef(function FormField({
 });
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
+
   rows: { width: '100%', maxWidth: 440, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
   rowLine: { height: StyleSheet.hairlineWidth, marginLeft: 32 },

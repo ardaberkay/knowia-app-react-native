@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import FormScrollView from '../../components/layout/FormScrollView';
 import {
   useForm, useUnsavedChangesGuard, confirmDiscard, FORM_SIDE_PADDING,
-  FormActions, FormMessage, FormRow, FormRows,
+  FormActions, FormMessage, FormPage, FormRow, FormRows,
 } from '../../components/layout/FormField';
 import { getCategories } from '../../services/CategoryService';
 import { updateDeck } from '../../services/DeckService';
 import { getLanguages, languageNativeName } from '../../services/LanguageService';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
 import CategoryGrid from '../../components/ui/CategoryGrid';
@@ -31,7 +30,9 @@ const CARD_WIDTH = 196;
 const CARD_HEIGHT = 260; // the ratio of the deck cards in the lists
 const DECOR_SIZE = 150;
 const NO_CATEGORY_COLORS = ['#4B4B4B', '#363636'];
-const LONG_NAME = 24; // from here on a name is written smaller
+// Longer names are written smaller, so that each fits its half of the card.
+const LONG_NAME = 24;
+const VERY_LONG_NAME = 45;
 
 /** One of the two names on the deck card; tapping anywhere on its half writes. */
 function CardName({ inputRef, value, onChangeText, maxLength, placeholder, label, style, ...inputProps }) {
@@ -51,7 +52,7 @@ function CardName({ inputRef, value, onChangeText, maxLength, placeholder, label
         selectionColor="#fff"
         cursorColor="#fff"
         accessibilityLabel={label}
-        style={[styles.cardInput, { color: colors.headText }, value.length > LONG_NAME && styles.cardInputLong]}
+        style={[styles.cardInput, { color: colors.headText }, value.length > LONG_NAME && styles.cardInputLong, value.length > VERY_LONG_NAME && styles.cardInputVeryLong]}
         {...inputProps}
       />
     </Pressable>
@@ -73,7 +74,6 @@ export function DeckForm({ mode, initialValues, knownCategory = null, onSubmit }
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight(); // the list starts under the see-through header
   const { showError } = useSnackbarHelpers();
   const form = useForm(initialValues);
   const { values, setValue, errors, setErrors, reset, isDirty } = form;
@@ -128,7 +128,7 @@ export function DeckForm({ mode, initialValues, knownCategory = null, onSubmit }
     if (Object.keys(next).length) {
       setErrors(next);
       triggerHaptic('error');
-      if (next.name || next.category) scrollRef.current?.scrollTo({ y: -headerHeight, animated: true });
+      if (next.name || next.category) scrollRef.current?.scrollTo({ y: 0, animated: true });
       if (next.name) nameRef.current?.focus();
       return;
     }
@@ -152,10 +152,10 @@ export function DeckForm({ mode, initialValues, knownCategory = null, onSubmit }
   };
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <FormPage isDirty={isDirty}>
       <FormScrollView
         ref={scrollRef}
-        contentInsetAdjustmentBehavior="automatic"
+        underHeader
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
@@ -252,7 +252,7 @@ export function DeckForm({ mode, initialValues, knownCategory = null, onSubmit }
         selectedLanguage={values.languages}
         onChange={(next) => setValue('languages', next)}
       />
-    </SafeAreaView>
+    </FormPage>
   );
 }
 
@@ -293,15 +293,16 @@ const styles = StyleSheet.create({
   },
   card: {
     width: CARD_WIDTH,
-    minHeight: CARD_HEIGHT,
+    height: CARD_HEIGHT,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.14)',
     overflow: 'hidden',
   },
   cardDecor: { position: 'absolute', right: -DECOR_SIZE * 0.34, top: CARD_HEIGHT * 0.27, transform: [{ rotate: '-10deg' }] },
-  cardHalf: { flexGrow: 1, flexBasis: CARD_HEIGHT / 2 - 2, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 14 },
-  cardHalfTop: { justifyContent: 'flex-end', paddingTop: 14, paddingBottom: 6 },
+  // two equal halves whatever is written in them: the line stays in the middle
+  cardHalf: { flex: 1, minHeight: 0, overflow: 'hidden', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10 },
+  cardHalfTop: { justifyContent: 'flex-end', paddingTop: 10, paddingBottom: 6 },
   cardDivider: { width: 64, height: 2, borderRadius: 1, alignSelf: 'center' },
   cardInput: {
     textAlign: 'center',
@@ -311,6 +312,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
   },
   cardInputLong: { fontSize: fontSizes.body },
+  cardInputVeryLong: { fontSize: fontSizes.footnote },
   categories: { marginTop: 22 },
   rows: { marginTop: 22, marginBottom: 8 },
   description: {

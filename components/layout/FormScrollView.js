@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Keyboard, Platform, ScrollView, TextInput } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { useStableHeaderHeight } from '../ui/TabBarInset';
 
 /**
  * ScrollView for form screens: the focused input stays above the keyboard.
@@ -14,11 +15,18 @@ import { Keyboard, Platform, ScrollView, TextInput } from 'react-native';
  * area ends where the keyboard starts; Android then keeps a newly focused input
  * visible on its own. When the keyboard opens, the focused input is scrolled
  * into view once (`extraScrollHeight` above the keyboard).
+ *
+ * underHeader: the page has the see-through iOS header (SCROLL_EDGE_HEADER). The
+ * room for it is padding, not an automatic inset: with an inset the resting
+ * position is negative, and React Native moves it to 0 (the page jumps up under
+ * the header) every time the keyboard opens.
  */
 const FormScrollView = forwardRef(function FormScrollView(
-  { extraScrollHeight = 24, style, onScroll, scrollEventThrottle, children, ...rest },
+  { extraScrollHeight = 24, underHeader = false, style, contentContainerStyle, onScroll, scrollEventThrottle, children, ...rest },
   ref
 ) {
+  const headerHeight = useStableHeaderHeight();
+  const topSpace = underHeader && Platform.OS === 'ios' ? headerHeight : 0; // Android: opaque, above the page
   const scrollRef = useRef(null);
   useImperativeHandle(ref, () => scrollRef.current, []);
   const scrollYRef = useRef(0);
@@ -70,6 +78,10 @@ const FormScrollView = forwardRef(function FormScrollView(
     <ScrollView
       ref={scrollRef}
       style={keyboardOverlap ? [style, { marginBottom: keyboardOverlap }] : style}
+      contentContainerStyle={topSpace
+        ? [contentContainerStyle, { paddingTop: (StyleSheet.flatten(contentContainerStyle)?.paddingTop || 0) + topSpace }]
+        : contentContainerStyle}
+      contentInsetAdjustmentBehavior={underHeader ? 'never' : undefined}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       onScroll={handleScroll}

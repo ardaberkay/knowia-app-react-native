@@ -13,8 +13,8 @@ import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
  * Library header: part of the page (no card surface), lit by a soft top glow
  * that takes the selected tab's colour (orange / pink, same strength as
  * Discover). Holds the page title ("Kitaplığım", same place and style as
- * Discover's), per tab the deck and card counts (low, near the tabs) and an
- * illustration beside the title, and the tabs under it.
+ * Discover's), per tab the deck and card counts (right under the title) and
+ * an illustration beside them, and the tabs under it.
  *
  * `progress` = PagerView position + offset (native Animated value). The intro
  * cross-fades between tabs on that value, so swiping the pager animates the
@@ -171,10 +171,10 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
 const IMAGE_SIZE = 118;
 // Space under the title. The illustration is a little taller than the title and
 // this space together and reaches up into the empty strip above the title.
-const INTRO_HEIGHT = 56;
+const INTRO_HEIGHT = 52;
 const TABS_HEIGHT = 44;
-const TABS_MARGIN_TOP = 8;
-const SURFACE_PADDING_BOTTOM = 4;
+const TABS_MARGIN_TOP = 0;
+const SURFACE_PADDING_BOTTOM = 0;
 // What stays on screen when collapsed (under the status bar): the tabs.
 export const LIBRARY_TABS_BLOCK_HEIGHT = TABS_MARGIN_TOP + TABS_HEIGHT + SURFACE_PADDING_BOTTOM;
 // First-render guess of the full height (corrected by onHeightChange), so
@@ -203,8 +203,8 @@ const styles = StyleSheet.create({
   introArea: {
     height: INTRO_HEIGHT,
   },
-  // One per tab, on top of each other: counts at the bottom left, illustration
-  // at the right, next to the title.
+  // One per tab, on top of each other: counts under the title, illustration at
+  // the right, next to both.
   intro: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: 'row',
@@ -212,10 +212,11 @@ const styles = StyleSheet.create({
   },
   counts: {
     flex: 1,
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: SCREEN_TITLE_HEIGHT - 6,
     marginRight: spacing.md,
-    marginBottom: spacing.sm,
   },
   countSeparator: {
     width: 1,
