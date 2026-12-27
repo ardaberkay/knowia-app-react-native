@@ -23,6 +23,7 @@ import { CSV_LIMITS } from '../../lib/limits';
 
 const SOFT = 'rgba(255, 255, 255, 0.09)';
 const SOFT_LINE = 'rgba(255, 255, 255, 0.28)';
+const DIVIDER = 'rgba(255, 255, 255, 0.14)';
 const GRID_GAP = 8;
 // The example shows language learning, so its cards have that category's colour.
 const EXAMPLE_CATEGORY = 1;
@@ -130,7 +131,7 @@ export function CsvImageHelp() {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
       {ways.map((way, index) => (
-        <View key={way.title} style={index > 0 && [styles.wayDivided, { borderTopColor: colors.border }]}>
+        <View key={way.title} style={index > 0 && [styles.wayDivided, { borderTopColor: DIVIDER }]}>
           <Text style={[typography.styles.title3, { color: colors.text }]}>{way.title}</Text>
           <Text style={[styles.wayText, { color: colors.muted }]}>{way.text}</Text>
           <View style={styles.wayRow}>
@@ -153,7 +154,7 @@ export function CsvFile({ preview, imageIds, matches, contexts, pickedCount, mat
   const { colors } = useTheme();
   const { t } = useTranslation();
   const cards = preview.allValidCards.length;
-  const divider = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border };
+  const divider = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DIVIDER };
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
