@@ -233,7 +233,8 @@
     "profileEdit": "Szerkesztés",
     "addCard": "Új kártya",
     "cards": "Kártyák",
-    "chapters": "Fejezetek"
+    "chapters": "Fejezetek",
+    "cardEdit": "Kártya szerkesztése"
   },
   "deckDetail": {
     "addCard": "Hozzáadás",
@@ -326,7 +327,6 @@
     "answer": "Válasz",
     "example": "Példa",
     "note": "Megj.",
-    "image": "Kép",
     "questionPlaceholder": "Kérdés",
     "answerPlaceholder": "Válasz",
     "examplePlaceholder": "Példamondat (nem kötelező)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} további kép",
     "resultMoreImages_other": "+{{count}} további kép",
     "imageFailTooLarge": "2 MB felett",
-    "moreDetails": "Példa, megjegyzés, kép",
     "questionRequired": "A kérdés kötelező.",
     "answerRequired": "A válasz kötelező.",
     "changeImage": "Csere",
@@ -733,8 +732,6 @@
     "discardTitle": "Elveted a módosításokat?",
     "discardMessage": "A módosításaid törlődnek.",
     "discard": "Elvetés",
-    "filledCount_one": "{{count}} kitöltve",
-    "filledCount_other": "{{count}} kitöltve",
     "showPassword": "Jelszó mutatása",
     "hidePassword": "Jelszó elrejtése",
     "howToTitle": "Hogyan működik?",

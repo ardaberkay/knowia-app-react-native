@@ -233,7 +233,8 @@
     "profileEdit": "Profiel bewerken",
     "addCard": "Toevoegen",
     "cards": "Kaarten",
-    "chapters": "Lessen"
+    "chapters": "Lessen",
+    "cardEdit": "Kaart bewerken"
   },
   "deckDetail": {
     "addCard": "Toevoegen",
@@ -326,7 +327,6 @@
     "answer": "Antwoord",
     "example": "Voorbeeld",
     "note": "Notitie",
-    "image": "Afbeelding",
     "questionPlaceholder": "Vraag",
     "answerPlaceholder": "Antwoord",
     "examplePlaceholder": "Voorbeeldzin (optioneel)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} meer",
     "resultMoreImages_other": "+{{count}} meer",
     "imageFailTooLarge": "Groter dan 2 MB",
-    "moreDetails": "Voorbeeld, notitie en foto",
     "questionRequired": "De vraag is verplicht.",
     "answerRequired": "Het antwoord is verplicht.",
     "changeImage": "Wijzig",
@@ -733,8 +732,6 @@
     "discardTitle": "Wijzigingen weggooien?",
     "discardMessage": "Je wijzigingen worden verwijderd.",
     "discard": "Weggooien",
-    "filledCount_one": "{{count}} ingevuld",
-    "filledCount_other": "{{count}} ingevuld",
     "showPassword": "Toon wachtwoord",
     "hidePassword": "Verberg wachtwoord",
     "howToTitle": "Hoe werkt het?",

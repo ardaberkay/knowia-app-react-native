@@ -15,12 +15,10 @@ import CreateButton from '../tools/CreateButton';
  *   useForm                 values / errors / dirty tracking / reset
  *   useUnsavedChangesGuard  asks before leaving a page with unsaved changes
  *   confirmDiscard          "discard changes?" confirm (undo button)
- *   FormCard                the card fields sit in
  *   FormRows / FormRow      a box of tappable rows: icon, label, value
  *   FormLabel               orange icon + title (+ counter)
  *   FormField               label + text box + counter + inline error / hint
  *   FormMessage             inline error / hint under a field
- *   OptionalSection         tinted row that opens the optional fields
  *   FormActions             full-width main button + small undo text button
  *   FORM_SIDE_PADDING       page side padding (same as the cards lists)
  *   useFieldBox             the shared text / picker box look
@@ -108,16 +106,6 @@ export function confirmDiscard(t, isDirty, onConfirm) {
       { text: t('common.cancel', 'İptal'), style: 'cancel' },
       { text: t('form.discard', 'Geri Al'), style: 'destructive', onPress: onConfirm },
     ],
-  );
-}
-
-/** The card fields sit in. */
-export function FormCard({ children, style }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.card, { backgroundColor: colors.cardBackground, borderColor: colors.cardBorder }, style]}>
-      {children}
-    </View>
   );
 }
 
@@ -323,43 +311,7 @@ export const FormField = forwardRef(function FormField({
   );
 });
 
-/**
- * Tinted row that opens / closes the optional fields under it (instant).
- * Right side: "Opsiyonel", or "n dolu" when closed with values inside.
- */
-export function OptionalSection({ title, expanded, onToggle, filledCount = 0, children }) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const side = !expanded && filledCount > 0
-    ? t('form.filledCount', { count: filledCount, defaultValue: `${filledCount} dolu` })
-    : t('create.optional', 'Opsiyonel');
-  return (
-    <View style={styles.optional}>
-      <Pressable
-        onPress={() => { triggerHaptic('selection'); onToggle(); }}
-        style={({ pressed }) => [styles.optionalRow, { backgroundColor: ACCENT + '14', opacity: pressed ? 0.75 : 1 }]}
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-      >
-        <Text style={[styles.optionalTitle, { color: ACCENT }]} numberOfLines={1}>{title}</Text>
-        <Text style={[styles.optionalSide, { color: colors.muted }]}>{side}</Text>
-        <PhosphorIcon icon={ICONS.dropdown} size={16} color={colors.muted} style={expanded ? styles.caretUp : null} />
-      </Pressable>
-      {expanded ? <View style={styles.optionalBody}>{children}</View> : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    maxWidth: 440,
-    borderRadius: 28,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 18,
-    marginBottom: 12,
-  },
-
   rows: { width: '100%', maxWidth: 440, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
   rowLine: { height: StyleSheet.hairlineWidth, marginLeft: 32 },
@@ -382,11 +334,4 @@ const styles = StyleSheet.create({
   primary: { flex: 0, alignSelf: 'stretch' },
   secondary: { paddingVertical: 14, paddingHorizontal: 16 },
   secondaryText: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
-
-  optional: { marginTop: 18 },
-  optionalRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: BOX_RADIUS, paddingHorizontal: 14 },
-  optionalTitle: { flex: 1, fontSize: fontSizes.subhead, fontFamily: fonts.semibold },
-  optionalSide: { fontSize: fontSizes.caption, fontFamily: fonts.medium },
-  caretUp: { transform: [{ rotate: '180deg' }] },
-  optionalBody: { paddingTop: 18, gap: 18 },
 });

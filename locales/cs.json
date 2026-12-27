@@ -245,7 +245,8 @@
     "profileEdit": "Upravit profil",
     "addCard": "Přidat",
     "cards": "Kartičky",
-    "chapters": "Kapitoly"
+    "chapters": "Kapitoly",
+    "cardEdit": "Upravit kartičku"
   },
   "deckDetail": {
     "addCard": "Přidat",
@@ -338,7 +339,6 @@
     "answer": "Odpověď",
     "example": "Příklad",
     "note": "Pozn.",
-    "image": "Obrázek",
     "questionPlaceholder": "Otázka",
     "answerPlaceholder": "Odpověď",
     "examplePlaceholder": "Příkladová věta (volitelné)",
@@ -388,7 +388,6 @@
     "resultMoreImages_many": "+{{count}} další obrázky",
     "resultMoreImages_other": "+{{count}} dalších obrázků",
     "imageFailTooLarge": "Přes 2 MB",
-    "moreDetails": "Přidat příklad, poznámku a obrázek",
     "questionRequired": "Zadej otázku.",
     "answerRequired": "Zadej odpověď.",
     "changeImage": "Změnit",
@@ -777,10 +776,6 @@
     "discardTitle": "Zahodit změny?",
     "discardMessage": "Provedené změny budou smazány.",
     "discard": "Zahodit",
-    "filledCount_one": "Vyplněno: {{count}}",
-    "filledCount_few": "Vyplněno: {{count}}",
-    "filledCount_many": "Vyplněno: {{count}}",
-    "filledCount_other": "Vyplněno: {{count}}",
     "showPassword": "Zobrazit heslo",
     "hidePassword": "Skrýt heslo",
     "howToTitle": "Jak to funguje?",

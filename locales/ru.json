@@ -245,7 +245,8 @@
     "profileEdit": "Профиль",
     "addCard": "Добавить",
     "cards": "Карточки",
-    "chapters": "Главы"
+    "chapters": "Главы",
+    "cardEdit": "Правка карточки"
   },
   "deckDetail": {
     "addCard": "Добавить",
@@ -338,7 +339,6 @@
     "answer": "Ответ",
     "example": "Пример",
     "note": "Заметка",
-    "image": "Фото",
     "questionPlaceholder": "Вопрос",
     "answerPlaceholder": "Ответ",
     "examplePlaceholder": "Пример (необязательно)",
@@ -388,7 +388,6 @@
     "resultMoreImages_many": "+ещё {{count}} фото",
     "resultMoreImages_other": "+ещё {{count}} фото",
     "imageFailTooLarge": "Больше 2 МБ",
-    "moreDetails": "Пример, заметка и фото",
     "questionRequired": "Нужен вопрос.",
     "answerRequired": "Нужен ответ.",
     "changeImage": "Изменить",
@@ -777,10 +776,6 @@
     "discardTitle": "Отменить изменения?",
     "discardMessage": "Сделанные изменения будут удалены.",
     "discard": "Сбросить",
-    "filledCount_one": "Заполнено: {{count}}",
-    "filledCount_few": "Заполнено: {{count}}",
-    "filledCount_many": "Заполнено: {{count}}",
-    "filledCount_other": "Заполнено: {{count}}",
     "showPassword": "Показать пароль",
     "hidePassword": "Скрыть пароль",
     "howToTitle": "Как это работает?",

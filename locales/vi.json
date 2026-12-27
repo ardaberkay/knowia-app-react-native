@@ -227,7 +227,8 @@
     "profileEdit": "Sửa hồ sơ",
     "addCard": "Thêm thẻ",
     "cards": "Thẻ",
-    "chapters": "Chương"
+    "chapters": "Chương",
+    "cardEdit": "Sửa thẻ"
   },
   "deckDetail": {
     "addCard": "Thêm thẻ",
@@ -320,7 +321,6 @@
     "answer": "Đáp án",
     "example": "Ví dụ",
     "note": "Ghi chú",
-    "image": "Ảnh thẻ",
     "questionPlaceholder": "Câu hỏi của thẻ",
     "answerPlaceholder": "Đáp án của thẻ",
     "examplePlaceholder": "Câu ví dụ (tùy chọn)",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "{{count}} thẻ được thêm không có ảnh",
     "resultMoreImages_other": "+{{count}} ảnh nữa",
     "imageFailTooLarge": "Quá 2 MB",
-    "moreDetails": "Thêm ví dụ, ghi chú và ảnh",
     "questionRequired": "Cần có câu hỏi.",
     "answerRequired": "Cần có đáp án.",
     "changeImage": "Đổi",
@@ -711,7 +710,6 @@
     "discardTitle": "Bỏ thay đổi?",
     "discardMessage": "Các thay đổi sẽ bị xóa.",
     "discard": "Bỏ",
-    "filledCount_other": "Đã điền {{count}}",
     "showPassword": "Hiện mật khẩu",
     "hidePassword": "Ẩn mật khẩu",
     "howToTitle": "Cách dùng?",

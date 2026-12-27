@@ -233,7 +233,8 @@
     "profileEdit": "ప్రొఫైల్ ఎడిట్",
     "addCard": "కార్డ్ జోడించు",
     "cards": "కార్డులు",
-    "chapters": "అధ్యాయాలు"
+    "chapters": "అధ్యాయాలు",
+    "cardEdit": "కార్డు సవరించు"
   },
   "deckDetail": {
     "addCard": "కార్డ్ జోడించు",
@@ -326,7 +327,6 @@
     "answer": "జవాబు",
     "example": "ఉదాహరణ",
     "note": "నోట్",
-    "image": "కార్డ్ చిత్రం",
     "questionPlaceholder": "కార్డ్ ప్రశ్న",
     "answerPlaceholder": "కార్డ్ జవాబు",
     "examplePlaceholder": "ఉదాహరణ వాక్యం (ఐచ్ఛికం)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+మరో {{count}} చిత్రం",
     "resultMoreImages_other": "+మరో {{count}} చిత్రాలు",
     "imageFailTooLarge": "2 MB కంటే పెద్దది",
-    "moreDetails": "ఉదాహరణ, నోట్, చిత్రం జోడించండి",
     "questionRequired": "ప్రశ్న తప్పనిసరి.",
     "answerRequired": "జవాబు తప్పనిసరి.",
     "changeImage": "మార్చు",
@@ -733,8 +732,6 @@
     "discardTitle": "మార్పులు వదిలేయాలా?",
     "discardMessage": "మీరు చేసిన మార్పులు తొలగిపోతాయి.",
     "discard": "వదిలేయి",
-    "filledCount_one": "నింపినవి: {{count}}",
-    "filledCount_other": "నింపినవి: {{count}}",
     "showPassword": "పాస్‌వర్డ్ చూపించు",
     "hidePassword": "పాస్‌వర్డ్ దాచు",
     "howToTitle": "ఇది ఎలా పనిచేస్తుంది?",

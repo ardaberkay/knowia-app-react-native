@@ -19,6 +19,8 @@ import { CARD_LIMITS } from '../../lib/limits';
  *   WriterCard   one card in the deck's category colour: open (being written)
  *                or small (written, one line each for question and answer)
  *   NextCardTab  the edge of the next card, under the open one
+ * RoundButton, AddChip and SELECTION are shared with "Kartı Düzenle"
+ * (EditCardForm).
  */
 
 const TRANSITION = { duration: 260, easing: Easing.out(Easing.cubic) };
@@ -34,7 +36,7 @@ const SMALL_HEIGHT = 2 * SMALL_PADDING
   + Math.ceil((lineHeights.body + lineHeights.subhead + 2) * Math.min(PixelRatio.getFontScale(), MAX_FONT_SIZE_MULTIPLIER));
 
 // Android paints the selection in exactly this colour, behind white text.
-const SELECTION = Platform.OS === 'ios' ? '#fff' : 'rgba(255, 255, 255, 0.35)';
+export const SELECTION = Platform.OS === 'ios' ? '#fff' : 'rgba(255, 255, 255, 0.35)';
 
 /** Nothing written on the card yet. */
 export const isEmptyDraft = (d) => !d.question.trim() && !d.answer.trim() && !d.example.trim() && !d.note.trim() && !d.image;
@@ -44,7 +46,7 @@ export const isEmptyDraft = (d) => !d.question.trim() && !d.answer.trim() && !d.
 // measured, so nothing under the cards moves back and forth.
 let blankHeight = 0;
 
-const RoundButton = ({ icon, size = 12, onPress, label, style }) => (
+export const RoundButton = ({ icon, size = 12, onPress, label, style }) => (
   <Pressable
     onPress={onPress}
     hitSlop={11}
@@ -94,7 +96,7 @@ function Part({ inputRef, label, value, onChangeText, maxLength, placeholder, ma
 
 const Divider = () => <View style={styles.divider} />;
 
-const AddChip = ({ label, onPress }) => (
+export const AddChip = ({ label, onPress }) => (
   <Pressable
     onPress={onPress}
     hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}

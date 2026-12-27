@@ -207,7 +207,8 @@
     "profileEdit": "Profil bearbeiten",
     "addCard": "Hinzufügen",
     "cards": "Karten",
-    "chapters": "Kapitel"
+    "chapters": "Kapitel",
+    "cardEdit": "Karte bearbeiten"
   },
   "deckDetail": {
     "addCard": "Hinzufügen",
@@ -300,7 +301,6 @@
     "answer": "Antwort",
     "example": "Beispiel",
     "note": "Notiz",
-    "image": "Kartenbild",
     "questionPlaceholder": "Frage der Karte",
     "answerPlaceholder": "Antwort der Karte",
     "examplePlaceholder": "Beispielsatz (optional)",
@@ -350,7 +350,6 @@
     "resultMoreImages_one": "+{{count}} weiteres Bild",
     "resultMoreImages_other": "+{{count}} weitere Bilder",
     "imageFailTooLarge": "Größer als 2 MB",
-    "moreDetails": "Beispiel, Notiz und Bild hinzufügen",
     "questionRequired": "Die Frage ist erforderlich.",
     "answerRequired": "Die Antwort ist erforderlich.",
     "changeImage": "Ändern",
@@ -733,8 +732,6 @@
     "discardTitle": "Änderungen verwerfen?",
     "discardMessage": "Deine Änderungen werden entfernt.",
     "discard": "Rückgängig",
-    "filledCount_one": "{{count}} ausgefüllt",
-    "filledCount_other": "{{count}} ausgefüllt",
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "howToTitle": "Wie funktioniert das?",

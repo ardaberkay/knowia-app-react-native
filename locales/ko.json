@@ -227,7 +227,8 @@
     "profileEdit": "프로필 편집",
     "addCard": "카드 추가",
     "cards": "카드",
-    "chapters": "챕터"
+    "chapters": "챕터",
+    "cardEdit": "카드 수정"
   },
   "deckDetail": {
     "addCard": "카드 추가",
@@ -320,7 +321,6 @@
     "answer": "답",
     "example": "예문",
     "note": "메모",
-    "image": "이미지",
     "questionPlaceholder": "카드 질문",
     "answerPlaceholder": "카드 답",
     "examplePlaceholder": "예문 (선택)",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "{{count}}장은 이미지 없이 추가됨",
     "resultMoreImages_other": "이미지 {{count}}개 더",
     "imageFailTooLarge": "2MB 초과",
-    "moreDetails": "예문, 메모, 이미지 추가",
     "questionRequired": "질문은 필수예요.",
     "answerRequired": "답은 필수예요.",
     "changeImage": "변경",
@@ -711,7 +710,6 @@
     "discardTitle": "변경 사항을 버릴까요?",
     "discardMessage": "변경한 내용이 삭제돼요.",
     "discard": "버리기",
-    "filledCount_other": "{{count}}개 입력됨",
     "showPassword": "비밀번호 보기",
     "hidePassword": "비밀번호 숨기기",
     "howToTitle": "어떻게 하나요?",

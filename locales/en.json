@@ -233,7 +233,8 @@
     "profileEdit": "Edit Profile",
     "addCard": "Add Card",
     "cards": "Cards",
-    "chapters": "Chapters"
+    "chapters": "Chapters",
+    "cardEdit": "Edit Card"
   },
   "deckDetail": {
     "addCard": "Add Card",
@@ -326,7 +327,6 @@
     "answer": "Answer",
     "example": "Example",
     "note": "Note",
-    "image": "Card Image",
     "questionPlaceholder": "Card's question",
     "answerPlaceholder": "Card's answer",
     "examplePlaceholder": "Example sentence (optional)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} more image",
     "resultMoreImages_other": "+{{count}} more images",
     "imageFailTooLarge": "Larger than 2 MB",
-    "moreDetails": "Add example, note and image",
     "questionRequired": "The question is required.",
     "answerRequired": "The answer is required.",
     "changeImage": "Change",
@@ -733,8 +732,6 @@
     "discardTitle": "Discard your changes?",
     "discardMessage": "The changes you made will be removed.",
     "discard": "Undo",
-    "filledCount_one": "{{count}} filled",
-    "filledCount_other": "{{count}} filled",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "howToTitle": "How does it work?",

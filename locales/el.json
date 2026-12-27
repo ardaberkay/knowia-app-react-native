@@ -233,7 +233,8 @@
     "profileEdit": "Επεξεργασία",
     "addCard": "Νέα κάρτα",
     "cards": "Κάρτες",
-    "chapters": "Ενότητες"
+    "chapters": "Ενότητες",
+    "cardEdit": "Επεξεργασία κάρτας"
   },
   "deckDetail": {
     "addCard": "Νέα κάρτα",
@@ -326,7 +327,6 @@
     "answer": "Απάντηση",
     "example": "Παράδειγμα",
     "note": "Σημείωση",
-    "image": "Εικόνα κάρτας",
     "questionPlaceholder": "Η ερώτηση της κάρτας",
     "answerPlaceholder": "Η απάντηση της κάρτας",
     "examplePlaceholder": "Πρόταση-παράδειγμα (προαιρ.)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} ακόμα εικόνα",
     "resultMoreImages_other": "+{{count}} ακόμα εικόνες",
     "imageFailTooLarge": "Πάνω από 2 MB",
-    "moreDetails": "Πρόσθεσε παράδειγμα, σημείωση, εικόνα",
     "questionRequired": "Η ερώτηση απαιτείται.",
     "answerRequired": "Η απάντηση απαιτείται.",
     "changeImage": "Αλλαγή",
@@ -733,8 +732,6 @@
     "discardTitle": "Απόρριψη αλλαγών;",
     "discardMessage": "Οι αλλαγές που έκανες θα χαθούν.",
     "discard": "Αναίρεση",
-    "filledCount_one": "{{count}} συμπληρωμένο",
-    "filledCount_other": "{{count}} συμπληρωμένα",
     "showPassword": "Εμφάνιση κωδικού",
     "hidePassword": "Απόκρυψη κωδικού",
     "howToTitle": "Πώς λειτουργεί;",

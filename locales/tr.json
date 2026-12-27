@@ -227,7 +227,8 @@
     "profileEdit": "Profili Düzenle",
     "addCard": "Kart Ekle",
     "cards": "Kartlar",
-    "chapters": "Bölümler"
+    "chapters": "Bölümler",
+    "cardEdit": "Kartı Düzenle"
   },
   "deckDetail": {
     "addCard": "Kart Ekle",
@@ -320,7 +321,6 @@
     "answer": "Cevap",
     "example": "Örnek",
     "note": "Not",
-    "image": "Kart Görseli",
     "questionPlaceholder": "Kartın sorusu",
     "answerPlaceholder": "Kartın cevabı",
     "examplePlaceholder": "Örnek cümle (opsiyonel)",
@@ -358,7 +358,6 @@
     "resultWithoutImage": "{{count}} kart görselsiz eklendi",
     "resultMoreImages": "+{{count}} görsel daha",
     "imageFailTooLarge": "2 MB'tan büyük",
-    "moreDetails": "Örnek, not ve görsel ekle",
     "questionRequired": "Soru zorunludur.",
     "answerRequired": "Cevap zorunludur.",
     "changeImage": "Değiştir",
@@ -716,7 +715,6 @@
     "discardTitle": "Değişiklikler geri alınsın mı?",
     "discardMessage": "Yaptığın değişiklikler silinecek.",
     "discard": "Geri Al",
-    "filledCount": "{{count}} dolu",
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "howToTitle": "Nasıl oluşturulur?",

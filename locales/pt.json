@@ -213,7 +213,8 @@
     "profileEdit": "Editar Perfil",
     "addCard": "Adicionar",
     "cards": "Cartões",
-    "chapters": "Capítulos"
+    "chapters": "Capítulos",
+    "cardEdit": "Editar cartão"
   },
   "deckDetail": {
     "addCard": "Adicionar",
@@ -306,7 +307,6 @@
     "answer": "Resposta",
     "example": "Exemplo",
     "note": "Nota",
-    "image": "Imagem",
     "questionPlaceholder": "Sua pergunta",
     "answerPlaceholder": "Sua resposta",
     "examplePlaceholder": "Frase de exemplo (opcional)",
@@ -363,7 +363,6 @@
     "resultMoreImages_many": "+{{count}} imagens a mais",
     "resultMoreImages_other": "+{{count}} imagens a mais",
     "imageFailTooLarge": "Maior que 2 MB",
-    "moreDetails": "Adicionar exemplo, nota e imagem",
     "questionRequired": "A pergunta é obrigatória.",
     "answerRequired": "A resposta é obrigatória.",
     "changeImage": "Alterar",
@@ -755,9 +754,6 @@
     "discardTitle": "Descartar as alterações?",
     "discardMessage": "As alterações que você fez serão removidas.",
     "discard": "Desfazer",
-    "filledCount_one": "{{count}} preenchido",
-    "filledCount_many": "{{count}} preenchidos",
-    "filledCount_other": "{{count}} preenchidos",
     "showPassword": "Mostrar senha",
     "hidePassword": "Ocultar senha",
     "howToTitle": "Como funciona?",

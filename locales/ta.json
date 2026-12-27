@@ -233,7 +233,8 @@
     "profileEdit": "சுயவிவரம் திருத்து",
     "addCard": "கார்டு சேர்",
     "cards": "கார்டுகள்",
-    "chapters": "பாடங்கள்"
+    "chapters": "பாடங்கள்",
+    "cardEdit": "கார்டு திருத்து"
   },
   "deckDetail": {
     "addCard": "கார்டு சேர்",
@@ -326,7 +327,6 @@
     "answer": "பதில்",
     "example": "உதாரணம்",
     "note": "குறிப்பு",
-    "image": "கார்டு படம்",
     "questionPlaceholder": "கார்டின் கேள்வி",
     "answerPlaceholder": "கார்டின் பதில்",
     "examplePlaceholder": "உதாரண வாக்கியம் (விருப்பம்)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} படம்",
     "resultMoreImages_other": "+{{count}} படங்கள்",
     "imageFailTooLarge": "2 MB-க்கு மேல்",
-    "moreDetails": "உதாரணம், குறிப்பு, படம் சேர்",
     "questionRequired": "கேள்வி அவசியம்.",
     "answerRequired": "பதில் அவசியம்.",
     "changeImage": "மாற்று",
@@ -733,8 +732,6 @@
     "discardTitle": "மாற்றங்களைக் கைவிடவா?",
     "discardMessage": "நீங்கள் செய்த மாற்றங்கள் நீக்கப்படும்.",
     "discard": "கைவிடு",
-    "filledCount_one": "{{count}} நிரப்பியது",
-    "filledCount_other": "{{count}} நிரப்பியவை",
     "showPassword": "கடவுச்சொல் காட்டு",
     "hidePassword": "கடவுச்சொல் மறை",
     "howToTitle": "எப்படிச் செய்வது?",

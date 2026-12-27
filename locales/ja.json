@@ -227,7 +227,8 @@
     "profileEdit": "プロフィール編集",
     "addCard": "カード追加",
     "cards": "カード",
-    "chapters": "章"
+    "chapters": "章",
+    "cardEdit": "カードを編集"
   },
   "deckDetail": {
     "addCard": "カード追加",
@@ -320,7 +321,6 @@
     "answer": "答え",
     "example": "例文",
     "note": "メモ",
-    "image": "画像",
     "questionPlaceholder": "カードの問題",
     "answerPlaceholder": "カードの答え",
     "examplePlaceholder": "例文（任意）",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "{{count}}枚を画像なしで追加しました",
     "resultMoreImages_other": "ほか画像{{count}}件",
     "imageFailTooLarge": "2MB超",
-    "moreDetails": "例文・メモ・画像を追加",
     "questionRequired": "問題は必須です。",
     "answerRequired": "答えは必須です。",
     "changeImage": "変更",
@@ -711,7 +710,6 @@
     "discardTitle": "変更を破棄しますか？",
     "discardMessage": "変更した内容は削除されます。",
     "discard": "破棄",
-    "filledCount_other": "{{count}}件入力済み",
     "showPassword": "パスワードを表示",
     "hidePassword": "パスワードを隠す",
     "howToTitle": "使い方",

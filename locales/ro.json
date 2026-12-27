@@ -239,7 +239,8 @@
     "profileEdit": "Editează profilul",
     "addCard": "Adaugă",
     "cards": "Carduri",
-    "chapters": "Capitole"
+    "chapters": "Capitole",
+    "cardEdit": "Editează cardul"
   },
   "deckDetail": {
     "addCard": "Adaugă",
@@ -332,7 +333,6 @@
     "answer": "Răspuns",
     "example": "Exemplu",
     "note": "Notă",
-    "image": "Imagine",
     "questionPlaceholder": "Întrebarea",
     "answerPlaceholder": "Răspunsul",
     "examplePlaceholder": "Propoziție exemplu (opțional)",
@@ -378,7 +378,6 @@
     "resultMoreImages_few": "+{{count}} imagini",
     "resultMoreImages_other": "+{{count}} de imagini",
     "imageFailTooLarge": "Peste 2 MB",
-    "moreDetails": "Adaugă exemplu, notă și imagine",
     "questionRequired": "Întrebarea e obligatorie.",
     "answerRequired": "Răspunsul e obligatoriu.",
     "changeImage": "Schimbă",
@@ -755,9 +754,6 @@
     "discardTitle": "Renunți la modificări?",
     "discardMessage": "Modificările făcute vor fi șterse.",
     "discard": "Renunță",
-    "filledCount_one": "Completate: {{count}}",
-    "filledCount_few": "Completate: {{count}}",
-    "filledCount_other": "Completate: {{count}}",
     "showPassword": "Arată parola",
     "hidePassword": "Ascunde parola",
     "howToTitle": "Cum funcționează?",

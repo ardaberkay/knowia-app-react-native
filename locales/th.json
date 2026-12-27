@@ -227,7 +227,8 @@
     "profileEdit": "แก้ไขโปรไฟล์",
     "addCard": "เพิ่มการ์ด",
     "cards": "การ์ด",
-    "chapters": "บท"
+    "chapters": "บท",
+    "cardEdit": "แก้ไขการ์ด"
   },
   "deckDetail": {
     "addCard": "เพิ่มการ์ด",
@@ -320,7 +321,6 @@
     "answer": "คำตอบ",
     "example": "ตัวอย่าง",
     "note": "โน้ต",
-    "image": "รูปการ์ด",
     "questionPlaceholder": "คำถามของการ์ด",
     "answerPlaceholder": "คำตอบของการ์ด",
     "examplePlaceholder": "ประโยคตัวอย่าง (ไม่บังคับ)",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "เพิ่มการ์ด {{count}} ใบโดยไม่มีรูป",
     "resultMoreImages_other": "+อีก {{count}} รูป",
     "imageFailTooLarge": "ใหญ่กว่า 2 MB",
-    "moreDetails": "เพิ่มตัวอย่าง โน้ต และรูป",
     "questionRequired": "ต้องกรอกคำถาม",
     "answerRequired": "ต้องกรอกคำตอบ",
     "changeImage": "เปลี่ยน",
@@ -711,7 +710,6 @@
     "discardTitle": "ละทิ้งการเปลี่ยนแปลงไหม?",
     "discardMessage": "การเปลี่ยนแปลงที่คุณทำจะถูกลบ",
     "discard": "ละทิ้ง",
-    "filledCount_other": "กรอกแล้ว {{count}}",
     "showPassword": "แสดงรหัสผ่าน",
     "hidePassword": "ซ่อนรหัสผ่าน",
     "howToTitle": "ใช้งานอย่างไร?",

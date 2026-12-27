@@ -233,7 +233,8 @@
     "profileEdit": "Profilni tahrirlash",
     "addCard": "Karta qoʻshish",
     "cards": "Kartalar",
-    "chapters": "Boʻlimlar"
+    "chapters": "Boʻlimlar",
+    "cardEdit": "Kartani tahrirlash"
   },
   "deckDetail": {
     "addCard": "Qoʻshish",
@@ -326,7 +327,6 @@
     "answer": "Javob",
     "example": "Misol",
     "note": "Izoh",
-    "image": "Karta rasmi",
     "questionPlaceholder": "Karta savoli",
     "answerPlaceholder": "Karta javobi",
     "examplePlaceholder": "Misol gap (ixtiyoriy)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "yana +{{count}} rasm",
     "resultMoreImages_other": "yana +{{count}} rasm",
     "imageFailTooLarge": "2 MBʼdan katta",
-    "moreDetails": "Misol, izoh va rasm qoʻshish",
     "questionRequired": "Savol majburiy.",
     "answerRequired": "Javob majburiy.",
     "changeImage": "Oʻzgartirish",
@@ -733,8 +732,6 @@
     "discardTitle": "Oʻzgarishlar bekor qilinsinmi?",
     "discardMessage": "Kiritgan oʻzgarishlaringiz oʻchiriladi.",
     "discard": "Ortga qaytarish",
-    "filledCount_one": "{{count}} ta toʻldirildi",
-    "filledCount_other": "{{count}} ta toʻldirildi",
     "showPassword": "Parolni koʻrsatish",
     "hidePassword": "Parolni yashirish",
     "howToTitle": "Bu qanday ishlaydi?",

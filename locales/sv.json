@@ -233,7 +233,8 @@
     "profileEdit": "Redigera profil",
     "addCard": "Lägg till kort",
     "cards": "Kort",
-    "chapters": "Kapitel"
+    "chapters": "Kapitel",
+    "cardEdit": "Redigera kort"
   },
   "deckDetail": {
     "addCard": "Lägg till",
@@ -326,7 +327,6 @@
     "answer": "Svar",
     "example": "Exempel",
     "note": "Anteckning",
-    "image": "Kortbild",
     "questionPlaceholder": "Kortets fråga",
     "answerPlaceholder": "Kortets svar",
     "examplePlaceholder": "Exempelmening (valfritt)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} bild till",
     "resultMoreImages_other": "+{{count}} bilder till",
     "imageFailTooLarge": "Större än 2 MB",
-    "moreDetails": "Lägg till exempel, anteckning och bild",
     "questionRequired": "Frågan krävs.",
     "answerRequired": "Svaret krävs.",
     "changeImage": "Ändra",
@@ -733,8 +732,6 @@
     "discardTitle": "Ångra ändringarna?",
     "discardMessage": "Ändringarna du gjort tas bort.",
     "discard": "Ångra",
-    "filledCount_one": "{{count}} ifyllt",
-    "filledCount_other": "{{count}} ifyllda",
     "showPassword": "Visa lösenord",
     "hidePassword": "Dölj lösenord",
     "howToTitle": "Hur fungerar det?",

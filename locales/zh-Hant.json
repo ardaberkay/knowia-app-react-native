@@ -227,7 +227,8 @@
     "profileEdit": "編輯資料",
     "addCard": "新增卡片",
     "cards": "卡片",
-    "chapters": "章節"
+    "chapters": "章節",
+    "cardEdit": "編輯卡片"
   },
   "deckDetail": {
     "addCard": "新增卡片",
@@ -320,7 +321,6 @@
     "answer": "答案",
     "example": "例句",
     "note": "筆記",
-    "image": "圖片",
     "questionPlaceholder": "卡片的問題",
     "answerPlaceholder": "卡片的答案",
     "examplePlaceholder": "例句（選填）",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "{{count}} 張卡片已不帶圖片新增",
     "resultMoreImages_other": "還有 {{count}} 張圖片",
     "imageFailTooLarge": "超過 2 MB",
-    "moreDetails": "新增例句、筆記和圖片",
     "questionRequired": "問題為必填項。",
     "answerRequired": "答案為必填項。",
     "changeImage": "更換",
@@ -711,7 +710,6 @@
     "discardTitle": "捨棄變更？",
     "discardMessage": "你所做的變更將被刪除。",
     "discard": "捨棄",
-    "filledCount_other": "已填 {{count}} 項",
     "showPassword": "顯示密碼",
     "hidePassword": "隱藏密碼",
     "howToTitle": "如何使用？",

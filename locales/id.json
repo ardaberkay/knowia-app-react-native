@@ -227,7 +227,8 @@
     "profileEdit": "Edit profil",
     "addCard": "Tambah",
     "cards": "Kartu",
-    "chapters": "Bab"
+    "chapters": "Bab",
+    "cardEdit": "Edit Kartu"
   },
   "deckDetail": {
     "addCard": "Tambah",
@@ -320,7 +321,6 @@
     "answer": "Jawaban",
     "example": "Contoh",
     "note": "Catatan",
-    "image": "Gambar",
     "questionPlaceholder": "Soal kartu",
     "answerPlaceholder": "Jawaban kartu",
     "examplePlaceholder": "Kalimat contoh (opsional)",
@@ -358,7 +358,6 @@
     "resultWithoutImage_other": "{{count}} kartu ditambahkan tanpa gambar",
     "resultMoreImages_other": "+{{count}} gambar lagi",
     "imageFailTooLarge": "Lebih dari 2 MB",
-    "moreDetails": "Tambah contoh, catatan, gambar",
     "questionRequired": "Pertanyaan wajib diisi.",
     "answerRequired": "Jawaban wajib diisi.",
     "changeImage": "Ganti",
@@ -711,7 +710,6 @@
     "discardTitle": "Buang perubahan?",
     "discardMessage": "Perubahan yang kamu buat akan dihapus.",
     "discard": "Buang",
-    "filledCount_other": "{{count}} terisi",
     "showPassword": "Tampilkan sandi",
     "hidePassword": "Sembunyikan sandi",
     "howToTitle": "Cara kerjanya?",

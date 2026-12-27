@@ -245,7 +245,8 @@
     "profileEdit": "Профіль",
     "addCard": "Додати",
     "cards": "Картки",
-    "chapters": "Розділи"
+    "chapters": "Розділи",
+    "cardEdit": "Редагувати картку"
   },
   "deckDetail": {
     "addCard": "Додати",
@@ -338,7 +339,6 @@
     "answer": "Відповідь",
     "example": "Приклад",
     "note": "Нотатка",
-    "image": "Фото",
     "questionPlaceholder": "Питання",
     "answerPlaceholder": "Відповідь",
     "examplePlaceholder": "Приклад (за бажанням)",
@@ -388,7 +388,6 @@
     "resultMoreImages_many": "+ще {{count}} фото",
     "resultMoreImages_other": "+ще {{count}} фото",
     "imageFailTooLarge": "Понад 2 МБ",
-    "moreDetails": "Приклад, нотатка й фото",
     "questionRequired": "Введи питання.",
     "answerRequired": "Введи відповідь.",
     "changeImage": "Змінити",
@@ -777,10 +776,6 @@
     "discardTitle": "Скасувати зміни?",
     "discardMessage": "Внесені зміни буде видалено.",
     "discard": "Скинути",
-    "filledCount_one": "Заповнено: {{count}}",
-    "filledCount_few": "Заповнено: {{count}}",
-    "filledCount_many": "Заповнено: {{count}}",
-    "filledCount_other": "Заповнено: {{count}}",
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
     "howToTitle": "Як це працює?",

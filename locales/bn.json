@@ -233,7 +233,8 @@
     "profileEdit": "প্রোফাইল সম্পাদনা",
     "addCard": "কার্ড যোগ",
     "cards": "কার্ড",
-    "chapters": "অধ্যায়"
+    "chapters": "অধ্যায়",
+    "cardEdit": "কার্ড সম্পাদনা"
   },
   "deckDetail": {
     "addCard": "কার্ড যোগ",
@@ -326,7 +327,6 @@
     "answer": "উত্তর",
     "example": "উদাহরণ",
     "note": "নোট",
-    "image": "কার্ডের ছবি",
     "questionPlaceholder": "কার্ডের প্রশ্ন",
     "answerPlaceholder": "কার্ডের উত্তর",
     "examplePlaceholder": "উদাহরণ বাক্য (ঐচ্ছিক)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+আরও {{count}}টি ছবি",
     "resultMoreImages_other": "+আরও {{count}}টি ছবি",
     "imageFailTooLarge": "2 MB-এর বেশি",
-    "moreDetails": "উদাহরণ, নোট ও ছবি যোগ করুন",
     "questionRequired": "প্রশ্ন আবশ্যক।",
     "answerRequired": "উত্তর আবশ্যক।",
     "changeImage": "বদলান",
@@ -733,8 +732,6 @@
     "discardTitle": "পরিবর্তন বাতিল করবেন?",
     "discardMessage": "আপনার করা পরিবর্তন মুছে যাবে।",
     "discard": "ফেলে দিন",
-    "filledCount_one": "{{count}}টি পূরণ",
-    "filledCount_other": "{{count}}টি পূরণ",
     "showPassword": "পাসওয়ার্ড দেখান",
     "hidePassword": "পাসওয়ার্ড লুকান",
     "howToTitle": "এটি কীভাবে কাজ করে?",

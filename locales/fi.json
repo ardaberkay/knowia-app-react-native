@@ -233,7 +233,8 @@
     "profileEdit": "Muokkaa profiilia",
     "addCard": "Lisää kortti",
     "cards": "Kortit",
-    "chapters": "Osiot"
+    "chapters": "Osiot",
+    "cardEdit": "Muokkaa korttia"
   },
   "deckDetail": {
     "addCard": "Lisää kortti",
@@ -326,7 +327,6 @@
     "answer": "Vastaus",
     "example": "Esimerkki",
     "note": "Muistiinpano",
-    "image": "Kortin kuva",
     "questionPlaceholder": "Kortin kysymys",
     "answerPlaceholder": "Kortin vastaus",
     "examplePlaceholder": "Esimerkkilause (valinnainen)",
@@ -368,7 +368,6 @@
     "resultMoreImages_one": "+{{count}} kuva lisää",
     "resultMoreImages_other": "+{{count}} kuvaa lisää",
     "imageFailTooLarge": "Yli 2 Mt",
-    "moreDetails": "Lisää esimerkki, muistiinpano ja kuva",
     "questionRequired": "Kysymys vaaditaan.",
     "answerRequired": "Vastaus vaaditaan.",
     "changeImage": "Vaihda",
@@ -733,8 +732,6 @@
     "discardTitle": "Hylätäänkö muutokset?",
     "discardMessage": "Tekemäsi muutokset poistetaan.",
     "discard": "Hylkää",
-    "filledCount_one": "{{count}} täytetty",
-    "filledCount_other": "{{count}} täytetty",
     "showPassword": "Näytä salasana",
     "hidePassword": "Piilota salasana",
     "howToTitle": "Miten se toimii?",
