@@ -23,6 +23,7 @@ import SearchBar from '../../components/tools/SearchBar';
 import CardListItem from '../../components/lists/CardList';
 import { DelayedSpinner } from '../../components/skeleton/DeckSkeleton';
 import DeckList from '../../components/lists/DeckList';
+import { SectionHead } from '../../components/lists/DeckRow';
 import { DeckStackCarousel } from '../../components/ui/DeckUi';
 import MyDecksSkeleton from '../../components/skeleton/MyDecksSkeleton';
 import CardDetailSheet from '../../components/layout/CardDetailView';
@@ -607,28 +608,6 @@ export default function LibraryScreen() {
     <DelayedSpinner style={styles.loadingContainer} />
   );
 
-  // Favorilerim section header: title and "Tümü ›" link.
-  const renderFavoriteSectionHeader = ({ title, onSeeAll }) => (
-    <View style={styles.favoriteSectionHeader}>
-      <Text style={[typography.styles.title3, styles.favoriteSectionTitle, { color: colors.text }]} numberOfLines={1}>
-        {title}
-      </Text>
-      <TouchableOpacity
-        onPress={onSeeAll}
-        activeOpacity={0.7}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        accessibilityRole="button"
-        style={styles.seeAllLink}
-      >
-        <Text style={[typography.styles.subhead, styles.seeAllText, { color: colors.linkMuted }]}>
-          {t('library.all', 'Tümü')}
-        </Text>
-        <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.linkMuted} />
-      </TouchableOpacity>
-    </View>
-  );
-
-
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
       {/* PagerView: 0 - MyDecks, 1 - Favorites */}
@@ -692,7 +671,7 @@ export default function LibraryScreen() {
           )}
         </View>
         {/* Page 1: Favorites — overview: newest decks (carousel) and cards.
-            "Tümü" opens the full lists with search and filters. */}
+            The titles open the full lists with search and filters. */}
         <View key="favorites" style={{ flex: 1 }}>
           {favoritesLoading ? (
             <View style={{ flex: 1, paddingTop: headerHeight }}>{renderLoading()}</View>
@@ -705,10 +684,7 @@ export default function LibraryScreen() {
               onScroll={onFavoritesScroll}
               scrollEventThrottle={16}
             >
-              {renderFavoriteSectionHeader({
-                title: t('library.decksSection', 'Desteler'),
-                onSeeAll: () => navigation.navigate('FavoriteDecks'),
-              })}
+              <SectionHead title={t('library.decksSection', 'Desteler')} onAll={() => navigation.navigate('FavoriteDecks')} />
               {favoriteDecksPreview.length > 0 ? (
                 <DeckStackCarousel
                   decks={favoriteDecksPreview}
@@ -726,10 +702,7 @@ export default function LibraryScreen() {
               )}
 
               <View style={styles.favoriteSectionGap} />
-              {renderFavoriteSectionHeader({
-                title: t('library.cardsSection', 'Kartlar'),
-                onSeeAll: () => navigation.navigate('FavoriteCards'),
-              })}
+              <SectionHead title={t('library.cardsSection', 'Kartlar')} onAll={() => navigation.navigate('FavoriteCards')} />
               {favoriteCardsPreview.length > 0 ? (
                 <View style={styles.favoriteCardsList}>
                   {favoriteCardsPreview.map((card) => (
@@ -808,27 +781,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // Favorilerim: section header (Home style), carousel, card list.
-  favoriteSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  favoriteSectionTitle: {
-    flex: 1,
-  },
+  // Favorilerim: carousel, card list.
   favoriteSectionGap: {
     height: spacing.xl,
-  },
-  seeAllLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-  },
-  seeAllText: {
-    fontFamily: fonts.semibold,
   },
   favoriteCardsList: {
     paddingHorizontal: spacing.lg,

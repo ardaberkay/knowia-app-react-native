@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/ui/AppText';
-import PhosphorIcon from '../../components/ui/PhosphorIcon';
+import GlassIconButton from '../../components/ui/GlassIconButton';
 import CategoryTiles from '../../components/ui/CategoryTiles';
 import DeckRow, { SectionHead } from '../../components/lists/DeckRow';
 import DeckSuggestions from '../../components/lists/DeckSuggestions';
@@ -113,15 +113,12 @@ export default function DiscoverScreen() {
       >
         <View style={styles.titleRow}>
           <Text style={[typography.styles.screenTitle, { color: colors.text }]}>{t('tabs.discover', 'Keşfet')}</Text>
-          <Pressable
+          <GlassIconButton
+            symbol="magnifyingglass"
+            icon={ICONS.search}
+            label={t('common.searchDeckPlaceholder', 'Deste ara...')}
             onPress={() => navigation.navigate('Search')}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.searchDeckPlaceholder', 'Deste ara...')}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <PhosphorIcon icon={ICONS.search} size={24} color={colors.text} />
-          </Pressable>
+          />
         </View>
         <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
         {renderRow('trend', t('discover.tabs.trend', 'Trend'), openTrend)}
@@ -147,7 +144,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginBottom: 10,
   },
-  pressed: { opacity: 0.6 },
   categories: { marginBottom: 26 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

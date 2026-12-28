@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(10, 10, 10, 0.94)',
   },
   overlayBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 50,
     elevation: 50,
   },

@@ -827,7 +827,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   ghostRow: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     gap: 10,
   },
@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
     marginBottom: 7,
   },
   emptyInProgressContent: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'flex-end',
     alignItems: 'center',
     paddingHorizontal: 4,
@@ -1027,7 +1027,7 @@ const styles = StyleSheet.create({
   heroIllustration: {
     position: 'absolute',
     right: 20,
-    bottom: 10,
+    bottom: 12,
     width: 172,
     height: 151,
     resizeMode: 'contain',

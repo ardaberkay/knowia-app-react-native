@@ -165,7 +165,7 @@ const DeckCard = ({
                 <OneLineText
                   text={deck.profiles?.username || 'Kullanıcı'}
                   style={styles.deckProfileUsername}
-                  maxWidth={rank ? '52%' : '75%'}
+                  maxWidth={rank ? '60%' : '75%'}
                 />
               )}
             </View>

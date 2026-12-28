@@ -1,23 +1,15 @@
 import { Platform, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "./AppText";
-import PhosphorIcon from "./PhosphorIcon";
-import { ICONS } from "../../theme/icons";
-import { fonts } from "../../theme/typography";
+import { fontSizes, fonts } from "../../theme/typography";
 
 // Discover: a ribbon hanging from the card's top edge with the deck's place
-// in the list, for the first three only: gold / silver / bronze. Popular
-// ('people') and liked ('likes') have the tab's icon above the number.
+// in the list, for the first three only: gold / silver / bronze.
 export const RANK_LIMIT = 3;
 const RANK_MEDALS = {
   1: { body: ["#F5D16A", "#E2AE35"], text: "#4A3300" },
   2: { body: ["#E3E8EC", "#BFC7CF"], text: "#2E3640" },
   3: { body: ["#E8B07F", "#C98450"], text: "#3D1F08" },
-};
-
-const RANK_ICONS = {
-  people: ICONS.community,
-  likes: ICONS.favorite,
 };
 
 const RibbonTail = ({ color, style }) => (
@@ -27,9 +19,8 @@ const RibbonTail = ({ color, style }) => (
   </View>
 );
 
-export default function RankRibbon({ rank, mode }) {
+export default function RankRibbon({ rank }) {
   const medal = RANK_MEDALS[rank];
-  const icon = RANK_ICONS[mode];
   if (!medal) return null;
   const tail = medal.body[1];
   return (
@@ -38,11 +29,8 @@ export default function RankRibbon({ rank, mode }) {
       <View style={[styles.rankRibbonBodyBase, { backgroundColor: tail }]}>
         <LinearGradient
           colors={medal.body}
-          style={[styles.rankRibbonBody, icon && styles.rankRibbonBodyWithIcon]}
+          style={styles.rankRibbonBody}
         >
-          {icon ? (
-            <PhosphorIcon icon={icon} size={11} color={medal.text} />
-          ) : null}
           <Text style={[styles.rankRibbonText, { color: medal.text }]}>
             {rank}
           </Text>
@@ -68,7 +56,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     right: 12,
-    width: 32,
+    width: 22,
     zIndex: 20,
   },
   rankRibbonBodyBase: {
@@ -78,19 +66,14 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   rankRibbonBody: {
-    height: 38,
+    height: 25,
     alignItems: "center",
-    paddingTop: 6,
-  },
-  // popular / liked: the tab's icon above the number
-  rankRibbonBodyWithIcon: {
-    height: 44,
     paddingTop: 5,
   },
   rankRibbonText: {
     fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 19,
+    fontSize: fontSizes.caption,
+    lineHeight: 15,
     letterSpacing: -0.3,
   },
   rankRibbonTail: {
@@ -109,15 +92,15 @@ const styles = StyleSheet.create({
   rankTailLeft: {
     width: 0,
     height: 0,
-    borderTopWidth: 8,
-    borderRightWidth: 16,
+    borderTopWidth: 6,
+    borderRightWidth: 11,
     borderRightColor: "transparent",
   },
   rankTailRight: {
     width: 0,
     height: 0,
-    borderTopWidth: 8,
-    borderLeftWidth: 16,
+    borderTopWidth: 6,
+    borderLeftWidth: 11,
     borderLeftColor: "transparent",
   },
 });

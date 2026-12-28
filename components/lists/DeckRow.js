@@ -10,27 +10,34 @@ import { DeckCard as LibraryDeckCard } from './DeckList';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors } from '../../theme/colors';
 import { ICONS, getCategoryDecorIcon } from '../../theme/icons';
-import { fontSizes, fonts, typography } from '../../theme/typography';
+import { typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 
 const CARD_GAP = 10; // the cards' own right margin
 const LIBRARY_CARD_ICON = { verticalIconSize: 120 };
 
-/** Title of a page section; `onAll` adds "Tümü" at the end, `right` anything else. */
+/**
+ * Title of a page section, as on Home: with `onAll` an arrow at the end, and
+ * the whole row opens the full list. `right`: anything else at the end.
+ */
 export function SectionHead({ title, onAll, right }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const Wrapper = onAll ? Pressable : View;
   return (
-    <View style={styles.head}>
+    <Wrapper
+      {...(onAll ? {
+        onPress: onAll,
+        hitSlop: { top: 10, bottom: 8 },
+        accessibilityRole: 'button',
+        accessibilityLabel: `${title}, ${t('library.all', 'Tümü')}`,
+      } : null)}
+      style={styles.head}
+    >
       <Text style={[typography.styles.title3, styles.title, { color: colors.text }]} numberOfLines={1}>{title}</Text>
-      {onAll ? (
-        <Pressable onPress={onAll} hitSlop={12} accessibilityRole="button" style={({ pressed }) => [styles.all, pressed && styles.pressed]}>
-          <Text style={[styles.allText, { color: colors.muted }]}>{t('library.all', 'Tümü')}</Text>
-          <PhosphorIcon icon={ICONS.chevronRight} size={13} color={colors.muted} />
-        </Pressable>
-      ) : null}
+      {onAll ? <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} /> : null}
       {right}
-    </View>
+    </Wrapper>
   );
 }
 
@@ -97,9 +104,6 @@ const styles = StyleSheet.create({
   section: { marginBottom: 14 }, // + 8 under the cards
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 10 },
   title: { flex: 1 },
-  all: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  allText: { fontSize: fontSizes.subhead, fontFamily: fonts.medium },
-  pressed: { opacity: 0.6 },
   cards: { paddingLeft: spacing.lg, paddingRight: spacing.lg - CARD_GAP },
   libraryCard: { borderRadius: 18, overflow: 'hidden', marginRight: CARD_GAP, marginBottom: 8 },
 });

@@ -253,7 +253,7 @@ export const DeckCard = React.memo(
                 style={{
                   flex: 1,
                   marginRight: 4,
-                  paddingRight: rank ? 44 : 0,
+                  paddingRight: rank ? 34 : 0,
                 }}
               >
                 <Text
@@ -269,10 +269,7 @@ export const DeckCard = React.memo(
 
           <View style={styles.cardBorder} pointerEvents="none" />
           {rank ? (
-            <RankRibbon
-              rank={rank}
-              mode={showPopularityBadge}
-            />
+            <RankRibbon rank={rank} />
           ) : null}
           {/* Own decks: cards | chapters, one bold row at the top centre */}
           {showCardCount && (

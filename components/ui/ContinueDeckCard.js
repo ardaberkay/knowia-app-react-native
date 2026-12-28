@@ -52,7 +52,7 @@ export default memo(ContinueDeckCard);
 
 const styles = StyleSheet.create({
   card: { height: HEIGHT, borderRadius: 24, overflow: 'hidden', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 16, justifyContent: 'space-between' },
-  border: { ...StyleSheet.absoluteFillObject, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)' },
+  border: { ...StyleSheet.absoluteFill, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)' },
   decor: { position: 'absolute', right: -34, top: 12, transform: [{ rotate: '-10deg' }] },
   name: { fontSize: fontSizes.title3, fontFamily: fonts.semibold, ...CARD_TITLE_SHADOW },
   toName: { fontSize: fontSizes.body, fontFamily: fonts.medium, color: 'rgba(255, 255, 255, 0.85)', marginTop: 3, ...CARD_TITLE_SHADOW },

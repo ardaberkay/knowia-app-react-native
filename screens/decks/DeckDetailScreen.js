@@ -2056,7 +2056,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroDecor: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   // Category watermark: tilted like the cards' icon, ~45% off the right
   // edge, a little below the centre.

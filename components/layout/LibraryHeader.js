@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   // One per tab, on top of each other: counts under the title, illustration at
   // the right, next to both.
   intro: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     alignItems: 'flex-end',
   },
