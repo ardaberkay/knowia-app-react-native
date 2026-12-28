@@ -39,15 +39,6 @@ import { ICONS } from '../../theme/icons';
 const GHOST_OPACITIES = [1, 0.6, 0.3];
 
 // Kategoriye göre ikon seçen yardımcı fonksiyon
-function getCategoryIcon(category) {
-  switch (category) {
-    case 'inProgressDecks': return ICONS.inProgressDecks;
-    case 'defaultDecks': return ICONS.readyDecks;
-    case 'communityDecks': return ICONS.community;
-    default: return ICONS.deck;
-  }
-}
-
 // Scale animasyonlu kart bileşeni
 const AnimatedPressable = ({ onPress, children, style }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -521,12 +512,6 @@ export default function HomeScreen() {
           marginHorizontal: isInProgressSection ? 0 : 8,
         }]}>
           <View style={styles.sectionHeaderLeft}>
-            <PhosphorIcon
-              icon={getCategoryIcon(category)}
-              size={22}
-              color="#F98A21"
-              style={{ marginRight: 8 }}
-            />
             <View style={styles.sectionTitleBlock}>
               <Text style={[typography.styles.title3, { color: colors.text }]}>{DECK_CATEGORIES[category]}</Text>
               {isInProgressSection && !isInProgressEmpty ? (
