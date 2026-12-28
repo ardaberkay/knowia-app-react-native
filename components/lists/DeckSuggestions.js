@@ -21,6 +21,7 @@ import { ICONS, getCategoryIcon } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { triggerHaptic } from '../../lib/hapticManager';
+import { qk, queryClient } from '../../lib/queryClient';
 import { addFavoriteDeck } from '../../services/FavoriteService';
 import {
   dropCachedSuggestion, getDeckSuggestions, peekDeckSuggestions, saveSuggestionSettings, skipDeckSuggestion,
@@ -126,7 +127,13 @@ const RoundButton = ({ icon, color, label, onPress }) => (
   </Pressable>
 );
 
-/** The picked topics as small overlapping category icons ("+2" for the rest); a plus without any. */
+/** Topics of the decks on Home's "Çalıştığım Desteler", latest first. From the cache, no request. */
+const studiedTopics = (userId) => {
+  const studied = queryClient.getQueryData(qk.homeDecks(userId, 'inProgressDecks'))?.decks || [];
+  return [...new Set(studied.map((deck) => deck.categories?.sort_order).filter(Boolean))];
+};
+
+/** The topics as small overlapping category icons ("+2" for the rest); a plus without any. */
 const TopicIcons = memo(function TopicIcons({ topics }) {
   const { colors } = useTheme();
   const shown = topics.slice(0, MAX_TOPIC_ICONS);
@@ -171,6 +178,8 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
   const [settings, setSettings] = useState(null); // null | 'all' | 'languages'
   const answered = useRef(new Set()); // swiped in this session: never back from a slower answer
   const { names } = useLanguageNames(data?.language_ids);
+  // Without picked topics the decks follow what the person studies: show those.
+  const activeTopics = useMemo(() => (data?.topics?.length ? data.topics : studiedTopics(userId)), [data, userId]);
 
   const show = useCallback((next) => setData({
     ...next,
@@ -312,7 +321,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
             accessibilityLabel={`${t('discover.forYou', 'Sana Özel')}, ${t('discover.topics', 'Konular')}`}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <TopicIcons topics={data.topics || []} />
+            <TopicIcons topics={activeTopics} />
           </Pressable>
         ) : null}
       />
@@ -325,7 +334,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
         visible={settings !== null}
         onlyLanguages={settings === 'languages'}
         onClose={() => setSettings(null)}
-        topics={data?.topics}
+        topics={activeTopics}
         languageIds={data?.language_ids}
         languageOptions={data?.language_options}
         onSave={save}
