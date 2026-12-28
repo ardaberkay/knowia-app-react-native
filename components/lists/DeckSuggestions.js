@@ -279,7 +279,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={`${t('discover.forYou', 'Sana Özel')}, ${t('common.filters', 'Filtreler')}`}
-            style={({ pressed }) => [styles.settings, pressed && styles.pressed]}
+            style={({ pressed }) => pressed && styles.pressed}
           >
             <PhosphorIcon icon={ICONS.filterSheet} size={24} color={colors.text} />
           </Pressable>
@@ -309,7 +309,6 @@ const styles = StyleSheet.create({
   section: { marginBottom: 26 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  settings: { marginRight: 10 }, // centred under the header's search button (44 wide)
 
   stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons

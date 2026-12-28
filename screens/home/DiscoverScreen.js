@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { Text } from '../../components/ui/AppText';
+import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import CategoryTiles from '../../components/ui/CategoryTiles';
 import DeckRow, { SectionHead } from '../../components/lists/DeckRow';
 import DeckSuggestions from '../../components/lists/DeckSuggestions';
-import { useListBottomInset, useStableHeaderHeight, useTabScrollToTop } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDiscoverDecks, peekDiscoverDecks, withKnowiaAuthor } from '../../services/DeckService';
 import { addFavoriteDeck, getFavoriteDeckIds, removeFavoriteDeck } from '../../services/FavoriteService';
 import { useTheme } from '../../theme/theme';
+import { ICONS } from '../../theme/icons';
+import { typography } from '../../theme/typography';
+import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
 
 const ROW_DECKS = 10;
 const LIST_LIMIT = 50; // same list as the "Tümü" page, so that one opens from the cache
@@ -24,9 +30,7 @@ export default function DiscoverScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  // iOS: the page scrolls under the see-through header, so it starts below it
-  const headerHeight = useStableHeaderHeight();
-  const topInset = Platform.OS === 'ios' ? headerHeight : 0;
+  const insets = useSafeAreaInsets();
   const listBottomInset = useListBottomInset();
   const scrollRef = useRef(null);
   useTabScrollToTop(scrollRef);
@@ -100,25 +104,50 @@ export default function DiscoverScreen() {
   ));
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={{ backgroundColor: colors.background }}
-      contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: topInset + 10, paddingBottom: listBottomInset }}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} progressViewOffset={topInset} tintColor={colors.muted} />}
-    >
-      <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
-      {renderRow('trend', t('discover.tabs.trend', 'Trend'), openTrend)}
-      <View style={styles.categories}>
-        <SectionHead title={t('search.categories', 'Kategoriler')} />
-        <CategoryTiles onPress={openCategory} />
-      </View>
-      {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
-    </ScrollView>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: listBottomInset }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} progressViewOffset={insets.top} tintColor={colors.muted} />}
+      >
+        <View style={styles.titleRow}>
+          <Text style={[typography.styles.screenTitle, { color: colors.text }]}>{t('tabs.discover', 'Keşfet')}</Text>
+          <Pressable
+            onPress={() => navigation.navigate('Search')}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.searchDeckPlaceholder', 'Deste ara...')}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <PhosphorIcon icon={ICONS.search} size={24} color={colors.text} />
+          </Pressable>
+        </View>
+        <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
+        {renderRow('trend', t('discover.tabs.trend', 'Trend'), openTrend)}
+        <View style={styles.categories}>
+          <SectionHead title={t('search.categories', 'Kategoriler')} />
+          <CategoryTiles onPress={openCategory} />
+        </View>
+        {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
+      </ScrollView>
+      {/* the page never shows through behind the clock */}
+      <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  titleRow: {
+    height: SCREEN_TITLE_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    marginBottom: 10,
+  },
+  pressed: { opacity: 0.6 },
   categories: { marginBottom: 26 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

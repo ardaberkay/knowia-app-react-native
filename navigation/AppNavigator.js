@@ -44,7 +44,7 @@ import { useTranslation } from 'react-i18next';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { triggerHaptic } from '../lib/hapticManager';
-import { fontSizes, fonts, typography } from '../theme/typography';
+import { fontSizes, fonts } from '../theme/typography';
 
 const Stack = createNativeStackNavigator();
 
@@ -67,50 +67,9 @@ const TRANSPARENT_HEADER_FIRST_FRAME = {
 };
 const Tab = createNativeBottomTabNavigator();
 
-// Keşfet sits in a stack of its own so that the tab gets the native header:
-// the page name on the left, search on the right.
-const DiscoverStack = createNativeStackNavigator();
-function DiscoverStackScreen() {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  const title = t('tabs.discover', 'Keşfet');
-  const renderTitle = () => (
-    <Text style={[typography.styles.screenTitle, { color: colors.text }]} numberOfLines={1}>{title}</Text>
-  );
-  return (
-    <DiscoverStack.Navigator>
-      <DiscoverStack.Screen
-        name="DiscoverHome"
-        component={DiscoverScreen}
-        options={({ navigation }) => ({
-          title,
-          // iOS always centres a title, so the name goes in as the left item
-          ...(Platform.OS === 'ios'
-            ? { headerTitle: '', headerLeft: renderTitle, headerLeftBackgroundVisible: false }
-            : { headerTitle: renderTitle, headerTitleAlign: 'left' }),
-          headerStyle: { backgroundColor: colors.background },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background },
-          ...SCROLL_EDGE_HEADER,
-          headerRight: () => (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Search')}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.searchDeckPlaceholder', 'Deste ara...')}
-            >
-              <PhosphorIcon icon={ICONS.search} size={22} color={colors.text} />
-            </TouchableOpacity>
-          ),
-        })}
-      />
-    </DiscoverStack.Navigator>
-  );
-}
-
 // Tab screens, wrapped so useListBottomInset knows the native tab bar height.
 const HomeTab = withTabBarInset(HomeScreen);
-const DiscoverTab = withTabBarInset(DiscoverStackScreen);
+const DiscoverTab = withTabBarInset(DiscoverScreen);
 const LibraryTab = withTabBarInset(LibraryScreen);
 const ProfileTab = withTabBarInset(ProfileScreen);
 
