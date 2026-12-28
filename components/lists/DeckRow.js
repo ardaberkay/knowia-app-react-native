@@ -3,17 +3,17 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
-import { DeckCard } from './DeckList';
-import { GridDeckSkeletonCard } from '../skeleton/DeckSkeleton';
+import DeckCard, { useDeckCardSize } from '../ui/DeckUi';
+import DeckSkeleton from '../skeleton/DeckSkeleton';
+import { DeckCard as LibraryDeckCard } from './DeckList';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors } from '../../theme/colors';
 import { ICONS, getCategoryDecorIcon } from '../../theme/icons';
 import { fontSizes, fonts, typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 
-const CARD_WIDTH = 142;
-const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.32);
-const CARD_ICON = { verticalIconSize: 110 };
+const CARD_GAP = 10; // the cards' own right margin
+const LIBRARY_CARD_ICON = { verticalIconSize: 120 };
 const MEDALS = 3;
 
 /** Title of a page section; `onAll` adds "Tümü" at the end, `right` anything else. */
@@ -35,39 +35,57 @@ export function SectionHead({ title, onAll, right }) {
 }
 
 /**
- * One row of decks under a title, scrolling sideways (search results, Keşfet).
- * Each deck may carry its card `variant`. favorites: Set of deck ids.
+ * One row of decks under a title, scrolling sideways, with Home's cards
+ * (search results, Keşfet). Each deck may carry its card `variant`; own decks
+ * ('myDecks') look as in the library. favorites: Set of deck ids.
  * ranked: ribbons 1-3 on the first cards. loading: placeholder cards.
  */
 function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite, ranked = false, loading = false }) {
   const { colors } = useTheme();
+  const size = useDeckCardSize();
   return (
     <View style={styles.section}>
       <SectionHead title={title} onAll={onAll} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.cards}>
-        {loading ? [0, 1, 2].map((i) => (
-          <GridDeckSkeletonCard key={i} variant="favorite" ranked={ranked} height={CARD_HEIGHT} delay={i * 80} style={styles.card} />
-        )) : decks.map((deck, i) => {
-          const sortOrder = deck.categories?.sort_order;
-          return (
-            <DeckCard
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.cards}
+        decelerationRate="fast"
+        snapToInterval={size.width + CARD_GAP}
+        snapToAlignment="start"
+      >
+        {loading ? [0, 1, 2].map((i) => <DeckSkeleton key={i} />) : decks.map((deck, i) => (
+          deck.variant === 'myDecks' ? (
+            <LibraryDeckCard
               key={deck.id}
               deck={deck}
               onPress={onPressDeck}
               onToggleFavorite={onToggleFavorite}
               isInitiallyFavorite={favorites.has(deck.id)}
               colors={colors}
-              variant={deck.variant}
+              variant="myDecks"
               compact
-              gradientColors={getCategoryColors(colors, sortOrder)}
-              categoryIcon={getCategoryDecorIcon(sortOrder)}
-              cardStyle={styles.card}
-              height={CARD_HEIGHT}
-              iconDimensions={CARD_ICON}
-              showPopularityBadge={ranked && i < MEDALS ? 'trend' : false}
+              gradientColors={getCategoryColors(colors, deck.categories?.sort_order)}
+              categoryIcon={getCategoryDecorIcon(deck.categories?.sort_order)}
+              cardStyle={[styles.libraryCard, { width: size.width }]}
+              height={size.height}
+              iconDimensions={LIBRARY_CARD_ICON}
             />
-          );
-        })}
+          ) : (
+            <DeckCard
+              key={deck.id}
+              deck={deck}
+              colors={colors}
+              typography={typography}
+              variant={deck.variant === 'inProgress' ? 'inProgress' : 'default'}
+              rank={ranked && i < MEDALS ? i + 1 : undefined}
+              onPress={onPressDeck}
+              isFavorite={favorites.has(deck.id)}
+              onToggleFavorite={onToggleFavorite}
+            />
+          )
+        ))}
       </ScrollView>
     </View>
   );
@@ -76,12 +94,12 @@ function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite
 export default memo(DeckRow);
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 22 },
+  section: { marginBottom: 14 }, // + 8 under the cards
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 10 },
   title: { flex: 1 },
   all: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   allText: { fontSize: fontSizes.subhead, fontFamily: fonts.medium },
   pressed: { opacity: 0.6 },
-  cards: { paddingHorizontal: spacing.lg, gap: 10 },
-  card: { width: CARD_WIDTH, borderRadius: 18, overflow: 'hidden' },
+  cards: { paddingLeft: spacing.lg, paddingRight: spacing.lg - CARD_GAP },
+  libraryCard: { borderRadius: 18, overflow: 'hidden', marginRight: CARD_GAP, marginBottom: 8 },
 });

@@ -9,15 +9,28 @@ import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_
 import { getCategoryDecorIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from './PhosphorIcon';
 import StackCarousel from './StackCarousel';
+import RankRibbon from './RankRibbon';
 
 // Deck cards are always portrait rectangles: 140 wide (at most 36% of the
 // screen on narrow phones) with a fixed 1:1.4 ratio, so they never turn square.
 const DECK_CARD_MAX_WIDTH = 140;
 const DECK_CARD_ASPECT_RATIO = 1.4;
+// Large cards (variant 'featured'): 46% of the screen, at most 190 wide.
+const FEATURED_WIDTH_RATIO = 0.46;
+const FEATURED_MAX_WIDTH = 190;
 export const useDeckCardSize = () => {
   const { width } = useWindowDimensions();
   return useMemo(() => {
     const cardWidth = Math.min(DECK_CARD_MAX_WIDTH, width * 0.36);
+    return { width: cardWidth, height: cardWidth * DECK_CARD_ASPECT_RATIO };
+  }, [width]);
+};
+
+/** Size of the large deck cards (favourites carousel, Sana Özel). */
+export const useFeaturedDeckCardSize = () => {
+  const { width } = useWindowDimensions();
+  return useMemo(() => {
+    const cardWidth = Math.min(FEATURED_MAX_WIDTH, width * FEATURED_WIDTH_RATIO);
     return { width: cardWidth, height: cardWidth * DECK_CARD_ASPECT_RATIO };
   }, [width]);
 };
@@ -38,8 +51,10 @@ const DeckCard = ({
   onToggleFavorite,
   isFavorite = false,
   showPopularityBadge = false,
-  // 'default' | 'inProgress' | 'featured' (large card in DeckStackCarousel:
-  // given width/height, bigger title, a fixed filled heart).
+  // place in the list, shown on a ribbon (Trend's first three)
+  rank,
+  // 'default' | 'inProgress' | 'featured' (large card: given width/height,
+  // bigger title; without onToggleFavorite a fixed filled heart).
   variant = 'default',
   width,
   height,
@@ -125,6 +140,7 @@ const DeckCard = ({
               { right: -bgIconSize * 0.34, top: DECK_CARD_HEIGHT * 0.16 },
             ]}
           />
+          {rank ? <RankRibbon rank={rank} mode="trend" gradientColors={gradientColors} /> : null}
           <View style={styles.deckCardContentModern}>
             {/* Featured (favourites carousel): the same row as the list pages'
                 vertical cards (32 photo, 14 name). */}
@@ -147,7 +163,7 @@ const DeckCard = ({
                 <OneLineText
                   text={deck.profiles?.username || 'Kullanıcı'}
                   style={styles.deckProfileUsername}
-                  maxWidth={'75%'}
+                  maxWidth={rank ? '52%' : '75%'}
                 />
               )}
             </View>
@@ -201,7 +217,7 @@ const DeckCard = ({
                 </>
               ) : null}
               <View style={styles.stripSpacer} />
-              {isFeatured ? (
+              {isFeatured && !onToggleFavorite ? (
                 <View
                   style={[styles.stripFavoriteButton, styles.stripFavoriteFeatured, { backgroundColor: colors.iconBackground }]}
                   pointerEvents="none"
@@ -210,14 +226,14 @@ const DeckCard = ({
                 </View>
               ) : (
                 <TouchableOpacity
-                  style={[styles.stripFavoriteButton, { backgroundColor: colors.iconBackground }]}
+                  style={[styles.stripFavoriteButton, isFeatured && styles.stripFavoriteFeatured, { backgroundColor: colors.iconBackground }]}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   onPress={handleFavoritePress}
                   activeOpacity={0.7}
                 >
                   <PhosphorIcon
                     icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                    size={17}
+                    size={isFeatured ? 19 : 17}
                     color={localFavorite ? '#F98A21' : colors.headText}
                   />
                 </TouchableOpacity>
@@ -263,8 +279,8 @@ export function DeckStackCarousel({ decks, colors, typography, onPress }) {
       renderItem={renderItem}
       variant="stack"
       onFrontPress={onPress}
-      widthRatio={0.46}
-      maxWidth={190}
+      widthRatio={FEATURED_WIDTH_RATIO}
+      maxWidth={FEATURED_MAX_WIDTH}
       aspectRatio={DECK_CARD_ASPECT_RATIO}
       activeColor={colors.buttonColor}
       inactiveColor={colors.muted}

@@ -21,7 +21,7 @@ const ROW_DECKS = 10;
 const LIST_LIMIT = 50; // same list as the "Tümü" page, so that one opens from the cache
 const ROWS = ['trend', 'new'];
 
-const toRow = (decks) => decks?.slice(0, ROW_DECKS).map((deck, i) => ({ ...withKnowiaAuthor(deck), rank: i + 1, variant: 'favorite' }));
+const toRow = (decks) => decks?.slice(0, ROW_DECKS).map(withKnowiaAuthor);
 
 /** The Keşfet tab: suggestions for the person, Trend, the categories, the newest decks. */
 export default function DiscoverScreen() {

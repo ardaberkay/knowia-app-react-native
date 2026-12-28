@@ -12,13 +12,13 @@ import CategoryGrid, { CATEGORY_GRID_SIDE } from '../ui/CategoryGrid';
 import CreateButton from '../tools/CreateButton';
 import { FormRow, FormRows } from '../layout/FormField';
 import SuggestionSettingsModal, { useLanguageNames } from '../modals/SuggestionSettingsModal';
+import DeckCard, { useFeaturedDeckCardSize } from '../ui/DeckUi';
 import { GridDeckSkeletonCard } from '../skeleton/DeckSkeleton';
-import { DeckCard } from './DeckList';
 import { SectionHead } from './DeckRow';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors } from '../../theme/colors';
-import { ICONS, getCategoryDecorIcon } from '../../theme/icons';
-import { fontSizes, fonts, lineHeights } from '../../theme/typography';
+import { ICONS } from '../../theme/icons';
+import { fontSizes, fonts, lineHeights, typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { triggerHaptic } from '../../lib/hapticManager';
 import { addFavoriteDeck } from '../../services/FavoriteService';
@@ -26,8 +26,6 @@ import {
   dropCachedSuggestion, getDeckSuggestions, peekDeckSuggestions, saveSuggestionSettings, skipDeckSuggestion,
 } from '../../services/SuggestionService';
 
-const MAX_CARD_WIDTH = 212;
-const CARD_RATIO = 1.32;
 const BUTTON = 56;
 const STACK = 3; // cards on show, the ones behind the first tilted
 const LIKE = 1;
@@ -45,12 +43,10 @@ const DROP = [0, 4, 10, 10];
  * One deck of the stack. depth: 0 = on top. leaving: LIKE / SKIP once it was
  * swiped or its button pressed; it flies out and calls onGone.
  */
-const StackCard = memo(function StackCard({ deck, depth, leaving, width, screenWidth, colors, onPress, onSwipe, onGone }) {
+const StackCard = memo(function StackCard({ deck, depth, leaving, width, height, screenWidth, colors, onPress, onSwipe, onGone }) {
   const x = useSharedValue(0);
   const place = useSharedValue(depth + (depth === 0 ? 0 : 1));
-  const height = Math.round(width * CARD_RATIO);
   const gradientColors = getCategoryColors(colors, deck.categories?.sort_order);
-  const icon = useMemo(() => ({ verticalIconSize: Math.round(width * 0.78) }), [width]);
 
   useEffect(() => {
     place.value = withTiming(depth, SETTLE);
@@ -100,17 +96,13 @@ const StackCard = memo(function StackCard({ deck, depth, leaving, width, screenW
       >
         <DeckCard
           deck={deck}
+          colors={colors}
+          typography={typography}
+          variant="featured"
+          width={width}
+          height={height}
           onPress={onPress}
           onToggleFavorite={(id) => onSwipe(id, LIKE)}
-          isInitiallyFavorite={false}
-          colors={colors}
-          variant="favorite"
-          gradientColors={gradientColors}
-          categoryIcon={getCategoryDecorIcon(deck.categories?.sort_order)}
-          cardStyle={styles.card}
-          height={height}
-          iconDimensions={icon}
-          titleStyle={styles.cardTitle}
         />
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.card, coverStyle]}>
           <LinearGradient colors={gradientColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -207,8 +199,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
     }
   };
 
-  const cardWidth = Math.min(MAX_CARD_WIDTH, screenWidth - 2 * (spacing.lg + BUTTON + 14));
-  const cardHeight = Math.round(cardWidth * CARD_RATIO);
+  const { width: cardWidth, height: cardHeight } = useFeaturedDeckCardSize();
   const decks = data?.decks || [];
   const waiting = decks.filter((d) => !leaving[d.id]);
   const onShow = [...decks.filter((d) => leaving[d.id]), ...waiting.slice(0, STACK)];
@@ -226,6 +217,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
             depth={leaving[deck.id] ? 0 : waiting.indexOf(deck)}
             leaving={leaving[deck.id]}
             width={cardWidth}
+            height={cardHeight}
             screenWidth={screenWidth}
             colors={colors}
             onPress={openDeck}
@@ -319,11 +311,10 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   settings: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
 
-  stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
+  stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons
   stackCard: { position: 'absolute', left: 0, top: 0 },
-  card: { borderRadius: 24, overflow: 'hidden' },
-  cardTitle: { fontSize: fontSizes.bodyLarge },
+  card: { borderRadius: 18, overflow: 'hidden' },
   round: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
 
   ask: { paddingHorizontal: spacing.lg },
