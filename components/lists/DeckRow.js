@@ -101,8 +101,8 @@ function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite
 export default memo(DeckRow);
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 14 }, // + 8 under the cards
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 10 },
+  section: { marginBottom: 24 }, // + 8 under the cards
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 16 },
   title: { flex: 1 },
   cards: { paddingLeft: spacing.lg, paddingRight: spacing.lg - CARD_GAP },
   libraryCard: { borderRadius: 18, overflow: 'hidden', marginRight: CARD_GAP, marginBottom: 8 },

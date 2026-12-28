@@ -306,7 +306,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
 export default DeckSuggestions;
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 26 },
+  section: { marginBottom: 32 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
 

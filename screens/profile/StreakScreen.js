@@ -85,7 +85,6 @@ export default function StreakScreen() {
   const [posterVisible, setPosterVisible] = useState(false);
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: t('streak.title', 'Seri'),
       headerRight: () => (
         <TouchableOpacity
           onPress={() => {

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,8 @@ import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
 const ROW_DECKS = 10;
 const LIST_LIMIT = 50; // same list as the "Tümü" page, so that one opens from the cache
 const ROWS = ['trend', 'new'];
+const TITLE_FADE_DISTANCE = 34;
+const TOP_FADE = 6; // how far the soft edge reaches below the status bar
 
 const toRow = (decks) => decks?.slice(0, ROW_DECKS).map(withKnowiaAuthor);
 
@@ -35,6 +38,16 @@ export default function DiscoverScreen() {
   const scrollRef = useRef(null);
   useTabScrollToTop(scrollRef);
   const suggestionsRef = useRef(null);
+  // The title row fades out on its way up, like Kitaplığım's.
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const onScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: true }
+  ), [scrollY]);
+  const titleOpacity = useMemo(
+    () => scrollY.interpolate({ inputRange: [0, TITLE_FADE_DISTANCE], outputRange: [1, 0], extrapolate: 'clamp' }),
+    [scrollY]
+  );
 
   // tab → decks; undefined while it loads for the first time
   const [rows, setRows] = useState(() => Object.fromEntries(
@@ -105,13 +118,15 @@ export default function DiscoverScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: listBottomInset }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} progressViewOffset={insets.top} tintColor={colors.muted} />}
       >
-        <View style={styles.titleRow}>
+        <Animated.View style={[styles.titleRow, { opacity: titleOpacity }]}>
           <Text style={[typography.styles.screenTitle, { color: colors.text }]}>{t('tabs.discover', 'Keşfet')}</Text>
           <Pressable
             onPress={() => navigation.navigate('Search')}
@@ -122,7 +137,7 @@ export default function DiscoverScreen() {
           >
             <PhosphorIcon icon={ICONS.search} size={24} color={colors.text} />
           </Pressable>
-        </View>
+        </Animated.View>
         <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
         {renderRow('trend', t('discover.tabs.trend', 'Trend'), openTrend)}
         <View style={styles.categories}>
@@ -130,9 +145,14 @@ export default function DiscoverScreen() {
           <CategoryTiles onPress={openCategory} />
         </View>
         {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
-      </ScrollView>
-      {/* the page never shows through behind the clock */}
-      <View pointerEvents="none" style={[styles.statusBar, { height: insets.top, backgroundColor: colors.background }]} />
+      </Animated.ScrollView>
+      {/* the page dissolves on its way under the clock instead of being cut off */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.background, colors.background, `${colors.background}00`]}
+        locations={[0, 0.62, 1]}
+        style={[styles.statusBar, { height: insets.top + TOP_FADE }]}
+      />
     </View>
   );
 }
@@ -145,9 +165,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    marginBottom: 10,
+    marginBottom: 18,
   },
   pressed: { opacity: 0.6 },
-  categories: { marginBottom: 26 },
+  categories: { marginBottom: 32 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });
