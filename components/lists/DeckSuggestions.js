@@ -17,7 +17,7 @@ import { GridDeckSkeletonCard } from '../skeleton/DeckSkeleton';
 import { SectionHead } from './DeckRow';
 import { useTheme } from '../../theme/theme';
 import { getCategoryColors } from '../../theme/colors';
-import { ICONS } from '../../theme/icons';
+import { ICONS, getCategoryIcon } from '../../theme/icons';
 import { fontSizes, fonts, lineHeights, typography } from '../../theme/typography';
 import { spacing } from '../../theme/layout';
 import { triggerHaptic } from '../../lib/hapticManager';
@@ -26,6 +26,9 @@ import {
   dropCachedSuggestion, getDeckSuggestions, peekDeckSuggestions, saveSuggestionSettings, skipDeckSuggestion,
 } from '../../services/SuggestionService';
 
+const TOPIC_ICON = 26;
+const TOPIC_OVERLAP = 7;
+const MAX_TOPIC_ICONS = 3;
 const BUTTON = 56;
 const STACK = 3; // cards on show, the ones behind the first tilted
 const LIKE = 1;
@@ -122,6 +125,34 @@ const RoundButton = ({ icon, color, label, onPress }) => (
     <PhosphorIcon icon={icon} size={26} color={color} />
   </Pressable>
 );
+
+/** The picked topics as small overlapping category icons ("+2" for the rest); a plus without any. */
+const TopicIcons = memo(function TopicIcons({ topics }) {
+  const { colors } = useTheme();
+  const shown = topics.slice(0, MAX_TOPIC_ICONS);
+  const more = topics.length - shown.length;
+  const ring = { backgroundColor: colors.background }; // parts the overlapping icons
+  return (
+    <View style={styles.topicIcons}>
+      {shown.map((topic) => (
+        <View key={topic} style={[styles.topicRing, ring]}>
+          <LinearGradient colors={getCategoryColors(colors, topic)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.topicIcon}>
+            <PhosphorIcon icon={getCategoryIcon(topic)} size={15} color="#fff" />
+          </LinearGradient>
+        </View>
+      ))}
+      {more > 0 || !shown.length ? (
+        <View style={[styles.topicRing, ring]}>
+          <View style={[styles.topicIcon, styles.topicMore]}>
+            {more > 0
+              ? <Text style={[styles.topicCount, { color: colors.text }]} maxFontSizeMultiplier={1}>{`+${more}`}</Text>
+              : <PhosphorIcon icon={ICONS.add} size={14} color={colors.text} />}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+});
 
 /**
  * "Sana Özel" on Keşfet: today's decks as a stack. Right or the heart adds the
@@ -278,10 +309,10 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
             onPress={() => { triggerHaptic('light'); setSettings('all'); }}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel={`${t('discover.forYou', 'Sana Özel')}, ${t('common.filters', 'Filtreler')}`}
+            accessibilityLabel={`${t('discover.forYou', 'Sana Özel')}, ${t('discover.topics', 'Konular')}`}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <PhosphorIcon icon={ICONS.filterSheet} size={24} color={colors.text} />
+            <TopicIcons topics={data.topics || []} />
           </Pressable>
         ) : null}
       />
@@ -309,6 +340,13 @@ const styles = StyleSheet.create({
   section: { marginBottom: 32 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
+
+  // As high as the title beside it, so the row keeps its height.
+  topicIcons: { flexDirection: 'row', marginVertical: -4, marginRight: -2, paddingLeft: TOPIC_OVERLAP },
+  topicRing: { padding: 2, borderRadius: TOPIC_ICON / 2 + 2, marginLeft: -TOPIC_OVERLAP },
+  topicIcon: { width: TOPIC_ICON, height: TOPIC_ICON, borderRadius: TOPIC_ICON / 2, alignItems: 'center', justifyContent: 'center' },
+  topicMore: { backgroundColor: '#3A3A3A' },
+  topicCount: { fontSize: fontSizes.caption, fontFamily: fonts.semibold },
 
   stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons
