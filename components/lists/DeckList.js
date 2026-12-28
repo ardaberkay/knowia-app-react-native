@@ -27,7 +27,7 @@ import CommunityDeckCard from "../ui/CommunityDeckCard";
 import { getCategoryColors, CARD_CORNER_LIGHT, CATEGORY_DECOR_COLOR, CARD_TITLE_SHADOW, cardStripColors } from "../../theme/colors";
 import { getCategoryDecorIcon, ICONS } from "../../theme/icons";
 import PhosphorIcon from "../ui/PhosphorIcon";
-import RankRibbon from "../ui/RankRibbon";
+import RankRibbon, { RANK_LIMIT } from "../ui/RankRibbon";
 import { ListEmptyState, GridDeckSkeletonCard } from "../skeleton/DeckSkeleton";
 import CommunityDeckSkeleton from "../skeleton/CommunityDeckSkeleton";
 
@@ -54,10 +54,10 @@ const compactCount = (value, lang) => {
   return lang?.startsWith("tr") ? `${short.replace(".", ",")}B` : `${short}K`;
 };
 
-// The deck's place in a Discover list, for its ribbon; the popular and liked
-// lists skip decks at 0.
+// The deck's place in a Discover list, for its ribbon (first three only); the
+// popular and liked lists skip decks at 0.
 function getRank(mode, deck) {
-  if (!mode || !deck?.rank) return null;
+  if (!mode || !deck?.rank || deck.rank > RANK_LIMIT) return null;
   if (mode === "likes" || mode === "people") {
     const count =
       Number(
@@ -272,7 +272,6 @@ export const DeckCard = React.memo(
             <RankRibbon
               rank={rank}
               mode={showPopularityBadge}
-              gradientColors={gradientColors}
             />
           ) : null}
           {/* Own decks: cards | chapters, one bold row at the top centre */}
@@ -673,7 +672,7 @@ const DeckList = ({
                     <GridDeckSkeletonCard
                       key={cardIndex}
                       variant={cardVariant}
-                      ranked={Boolean(showPopularityBadge)}
+                      ranked={Boolean(showPopularityBadge) && rowIndex * 2 + cardIndex < RANK_LIMIT}
                       height={DECK_CARD_VERTICAL_HEIGHT}
                       delay={rowIndex * 100 + cardIndex * 50}
                       style={

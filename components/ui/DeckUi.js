@@ -54,8 +54,10 @@ const DeckCard = ({
   // place in the list, shown on a ribbon (Trend's first three)
   rank,
   // 'default' | 'inProgress' | 'featured' (large card: given width/height,
-  // bigger title; without onToggleFavorite a fixed filled heart).
+  // bigger title, a fixed filled heart).
   variant = 'default',
+  // featured: the chapter count in place of the heart (Sana Özel)
+  showChapters = false,
   width,
   height,
 }) => {
@@ -140,7 +142,7 @@ const DeckCard = ({
               { right: -bgIconSize * 0.34, top: DECK_CARD_HEIGHT * 0.16 },
             ]}
           />
-          {rank ? <RankRibbon rank={rank} mode="trend" gradientColors={gradientColors} /> : null}
+          {rank ? <RankRibbon rank={rank} /> : null}
           <View style={styles.deckCardContentModern}>
             {/* Featured (favourites carousel): the same row as the list pages'
                 vertical cards (32 photo, 14 name). */}
@@ -217,7 +219,14 @@ const DeckCard = ({
                 </>
               ) : null}
               <View style={styles.stripSpacer} />
-              {isFeatured && !onToggleFavorite ? (
+              {showChapters ? (
+                deck.chapter_count > 0 ? (
+                  <View style={styles.stripChapters}>
+                    <PhosphorIcon icon={ICONS.chapter} size={16} color="#fff" style={styles.stripIcon} />
+                    <Text style={[styles.stripText, styles.stripTextFeatured]}>{deck.chapter_count}</Text>
+                  </View>
+                ) : null
+              ) : isFeatured ? (
                 <View
                   style={[styles.stripFavoriteButton, styles.stripFavoriteFeatured, { backgroundColor: colors.iconBackground }]}
                   pointerEvents="none"
@@ -226,14 +235,14 @@ const DeckCard = ({
                 </View>
               ) : (
                 <TouchableOpacity
-                  style={[styles.stripFavoriteButton, isFeatured && styles.stripFavoriteFeatured, { backgroundColor: colors.iconBackground }]}
+                  style={[styles.stripFavoriteButton, { backgroundColor: colors.iconBackground }]}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   onPress={handleFavoritePress}
                   activeOpacity={0.7}
                 >
                   <PhosphorIcon
                     icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                    size={isFeatured ? 19 : 17}
+                    size={17}
                     color={localFavorite ? '#F98A21' : colors.headText}
                   />
                 </TouchableOpacity>
@@ -338,6 +347,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
+  },
+  // mirrors the card count on the left
+  stripChapters: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 7,
   },
   stripIcon: {
     marginRight: 4,

@@ -4,22 +4,20 @@ import { Text } from "./AppText";
 import PhosphorIcon from "./PhosphorIcon";
 import { ICONS } from "../../theme/icons";
 import { fonts } from "../../theme/typography";
-import { cardStripColors, cardStripSolidColor } from "../../theme/colors";
 
 // Discover: a ribbon hanging from the card's top edge with the deck's place
-// in the list (1-50). Gold / silver / bronze for the first three. Trend: the
-// rest in the bottom strip's surface. Popular ('people') and liked ('likes'):
-// the tab's icon above the number and the rest in the tab's colour; those
-// lists skip decks at 0.
+// in the list, for the first three only: gold / silver / bronze. Popular
+// ('people') and liked ('likes') have the tab's icon above the number.
+export const RANK_LIMIT = 3;
 const RANK_MEDALS = {
   1: { body: ["#F5D16A", "#E2AE35"], text: "#4A3300" },
   2: { body: ["#E3E8EC", "#BFC7CF"], text: "#2E3640" },
   3: { body: ["#E8B07F", "#C98450"], text: "#3D1F08" },
 };
 
-const RANK_TABS = {
-  people: { icon: ICONS.community, color: "#FF6B35" },
-  likes: { icon: ICONS.favorite, color: "#F5576C" },
+const RANK_ICONS = {
+  people: ICONS.community,
+  likes: ICONS.favorite,
 };
 
 const RibbonTail = ({ color, style }) => (
@@ -29,34 +27,23 @@ const RibbonTail = ({ color, style }) => (
   </View>
 );
 
-export default function RankRibbon({ rank, mode, gradientColors }) {
+export default function RankRibbon({ rank, mode }) {
   const medal = RANK_MEDALS[rank];
-  const tab = RANK_TABS[mode];
-  // the card gradient under the ribbon (top-right) is about a third along;
-  // opaque so iOS can draw the shadow from the bounds
-  const plain = tab
-    ? tab.color
-    : cardStripSolidColor(gradientColors, 0.31) ??
-      cardStripColors(gradientColors, 0.31)[0];
-  const tail = medal ? medal.body[1] : plain;
-  const textColor = medal ? medal.text : "#fff";
+  const icon = RANK_ICONS[mode];
+  if (!medal) return null;
+  const tail = medal.body[1];
   return (
     <View style={styles.rankRibbon} pointerEvents="none">
       {/* solid base under the gradient: iOS draws the shadow from the bounds */}
       <View style={[styles.rankRibbonBodyBase, { backgroundColor: tail }]}>
         <LinearGradient
-          colors={medal ? medal.body : [plain, plain]}
-          style={[styles.rankRibbonBody, tab && styles.rankRibbonBodyWithIcon]}
+          colors={medal.body}
+          style={[styles.rankRibbonBody, icon && styles.rankRibbonBodyWithIcon]}
         >
-          {tab ? (
-            <PhosphorIcon icon={tab.icon} size={11} color={textColor} />
+          {icon ? (
+            <PhosphorIcon icon={icon} size={11} color={medal.text} />
           ) : null}
-          <Text
-            style={[
-              styles.rankRibbonText,
-              { color: textColor },
-            ]}
-          >
+          <Text style={[styles.rankRibbonText, { color: medal.text }]}>
             {rank}
           </Text>
         </LinearGradient>

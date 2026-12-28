@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import DeckCard, { useDeckCardSize } from '../ui/DeckUi';
+import { RANK_LIMIT } from '../ui/RankRibbon';
 import DeckSkeleton from '../skeleton/DeckSkeleton';
 import { DeckCard as LibraryDeckCard } from './DeckList';
 import { useTheme } from '../../theme/theme';
@@ -14,7 +15,6 @@ import { spacing } from '../../theme/layout';
 
 const CARD_GAP = 10; // the cards' own right margin
 const LIBRARY_CARD_ICON = { verticalIconSize: 120 };
-const MEDALS = 3;
 
 /** Title of a page section; `onAll` adds "Tümü" at the end, `right` anything else. */
 export function SectionHead({ title, onAll, right }) {
@@ -79,7 +79,7 @@ function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite
               colors={colors}
               typography={typography}
               variant={deck.variant === 'inProgress' ? 'inProgress' : 'default'}
-              rank={ranked && i < MEDALS ? i + 1 : undefined}
+              rank={ranked && i < RANK_LIMIT ? i + 1 : undefined}
               onPress={onPressDeck}
               isFavorite={favorites.has(deck.id)}
               onToggleFavorite={onToggleFavorite}

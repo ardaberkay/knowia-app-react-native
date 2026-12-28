@@ -26,13 +26,12 @@ import { ICONS } from '../../theme/icons';
 //  trend     -> 'popular'       time-decayed score (favourites + people + starts)
 //  unique    -> 'unique_starts' how many different people studied it
 //  favorites -> 'favorites'     how many people favourited it
-//  new       -> 'new'           newest first
+//  new       -> 'new'           newest first; a page of its own, without chips
 // Only "Popüler" and "Beğenilen" take a time window; Trend weighs time itself.
 const TABS = [
   { key: 'trend', labelKey: 'discover.tabs.trend', fallback: 'Trend' },
   { key: 'unique', labelKey: 'discover.tabs.popular', fallback: 'Popüler' },
   { key: 'favorites', labelKey: 'discover.tabs.liked', fallback: 'Beğenilen' },
-  { key: 'new', labelKey: 'discover.tabs.new', fallback: 'Yeni' },
 ];
 const TABS_WITH_TIME_FILTER = new Set(['unique', 'favorites']);
 // Rolling windows on the server: year = 365d, month = 30d, week = 7d.
@@ -106,8 +105,9 @@ const DiscoverChip = memo(function DiscoverChip({ tab, index, label, selected, s
 });
 
 /**
- * All decks of the community in one of four orders, opened from Keşfet's
- * "Tümü" under the native header. Route param `tab`: the order it opens with.
+ * Keşfet's "Tümü" pages under the native header. Route param `tab`: 'new' lists
+ * only the newest decks; otherwise the tab the chips (Trend, Popüler,
+ * Beğenilen) open with.
  */
 export default function DiscoverListScreen() {
   const navigation = useNavigation();
@@ -118,6 +118,7 @@ export default function DiscoverListScreen() {
   const userId = session?.user?.id;
   const listBottomInset = useListBottomInset();
   const topInset = useHeaderHeight();
+  const onlyNew = firstTab === 'new';
 
   // `activeTab` updates urgently (chip colour, glow, time pill on the first frame);
   // `listTab` updates inside startTransition so swapping the 50-card list never blocks the tap.
@@ -130,15 +131,15 @@ export default function DiscoverListScreen() {
   const listEffectiveTimeFilter = TABS_WITH_TIME_FILTER.has(listTab) ? listTimeFilter : 'all';
   const [refreshing, setRefreshing] = useState(false);
 
-  // Peek all 4 tabs from the query cache (disk/RAM, no request) so cached tabs
+  // Peek the tabs from the query cache (disk/RAM, no request) so cached tabs
   // show immediately on the first tap without flashing a skeleton.
   const [initialCache] = useState(() => {
     const map = {};
     const loaded = new Set();
-    for (const tab of TABS) {
-      const cached = peekDiscoverDecks(userId, tab.key, 'all', 50);
+    for (const tab of onlyNew ? ['new'] : TABS.map(({ key }) => key)) {
+      const cached = peekDiscoverDecks(userId, tab, 'all', 50);
       if (cached) {
-        const key = bucketKeyFor(tab.key, 'all');
+        const key = bucketKeyFor(tab, 'all');
         map[key] = cached;
         loaded.add(key);
       }
@@ -239,7 +240,7 @@ export default function DiscoverListScreen() {
     }
   }, [loadTabData]);
 
-  const headerHeight = topInset + CHIPS_HEIGHT;
+  const headerHeight = topInset + (onlyNew ? 0 : CHIPS_HEIGHT);
   const listRef = useRef(null);
 
   const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
@@ -311,32 +312,34 @@ export default function DiscoverListScreen() {
 
   const renderHeader = () => (
     <View style={[styles.header, { paddingTop: topInset, backgroundColor: colors.background }]}>
-      <View style={[styles.chipsRow, { height: CHIPS_HEIGHT }]}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          delaysContentTouches={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.chipsContent}
-          style={{ flex: 1 }}
-        >
-          {TABS.map((tab, i) => (
-            <DiscoverChip
-              key={tab.key}
-              tab={tab}
-              index={i}
-              selectedIndex={selectedChip}
-              label={t(tab.labelKey, tab.fallback)}
-              selected={tab.key === activeTab}
-              colors={colors}
-              onPress={handleTabPress}
-            />
-          ))}
-        </ScrollView>
+      {onlyNew ? null : (
+        <View style={[styles.chipsRow, { height: CHIPS_HEIGHT }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            delaysContentTouches={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.chipsContent}
+            style={{ flex: 1 }}
+          >
+            {TABS.map((tab, i) => (
+              <DiscoverChip
+                key={tab.key}
+                tab={tab}
+                index={i}
+                selectedIndex={selectedChip}
+                label={t(tab.labelKey, tab.fallback)}
+                selected={tab.key === activeTab}
+                colors={colors}
+                onPress={handleTabPress}
+              />
+            ))}
+          </ScrollView>
 
-        {/* time window, Popüler / Beğenilen only */}
-        {showTimePill ? renderTimePill() : null}
-      </View>
+          {/* time window, Popüler / Beğenilen only */}
+          {showTimePill ? renderTimePill() : null}
+        </View>
+      )}
     </View>
   );
 

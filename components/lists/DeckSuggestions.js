@@ -102,7 +102,7 @@ const StackCard = memo(function StackCard({ deck, depth, leaving, width, height,
           width={width}
           height={height}
           onPress={onPress}
-          onToggleFavorite={(id) => onSwipe(id, LIKE)}
+          showChapters
         />
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.card, coverStyle]}>
           <LinearGradient colors={gradientColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -276,12 +276,12 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
         right={data && status !== 'ask_topics' ? (
           <Pressable
             onPress={() => { triggerHaptic('light'); setSettings('all'); }}
-            hitSlop={8}
+            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={`${t('discover.forYou', 'Sana Özel')}, ${t('common.filters', 'Filtreler')}`}
-            style={({ pressed }) => [styles.settings, pressed && styles.pressed]}
+            style={({ pressed }) => pressed && styles.pressed}
           >
-            <PhosphorIcon icon={ICONS.filterSheet} size={19} color={colors.text} />
+            <PhosphorIcon icon={ICONS.filterSheet} size={24} color={colors.text} />
           </Pressable>
         ) : null}
       />
@@ -309,7 +309,6 @@ const styles = StyleSheet.create({
   section: { marginBottom: 26 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  settings: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
 
   stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons

@@ -115,12 +115,12 @@ export default function DiscoverScreen() {
           <Text style={[typography.styles.screenTitle, { color: colors.text }]}>{t('tabs.discover', 'Keşfet')}</Text>
           <Pressable
             onPress={() => navigation.navigate('Search')}
-            hitSlop={6}
+            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={t('common.searchDeckPlaceholder', 'Deste ara...')}
-            style={({ pressed }) => [styles.search, pressed && styles.pressed]}
+            style={({ pressed }) => pressed && styles.pressed}
           >
-            <PhosphorIcon icon={ICONS.search} size={19} color={colors.text} />
+            <PhosphorIcon icon={ICONS.search} size={24} color={colors.text} />
           </Pressable>
         </View>
         <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
@@ -147,7 +147,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginBottom: 10,
   },
-  search: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.08)' },
   pressed: { opacity: 0.6 },
   categories: { marginBottom: 26 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },

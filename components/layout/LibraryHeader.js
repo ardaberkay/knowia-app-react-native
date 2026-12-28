@@ -168,10 +168,10 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 118;
+const IMAGE_SIZE = 84;
 // Space under the title. The illustration is a little taller than the title and
 // this space together and reaches up into the empty strip above the title.
-const INTRO_HEIGHT = 52;
+const INTRO_HEIGHT = 26;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 0;
 const SURFACE_PADDING_BOTTOM = 0;
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: SCREEN_TITLE_HEIGHT - 6,
+    marginTop: SCREEN_TITLE_HEIGHT - 4,
     marginRight: spacing.md,
   },
   countSeparator: {

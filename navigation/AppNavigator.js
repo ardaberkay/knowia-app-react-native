@@ -277,9 +277,9 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Discover"
               component={DiscoverListScreen}
-              options={{
+              options={({ route }) => ({
                 headerShown: true,
-                title: t('tabs.discover', 'Keşfet'),
+                title: route.params?.tab === 'new' ? t('discover.tabs.new', 'Yeni') : t('tabs.discover', 'Keşfet'),
                 headerTransparent: true,
                 headerBackButtonDisplayMode: 'minimal',
                 contentStyle: {
@@ -293,7 +293,7 @@ export default function AppNavigator() {
                 headerShadowVisible: false,
                 scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
                 headerTintColor: colors.text, // Geri butonu beyaz olsun
-              }}
+              })}
             />
             <Stack.Screen
               name="Search"
