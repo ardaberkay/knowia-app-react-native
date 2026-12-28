@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '../ui/AppText';
 import { Image } from '../ui/AppImage';
 import PhosphorIcon from '../ui/PhosphorIcon';
-import { GLASS_ICON_BUTTON_SIZE } from '../ui/GlassIconButton';
 import CategoryGrid, { CATEGORY_GRID_SIDE } from '../ui/CategoryGrid';
 import CreateButton from '../tools/CreateButton';
 import { FormRow, FormRows } from '../layout/FormField';
@@ -310,7 +309,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: 26 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  settings: { marginRight: (GLASS_ICON_BUTTON_SIZE - 24) / 2 }, // centred under the page's search button
+  settings: { marginRight: 10 }, // centred under the header's search button (44 wide)
 
   stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons

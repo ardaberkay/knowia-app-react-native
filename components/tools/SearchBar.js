@@ -19,7 +19,8 @@ const searchBarDimensions = {
   inputPaddingHorizontal: 8,
 };
 
-export default function SearchBar({ value, onChangeText, placeholder, style, variant }) {
+// Other props (ref, autoFocus, onSubmitEditing...) go to the text field.
+export default function SearchBar({ value, onChangeText, placeholder, style, variant, ...inputProps }) {
   const { colors, isDarkMode } = useTheme(); 
   const { t } = useTranslation();
   
@@ -68,6 +69,8 @@ export default function SearchBar({ value, onChangeText, placeholder, style, var
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={placeholderColor}
+        clearButtonMode="while-editing"
+        {...inputProps}
       />
     </View>
   );

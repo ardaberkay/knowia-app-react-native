@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: SURFACE_PADDING_BOTTOM,
   },
-  // Same row as Discover's title: right under the safe area, same height.
+  // Right under the safe area, as high as the native header Keşfet has.
   titleRow: {
     height: SCREEN_TITLE_HEIGHT,
     justifyContent: 'center',
