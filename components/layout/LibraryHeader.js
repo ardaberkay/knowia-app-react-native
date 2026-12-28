@@ -2,18 +2,44 @@ import { memo, useMemo, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Text } from '../ui/AppText';
+import PhosphorIcon from '../ui/PhosphorIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import SegmentedControl from '../ui/SegmentedControl';
+import { ICONS } from '../../theme/icons';
 import { useTheme } from '../../theme/theme';
 import { typography } from '../../theme/typography';
 import { SCREEN_TITLE_HEIGHT, spacing } from '../../theme/layout';
 
 /**
+ * One count row: icon in the tab's colour, the number stressed, its unit quiet.
+ * The number sits wherever the language puts it ("4 deste", "デッキ4個").
+ */
+function CountRow({ icon, iconColor, count, text }) {
+  const { colors } = useTheme();
+  const number = String(count);
+  const at = text.indexOf(number);
+  return (
+    <View style={styles.countRow}>
+      <PhosphorIcon icon={icon} size={18} color={iconColor} />
+      <Text style={[typography.styles.body, styles.countText, { color: colors.muted }]} numberOfLines={1}>
+        {at < 0 ? text : (
+          <>
+            {text.slice(0, at)}
+            <Text style={[styles.countNumber, { color: colors.text }]}>{number}</Text>
+            {text.slice(at + number.length)}
+          </>
+        )}
+      </Text>
+    </View>
+  );
+}
+
+/**
  * Library header: part of the page (no card surface), lit by a soft top glow
  * that takes the selected tab's colour (orange / pink, same strength as
  * Discover). Holds the page title ("Kitaplığım", same place and style as
- * Discover's), per tab the deck and card counts (right under the title) and
+ * Discover's), per tab the deck and card counts (two rows under the title) and
  * an illustration beside them, and the tabs under it.
  *
  * `progress` = PagerView position + offset (native Animated value). The intro
@@ -129,18 +155,18 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
             <View style={styles.counts}>
               {tab.counts ? (
                 <>
-                  <Text style={[typography.styles.body, { color: colors.muted }]} numberOfLines={1}>
-                    {t('library.deckCount', { count: tab.counts.decks, defaultValue: `${tab.counts.decks} deste` })}
-                  </Text>
-                  <View style={[styles.countSeparator, { backgroundColor: colors.muted }]} />
-                  <Text
-                    style={[typography.styles.body, styles.cardCount, { color: colors.muted }]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
-                  >
-                    {t('profile.activity.goalCount', { count: tab.counts.cards, defaultValue: `${tab.counts.cards} kart` })}
-                  </Text>
+                  <CountRow
+                    icon={ICONS.deck}
+                    iconColor={tab.glow}
+                    count={tab.counts.decks}
+                    text={t('library.deckCount', { count: tab.counts.decks, defaultValue: `${tab.counts.decks} deste` })}
+                  />
+                  <CountRow
+                    icon={ICONS.stack}
+                    iconColor={tab.glow}
+                    count={tab.counts.cards}
+                    text={t('profile.activity.goalCount', { count: tab.counts.cards, defaultValue: `${tab.counts.cards} kart` })}
+                  />
                 </>
               ) : null}
             </View>
@@ -168,10 +194,11 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 84;
-// Space under the title. The illustration is a little taller than the title and
-// this space together and reaches up into the empty strip above the title.
-const INTRO_HEIGHT = 26;
+const IMAGE_SIZE = 126;
+// Space under the title, for the two count rows. The illustration is a little
+// taller than the title and this space together and reaches up into the empty
+// strip above the title.
+const INTRO_HEIGHT = 72;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 0;
 const SURFACE_PADDING_BOTTOM = 0;
@@ -213,19 +240,21 @@ const styles = StyleSheet.create({
   counts: {
     flex: 1,
     alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: SCREEN_TITLE_HEIGHT - 4,
+    marginTop: SCREEN_TITLE_HEIGHT + 8,
     marginRight: spacing.md,
   },
-  countSeparator: {
-    width: 1,
-    height: 14,
-    marginHorizontal: 10,
-    opacity: 0.5,
+  countRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 27,
   },
-  cardCount: {
+  countText: {
     flexShrink: 1,
+    marginLeft: 9,
+  },
+  countNumber: {
+    fontFamily: typography.fonts.semibold,
+    fontSize: typography.fontSizes.bodyLarge,
   },
   introImage: {
     width: IMAGE_SIZE,
