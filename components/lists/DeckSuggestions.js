@@ -346,7 +346,7 @@ const DeckSuggestions = forwardRef(function DeckSuggestions({ userId, onPressDec
 export default DeckSuggestions;
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 32 },
+  section: { marginBottom: 36 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
 
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   topicMore: { backgroundColor: '#3A3A3A' },
   topicCount: { fontSize: fontSizes.caption, fontFamily: fonts.semibold },
 
-  stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 14 },
+  stackRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.lg, paddingTop: 16, paddingBottom: 14 },
   stack: { zIndex: 1 }, // a card on its way out passes over the buttons
   stackCard: { position: 'absolute', left: 0, top: 0 },
   card: { borderRadius: 18, overflow: 'hidden' },
