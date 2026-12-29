@@ -1,5 +1,5 @@
 import { useEffect, useState, useLayoutEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Alert, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Alert, Pressable, RefreshControl } from 'react-native';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
@@ -22,6 +22,9 @@ const MAX_CHAPTERS = 40;
 const DELETE_RED = '#EB5757';
 // The "Bölüm ekle" pill (~52 tall) sits at the bottom; the list leaves room for it.
 const FAB_SPACE = 52 + 16;
+const NO_CARDS = { total: 0, learned: 0, learning: 0, new: 0 };
+// By number; the same number (a chapter added elsewhere) by age, newest last.
+const byOrdinal = (a, b) => a.ordinal - b.ordinal || new Date(a.created_at) - new Date(b.created_at);
 
 export default function ChaptersScreen({ route, navigation }) {
   const { colors } = useTheme();
@@ -40,10 +43,10 @@ export default function ChaptersScreen({ route, navigation }) {
   // Known on the first render (session + deck params).
   const isOwner = Boolean(userId) && userId === deck?.user_id && !deck?.is_shared;
   const [refreshing, setRefreshing] = useState(false);
-  // One chapter at a time: quick taps would read the same next ordinal and
-  // create duplicates.
-  const [adding, setAdding] = useState(false);
-  const addingRef = useRef(false);
+  // Saved one after another: at the same time, quick taps would read the same
+  // next ordinal and create duplicates.
+  const addQueueRef = useRef(Promise.resolve());
+  const addsWaitingRef = useRef(0);
 
   const isPressed = useSharedValue(0);
   const insets = useSafeAreaInsets();
@@ -145,38 +148,46 @@ export default function ChaptersScreen({ route, navigation }) {
     });
   }, [navigation, userId, deck?.user_id, deck?.is_shared, editMode, colors.text]);
 
-  const handleAddChapter = async () => {
-    if (!deck?.id || addingRef.current) return;
+  const saveNewChapter = async (rowKey) => {
+    try {
+      const next = await getNextOrdinal(deck.id);
+      const inserted = await createChapter(deck.id, next, userId);
+      setChapters((prev) => [
+        ...prev.filter((c) => c.id !== rowKey && c.id !== inserted.id),
+        { ...inserted, rowKey, isNew: true },
+      ].sort(byOrdinal));
+    } catch (e) {
+      console.error('Chapter create error:', e?.message || e);
+      setChapters((prev) => prev.filter((c) => c.id !== rowKey));
+      showError(t('chapters.createError', 'Bölüm eklenemedi.'));
+    }
+    addsWaitingRef.current -= 1;
+    if (addsWaitingRef.current > 0) return;
+    try {
+      setProgressMap(await getDeckChaptersProgressRpc(deck.id, userId));
+    } catch {
+      // the new chapters keep their 0
+    }
+  };
+
+  // Optimistic: the chapter is in the list at once, with 0 cards. The saved one
+  // takes its place under the same row key; if saving fails it leaves again.
+  const handleAddChapter = () => {
+    if (!deck?.id) return;
     if (!isOwner) {
       showError(t('chapters.onlyOwner', 'Sadece deste sahibi bölüm ekleyebilir.'));
       return;
     }
-    if (chapters.length >= MAX_CHAPTERS) {
+    const current = chaptersRef.current;
+    if (current.length >= MAX_CHAPTERS) {
       showError(t('chapters.limitReached', { count: MAX_CHAPTERS, defaultValue: 'En fazla {{count}} bölüm oluşturabilirsin.' }));
       return;
     }
-    addingRef.current = true;
-    setAdding(true);
-    try {
-      const next = await getNextOrdinal(deck.id);
-      const inserted = await createChapter(deck.id, next, userId);
-      // Ordinal'e göre sırala, aynı ordinal'de yeni eklenenler altta (created_at ascending)
-      const updatedChapters = [...chapters, inserted].sort((a, b) => {
-        if (a.ordinal !== b.ordinal) return a.ordinal - b.ordinal;
-        return new Date(a.created_at) - new Date(b.created_at);
-      });
-      setChapters(updatedChapters);
-      if (userId) {
-        const progress = await getDeckChaptersProgressRpc(deck.id, userId);
-        setProgressMap(progress);
-      }
-    } catch (e) {
-      console.error('Chapter create error:', e?.message || e);
-      showError(t('chapters.createError', 'Bölüm eklenemedi.'));
-    } finally {
-      addingRef.current = false;
-      setAdding(false);
-    }
+    const ordinal = Math.max(0, ...current.map((c) => Number(c.ordinal) || 0)) + 1;
+    const rowKey = `new_${Date.now()}_${ordinal}`;
+    setChapters((prev) => [...prev, { id: rowKey, rowKey, ordinal, created_at: new Date().toISOString(), isNew: true, saving: true }]);
+    addsWaitingRef.current += 1;
+    addQueueRef.current = addQueueRef.current.then(() => saveNewChapter(rowKey));
   };
 
   const handleDeleteChapter = useCallback(async (chapterId) => {
@@ -228,10 +239,10 @@ export default function ChaptersScreen({ route, navigation }) {
     <ChapterRow
       title={`${t('chapters.chapter', 'Bölüm')} ${item.ordinal}`}
       badge={item.ordinal}
-      stats={progressMap.get(item.id) || null}
+      stats={progressMap.get(item.id) || (item.isNew ? NO_CARDS : null)}
       chevron={!editMode}
-      onPress={editMode ? undefined : () => handleChapterPress(item)}
-      right={editMode ? (
+      onPress={editMode || item.saving ? undefined : () => handleChapterPress(item)}
+      right={editMode && !item.saving ? (
         <TouchableOpacity
           onPress={() => {
             triggerHaptic('heavy');
@@ -292,7 +303,7 @@ export default function ChaptersScreen({ route, navigation }) {
         ) : (
           <FlatList
             data={chapters}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item.rowKey || item.id}
             // iOS: starts below the see-through header (SCROLL_EDGE_HEADER).
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={[
@@ -315,7 +326,6 @@ export default function ChaptersScreen({ route, navigation }) {
         {showAddButton && (
           <AnimatedPressable
             style={[styles.fab, addChapterAnimatedStyle, { bottom: insets.bottom + 24 }]}
-            disabled={adding}
             accessibilityRole="button"
             accessibilityLabel={t('chapters.addChapter', 'Bölüm ekle')}
             onPressIn={() => {
@@ -338,11 +348,7 @@ export default function ChaptersScreen({ route, navigation }) {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
             >
-              {adding ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <PhosphorIcon icon={ICONS.add} size={22} color="#FFFFFF" />
-              )}
+              <PhosphorIcon icon={ICONS.add} size={22} color="#FFFFFF" />
               <Text style={styles.fabLabel} numberOfLines={1}>{t('chapters.addChapter', 'Bölüm ekle')}</Text>
             </LinearGradient>
           </AnimatedPressable>
