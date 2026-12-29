@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import CategoryTiles from '../../components/ui/CategoryTiles';
+import TopGlow from '../../components/ui/TopGlow';
 import DeckRow, { SectionHead } from '../../components/lists/DeckRow';
 import DeckSuggestions from '../../components/lists/DeckSuggestions';
 import { useListBottomInset, useTabScrollToTop } from '../../components/ui/TabBarInset';
@@ -23,6 +24,8 @@ const LIST_LIMIT = 50; // same list as the "Tümü" page, so that one opens from
 const ROWS = ['trend', 'new'];
 const TITLE_FADE_DISTANCE = 34;
 const TOP_FADE = 6; // how far the soft edge reaches below the status bar
+const EDGE_DISTANCE = 60; // scrolled this far, the soft edge is fully there
+const GLOW_FADE_DISTANCE = 120;
 
 const toRow = (decks) => decks?.slice(0, ROW_DECKS).map(withKnowiaAuthor);
 
@@ -44,10 +47,16 @@ export default function DiscoverScreen() {
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
     { useNativeDriver: true }
   ), [scrollY]);
-  const titleOpacity = useMemo(
-    () => scrollY.interpolate({ inputRange: [0, TITLE_FADE_DISTANCE], outputRange: [1, 0], extrapolate: 'clamp' }),
-    [scrollY]
-  );
+  // At rest the light shows behind the clock; on the way up it gives way to
+  // the soft edge that hides the page there.
+  const { titleOpacity, glowOpacity, edgeOpacity } = useMemo(() => {
+    const over = (distance, outputRange) => scrollY.interpolate({ inputRange: [0, distance], outputRange, extrapolate: 'clamp' });
+    return {
+      titleOpacity: over(TITLE_FADE_DISTANCE, [1, 0]),
+      glowOpacity: over(GLOW_FADE_DISTANCE, [1, 0]),
+      edgeOpacity: over(EDGE_DISTANCE, [0, 1]),
+    };
+  }, [scrollY]);
 
   // tab → decks; undefined while it loads for the first time
   const [rows, setRows] = useState(() => Object.fromEntries(
@@ -118,6 +127,8 @@ export default function DiscoverScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* same light as Kitaplığım and Profilim, fixed behind the page */}
+      <TopGlow id="discoverTopGlow" color={colors.buttonColor} strength={0.18} height={insets.top + 210} opacity={glowOpacity} />
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={onScroll}
@@ -147,12 +158,13 @@ export default function DiscoverScreen() {
         {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
       </Animated.ScrollView>
       {/* the page dissolves on its way under the clock instead of being cut off */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[colors.background, colors.background, `${colors.background}00`]}
-        locations={[0, 0.62, 1]}
-        style={[styles.statusBar, { height: insets.top + TOP_FADE }]}
-      />
+      <Animated.View pointerEvents="none" style={[styles.statusBar, { height: insets.top + TOP_FADE, opacity: edgeOpacity }]}>
+        <LinearGradient
+          colors={[colors.background, colors.background, `${colors.background}00`]}
+          locations={[0, 0.62, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
     </View>
   );
 }
