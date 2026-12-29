@@ -7,12 +7,15 @@ import { useTheme } from '../../theme/theme';
 import PhosphorIcon from './PhosphorIcon';
 import { ICONS } from '../../theme/icons';
 import { triggerHaptic } from '../../lib/hapticManager';
-import { fontSizes, fonts } from '../../theme/typography';
+import { fontSizes, fonts, lineHeights } from '../../theme/typography';
 
 const SnackbarContext = createContext(null);
 
+const HIDDEN_Y = -300;
+
 /**
- * Snackbar Provider: top toast, inset from the edges, swipe up to dismiss.
+ * Snackbar Provider: top toast as wide as its text (up to the page margins),
+ * in the colour of its type with a white icon; swipe up to dismiss.
  * Drawn as the last child of the provider (absolute, top layer of the RN root);
  * no third-party portal needed.
  */
@@ -20,9 +23,9 @@ export const SnackbarProvider = ({ children }) => {
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [type, setType] = useState('default'); // 'success', 'error', 'default'
-  const { colors, isDarkMode } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const translateY = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(HIDDEN_Y)).current;
   const timeoutRef = useRef(null);
 
   const hideSnackbar = useCallback(() => {
@@ -34,7 +37,7 @@ export const SnackbarProvider = ({ children }) => {
     
     // Önce yukarı doğru (ekran dışına) yumuşakça kaydır
     Animated.timing(translateY, {
-      toValue: -300,
+      toValue: HIDDEN_Y,
       duration: 250,
       useNativeDriver: true,
     }).start(() => {
@@ -96,57 +99,10 @@ export const SnackbarProvider = ({ children }) => {
       }
     }), [translateY, hideSnackbar]);
 
-  const getIconName = () => {
-    if (type === 'success') return ICONS.check;
-    if (type === 'error') return ICONS.close;
-    return ICONS.info;
-  };
-
-  const hexToRgba = (hex, alpha) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  };
-
-  const darkenColor = (hex, percent = 20) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    
-    const newR = Math.max(0, Math.floor(r * (1 - percent / 100)));
-    const newG = Math.max(0, Math.floor(g * (1 - percent / 100)));
-    const newB = Math.max(0, Math.floor(b * (1 - percent / 100)));
-    
-    return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
-  };
-
-  const getSnackbarStyle = () => {
-    const baseColor = 
-      type === 'success' ? (colors.success || '#27AE60') :
-      type === 'error' ? (colors.error || '#EB5757') :
-      (isDarkMode ? '#2C2C2C' : '#1C1C1C');
-    
-    const borderColor = darkenColor(baseColor, 30); // Mevcut rengin %20 daha koyusu
-    
-    return {
-      backgroundColor: hexToRgba(baseColor, 0.96), // Düşük opacity arka plan (~15% opacity)
-      marginTop: insets.top + 8,
-      marginHorizontal: 16,
-      borderRadius: 15,
-      borderWidth: 1,
-      borderColor: borderColor,
-    };
-  };
-
-  const getIconBorderColor = () => {
-    const baseColor = 
-      type === 'success' ? (colors.success || '#27AE60') :
-      type === 'error' ? (colors.error || '#EB5757') :
-      (isDarkMode ? '#2C2C2C' : '#1C1C1C');
-    
-    return darkenColor(baseColor, 20); // Snackbar border rengi ile aynı
-  };
+  const look = {
+    success: { color: colors.success, icon: ICONS.valid },
+    error: { color: colors.error, icon: ICONS.failed },
+  }[type] || { color: '#3A3A3A', icon: ICONS.info };
 
   return (
     <SnackbarContext.Provider value={showSnackbar}>
@@ -162,30 +118,9 @@ export const SnackbarProvider = ({ children }) => {
                   },
                 ]}
               >
-                <View style={[getSnackbarStyle(), styles.snackbarContent]}>
-                  <View style={[styles.iconContainer, { 
-                    borderColor: getIconBorderColor(),
-                    backgroundColor: getIconBorderColor(),
-                  }]}>
-                    <PhosphorIcon
-                      icon={getIconName()} 
-                      size={20}
-                      color={
-                        type === 'success' ? (colors.success || '#27AE60') :
-                        type === 'error' ? (colors.error || '#EB5757') :
-                        (isDarkMode ? '#FFFFFF' : '#000000')
-                      }
-                      style={styles.icon}
-                    />
-                  </View>
-                  <Text style={[
-                    styles.message,
-                    {
-                      color: '#FFFFFF'
-                    }
-                  ]}>
-                    {message}
-                  </Text>
+                <View style={[styles.snackbarContent, { backgroundColor: look.color, marginTop: insets.top + 8 }]}>
+                  <PhosphorIcon icon={look.icon} weight="fill" size={26} color="#FFFFFF" />
+                  <Text style={styles.message}>{message}</Text>
                 </View>
               </Animated.View>
             </GestureDetector>
@@ -214,26 +149,25 @@ const styles = StyleSheet.create({
   snackbarContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    gap: 10,
     minHeight: 48,
-  },
-  iconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  icon: {
-    // Icon stilleri burada
+    marginHorizontal: 16,
+    paddingVertical: 11,
+    paddingLeft: 14,
+    paddingRight: 20,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOpacity: 0.38,
+    shadowRadius: 11,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   message: {
-    flex: 1,
-    fontSize: fontSizes.subhead,
-    fontFamily: fonts.medium,
+    flexShrink: 1,
+    fontSize: fontSizes.body,
+    lineHeight: lineHeights.body,
+    fontFamily: fonts.semibold,
+    color: '#FFFFFF',
   },
 });
 

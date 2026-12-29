@@ -40,7 +40,7 @@ export const ICONS = {
   sort: { name: 'sort-ascending', weight: 'bold' },
   category: { name: 'squares-four', weight: 'bold' },
   language: { name: 'translate', weight: 'bold' },
-  info: { name: 'info', weight: 'bold' }, // hints, notices, snackbar info
+  info: { name: 'info', weight: 'bold' }, // hints, notices, snackbar info (filled there)
   visible: { name: 'eye', weight: 'bold' },
   hidden: { name: 'eye-slash', weight: 'bold' }, // hidden (password fields)
   user: { name: 'user', weight: 'fill' },
@@ -98,7 +98,7 @@ export const ICONS = {
   download: { name: 'file-arrow-down', weight: 'bold' },
   csvFile: { name: 'file-csv', weight: 'bold' },
   zoom: { name: 'magnifying-glass-plus', weight: 'bold' },
-  failed: { name: 'warning-circle', weight: 'fill' }, // cards that could not be added
+  failed: { name: 'warning-circle', weight: 'fill' }, // something could not be done
   skipped: { name: 'warning', weight: 'fill' }, // rows with a mistake
 
   // Card fields
