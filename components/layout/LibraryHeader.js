@@ -194,10 +194,10 @@ function LibraryHeader({ progress, onTabPress, summary, collapsed, collapseDista
   );
 }
 
-const IMAGE_SIZE = 126;
-// Space under the title, for the two count rows. The illustration is a little
-// taller than the title and this space together and reaches up into the empty
-// strip above the title.
+// A little lower than the title and the space under it together: the
+// illustration must stay out of the status bar.
+const IMAGE_SIZE = 112;
+// Space under the title, for the two count rows.
 const INTRO_HEIGHT = 72;
 const TABS_HEIGHT = 44;
 const TABS_MARGIN_TOP = 0;

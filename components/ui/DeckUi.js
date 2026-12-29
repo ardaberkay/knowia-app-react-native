@@ -54,7 +54,7 @@ const DeckCard = ({
   // place in the list, shown on a ribbon (Trend's first three)
   rank,
   // 'default' | 'inProgress' | 'featured' (large card: given width/height,
-  // bigger title, a fixed filled heart).
+  // a fixed filled heart).
   variant = 'default',
   // featured: the chapter count in place of the heart (Sana Özel)
   showChapters = false,
@@ -101,7 +101,7 @@ const DeckCard = ({
     return (
       <OneLineText
         text={text}
-        style={[typography.styles.body, styles.deckTitleModern, isFeatured && styles.deckTitleFeatured, { color: colors.headText }]}
+        style={[typography.styles.body, styles.deckTitleModern, { color: colors.headText }]}
         maxWidth={'95%'}
       />
     );
@@ -434,9 +434,6 @@ const styles = StyleSheet.create({
   deckCardFeatured: {
     marginRight: 0,
     marginBottom: 0,
-  },
-  deckTitleFeatured: {
-    fontSize: fontSizes.title3,
   },
   deckTitleModern: {
     fontSize: fontSizes.body,
