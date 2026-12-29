@@ -96,14 +96,19 @@ const DeckCard = ({
   const progressValue = Math.max(0, Math.min(1, Number(deck?.deckProgress?.progress || 0)));
   const progressPercent = Math.round(progressValue * 100);
 
-  const renderDeckTitle = (text) => {
+  // Large cards: up to 2 lines each, like the list cards (a single word beside
+  // another name stays on one, so it is never cut in two). Small cards: 1 line.
+  const renderDeckTitle = (text, alone = false) => {
     if (!text) return null;
     return (
-      <OneLineText
-        text={text}
+      <Text
+        numberOfLines={isFeatured && (alone || text.trim().includes(' ')) ? 2 : 1}
+        ellipsizeMode="tail"
+        textBreakStrategy="simple"
         style={[typography.styles.body, styles.deckTitleModern, { color: colors.headText }]}
-        maxWidth={'95%'}
-      />
+      >
+        {text}
+      </Text>
     );
   };
 
@@ -170,16 +175,17 @@ const DeckCard = ({
               )}
             </View>
             <View style={[styles.centerContentContainer, hasStrip && styles.centerContentWithStrip, isFeatured && styles.centerContentFeatured]}>
-              {/* single-line titles here, so the group is centred as a whole */}
-              <View style={styles.deckHeaderModern}>
+              {/* Large cards: the divider stays in the middle, whatever the
+                  names' line counts. Small ones are centred as a whole. */}
+              <View style={[styles.deckHeaderModern, isFeatured && styles.deckHeaderFeatured]}>
                 {deck.to_name ? (
                   <>
-                    {renderDeckTitle(deck.name)}
+                    <View style={[styles.titleHalf, isFeatured && styles.titleHalfTop]}>{renderDeckTitle(deck.name)}</View>
                     <View style={[styles.titleDivider, { backgroundColor: colors.divider }]} />
-                    {renderDeckTitle(deck.to_name)}
+                    <View style={[styles.titleHalf, isFeatured && styles.titleHalfBottom]}>{renderDeckTitle(deck.to_name)}</View>
                   </>
                 ) : (
-                  renderDeckTitle(deck.name)
+                  renderDeckTitle(deck.name, true)
                 )}
               </View>
             </View>
@@ -293,7 +299,7 @@ export function DeckStackCarousel({ decks, colors, typography, onPress }) {
       aspectRatio={DECK_CARD_ASPECT_RATIO}
       activeColor={colors.buttonColor}
       inactiveColor={colors.muted}
-      paddingTop={16}
+      paddingTop={8}
     />
   );
 }
@@ -430,6 +436,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
   },
+  deckHeaderFeatured: { flex: 1 },
+  titleHalf: { width: '100%', alignItems: 'center' },
+  titleHalfTop: { flex: 1, justifyContent: 'flex-end' },
+  titleHalfBottom: { flex: 1 },
   titleDivider: { width: 60, height: 2, borderRadius: 1, marginVertical: 10 },
   deckCardFeatured: {
     marginRight: 0,
