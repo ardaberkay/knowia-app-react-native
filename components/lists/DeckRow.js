@@ -19,9 +19,8 @@ const LIBRARY_CARD_ICON = { verticalIconSize: 120 };
 /**
  * Title of a page section, as on Home: with `onAll` an arrow at the end, and
  * the whole row opens the full list. `right`: anything else at the end.
- * `roomy`: as much space under it as over the favourites carousel (Keşfet).
  */
-export function SectionHead({ title, onAll, right, roomy = false }) {
+export function SectionHead({ title, onAll, right }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const Wrapper = onAll ? Pressable : View;
@@ -33,7 +32,7 @@ export function SectionHead({ title, onAll, right, roomy = false }) {
         accessibilityRole: 'button',
         accessibilityLabel: `${title}, ${t('library.all', 'Tümü')}`,
       } : null)}
-      style={[styles.head, roomy && styles.headRoomy]}
+      style={styles.head}
     >
       <Text style={[typography.styles.title3, styles.title, { color: colors.text }]} numberOfLines={1}>{title}</Text>
       {onAll ? <PhosphorIcon icon={ICONS.chevronRight} size={20} color={colors.linkMuted} /> : null}
@@ -47,14 +46,13 @@ export function SectionHead({ title, onAll, right, roomy = false }) {
  * (search results, Keşfet). Each deck may carry its card `variant`; own decks
  * ('myDecks') look as in the library. favorites: Set of deck ids.
  * ranked: ribbons 1-3 on the first cards. loading: placeholder cards.
- * roomy: Keşfet's larger spacing.
  */
-function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite, ranked = false, loading = false, roomy = false }) {
+function DeckRow({ title, decks, favorites, onAll, onPressDeck, onToggleFavorite, ranked = false, loading = false }) {
   const { colors } = useTheme();
   const size = useDeckCardSize();
   return (
-    <View style={[styles.section, roomy && styles.sectionRoomy]}>
-      <SectionHead title={title} onAll={onAll} roomy={roomy} />
+    <View style={styles.section}>
+      <SectionHead title={title} onAll={onAll} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -104,9 +102,7 @@ export default memo(DeckRow);
 
 const styles = StyleSheet.create({
   section: { marginBottom: 24 }, // + 8 under the cards
-  sectionRoomy: { marginBottom: 32 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.lg, marginBottom: 16 },
-  headRoomy: { marginBottom: 32 },
   title: { flex: 1 },
   cards: { paddingLeft: spacing.lg, paddingRight: spacing.lg - CARD_GAP },
   libraryCard: { borderRadius: 18, overflow: 'hidden', marginRight: CARD_GAP, marginBottom: 8 },

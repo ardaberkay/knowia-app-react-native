@@ -105,7 +105,6 @@ export default function DiscoverScreen() {
 
   const renderRow = (tab, title, onAll) => (rows[tab]?.length === 0 ? null : (
     <DeckRow
-      roomy
       title={title}
       decks={rows[tab]}
       loading={!rows[tab]}
@@ -142,7 +141,7 @@ export default function DiscoverScreen() {
         <DeckSuggestions ref={suggestionsRef} userId={userId} onPressDeck={openDeck} onLiked={markFavorite} />
         {renderRow('trend', t('discover.tabs.trend', 'Trend'), openTrend)}
         <View style={styles.categories}>
-          <SectionHead title={t('search.categories', 'Kategoriler')} roomy />
+          <SectionHead title={t('search.categories', 'Kategoriler')} />
           <CategoryTiles onPress={openCategory} />
         </View>
         {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
@@ -169,6 +168,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   pressed: { opacity: 0.6 },
-  categories: { marginBottom: 40 },
+  categories: { marginBottom: 32 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });
