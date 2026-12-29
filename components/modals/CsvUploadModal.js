@@ -11,15 +11,21 @@ import * as Sharing from 'expo-sharing';
 import * as ImagePicker from 'expo-image-picker';
 import { Buffer } from 'buffer';
 import { uploadCardImage, removeUnusedCardImages, resizeToWebp, readFileBuffer } from '../../services/StorageService';
-import { importCards } from '../../services/CardService';
+import { getDeckProgressCounts, importCards } from '../../services/CardService';
 import { CARD_LIMITS, CSV_LIMITS } from '../../lib/limits';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSnackbarHelpers } from '../ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
 import PhosphorIcon from '../ui/PhosphorIcon';
 import CreateButton from '../tools/CreateButton';
-import { CsvFile, CsvImageHelp, CsvIntro, CsvMatcher, useCsvExample } from './CsvUploadParts';
+import { CsvFile, CsvImageHelp, CsvImport, CsvIntro, CsvMatcher, useCsvExample } from './CsvUploadParts';
 import { ICONS } from '../../theme/icons';
+
+// A short import still shows its page long enough to be read.
+const IMPORT_MIN_MS = 900;
+// The deck's new card count is waited for this long, then the result goes without it.
+const DECK_COUNT_WAIT_MS = 1500;
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 export default function CsvUploadModal({
   isVisible,
@@ -41,7 +47,7 @@ export default function CsvUploadModal({
   const [activeMatchIndex, setActiveMatchIndex] = useState(null);
   const [imageHelpOpen, setImageHelpOpen] = useState(false);
   const example = useCsvExample();
-  // While importing: { phase: 'images' | 'cards', done, total }. After: the result.
+  // While importing, then how it went (see CsvImport).
   const [importProgress, setImportProgress] = useState(null);
   const [importResult, setImportResult] = useState(null);
   const importingRef = useRef(false);
@@ -521,12 +527,14 @@ export default function CsvUploadModal({
     const cards = csvPreview.allValidCards;
     const keys = [...new Set(cards.map(imageKeyOf).filter(Boolean))];
     const urlByKey = {};
+    const startedAt = Date.now();
     const uploaded = [];       // uploaded by this import, removed again if unused
     const imageFailures = [];  // { key, reason }
     try {
       // 1) every distinct image once, a few at a time
       let doneImages = 0;
-      setImportProgress({ phase: 'images', done: 0, total: keys.length });
+      const images = keys.length;
+      setImportProgress({ phase: images ? 'images' : 'cards', done: 0, total: images || cards.length, images });
       await runPool(keys, CSV_LIMITS.imageConcurrency, async (key) => {
         const res = await prepareImage(key);
         if (res.url) {
@@ -536,7 +544,7 @@ export default function CsvUploadModal({
           imageFailures.push({ key, reason: res.error });
         }
         doneImages += 1;
-        setImportProgress({ phase: 'images', done: doneImages, total: keys.length });
+        setImportProgress({ phase: 'images', done: doneImages, total: images, images });
       });
 
       // 2) cards in batches
@@ -547,32 +555,52 @@ export default function CsvUploadModal({
         note: card.note?.trim() || null,
         image: urlByKey[imageKeyOf(card)] || null,
       }));
-      setImportProgress({ phase: 'cards', done: 0, total: rows.length });
+      setImportProgress({ phase: 'cards', done: 0, total: rows.length, images });
       const { inserted, failedRows } = await importCards(deck.id, rows, {
         batchSize: CSV_LIMITS.insertBatchSize,
-        onProgress: (done) => setImportProgress({ phase: 'cards', done, total: rows.length }),
+        onProgress: (done) => setImportProgress({ phase: 'cards', done, total: rows.length, images }),
       });
 
       // images no card uses (failed batches) don't stay in storage
       if (failedRows.length && uploaded.length) await removeUnusedCardImages(uploaded);
 
+      const deckTotal = inserted > 0
+        ? await Promise.race([
+          getDeckProgressCounts(userId, deck.id, true).then((counts) => counts.total).catch(() => null),
+          wait(DECK_COUNT_WAIT_MS),
+        ])
+        : null;
+      await wait(IMPORT_MIN_MS - (Date.now() - startedAt));
+
+      const failedSet = new Set(failedRows);
+      const clean = !failedRows.length && !csvPreview.allErrors.length && !imageFailures.length;
+      triggerHaptic(clean ? 'success' : inserted > 0 ? 'warning' : 'error');
       setImportResult({
+        total: rows.length,
         inserted,
-        failed: failedRows.length,
-        skipped: csvPreview.allErrors.length,
-        withoutImage: rows.filter((row, i) => imageKeyOf(cards[i]) && !row.image).length,
+        deckTotal,
+        added: rows.slice(0, 2).map((row, i) => {
+          const picked = imageIdMap[imageKeyOf(cards[i])]?.uri;
+          return { question: row.question, answer: row.answer, picture: row.image ? { uri: picked || row.image } : null };
+        }),
+        failed: failedRows.map((row) => row.question),
+        skipped: csvPreview.allErrors,
+        withoutImage: rows.filter((row, i) => imageKeyOf(cards[i]) && !row.image && !failedSet.has(row)).length,
         imageFailures,
       });
     } catch (e) {
       if (__DEV__) console.warn('CSV import failed:', e?.message || e);
       if (uploaded.length) await removeUnusedCardImages(uploaded);
+      triggerHaptic('error');
       setImportResult({
+        total: cards.length,
         inserted: 0,
-        failed: cards.length,
-        skipped: csvPreview.allErrors.length,
+        deckTotal: null,
+        added: [],
+        failed: cards.map((card) => card.question?.trim() || ''),
+        skipped: csvPreview.allErrors,
         withoutImage: 0,
-        imageFailures,
-        fatal: true,
+        imageFailures: [],
       });
     } finally {
       importingRef.current = false;
@@ -632,68 +660,15 @@ export default function CsvUploadModal({
   };
 
   const handleResultDone = () => {
-    const added = (importResult?.inserted || 0) > 0;
     handleClose();
-    if (added) onImported?.();
+    onImported?.();
   };
 
-  const imageFailureText = (reason) => ({
-    svg: t('addCard.imageFailSvg', 'SVG desteklenmiyor'),
-    download: t('addCard.imageFailDownload', 'İndirilemedi'),
-    tooLarge: t('addCard.imageFailTooLarge', "2 MB'tan büyük"),
-    unmatched: t('addCard.imageFailUnmatched', 'Eşleşen fotoğraf yok'),
-    upload: t('addCard.imageFailUpload', 'Yüklenemedi'),
-  }[reason] || t('addCard.imageFailUpload', 'Yüklenemedi'));
-
-  const progressLabel = importProgress
-    ? (importProgress.phase === 'images'
-      ? t('addCard.importingImages', { done: importProgress.done, total: importProgress.total, defaultValue: `Görseller hazırlanıyor ${importProgress.done}/${importProgress.total}` })
-      : t('addCard.importingCards', { done: importProgress.done, total: importProgress.total, defaultValue: `Kartlar ekleniyor ${importProgress.done}/${importProgress.total}` }))
-    : '';
-  const progressRatio = importProgress && importProgress.total > 0 ? importProgress.done / importProgress.total : 0;
-
-  const renderResult = () => {
-    const res = importResult;
-    const ok = !res.fatal && res.failed === 0;
-    const rows = [
-      res.failed > 0 && { key: 'failed', color: '#F2696B', text: t('addCard.resultFailed', { count: res.failed, defaultValue: `${res.failed} kart eklenemedi` }) },
-      res.skipped > 0 && { key: 'skipped', color: '#F0A93B', text: t('addCard.resultSkipped', { count: res.skipped, defaultValue: `${res.skipped} satır hatalı olduğu için atlandı` }) },
-      res.withoutImage > 0 && { key: 'noimg', color: '#F0A93B', text: t('addCard.resultWithoutImage', { count: res.withoutImage, defaultValue: `${res.withoutImage} kart görselsiz eklendi` }) },
-    ].filter(Boolean);
-    return (
-      <View style={styles.resultWrap}>
-        <PhosphorIcon icon={ok ? ICONS.valid : ICONS.info} size={56} color={ok ? colors.success : '#F0A93B'} />
-        <Text style={[styles.resultCount, { color: colors.text }]}>{res.inserted}</Text>
-        <Text style={[styles.resultTitle, { color: colors.text }]}>
-          {res.fatal
-            ? t('addCard.resultFatal', 'İçe aktarma tamamlanamadı')
-            : t('addCard.resultAdded', 'kart desteye eklendi')}
-        </Text>
-        {rows.length > 0 && (
-          <View style={styles.resultList}>
-            {rows.map((row) => (
-              <View key={row.key} style={styles.resultRow}>
-                <View style={[styles.resultDot, { backgroundColor: row.color }]} />
-                <Text style={[styles.resultRowText, { color: colors.text }]}>{row.text}</Text>
-              </View>
-            ))}
-            {res.imageFailures.slice(0, 5).map((f) => (
-              <Text key={f.key} style={[styles.resultFailText, { color: colors.muted }]} numberOfLines={1}>
-                {f.key} · {imageFailureText(f.reason)}
-              </Text>
-            ))}
-            {res.imageFailures.length > 5 && (
-              <Text style={[styles.resultFailText, { color: colors.muted }]}>
-                {t('addCard.resultMoreImages', { count: res.imageFailures.length - 5, defaultValue: `+${res.imageFailures.length - 5} görsel daha` })}
-              </Text>
-            )}
-          </View>
-        )}
-        <CreateButton text={t('common.done', 'Tamam')} onPress={handleResultDone} style={styles.resultDone} />
-      </View>
-    );
+  // Nothing was added: the file and the matched pictures are still here.
+  const handleRetry = () => {
+    setImportResult(null);
+    handleImportCards();
   };
-
 
   const isMatcherOpen = !importResult && activeMatchIndex != null && Boolean(imageIds[activeMatchIndex]) && selectedImages.length > 0;
 
@@ -718,6 +693,7 @@ export default function CsvUploadModal({
       : t('addCard.csvUpload', 'CSV ile yükle');
 
   const renderPage = () => {
+    if (isImporting || importResult) return <CsvImport deck={deck} progress={importProgress} result={importResult} />;
     if (isMatcherOpen) {
       return (
         <CsvMatcher
@@ -742,7 +718,7 @@ export default function CsvUploadModal({
         contexts={imageContextById}
         pickedCount={selectedImages.length}
         matchedCount={matchedCount}
-        locked={isImporting || csvLoading}
+        locked={csvLoading}
         onChangeFile={handlePickCSV}
         onPickImages={handlePickImages}
         onOpenRow={openRow}
@@ -751,7 +727,18 @@ export default function CsvUploadModal({
   };
 
   const renderFooter = () => {
-    if (isMatcherOpen) return null;
+    if (isMatcherOpen || isImporting) return null;
+    if (importResult) {
+      const added = importResult.inserted > 0;
+      return (
+        <View style={styles.footer}>
+          <CreateButton
+            text={added ? t('common.done', 'Tamam') : t('quiz.tryAgain', 'Tekrar dene')}
+            onPress={added ? handleResultDone : handleRetry}
+          />
+        </View>
+      );
+    }
     if (imageHelpOpen) {
       return (
         <View style={styles.footer}>
@@ -775,22 +762,6 @@ export default function CsvUploadModal({
             <Text style={[styles.sampleText, { color: colors.text }]} numberOfLines={1}>{t('csv.sampleFile', 'Örnek dosya')}</Text>
           </TouchableOpacity>
           {pickFile}
-        </View>
-      );
-    }
-    if (isImporting) {
-      return (
-        <View style={styles.progressWrap}>
-          <View style={styles.progressHeader}>
-            <Text style={[styles.progressLabel, { color: colors.text }]}>{progressLabel}</Text>
-            <Text style={[styles.progressPercent, { color: colors.muted }]}>{Math.round(progressRatio * 100)}%</Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${Math.max(4, progressRatio * 100)}%`, backgroundColor: colors.buttonColor }]} />
-          </View>
-          <Text style={[styles.progressHint, { color: colors.muted }]}>
-            {t('addCard.importKeepOpen', 'Bitene kadar bu ekranı kapatma.')}
-          </Text>
         </View>
       );
     }
@@ -844,26 +815,21 @@ export default function CsvUploadModal({
           <Text style={[typography.styles.title2, styles.headerTitle, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{title}</Text>
           {isMatcherOpen ? (
             <Text style={[styles.headerCount, { color: colors.muted }]}>{`${matchedCount}/${imageIds.length}`}</Text>
-          ) : (
+          ) : isImporting ? null : (
             <TouchableOpacity
               onPress={handleClose}
-              disabled={isImporting}
               hitSlop={12}
               accessibilityRole="button"
               accessibilityLabel={t('cardDetail.close', 'Kapat')}
-              style={[styles.headerButton, isImporting && styles.disabled]}
+              style={styles.headerButton}
             >
               <PhosphorIcon icon={ICONS.close} size={18} color={colors.text} />
             </TouchableOpacity>
           )}
         </View>
 
-        {importResult ? renderResult() : (
-          <>
-            {renderPage()}
-            {renderFooter()}
-          </>
-        )}
+        {renderPage()}
+        {renderFooter()}
       </BottomSheetView>
     </BottomSheetModal>
   );
@@ -882,22 +848,4 @@ const styles = StyleSheet.create({
   mainButton: { flex: 1.25 },
   sampleButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 99, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.3)' },
   sampleText: { flexShrink: 1, fontSize: fontSizes.body, fontFamily: fonts.medium },
-
-  progressWrap: { paddingTop: 14, gap: 10 },
-  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  progressLabel: { fontSize: fontSizes.body, fontFamily: fonts.semibold },
-  progressPercent: { fontSize: fontSizes.footnote, fontFamily: fonts.medium },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.14)' },
-  progressFill: { height: '100%', borderRadius: 4 },
-  progressHint: { fontSize: fontSizes.footnote, fontFamily: fonts.regular },
-
-  resultWrap: { flex: 1, alignItems: 'center', paddingTop: 32 },
-  resultCount: { marginTop: 14, fontSize: fontSizes.display, fontFamily: fonts.bold, lineHeight: 46 },
-  resultTitle: { fontSize: fontSizes.bodyLarge, fontFamily: fonts.medium, marginTop: 2, marginBottom: 24, textAlign: 'center' },
-  resultList: { alignSelf: 'stretch', gap: 10 },
-  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  resultDot: { width: 8, height: 8, borderRadius: 4 },
-  resultRowText: { flex: 1, fontSize: fontSizes.subhead, fontFamily: fonts.medium },
-  resultFailText: { fontSize: fontSizes.footnote, fontFamily: fonts.regular, marginLeft: 18 },
-  resultDone: { flex: 0, alignSelf: 'stretch', marginTop: 'auto' },
 });

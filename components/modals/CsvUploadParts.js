@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { Image } from '../ui/AppImage';
 import { Text } from '../ui/AppText';
 import PhosphorIcon from '../ui/PhosphorIcon';
+import CardListItem from '../lists/CardList';
+import { MascotCard, mascotCardStyles } from '../layout/SwipeCompletionView';
 import { ICONS } from '../../theme/icons';
 import { STUDY_CORNER_LIGHT, getCategoryColors } from '../../theme/colors';
 import { fontSizes, fonts, lineHeights, typography } from '../../theme/typography';
@@ -19,6 +22,7 @@ import { CSV_LIMITS } from '../../lib/limits';
  *   CsvImageHelp  how a row gets a picture
  *   CsvFile       the chosen file, its errors and the pictures to match
  *   CsvMatcher    one picture name at a time: tap its photo
+ *   CsvImport     while the cards are added, and how it went
  */
 
 const SOFT = 'rgba(255, 255, 255, 0.09)';
@@ -379,6 +383,209 @@ export function CsvMatcher({ index, imageIds, matches, contexts, images, onPick,
 }
 
 const WARNING = '#F0A93B';
+const FAILED = '#F2696B';
+const DETAIL_LINES = 3;
+
+/** "25 cards" in the person's language with a large number: "15/25 cards", "+25 cards". */
+function LargeCount({ value, count, text }) {
+  const [before, after] = text.split(String(count));
+  return (
+    <Text style={mascotCardStyles.number} numberOfLines={1}>
+      {before ? <Text style={mascotCardStyles.unit}>{before}</Text> : null}
+      {value}
+      {after ? <Text style={mascotCardStyles.unit}>{after}</Text> : null}
+    </Text>
+  );
+}
+
+function ImportTrack({ ratio }) {
+  const width = useSharedValue(ratio);
+  useEffect(() => {
+    // a new step starts from the left again, without running backwards
+    width.value = ratio < width.value ? ratio : withTiming(ratio, { duration: 300 });
+  }, [ratio, width]);
+  const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
+  return (
+    <View
+      style={mascotCardStyles.track}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}
+    >
+      <Reanimated.View style={[styles.importFill, fill]} />
+    </View>
+  );
+}
+
+function ImportStep({ state, label, colors }) {
+  return (
+    <View style={styles.step}>
+      <View style={styles.stepIcon}>
+        {state === 'done' ? <PhosphorIcon icon={ICONS.valid} size={24} color={colors.success} /> : null}
+        {state === 'running' ? <ActivityIndicator size="small" color={colors.buttonColor} /> : null}
+        {state === 'waiting' ? <View style={styles.stepWaiting} /> : null}
+      </View>
+      <Text style={[styles.stepText, { color: state === 'waiting' ? colors.muted : colors.text }]} numberOfLines={2}>{label}</Text>
+    </View>
+  );
+}
+
+// A link is shown by its file name, everything else as it stands in the file.
+const pictureName = (key) => {
+  if (!/^https?:/i.test(key)) return key;
+  const last = key.split(/[?#]/)[0].split('/').filter(Boolean).pop() || key;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+};
+
+/**
+ * One page from the first picture to the result: the hedgehog over the deck's
+ * card with the count, below it the steps, then the first added cards or what
+ * went wrong.
+ *
+ * progress: { phase: 'images' | 'cards', done, total, images } while it runs
+ * result: { total, inserted, deckTotal, added: [{ question, answer, picture }],
+ *   failed: [question], skipped: [{ row, message }], withoutImage,
+ *   imageFailures: [{ key, reason }] } when it is over
+ */
+export function CsvImport({ deck, progress, result }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const cardsText = (count) => t('profile.activity.goalCount', { count, defaultValue: `${count} kart` });
+
+  const header = (title, pose, content) => (
+    <>
+      <Text style={[mascotCardStyles.title, styles.importTitle, { color: colors.text }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">
+        {title}
+      </Text>
+      <MascotCard pose={pose} categorySortOrder={deck?.categories?.sort_order} colors={colors}>
+        <Text style={mascotCardStyles.deck} numberOfLines={1}>{deck?.name}</Text>
+        {content}
+      </MascotCard>
+    </>
+  );
+
+  if (!result) {
+    const { phase, done, total, images } = progress;
+    const ratio = total > 0 ? done / total : 0;
+    const onImages = phase === 'images';
+    return (
+      <>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.importContent} showsVerticalScrollIndicator={false}>
+          {header(t('csv.coming', 'Kartların geliyor'), 'wave', (
+            <>
+              <View style={[mascotCardStyles.numbers, styles.importNumbers]}>
+                <LargeCount
+                  value={`${done}/${total}`}
+                  count={total}
+                  text={onImages ? t('csv.imageCount', { count: total, defaultValue: `${total} görsel` }) : cardsText(total)}
+                />
+                <Text style={mascotCardStyles.side}>{t('deckDetail.percent', { pct: Math.round(ratio * 100), defaultValue: '%{{pct}}' })}</Text>
+              </View>
+              <ImportTrack ratio={ratio} />
+            </>
+          ))}
+          {images > 0 ? (
+            <View style={styles.steps}>
+              <ImportStep
+                state={onImages ? 'running' : 'done'}
+                label={onImages ? t('addCard.importingImages', 'Görseller hazırlanıyor') : t('csv.imagesReady', 'Görseller hazır')}
+                colors={colors}
+              />
+              <ImportStep state={onImages ? 'waiting' : 'running'} label={t('addCard.importingCards', 'Kartlar ekleniyor')} colors={colors} />
+            </View>
+          ) : null}
+        </ScrollView>
+        <Text style={[styles.keepOpen, { color: colors.muted }]}>{t('addCard.importKeepOpen', 'Bitene kadar bu ekranı kapatma.')}</Text>
+      </>
+    );
+  }
+
+  const { total, inserted, deckTotal, added, failed, skipped, withoutImage, imageFailures } = result;
+  const problems = [
+    failed.length > 0 && {
+      key: 'failed',
+      icon: ICONS.failed,
+      color: FAILED,
+      title: inserted > 0
+        ? t('addCard.resultFailed', { count: failed.length, defaultValue: `${failed.length} kart eklenemedi` })
+        : t('csv.checkConnection', 'İnternet bağlantını kontrol et.'),
+      lines: inserted > 0 ? failed : [],
+      lineLimit: 1,
+    },
+    skipped.length > 0 && {
+      key: 'skipped',
+      icon: ICONS.skipped,
+      color: WARNING,
+      title: t('addCard.resultSkipped', { count: skipped.length, defaultValue: `${skipped.length} satır atlandı` }),
+      lines: skipped.map(({ row, message }) => (row != null ? `${t('addCard.rowLabel', { row, defaultValue: 'Satır {{row}}' })}: ${message}` : message)),
+    },
+    withoutImage > 0 && {
+      key: 'withoutImage',
+      icon: ICONS.image,
+      color: WARNING,
+      title: t('addCard.resultWithoutImage', { count: withoutImage, defaultValue: `${withoutImage} kart görselsiz eklendi` }),
+      lines: imageFailures.map(({ key, reason }) => `${pictureName(key)}: ${{
+        svg: t('addCard.imageFailSvg', 'SVG desteklenmiyor'),
+        download: t('addCard.imageFailDownload', 'İndirilemedi'),
+        tooLarge: t('addCard.imageFailTooLarge', "2 MB'tan büyük"),
+        unmatched: t('addCard.imageFailUnmatched', 'Eşleşen fotoğraf yok'),
+      }[reason] || t('addCard.imageFailUpload', 'Yüklenemedi')}`),
+    },
+  ].filter(Boolean);
+
+  const title = inserted === 0
+    ? t('addCard.resultFatal', 'Kartlar eklenemedi')
+    : problems.length === 0
+      ? t('csv.allAdded', 'Hepsi eklendi!')
+      : t('addCard.resultAdded', { count: inserted, defaultValue: `${inserted} kart eklendi` });
+
+  return (
+    <ScrollView style={styles.flex} contentContainerStyle={styles.importContent} showsVerticalScrollIndicator={false}>
+      {header(title, problems.length === 0 ? 'cheer' : 'think', (
+        <View style={[mascotCardStyles.numbers, styles.importNumbers]}>
+          {inserted === 0
+            ? <LargeCount value={`0/${total}`} count={total} text={cardsText(total)} />
+            : <LargeCount value={`+${inserted}`} count={inserted} text={cardsText(inserted)} />}
+          {deckTotal > 0 ? (
+            <Text style={mascotCardStyles.side}>
+              {t('csv.inDeck', { cards: cardsText(deckTotal), defaultValue: 'Destede {{cards}}' })}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+
+      {problems.length > 0 ? (
+        <View style={styles.problems}>
+          {problems.map((problem, index) => (
+            <View key={problem.key} style={[styles.problem, index > 0 && styles.problemDivided]}>
+              <PhosphorIcon icon={problem.icon} size={22} color={problem.color} />
+              <View style={styles.flex}>
+                <Text style={[styles.problemTitle, { color: colors.text }]}>{problem.title}</Text>
+                {problem.lines.slice(0, DETAIL_LINES).map((line, row) => (
+                  <Text key={row} style={[styles.sub, { color: colors.muted }]} numberOfLines={problem.lineLimit ?? 2}>{line}</Text>
+                ))}
+                {problem.lines.length > DETAIL_LINES ? (
+                  <Text style={[styles.sub, { color: colors.muted }]}>{`+${problem.lines.length - DETAIL_LINES}`}</Text>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.added}>
+          <Text style={[typography.styles.title3, { color: colors.text }]}>{t('csv.addedCards', 'Eklenen kartlar')}</Text>
+          {added.map((card, index) => (
+            <CardListItem key={index} question={card.question} answer={card.answer} picture={card.picture} />
+          ))}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -447,4 +654,21 @@ const styles = StyleSheet.create({
   tileChosen: { ...StyleSheet.absoluteFill, borderRadius: 14, borderWidth: 3, borderColor: '#fff' },
   tileBadge: { position: 'absolute', top: 7, right: 7, height: 24, minWidth: 24, paddingHorizontal: 7, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(0, 0, 0, 0.72)' },
   tileBadgeText: { color: '#fff', fontSize: fontSizes.caption, fontFamily: fonts.bold },
+
+  importContent: { flexGrow: 1, paddingTop: 12, paddingBottom: 20 },
+  importTitle: { minHeight: lineHeights.largeTitle },
+  // the text beside the number goes under it when both don't fit
+  importNumbers: { marginTop: 0, flexWrap: 'wrap', columnGap: 16, rowGap: 0 },
+  importFill: { height: '100%', borderRadius: 5, backgroundColor: '#fff' },
+  steps: { marginTop: 24, gap: 16 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  stepWaiting: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: SOFT_LINE },
+  stepText: { flex: 1, fontSize: fontSizes.body, fontFamily: fonts.semibold },
+  keepOpen: { paddingTop: 12, textAlign: 'center', fontSize: fontSizes.subhead, fontFamily: fonts.regular },
+  problems: { marginTop: 10 },
+  problem: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
+  problemDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DIVIDER },
+  problemTitle: { fontSize: fontSizes.body, lineHeight: lineHeights.body, fontFamily: fonts.semibold },
+  added: { marginTop: 24, gap: 12 },
 });

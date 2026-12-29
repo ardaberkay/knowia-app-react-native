@@ -98,6 +98,8 @@ export const ICONS = {
   download: { name: 'file-arrow-down', weight: 'bold' },
   csvFile: { name: 'file-csv', weight: 'bold' },
   zoom: { name: 'magnifying-glass-plus', weight: 'bold' },
+  failed: { name: 'warning-circle', weight: 'fill' }, // cards that could not be added
+  skipped: { name: 'warning', weight: 'fill' }, // rows with a mistake
 
   // Card fields
   question: { name: 'question', weight: 'bold' },

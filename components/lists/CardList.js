@@ -35,6 +35,7 @@ const ICON_BUTTON_BG = 'rgba(58, 58, 58, 0.72)';
  * onToggleFavorite: may return a promise; a rejection (or false) undoes the
  *   instant icon change.
  * onSpeak / isSpeaking: read-aloud of the question (omit onSpeak to hide it).
+ * picture: image source shown on the right instead of the buttons (CSV import).
  * selectionMode / isSelected / onToggleSelect: chapter cards' edit mode
  *   (checkbox on the left, favourite and read-aloud hidden).
  */
@@ -47,6 +48,7 @@ function CardListItem({
   onToggleFavorite,
   onSpeak,
   isSpeaking = false,
+  picture,
   selectionMode = false,
   isSelected = false,
   onToggleSelect,
@@ -86,9 +88,10 @@ function CardListItem({
     <Reanimated.View style={pressStyle}>
       <Pressable
         onPress={handlePress}
+        disabled={!handlePress}
         onPressIn={() => { pressed.value = 1; }}
         onPressOut={() => { pressed.value = 0; }}
-        accessibilityRole="button"
+        accessibilityRole={handlePress ? 'button' : undefined}
         accessibilityLabel={[question, answer, statusLabel].filter(Boolean).join(', ')}
         accessibilityState={selectionMode ? { selected: isSelected } : undefined}
         style={[
@@ -114,49 +117,53 @@ function CardListItem({
           </Text>
         </View>
 
-        <View style={styles.actions}>
-          {selectionMode ? (
-            <View style={styles.checkboxSlot}>
-              <View style={[styles.checkbox, { borderColor: ACCENT, backgroundColor: isSelected ? ACCENT : 'transparent' }]}>
-                {isSelected ? <PhosphorIcon icon={ICONS.check} size={14} color="#FFFFFF" /> : null}
+        {picture ? (
+          <Image source={picture} style={styles.picture} contentFit="cover" />
+        ) : (
+          <View style={styles.actions}>
+            {selectionMode ? (
+              <View style={styles.checkboxSlot}>
+                <View style={[styles.checkbox, { borderColor: ACCENT, backgroundColor: isSelected ? ACCENT : 'transparent' }]}>
+                  {isSelected ? <PhosphorIcon icon={ICONS.check} size={14} color="#FFFFFF" /> : null}
+                </View>
               </View>
-            </View>
-          ) : (
-            <>
-            {onToggleFavorite ? (
-              <Pressable
-                onPress={handleFavoritePress}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={localFavorite
-                  ? t('cardDetail.removeFavorite', 'Favorilerden çıkar')
-                  : t('cardDetail.addFavorite', 'Favorilere ekle')}
-                style={({ pressed: p }) => [styles.iconBtn, { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 }]}
-              >
-                <PhosphorIcon
-                  icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
-                  size={19}
-                  color={localFavorite ? ACCENT : colors.muted}
-                />
-              </Pressable>
-            ) : null}
-            {onSpeak ? (
-              <Pressable
-                onPress={onSpeak}
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={isSpeaking ? t('cardDetail.stopReading', 'Okumayı durdur') : t('cardDetail.readQuestion', 'Soruyu sesli oku')}
-                style={({ pressed: p }) => [
-                  styles.iconBtn,
-                  { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 },
-                ]}
-              >
-                <PhosphorIcon icon={isSpeaking ? ICONS.stopSpeak : ICONS.speak} size={18} color={colors.muted} />
-              </Pressable>
-            ) : null}
-            </>
-          )}
-        </View>
+            ) : (
+              <>
+              {onToggleFavorite ? (
+                <Pressable
+                  onPress={handleFavoritePress}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={localFavorite
+                    ? t('cardDetail.removeFavorite', 'Favorilerden çıkar')
+                    : t('cardDetail.addFavorite', 'Favorilere ekle')}
+                  style={({ pressed: p }) => [styles.iconBtn, { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 }]}
+                >
+                  <PhosphorIcon
+                    icon={localFavorite ? ICONS.favorite : ICONS.favoriteOff}
+                    size={19}
+                    color={localFavorite ? ACCENT : colors.muted}
+                  />
+                </Pressable>
+              ) : null}
+              {onSpeak ? (
+                <Pressable
+                  onPress={onSpeak}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={isSpeaking ? t('cardDetail.stopReading', 'Okumayı durdur') : t('cardDetail.readQuestion', 'Soruyu sesli oku')}
+                  style={({ pressed: p }) => [
+                    styles.iconBtn,
+                    { backgroundColor: ICON_BUTTON_BG, opacity: p ? 0.7 : 1 },
+                  ]}
+                >
+                  <PhosphorIcon icon={isSpeaking ? ICONS.stopSpeak : ICONS.speak} size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
+              </>
+            )}
+          </View>
+        )}
       </Pressable>
     </Reanimated.View>
   );
@@ -189,6 +196,7 @@ const styles = StyleSheet.create({
   textCol: { flex: 1, minWidth: 0 },
   text: { fontSize: fontSizes.body, fontFamily: fonts.semibold, letterSpacing: 0.2 },
   divider: { height: 1.5, borderRadius: 1, marginVertical: 10, marginRight: 8 },
+  picture: { width: 60, height: 60, borderRadius: 14, marginLeft: 12 },
   actions: { marginLeft: 12, gap: 8, alignItems: 'center' },
   iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

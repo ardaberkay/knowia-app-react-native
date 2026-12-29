@@ -57,6 +57,27 @@ function Mascot({ pose }) {
   );
 }
 
+/**
+ * The hedgehog behind a card in the deck's colour, category icon in its corner.
+ * Used at the end of a session and for a CSV import. No pose, no hedgehog; a
+ * new pose comes up again.
+ */
+export function MascotCard({ pose, categorySortOrder, colors, children }) {
+  return (
+    <>
+      <View style={styles.mascotSlot} pointerEvents="none">
+        {pose ? <Mascot key={pose} pose={pose} /> : null}
+      </View>
+      <View style={styles.mascotCard}>
+        <LinearGradient colors={getCategoryColors(colors, categorySortOrder)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={CARD_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.7 }} style={StyleSheet.absoluteFill} />
+        <PhosphorIcon icon={getCategoryDecorIcon(categorySortOrder)} size={156} color={CATEGORY_DECOR_COLOR} style={styles.cardDecor} />
+        {children}
+      </View>
+    </>
+  );
+}
+
 /** White: learned before this session; orange: learned in it (grows in). */
 function ProgressTrack({ before, gained, total }) {
   const grow = useSharedValue(0);
@@ -66,7 +87,7 @@ function ProgressTrack({ before, gained, total }) {
   const gainedPercent = total > 0 ? (gained / total) * 100 : 0;
   const gainedStyle = useAnimatedStyle(() => ({ width: `${gainedPercent * grow.value}%` }), [gainedPercent]);
   return (
-    <View style={styles.cardTrack}>
+    <View style={mascotCardStyles.track}>
       <View style={[styles.cardTrackBefore, { width: `${total > 0 ? (before / total) * 100 : 0}%` }]} />
       <Reanimated.View style={[styles.cardTrackGained, gainedStyle]} />
     </View>
@@ -178,7 +199,6 @@ export default function SwipeCompletionView({
   };
   const headline = mood ? headlines[mood.key][variant % headlines[mood.key].length] : '';
 
-  const gradient = getCategoryColors(colors, categorySortOrder);
   const scopeTitle = chapter
     ? `${t('chapters.chapter', 'Bölüm')} ${chapter.ordinal ?? ''}`.trim()
     : chapter === null ? t('chapterCards.noChapter', 'Atanmamış kartlar') : null;
@@ -236,7 +256,7 @@ export default function SwipeCompletionView({
           {mood ? (
             <Reanimated.View entering={FadeIn.duration(260)}>
               <Text
-                style={[styles.title, { color: colors.text }]}
+                style={[mascotCardStyles.title, { color: colors.text }]}
                 numberOfLines={2}
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
@@ -248,28 +268,21 @@ export default function SwipeCompletionView({
           ) : null}
         </View>
 
-        <View style={styles.mascotSlot} pointerEvents="none">
-          {mood ? <Mascot pose={mood.pose} /> : null}
-        </View>
-
         {/* The chapter (or deck) this session was about */}
-        <View style={styles.progressCard}>
-          <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <LinearGradient colors={CARD_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.7 }} style={StyleSheet.absoluteFill} />
-          <PhosphorIcon icon={getCategoryDecorIcon(categorySortOrder)} size={156} color={CATEGORY_DECOR_COLOR} style={styles.cardDecor} />
-          {scopeTitle ? <Text style={styles.cardDeck} numberOfLines={1}>{deckName}</Text> : null}
+        <MascotCard pose={mood?.pose} categorySortOrder={categorySortOrder} colors={colors}>
+          {scopeTitle ? <Text style={mascotCardStyles.deck} numberOfLines={1}>{deckName}</Text> : null}
           <Text style={styles.cardScope} numberOfLines={scopeTitle ? 1 : 2}>{scopeTitle || deckName}</Text>
-          <View style={styles.cardNumbers}>
-            <Text style={styles.cardPercent}>
+          <View style={mascotCardStyles.numbers}>
+            <Text style={mascotCardStyles.number}>
               {percent}
-              <Text style={styles.cardPercentSign}>%</Text>
+              <Text style={mascotCardStyles.unit}>%</Text>
             </Text>
-            <Text style={styles.cardLearned} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text style={mascotCardStyles.side} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {t('swipeDeck.completion.learnedOf', { learned: learnedNow, total, defaultValue: `${learnedNow}/${total} kart öğrenildi` })}
             </Text>
           </View>
           <ProgressTrack before={learnedNow - gained} gained={gained} total={total} />
-        </View>
+        </MascotCard>
 
         <View style={styles.numbers}>
           {[
@@ -349,24 +362,28 @@ export default function SwipeCompletionView({
   );
 }
 
+// The headline over the card and the texts on it.
+export const mascotCardStyles = StyleSheet.create({
+  title: { fontSize: fontSizes.largeTitle, lineHeight: lineHeights.largeTitle, fontFamily: fonts.bold, letterSpacing: -0.6, textAlign: 'center' },
+  deck: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold, color: 'rgba(255, 255, 255, 0.88)', marginBottom: 2 },
+  numbers: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginTop: 8 },
+  number: { fontSize: fontSizes.display, lineHeight: lineHeights.display, fontFamily: fonts.bold, letterSpacing: -1, color: '#fff' },
+  unit: { fontSize: fontSizes.title2, letterSpacing: 0 },
+  side: { flexShrink: 1, fontSize: fontSizes.body, fontFamily: fonts.semibold, color: '#fff' },
+  track: { flexDirection: 'row', height: 9, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.28)', marginTop: 10 },
+});
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 22, paddingBottom: 24 },
 
   titleSlot: { minHeight: lineHeights.largeTitle, justifyContent: 'center' },
-  title: { fontSize: fontSizes.largeTitle, lineHeight: lineHeights.largeTitle, fontFamily: fonts.bold, letterSpacing: -0.6, textAlign: 'center' },
   // the card covers the last few points, so no gap shows under the hedgehog
   mascotSlot: { height: MASCOT_HEIGHT, marginTop: 14, marginBottom: -6, alignItems: 'center', overflow: 'hidden' },
 
-  progressCard: { borderRadius: 26, overflow: 'hidden', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 22 },
+  mascotCard: { borderRadius: 26, overflow: 'hidden', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 22 },
   cardDecor: { position: 'absolute', right: -26, top: 24, transform: [{ rotate: '-10deg' }] },
-  cardDeck: { fontSize: fontSizes.subhead, fontFamily: fonts.semibold, color: 'rgba(255, 255, 255, 0.88)', marginBottom: 2 },
   cardScope: { fontSize: fontSizes.title2, lineHeight: lineHeights.title2, fontFamily: fonts.bold, color: '#fff' },
-  cardNumbers: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, marginTop: 8 },
-  cardPercent: { fontSize: fontSizes.display, lineHeight: lineHeights.display, fontFamily: fonts.bold, letterSpacing: -1, color: '#fff' },
-  cardPercentSign: { fontSize: fontSizes.title2, letterSpacing: 0 },
-  cardLearned: { flexShrink: 1, fontSize: fontSizes.body, fontFamily: fonts.semibold, color: '#fff' },
-  cardTrack: { flexDirection: 'row', height: 9, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.28)', marginTop: 10 },
   cardTrackBefore: { height: '100%', backgroundColor: 'rgba(255, 255, 255, 0.85)' },
   cardTrackGained: { height: '100%', backgroundColor: ORANGE },
 
