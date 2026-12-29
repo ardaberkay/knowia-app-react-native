@@ -116,9 +116,9 @@ export default function DiscoverListScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const listBottomInset = useListBottomInset();
-  const topInset = useHeaderHeight();
   const onlyNew = firstTab === 'new';
+  const listBottomInset = useListBottomInset(0, { automaticInsets: onlyNew });
+  const topInset = useHeaderHeight();
 
   // `activeTab` updates urgently (chip colour, glow, time pill on the first frame);
   // `listTab` updates inside startTransition so swapping the 50-card list never blocks the tap.
@@ -240,7 +240,9 @@ export default function DiscoverListScreen() {
     }
   }, [loadTabData]);
 
-  const headerHeight = topInset + (onlyNew ? 0 : CHIPS_HEIGHT);
+  // Yeni starts below the see-through system header by itself and its cards
+  // dissolve under it; the tabs need a solid bar of their own.
+  const headerHeight = onlyNew ? 0 : topInset + CHIPS_HEIGHT;
   const listRef = useRef(null);
 
   const tabIndex = TABS.findIndex((tab) => tab.key === activeTab);
@@ -312,34 +314,32 @@ export default function DiscoverListScreen() {
 
   const renderHeader = () => (
     <View style={[styles.header, { paddingTop: topInset, backgroundColor: colors.background }]}>
-      {onlyNew ? null : (
-        <View style={[styles.chipsRow, { height: CHIPS_HEIGHT }]}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            delaysContentTouches={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.chipsContent}
-            style={{ flex: 1 }}
-          >
-            {TABS.map((tab, i) => (
-              <DiscoverChip
-                key={tab.key}
-                tab={tab}
-                index={i}
-                selectedIndex={selectedChip}
-                label={t(tab.labelKey, tab.fallback)}
-                selected={tab.key === activeTab}
-                colors={colors}
-                onPress={handleTabPress}
-              />
-            ))}
-          </ScrollView>
+      <View style={[styles.chipsRow, { height: CHIPS_HEIGHT }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          delaysContentTouches={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.chipsContent}
+          style={{ flex: 1 }}
+        >
+          {TABS.map((tab, i) => (
+            <DiscoverChip
+              key={tab.key}
+              tab={tab}
+              index={i}
+              selectedIndex={selectedChip}
+              label={t(tab.labelKey, tab.fallback)}
+              selected={tab.key === activeTab}
+              colors={colors}
+              onPress={handleTabPress}
+            />
+          ))}
+        </ScrollView>
 
-          {/* time window, Popüler / Beğenilen only */}
-          {showTimePill ? renderTimePill() : null}
-        </View>
-      )}
+        {/* time window, Popüler / Beğenilen only */}
+        {showTimePill ? renderTimePill() : null}
+      </View>
     </View>
   );
 
@@ -361,13 +361,14 @@ export default function DiscoverListScreen() {
           showPopularityBadge={BADGE_BY_TAB[listTab] || false}
           contentPaddingTop={headerHeight + 8}
           progressViewOffset={headerHeight}
+          contentInsetAdjustmentBehavior={onlyNew ? 'automatic' : 'never'}
           contentPaddingBottom={listBottomInset}
           // 4 rows (8 decks) in the first frame: about 6 show, the push starts sooner
           initialNumToRender={4}
         />
       </View>
 
-      {renderHeader()}
+      {onlyNew ? null : renderHeader()}
 
     </SafeAreaView>
   );

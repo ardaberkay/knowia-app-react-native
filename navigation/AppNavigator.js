@@ -277,23 +277,24 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Discover"
               component={DiscoverListScreen}
-              options={({ route }) => ({
-                headerShown: true,
-                title: route.params?.tab === 'new' ? t('discover.tabs.new', 'Yeni') : t('tabs.discover', 'Keşfet'),
-                headerTransparent: true,
-                headerBackButtonDisplayMode: 'minimal',
-                contentStyle: {
-                  backgroundColor: colors.background,
-                },
-                headerTitleAlign: 'center',
-                headerStyle: {
-                  backgroundColor: 'transparent',
-                },
-                // the page draws its own bar under the header
-                headerShadowVisible: false,
-                scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
-                headerTintColor: colors.text, // Geri butonu beyaz olsun
-              })}
+              options={({ route }) => {
+                const onlyNew = route.params?.tab === 'new';
+                return {
+                  headerShown: true,
+                  title: onlyNew ? t('discover.tabs.new', 'Yeni') : t('tabs.discover', 'Keşfet'),
+                  headerTitleAlign: 'center',
+                  headerBackButtonDisplayMode: 'minimal',
+                  contentStyle: { backgroundColor: colors.background },
+                  ...(onlyNew ? SCROLL_EDGE_HEADER : {
+                    // the page draws its own bar (the tabs) under the header
+                    headerTransparent: true,
+                    headerStyle: { backgroundColor: 'transparent' },
+                    headerShadowVisible: false,
+                    scrollEdgeEffects: { top: 'hidden', bottom: 'automatic', left: 'automatic', right: 'automatic' },
+                    headerTintColor: colors.text,
+                  }),
+                };
+              }}
             />
             <Stack.Screen
               name="Search"
