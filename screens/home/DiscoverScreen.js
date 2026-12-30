@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +22,6 @@ const ROW_DECKS = 10;
 const LIST_LIMIT = 50; // same list as the "Tümü" page, so that one opens from the cache
 const ROWS = ['trend', 'new'];
 const TITLE_FADE_DISTANCE = 34;
-const TOP_FADE = 6; // how far the soft edge reaches below the status bar
-const EDGE_DISTANCE = 60; // scrolled this far, the soft edge is fully there
 const GLOW_FADE_DISTANCE = 120;
 
 const toRow = (decks) => decks?.slice(0, ROW_DECKS).map(withKnowiaAuthor);
@@ -47,14 +44,12 @@ export default function DiscoverScreen() {
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
     { useNativeDriver: true }
   ), [scrollY]);
-  // At rest the light shows behind the clock; on the way up it gives way to
-  // the soft edge that hides the page there.
-  const { titleOpacity, glowOpacity, edgeOpacity } = useMemo(() => {
+  // Nothing covers the page behind the clock, as on Anasayfa.
+  const { titleOpacity, glowOpacity } = useMemo(() => {
     const over = (distance, outputRange) => scrollY.interpolate({ inputRange: [0, distance], outputRange, extrapolate: 'clamp' });
     return {
       titleOpacity: over(TITLE_FADE_DISTANCE, [1, 0]),
       glowOpacity: over(GLOW_FADE_DISTANCE, [1, 0]),
-      edgeOpacity: over(EDGE_DISTANCE, [0, 1]),
     };
   }, [scrollY]);
 
@@ -157,14 +152,6 @@ export default function DiscoverScreen() {
         </View>
         {renderRow('new', t('discover.tabs.new', 'Yeni'), openNew)}
       </Animated.ScrollView>
-      {/* the page dissolves on its way under the clock instead of being cut off */}
-      <Animated.View pointerEvents="none" style={[styles.statusBar, { height: insets.top + TOP_FADE, opacity: edgeOpacity }]}>
-        <LinearGradient
-          colors={[colors.background, colors.background, `${colors.background}00`]}
-          locations={[0, 0.62, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
     </View>
   );
 }
@@ -181,5 +168,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   categories: { marginBottom: 32 },
-  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
 });
