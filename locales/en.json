@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Trending",
       "popular": "Popular",
-      "liked": "Most liked",
       "new": "New"
-    },
-    "time": {
-      "all": "All time",
-      "year": "Yearly",
-      "month": "Monthly",
-      "week": "Weekly"
     },
     "noDecks": "No decks found",
     "forYou": "For You",

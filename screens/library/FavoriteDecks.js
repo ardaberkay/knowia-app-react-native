@@ -265,7 +265,6 @@ export default function FavoriteDecks() {
           loadingMore={loadingMore}
           layoutMode="double"
           cardVariant="favorite"
-          showPopularityBadge={false}
           contentPaddingBottom={listBottomInset}
           contentInsetAdjustmentBehavior="automatic"
           // 4 rows (8 decks) in the first frame: about 6 show, the push starts sooner

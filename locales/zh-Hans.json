@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "趋势",
       "popular": "热门",
-      "liked": "最多点赞",
       "new": "最新"
-    },
-    "time": {
-      "all": "全部",
-      "year": "年榜",
-      "month": "月榜",
-      "week": "周榜"
     },
     "noDecks": "没有找到卡组",
     "forYou": "为你推荐",

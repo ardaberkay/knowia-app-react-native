@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Trend",
       "popular": "Mashhur",
-      "liked": "Koʻp yoqtirilgan",
       "new": "Yangi"
-    },
-    "time": {
-      "all": "Barchasi",
-      "year": "Yillik",
-      "month": "Oylik",
-      "week": "Haftalik"
     },
     "noDecks": "Toʻplam topilmadi",
     "forYou": "Siz uchun",

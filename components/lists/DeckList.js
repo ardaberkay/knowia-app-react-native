@@ -54,20 +54,6 @@ const compactCount = (value, lang) => {
   return lang?.startsWith("tr") ? `${short.replace(".", ",")}B` : `${short}K`;
 };
 
-// The deck's place in a Discover list, for its ribbon (first three only); the
-// popular and liked lists skip decks at 0.
-function getRank(mode, deck) {
-  if (!mode || !deck?.rank || deck.rank > RANK_LIMIT) return null;
-  if (mode === "likes" || mode === "people") {
-    const count =
-      Number(
-        mode === "likes" ? deck.favorite_count : deck.unique_started_count,
-      ) || 0;
-    if (count <= 0) return null;
-  }
-  return deck.rank;
-}
-
 /** Portrait deck card of the grid lists (also used by the search page and the deck guide). */
 export const DeckCard = React.memo(
   ({
@@ -83,15 +69,14 @@ export const DeckCard = React.memo(
     height,
     marginStyle,
     iconDimensions,
-    showPopularityBadge = false,
+    // the deck's place in the list on a ribbon, for the first three
+    ranked = false,
     // narrower cards than the grid's: smaller names with less space beside them
     compact = false,
   }) => {
     const [localFavorite, setLocalFavorite] = useState(isInitiallyFavorite);
 
-    // showPopularityBadge: true / 'trend' / 'likes' / 'people' (the list's
-    // sort): the deck's place in the list on a ribbon.
-    const rank = getRank(showPopularityBadge, deck);
+    const rank = ranked && deck.rank <= RANK_LIMIT ? deck.rank : null;
 
     const progressValue = Math.max(
       0,
@@ -378,7 +363,8 @@ const DeckList = ({
   ListHeaderComponent,
   refreshing = false,
   onRefresh,
-  showPopularityBadge = false,
+  // ribbons on the first three (Trend)
+  ranked = false,
   // 'double': 2-column grid of vertical cards; 'horizontal': wide cards, one per row
   layoutMode = "double",
   cardVariant = "favorite",
@@ -556,7 +542,7 @@ const DeckList = ({
                     : marginStyles.second
               }
               iconDimensions={categoryIconDimensions}
-              showPopularityBadge={showPopularityBadge}
+              ranked={ranked}
             />
           ),
         )}
@@ -582,7 +568,7 @@ const DeckList = ({
       cardVariant,
       DECK_CARD_VERTICAL_HEIGHT,
       categoryIconDimensions,
-      showPopularityBadge,
+      ranked,
     ],
   );
 
@@ -669,7 +655,7 @@ const DeckList = ({
                     <GridDeckSkeletonCard
                       key={cardIndex}
                       variant={cardVariant}
-                      ranked={Boolean(showPopularityBadge) && rowIndex * 2 + cardIndex < RANK_LIMIT}
+                      ranked={ranked && rowIndex * 2 + cardIndex < RANK_LIMIT}
                       height={DECK_CARD_VERTICAL_HEIGHT}
                       delay={rowIndex * 100 + cardIndex * 50}
                       style={

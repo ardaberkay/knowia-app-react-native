@@ -715,14 +715,7 @@
     "tabs": {
       "trend": "Trendy",
       "popular": "Top",
-      "liked": "Nejoblíbenější",
       "new": "Nové"
-    },
-    "time": {
-      "all": "Celkově",
-      "year": "Rok",
-      "month": "Měsíc",
-      "week": "Týden"
     },
     "noDecks": "Žádné balíčky",
     "forYou": "Pro tebe",

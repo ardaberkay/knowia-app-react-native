@@ -334,7 +334,6 @@ export default function CategoryDeckListScreen({ route }) {
         onRefresh={handleRefresh}
         // The band starts under the status bar; keep the spinner below it.
         progressViewOffset={insets.top}
-        showPopularityBadge={false}
         loadingMore={loadingMore}
         loading={loading && decks.length === 0}
         contentPaddingTop={bandHeight + (category === 'communityDecks' ? COMMUNITY_LIST_GAP : LIST_GAP - GRID_ROW_PADDING)}

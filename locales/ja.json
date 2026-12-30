@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "トレンド",
       "popular": "人気",
-      "liked": "高評価",
       "new": "新着"
-    },
-    "time": {
-      "all": "全期間",
-      "year": "年間",
-      "month": "月間",
-      "week": "週間"
     },
     "noDecks": "デッキがありません",
     "forYou": "おすすめ",

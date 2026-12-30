@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "趨勢",
       "popular": "熱門",
-      "liked": "最多按讚",
       "new": "最新"
-    },
-    "time": {
-      "all": "全部",
-      "year": "年榜",
-      "month": "月榜",
-      "week": "週榜"
     },
     "noDecks": "沒有找到牌組",
     "forYou": "為你推薦",

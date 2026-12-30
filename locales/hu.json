@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Felkapott",
       "popular": "Népszerű",
-      "liked": "Kedvelt",
       "new": "Új"
-    },
-    "time": {
-      "all": "Összes",
-      "year": "Év",
-      "month": "Hónap",
-      "week": "Hét"
     },
     "noDecks": "Nincs pakli",
     "forYou": "Neked",

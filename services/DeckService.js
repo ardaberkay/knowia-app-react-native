@@ -302,10 +302,7 @@ export const getDeckSpeechLanguages = async (deckId, appLanguage) => {
 };
 
 const TAB_TO_SORT_BY = {
-  trend: 'popular',
-  favorites: 'favorites',
-  starts: 'starts',
-  unique: 'unique_starts',
+  trend: 'popular', // time-decayed score (favourites + people + starts)
   new: 'new',
 };
 

@@ -693,14 +693,7 @@
     "tabs": {
       "trend": "Trending",
       "popular": "Populare",
-      "liked": "Apreciate",
       "new": "Noi"
-    },
-    "time": {
-      "all": "Oricând",
-      "year": "An",
-      "month": "Lună",
-      "week": "Săptămână"
     },
     "noDecks": "Niciun pachet",
     "forYou": "Pentru tine",

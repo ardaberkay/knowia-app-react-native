@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "Xu hướng",
       "popular": "Phổ biến",
-      "liked": "Thích nhất",
       "new": "Mới"
-    },
-    "time": {
-      "all": "Tất cả",
-      "year": "Năm",
-      "month": "Tháng",
-      "week": "Tuần"
     },
     "noDecks": "Không có bộ thẻ",
     "forYou": "Dành cho bạn",

@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Nousussa",
       "popular": "Suositut",
-      "liked": "Tykätyimmät",
       "new": "Uudet"
-    },
-    "time": {
-      "all": "Kaikki",
-      "year": "Vuosi",
-      "month": "Kuukausi",
-      "week": "Viikko"
     },
     "noDecks": "Pakkoja ei löytynyt",
     "forYou": "Sinulle",

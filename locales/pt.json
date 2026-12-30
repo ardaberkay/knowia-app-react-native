@@ -667,14 +667,7 @@
     "tabs": {
       "trend": "Tendência",
       "popular": "Popular",
-      "liked": "Mais curtidos",
       "new": "Novo"
-    },
-    "time": {
-      "all": "Tudo",
-      "year": "Anual",
-      "month": "Mensal",
-      "week": "Semanal"
     },
     "noDecks": "Nenhum baralho",
     "forYou": "Para você",

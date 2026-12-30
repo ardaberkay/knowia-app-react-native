@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "트렌드",
       "popular": "인기",
-      "liked": "좋아요순",
       "new": "신규"
-    },
-    "time": {
-      "all": "전체",
-      "year": "연간",
-      "month": "월간",
-      "week": "주간"
     },
     "noDecks": "덱이 없어요",
     "forYou": "맞춤 추천",

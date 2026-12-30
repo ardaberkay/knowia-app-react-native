@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Trending",
       "popular": "Populair",
-      "liked": "Meest geliket",
       "new": "Nieuw"
-    },
-    "time": {
-      "all": "Altijd",
-      "year": "Jaar",
-      "month": "Maand",
-      "week": "Week"
     },
     "noDecks": "Geen decks",
     "forYou": "Voor jou",

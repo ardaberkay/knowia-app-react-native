@@ -649,14 +649,7 @@
     "tabs": {
       "trend": "Tren",
       "popular": "Populer",
-      "liked": "Paling disukai",
       "new": "Baru"
-    },
-    "time": {
-      "all": "Semua",
-      "year": "Tahunan",
-      "month": "Bulanan",
-      "week": "Mingguan"
     },
     "noDecks": "Tidak ada dek",
     "forYou": "Untukmu",

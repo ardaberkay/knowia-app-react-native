@@ -693,14 +693,7 @@
     "tabs": {
       "trend": "Tendenze",
       "popular": "Top",
-      "liked": "Più amati",
       "new": "Nuovi"
-    },
-    "time": {
-      "all": "Sempre",
-      "year": "Anno",
-      "month": "Mese",
-      "week": "Settimana"
     },
     "noDecks": "Nessun mazzo trovato",
     "forYou": "Per te",

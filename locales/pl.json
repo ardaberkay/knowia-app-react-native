@@ -715,14 +715,7 @@
     "tabs": {
       "trend": "Na czasie",
       "popular": "Hity",
-      "liked": "Lubiane",
       "new": "Nowe"
-    },
-    "time": {
-      "all": "Ogółem",
-      "year": "Rok",
-      "month": "Miesiąc",
-      "week": "Tydzień"
     },
     "noDecks": "Brak talii",
     "forYou": "Dla Ciebie",

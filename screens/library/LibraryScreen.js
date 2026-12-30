@@ -661,7 +661,6 @@ export default function LibraryScreen() {
                   : undefined}
               cardVariant="myDecks"
               layoutMode="double"
-              showPopularityBadge={false}
               loadingMore={myDecksLoadingMore}
               contentPaddingTop={myDecksListPaddingTop}
               progressViewOffset={headerHeight}

@@ -671,14 +671,7 @@
     "tabs": {
       "trend": "Trendar",
       "popular": "Populära",
-      "liked": "Mest gillade",
       "new": "Nya"
-    },
-    "time": {
-      "all": "Alla",
-      "year": "År",
-      "month": "Månad",
-      "week": "Vecka"
     },
     "noDecks": "Inga kortlekar",
     "forYou": "För dig",

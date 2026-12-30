@@ -654,14 +654,7 @@
     "tabs": {
       "trend": "Trend",
       "popular": "Popüler",
-      "liked": "Beğenilen",
       "new": "Yeni"
-    },
-    "time": {
-      "all": "Tümü",
-      "year": "Yıllık",
-      "month": "Aylık",
-      "week": "Haftalık"
     },
     "noDecks": "Deste Bulunamadı",
     "forYou": "Sana Özel",
