@@ -35,7 +35,7 @@ function CategoryTiles({ onPress }) {
             style={({ pressed }) => [styles.tile, { backgroundColor: colors.cardBackground }, pressed && styles.pressed]}
           >
             <LinearGradient colors={[`${dark}00`, `${dark}80`]} locations={[0.25, 1]} start={{ x: 0, y: 0.3 }} end={{ x: 1, y: 0.7 }} style={StyleSheet.absoluteFill} />
-            <PhosphorIcon icon={getCategoryDecorIcon(sortOrder)} size={ICON_SIZE} color={`${light}B0`} style={styles.icon} />
+            <PhosphorIcon icon={getCategoryDecorIcon(sortOrder)} size={ICON_SIZE} color={`${light}73`} style={styles.icon} />
             <Text style={styles.text} numberOfLines={2}>{t(`categories.${sortOrder}`)}</Text>
           </Pressable>
         );
