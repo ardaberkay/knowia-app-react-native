@@ -24,7 +24,7 @@ import { CARD_LIMITS } from '../../lib/limits';
  */
 
 // Starts slowly: the frames in which the new card is still being built go unseen.
-const TRANSITION = { duration: 300, easing: Easing.inOut(Easing.cubic) };
+export const TRANSITION = { duration: 300, easing: Easing.inOut(Easing.cubic) };
 const UNMOUNT_DELAY = 200; // the closed card's fields stay until the cursor is on the next card
 const NO_LIMIT = 100000;
 const GAP = 8;
@@ -99,6 +99,20 @@ function Part({ inputRef, label, value, onChangeText, maxLength, placeholder, ma
   );
 }
 
+/**
+ * The card's colour. It must not be laid out anew while the card changes size:
+ * iOS paints a gradient again, pixel by pixel, for every new size, too slow for
+ * each frame. Stretching (transform) costs nothing.
+ */
+const CardColor = memo(function CardColor({ gradient }) {
+  return (
+    <>
+      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <LinearGradient colors={STUDY_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 0.8 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+    </>
+  );
+});
+
 const Divider = () => <View style={styles.divider} />;
 
 export const AddChip = ({ label, onPress }) => (
@@ -147,6 +161,7 @@ export const WriterCard = memo(function WriterCard({
   const growing = useRef(isNew); // waiting for the open content's height
   const limit = useSharedValue(isNew ? 0 : open ? NO_LIMIT : SMALL_HEIGHT);
   const openness = useSharedValue(open && !isNew ? 1 : 0);
+  const gapAt = useSharedValue(SMALL_HEIGHT); // the height from which on the gap above is complete
 
   useEffect(() => {
     const cards = registry.current;
@@ -161,14 +176,16 @@ export const WriterCard = memo(function WriterCard({
 
   const grow = useCallback((height) => {
     growing.current = false;
+    if (isNew && !openHeight.current) gapAt.value = height; // the gap of a new card grows evenly with it
     openness.value = withTiming(1, TRANSITION);
     limit.value = withTiming(height, TRANSITION, (finished) => {
       'worklet';
+      gapAt.value = SMALL_HEIGHT;
       if (!finished) return;
       limit.value = NO_LIMIT; // from now on it follows the text
       runOnJS(handleOpened)();
     });
-  }, [handleOpened, limit, openness]);
+  }, [gapAt, handleOpened, isNew, limit, openness]);
 
   const empty = isEmptyDraft(draft);
   const wasOpen = useRef(open);
@@ -222,8 +239,12 @@ export const WriterCard = memo(function WriterCard({
 
   const cardStyle = useAnimatedStyle(() => ({
     maxHeight: limit.value,
-    marginTop: isFirst ? 0 : interpolate(limit.value, [0, SMALL_HEIGHT], [0, GAP], 'clamp'),
+    marginTop: isFirst ? 0 : interpolate(limit.value, [0, gapAt.value], [0, GAP], 'clamp'),
     borderRadius: interpolate(openness.value, [0, 1], [18, 26]),
+  }));
+  // the small card's colour, stretched over the whole card while it changes size
+  const smallColorStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: limit.value === NO_LIMIT ? 1 : limit.value / SMALL_HEIGHT }],
   }));
   const openStyle = useAnimatedStyle(() => ({ opacity: openness.value }));
   const smallStyle = useAnimatedStyle(() => ({ opacity: 1 - openness.value }));
@@ -236,11 +257,11 @@ export const WriterCard = memo(function WriterCard({
 
   return (
     <Reanimated.View ref={viewRef} style={[styles.card, { backgroundColor: gradient[1] }, !showOpen && styles.cardSmall, cardStyle]}>
-      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <LinearGradient colors={STUDY_CORNER_LIGHT} locations={[0, 0.6]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 0.8 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <Reanimated.View style={[styles.smallColor, smallColorStyle]} pointerEvents="none"><CardColor gradient={gradient} /></Reanimated.View>
 
       {showOpen ? (
         <Reanimated.View style={openStyle} onLayout={handleOpenLayout} pointerEvents={open ? 'auto' : 'none'}>
+          <CardColor gradient={gradient} />
           <Part
             inputRef={questionRef}
             label={t('addCard.question', 'Soru')}
@@ -377,6 +398,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingLeft: 10, paddingRight: 12, borderRadius: 16, backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   chipText: { fontSize: fontSizes.subhead, fontFamily: fonts.medium, color: '#fff' },
 
+  smallColor: { position: 'absolute', top: 0, left: 0, right: 0, height: SMALL_HEIGHT, transformOrigin: 'top' },
   small: { position: 'absolute', top: 0, left: 0, right: 0, height: SMALL_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingRight: 16 },
   smallTexts: { flex: 1, height: '100%', justifyContent: 'center', gap: 2, paddingLeft: 18, paddingRight: 12 },
   smallQuestion: { fontSize: fontSizes.body, fontFamily: fonts.semibold, color: '#fff' },

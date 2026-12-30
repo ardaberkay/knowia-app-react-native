@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Image, Keyboard, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scrollTo, useAnimatedReaction, useAnimatedRef, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import HowToCreateCardModal from '../../components/modals/HowToCreateCardModal';
 import CsvUploadModal from '../../components/modals/CsvUploadModal';
 import FormScrollView from '../../components/layout/FormScrollView';
 import { FORM_SIDE_PADDING, FormActions, FormPage, confirmDiscard, useUnsavedChangesGuard } from '../../components/layout/FormField';
-import { NextCardTab, WriterCard, isEmptyDraft, nextCardBox } from '../../components/layout/CardWriter';
+import { NextCardTab, TRANSITION, WriterCard, isEmptyDraft, nextCardBox } from '../../components/layout/CardWriter';
 import { Text } from '../../components/ui/AppText';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 import { useStableHeaderHeight } from '../../components/ui/TabBarInset';
@@ -83,9 +84,11 @@ export default function AddCardScreen() {
 
   const cards = useRef(new Map()); // card key → { focus(field), view() }
   const pendingFocus = useRef(null);
-  const scrollRef = useRef(null);
+  const scrollRef = useAnimatedRef();
   const columnRef = useRef(null);
   const scrollY = useRef(0);
+  const nextScroll = useRef(null); // where the page goes when the added card starts to grow
+  const animatedScroll = useSharedValue(0);
   const sortOrder = deck?.categories?.sort_order;
 
   useEffect(() => {
@@ -131,26 +134,28 @@ export default function AddCardScreen() {
 
   // Scrolls until the whole card and the "Kart ekle" tab under it are above the
   // keyboard; a card too tall for that keeps its top in view, and the field
-  // being written always stays visible. top: within the column.
-  const reveal = useCallback((top, height, keyboardTop = Keyboard.metrics()?.screenY) => {
+  // being written always stays visible. top: within the column. go(y): how it scrolls.
+  const reveal = useCallback((top, height, { keyboardTop = Keyboard.metrics()?.screenY, go } = {}) => {
     const visibleTop = Platform.OS === 'ios' ? 0 : insets.top + 56; // where the list starts on the screen
     const covered = Platform.OS === 'ios' ? headerHeight : 0; // of the list, by the see-through header
     const visible = (keyboardTop ?? windowHeight - insets.bottom) - visibleTop;
     const cardTop = covered + TOP_PADDING + top;
-    const scrollTo = (writingBottom = 0) => {
+    const scroll = (writingBottom = 0) => {
       const target = Math.max(
         Math.min(cardTop + height + TAB_ROOM - visible, cardTop - covered - 12),
         writingBottom ? covered + TOP_PADDING + writingBottom + 24 - visible : 0,
       );
-      if (target > scrollY.current + 2) scrollRef.current?.scrollTo({ y: target, animated: true });
+      if (target <= scrollY.current + 2) return;
+      if (go) go(target);
+      else scrollRef.current?.scrollTo({ y: target, animated: true });
     };
     const input = TextInput.State.currentlyFocusedInput?.();
     if (input?.measureLayout && columnRef.current) {
-      input.measureLayout(columnRef.current, (x, y, w, h) => scrollTo(y + h), () => scrollTo());
+      input.measureLayout(columnRef.current, (x, y, w, h) => scroll(y + h), () => scroll());
     } else {
-      scrollTo();
+      scroll();
     }
-  }, [headerHeight, insets.bottom, insets.top, windowHeight]);
+  }, [headerHeight, insets.bottom, insets.top, scrollRef, windowHeight]);
 
   const measureCard = useCallback((view, use) => {
     if (view?.measureLayout && columnRef.current) view.measureLayout(columnRef.current, (x, y, w, h) => use(y, h), () => {});
@@ -162,13 +167,26 @@ export default function AddCardScreen() {
       cards.current.get(pendingFocus.current.key)?.focus(pendingFocus.current.field);
       pendingFocus.current = null;
     }
-    measureCard(view, reveal);
+    measureCard(view, (y, h) => reveal(y, h));
   }, [measureCard, reveal]);
+
+  // The page scrolls along with the cards changing places, frame by frame: the
+  // system's own scrolling starts earlier and runs at another pace, which made
+  // the cards under the thumb jump up and come back.
+  useLayoutEffect(() => {
+    if (nextScroll.current === null) return;
+    animatedScroll.value = scrollY.current;
+    animatedScroll.value = withTiming(nextScroll.current, TRANSITION);
+    nextScroll.current = null;
+  }, [animatedScroll, openKey]);
+  useAnimatedReaction(() => animatedScroll.value, (y, previous) => {
+    if (previous !== null && y !== previous) scrollTo(scrollRef, 0, y, false);
+  });
 
   // The keyboard opens on a card: with it, the rest of that card comes into view.
   useEffect(() => {
     const sub = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
-      measureCard(cards.current.get(openKey)?.view(), (y, h) => reveal(y, h, e.endCoordinates.screenY));
+      measureCard(cards.current.get(openKey)?.view(), (y, h) => reveal(y, h, { keyboardTop: e.endCoordinates.screenY }));
     });
     return () => sub.remove();
   }, [measureCard, openKey, reveal]);
@@ -193,10 +211,9 @@ export default function AddCardScreen() {
     triggerHaptic('selection');
     const draft = newDraft(true);
     pendingFocus.current = { key: draft.key, field: 'question' };
-    // scroll along while the cards change places
     measureCard(cards.current.get(openKey)?.view(), (y) => {
       const next = nextCardBox(y);
-      reveal(next.top, next.height);
+      reveal(next.top, next.height, { go: (target) => { nextScroll.current = target; } });
     });
     setPage((page) => ({ drafts: [...page.drafts, draft], openKey: draft.key }));
   };
