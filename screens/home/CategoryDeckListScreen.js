@@ -1,8 +1,7 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { StyleSheet, Keyboard, Animated } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Keyboard, Animated, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,8 +15,7 @@ import { qk } from '../../lib/queryClient';
 import { fontSizes, fonts } from '../../theme/typography';
 import FilterModal, { FilterModalButton, filterCount } from '../../components/modals/FilterModal';
 import { getLanguages, languagesInUse } from '../../services/LanguageService';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
-import HeroPullBackdrop from '../../components/layout/HeroPullBackdrop';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 
 // The band at the top (search + filter, the title is the header's): one flat
 // colour per list. It stays in place while the list scrolls under it and moves
@@ -39,9 +37,8 @@ const COMMUNITY_LIST_GAP = 10;
 const GRID_ROW_PADDING = 5;
 // Far enough for any pull-to-refresh overscroll.
 const MAX_PULL = 1000;
-const BACKDROP_SIZE = { w: 1, h: 1 };
-const BACKDROP_START = { x: 0, y: 0 };
-const BACKDROP_END = { x: 1, y: 0 };
+// Android's refresh circle stops 24 below its offset: 8 below the band.
+const ANDROID_SPINNER_RISE = 16;
 // Rows in the first frame: about three rows show.
 // Fewer rows = the push animation starts sooner (it waits for the first frame).
 const FIRST_FRAME_ROWS = 3;
@@ -57,11 +54,10 @@ export default function CategoryDeckListScreen({ route }) {
   const { t } = useTranslation();
   const { session } = useAuth();
   const userId = session?.user?.id;
-  const insets = useSafeAreaInsets();
   const listBottomInset = useListBottomInset();
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useStableHeaderHeight();
 
-  // Moves the band and HeroPullBackdrop natively from the list's offset.
+  // Moves the band natively from the list's offset.
   const scrollY = useRef(new Animated.Value(0)).current;
   const onScroll = useMemo(
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
@@ -277,6 +273,14 @@ export default function CategoryDeckListScreen({ route }) {
     outputRange: [MAX_PULL, 0],
     extrapolate: 'clamp',
   }), [scrollY]);
+  // The band's colour lies over the cards that scroll under it. While pulling
+  // down it gives way to the same colour behind the list, where the refresh
+  // spinner shows.
+  const bandCover = useMemo(() => scrollY.interpolate({
+    inputRange: [-1, 0],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY]);
 
   const screenTitle = title || t('home.allDecks', 'Tüm Desteler');
   useLayoutEffect(() => {
@@ -306,8 +310,11 @@ export default function CategoryDeckListScreen({ route }) {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Behind the list: continues the band upwards when pulling to refresh. */}
-      <HeroPullBackdrop scrollY={scrollY} heroSize={BACKDROP_SIZE} colors={[bandColor, bandColor]} start={BACKDROP_START} end={BACKDROP_END} />
+      {/* Behind the list: the band again, continued upwards for a pull-to-refresh. */}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.bandBehind, { backgroundColor: bandColor, height: MAX_PULL + bandHeight, transform: [{ translateY: bandTranslateY }] }]}
+      />
 
       <DeckList
         decks={listDecks}
@@ -332,8 +339,9 @@ export default function CategoryDeckListScreen({ route }) {
         onEndReached={loadMoreDecks}
         refreshing={refreshing}
         onRefresh={handleRefresh}
-        // The band starts under the status bar; keep the spinner below it.
-        progressViewOffset={insets.top}
+        // iOS: between the title and the search row, which moves down with the
+        // pull. Android: the band stays, the circle comes out from under it.
+        progressViewOffset={Platform.OS === 'ios' ? headerHeight : bandHeight - ANDROID_SPINNER_RISE}
         loadingMore={loadingMore}
         loading={loading && decks.length === 0}
         contentPaddingTop={bandHeight + (category === 'communityDecks' ? COMMUNITY_LIST_GAP : LIST_GAP - GRID_ROW_PADDING)}
@@ -344,8 +352,12 @@ export default function CategoryDeckListScreen({ route }) {
       {/* box-none: a drag on the band still scrolls the list behind it */}
       <Animated.View
         pointerEvents="box-none"
-        style={[styles.band, { backgroundColor: bandColor, height: bandHeight, transform: [{ translateY: bandTranslateY }] }]}
+        style={[styles.band, { height: bandHeight, transform: [{ translateY: bandTranslateY }] }]}
       >
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.bandShape, { backgroundColor: bandColor, opacity: bandCover }]}
+        />
         <SearchBar
           value={search}
           onChangeText={setSearch}
@@ -394,6 +406,16 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingBottom: SEARCH_ROW_BOTTOM,
+  },
+  bandShape: {
+    borderBottomLeftRadius: BAND_RADIUS,
+    borderBottomRightRadius: BAND_RADIUS,
+  },
+  bandBehind: {
+    position: 'absolute',
+    top: -MAX_PULL,
+    left: 0,
+    right: 0,
     borderBottomLeftRadius: BAND_RADIUS,
     borderBottomRightRadius: BAND_RADIUS,
   },

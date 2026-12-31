@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NavigationContext, useRoute } from "@react-navigation/native";
 import {
   useHeaderHeight,
@@ -85,19 +86,37 @@ export function useListBottomInset(
 // iOS 26 the real bar is a little taller, so content laid out from it jumped
 // down when it arrived. The first real measurement is remembered here (any
 // screen using this hook records it, e.g. DeckDetail) and later screens start
-// from it, so nothing moves.
-let knownHeaderHeight = null;
+// from it, so nothing moves. It is also kept on disk, so after a restart the
+// first such screen starts right too.
+const HEADER_HEIGHT_STORAGE_KEY = "header_height_v1";
+let knownHeader = null; // { key, height }; key: the device setup it belongs to
+AsyncStorage.getItem(HEADER_HEIGHT_STORAGE_KEY)
+  .then((saved) => {
+    if (saved && !knownHeader) knownHeader = JSON.parse(saved);
+  })
+  .catch(() => {});
 
 export function useStableHeaderHeight() {
   const measured = useHeaderHeight();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const estimate = getDefaultHeaderHeight({ width, height }, false, insets.top);
-  if (measured && Math.abs(measured - estimate) > 0.5) {
-    knownHeaderHeight = measured;
-    return measured;
-  }
-  return knownHeaderHeight ?? measured ?? estimate;
+  const isReal = Boolean(measured) && Math.abs(measured - estimate) > 0.5;
+  const key = `${Platform.OS}${Platform.Version}_${width}x${height}_${insets.top}`;
+
+  useEffect(() => {
+    if (!isReal) return;
+    if (knownHeader?.key === key && knownHeader.height === measured) return;
+    knownHeader = { key, height: measured };
+    AsyncStorage.setItem(
+      HEADER_HEIGHT_STORAGE_KEY,
+      JSON.stringify(knownHeader),
+    ).catch(() => {});
+  }, [isReal, key, measured]);
+
+  if (isReal) return measured;
+  if (knownHeader?.key === key) return knownHeader.height;
+  return measured || estimate;
 }
 
 function resolveScrollable(target) {

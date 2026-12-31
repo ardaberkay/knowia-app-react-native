@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
 import { Image } from '../../components/ui/AppImage';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { Text } from '../../components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
@@ -12,7 +11,7 @@ import { useSnackbarHelpers } from '../../components/ui/Snackbar';
 import { triggerHaptic } from '../../lib/hapticManager';
 import * as BlockService from '../../services/BlockService';
 import { DelayedSpinner, ListEmptyState } from '../../components/skeleton/DeckSkeleton';
-import { useListBottomInset } from '../../components/ui/TabBarInset';
+import { useListBottomInset, useStableHeaderHeight } from '../../components/ui/TabBarInset';
 import { getCategoryIcon, ICONS } from '../../theme/icons';
 import PhosphorIcon from '../../components/ui/PhosphorIcon';
 
@@ -20,7 +19,7 @@ export default function BlockedScreen() {
   const { colors } = useTheme();
   // iOS: the header is see-through (SCROLL_EDGE_HEADER) and the tab switcher sits
   // outside the lists, so it needs the header's height itself.
-  const headerHeight = useHeaderHeight();
+  const headerHeight = useStableHeaderHeight();
   const topInset = Platform.OS === 'ios' ? headerHeight : 0;
   const listBottomInset = useListBottomInset(0, { automaticInsets: true });
   const { session } = useAuth();
