@@ -75,16 +75,20 @@ function CardGuideArt({ step, height }) {
     <View style={{ width: cardWidth, height: cardHeight, marginTop: 8 }}>
       <View style={[styles.behind, behind, styles.behindLeft]} />
       <View style={[styles.behind, behind, styles.behindRight]} />
-      <Reanimated.View style={[styles.side, frontStyle]}>
-        <Face width={cardWidth} height={cardHeight} colors={colors}>
-          <Text style={styles.textLarge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{question}</Text>
-        </Face>
-      </Reanimated.View>
-      <Reanimated.View style={[styles.side, backStyle]}>
-        <Face width={cardWidth} height={cardHeight} colors={colors}>
-          <Text style={styles.textLarge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{answer}</Text>
-        </Face>
-      </Reanimated.View>
+      {/* The turning card has a layer of its own: next to the cards behind it,
+          iOS puts its far half behind them, which looked like a big shadow. */}
+      <View collapsable={false} style={StyleSheet.absoluteFill}>
+        <Reanimated.View style={[styles.side, frontStyle]}>
+          <Face width={cardWidth} height={cardHeight} colors={colors}>
+            <Text style={styles.textLarge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{question}</Text>
+          </Face>
+        </Reanimated.View>
+        <Reanimated.View style={[styles.side, backStyle]}>
+          <Face width={cardWidth} height={cardHeight} colors={colors}>
+            <Text style={styles.textLarge} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{answer}</Text>
+          </Face>
+        </Reanimated.View>
+      </View>
     </View>
   );
 }
